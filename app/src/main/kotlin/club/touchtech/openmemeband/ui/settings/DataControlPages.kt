@@ -118,18 +118,18 @@ internal fun PermissionHistoryPage() {
             Access.entries.forEach { access ->
                 row {
                     val level = now[access]
+                    val open: (() -> Unit)? = when (access) {
+                        Access.HEALTH_CONNECT -> { { context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) } }
+                        // Without a key there is nothing to take back.
+                        Access.EXTERNAL_AI -> if (level == Level.ON) ({ removingKeys = true }) else null
+                        else -> { { context.openAppDetails() } }
+                    }
                     SettingsNavRow(
                         accessLabel(access),
                         level?.let { levelLabel(access, it) } ?: stringResource(R.string.traxk_perm_unknown),
                         icon = accessIcon(access),
-                        enabled = access != Access.EXTERNAL_AI || level == Level.ON,
-                    ) {
-                        when (access) {
-                            Access.HEALTH_CONNECT -> context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
-                            Access.EXTERNAL_AI -> removingKeys = true
-                            else -> context.openAppDetails()
-                        }
-                    }
+                        onClick = open,
+                    )
                 }
             }
         }

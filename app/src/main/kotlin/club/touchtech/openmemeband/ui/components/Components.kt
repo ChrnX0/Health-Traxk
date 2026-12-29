@@ -80,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -700,10 +701,11 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        leading?.invoke()
+        val alpha = if (enabled) 1f else OFF
+        // A switch and a button look off by themselves.
+        if (leading != null) Box(Modifier.alpha(alpha)) { leading() }
         val texts = @Composable {
             Column {
-                val alpha = if (enabled) 1f else 0.5f
                 val name = @Composable { WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
                 when {
                     mark == null -> name()
@@ -789,12 +791,15 @@ internal fun Modifier.opens(): Modifier {
 /** What a screen reader has of a switch: its [name], or nothing in a row that is [switched]. The finger still finds it. */
 internal fun Modifier.switchCalled(name: String?): Modifier = if (name == null) clearAndSetSemantics {} else semantics { contentDescription = name }
 
-/** What a row that opens something has at its end. A card says it at the end of its title's line, by TileChevron. */
-@Composable
-fun Chevron(modifier: Modifier = Modifier, tint: Color = Omb.colors.textSecondary) =
-    Icon(painterResource(R.drawable.ic_chevron_right), null, modifier.size(20.dp), tint = tint)
+/** How strong the words, the picture and the arrow of a row are while it is off. */
+private const val OFF = 0.5f
 
-/** A row that opens another screen: chevron on the right. */
+/** What a row that opens something has at its end, as faint as the rest of it while it isn't [on]. A card says it at the end of its title's line, by TileChevron. */
+@Composable
+fun Chevron(modifier: Modifier = Modifier, tint: Color = Omb.colors.textSecondary, on: Boolean = true) =
+    Icon(painterResource(R.drawable.ic_chevron_right), null, modifier.size(20.dp), tint = if (on) tint else tint.copy(alpha = OFF))
+
+/** A row that opens another screen: chevron on the right. Without [onClick] there is nothing to open, and it only says something. */
 @Composable
 fun NavRow(
     title: String,
@@ -803,7 +808,7 @@ fun NavRow(
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
     enabled: Boolean = true,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     ListRow(
         title = title,
@@ -811,7 +816,7 @@ fun NavRow(
         enabled = enabled,
         onClick = onClick,
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { Chevron() },
+        trailing = { if (onClick != null) Chevron(on = enabled) },
     )
 }
 

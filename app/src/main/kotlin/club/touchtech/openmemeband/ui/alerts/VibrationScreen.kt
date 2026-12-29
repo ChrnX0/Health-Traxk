@@ -117,7 +117,7 @@ fun VibrationScreen() {
                 item(key = "events") {
                     RowGroup {
                         s.assignments.forEach { a ->
-                            row { ListRow(eventName(a.eventType), patternName(a.patternId, s), enabled = !saving, onClick = { choosing = a.eventType }, trailing = { Chevron() }) }
+                            row { ListRow(eventName(a.eventType), patternName(a.patternId, s), enabled = !saving, onClick = { choosing = a.eventType }, trailing = { Chevron(on = !saving) }) }
                         }
                     }
                 }
@@ -143,7 +143,7 @@ fun VibrationScreen() {
                                         onClick = { opened = v.key },
                                         trailing = {
                                             if (v.rhythm != null && !largeText) RhythmBar(v.rhythm, Modifier.size(72.dp, 24.dp))
-                                            Chevron()
+                                            Chevron(on = !saving)
                                         },
                                     )
                                 }

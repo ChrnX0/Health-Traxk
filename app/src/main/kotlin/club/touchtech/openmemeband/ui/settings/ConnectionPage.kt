@@ -119,8 +119,8 @@ private fun ConnectionHistoryRow() {
         stringResource(R.string.settings_conn_history_row),
         latest.joinToString("\n").ifEmpty { stringResource(R.string.settings_conn_history_empty) },
         icon = R.drawable.ic_bluetooth,
-        enabled = events.isNotEmpty(),
-    ) { open = true }
+        onClick = if (events.isEmpty()) null else ({ open = true }),
+    )
     if (open) {
         // Reading comes first; erasing takes a second, named step.
         var erasing by rememberSaveable { mutableStateOf(false) }

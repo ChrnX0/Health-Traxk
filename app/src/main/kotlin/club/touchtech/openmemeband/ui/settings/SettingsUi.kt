@@ -51,9 +51,9 @@ import club.touchtech.openmemeband.ui.band.ConnectingStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
-import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -145,17 +145,8 @@ internal fun SettingsNavRow(
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
     enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    ListRow(
-        title = title,
-        subtitle = subtitle,
-        enabled = enabled,
-        onClick = onClick,
-        leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { Chevron() },
-    )
-}
+    onClick: (() -> Unit)?,
+) = NavRow(title, subtitle, icon, iconContainer, iconContent, enabled, onClick)
 
 /**
  * A Settings row with a switch and an optional [icon] tile. Tapping the row runs [onRowClick]
