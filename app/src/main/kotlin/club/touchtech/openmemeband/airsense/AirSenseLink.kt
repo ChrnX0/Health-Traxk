@@ -33,6 +33,7 @@ internal enum class AirSenseTrouble(val unpaired: Boolean = false) {
 
     /** It is there, and doesn't answer or answers what can't be understood. */
     SILENT,
+    OTHER_MODEL,
 
     /** The phone couldn't seal the key. */
     NOT_KEPT(unpaired = true),
