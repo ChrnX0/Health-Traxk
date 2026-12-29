@@ -6,6 +6,9 @@ import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import kotlin.math.roundToLong
 
+/** The number that goes by [key] in a question, with how its pages write it and hold its days against each other. */
+public fun askNumber(key: String): NumberKind = AskNumbers.number(key)
+
 /** What the words of a question mean for each number: which night "ontem" is, what it is counted in, and which side of it is the good one. */
 internal object AskNumbers {
     /** Which day a word for one means. */
