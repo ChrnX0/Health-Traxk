@@ -841,7 +841,7 @@
     <string name="traxk_sensor_use">Ver mudanças</string>
     <string name="traxk_sensor_in_use">Em uso</string>
     <string name="traxk_sensor_mine">Seus ajustes</string>
-    <string name="traxk_sensor_mine_body">Seus valores de antes do perfil “%1$s”, guardados em %2$s.</string>
+    <string name="traxk_sensor_mine_body">Seus valores de antes do perfil “%1$s”, guardados %2$s.</string>
     <string name="traxk_sensor_restore">Voltar aos meus ajustes</string>
     <string name="traxk_sensor_nothing">A pulseira já está com esses valores.</string>
     <string name="traxk_sensor_will_change">Isto muda na pulseira:</string>

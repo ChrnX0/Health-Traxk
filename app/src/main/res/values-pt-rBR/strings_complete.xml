@@ -896,7 +896,6 @@
     <string name="today_percent">%1$d%%</string>
     <string name="today_percent_scale">%1$d\u00A0–\u00A0100%%</string>
     <string name="today_range">%1$d\u00A0–\u00A0%2$d\u00A0bpm</string>
-    <string name="today_reading_at">%1$s, %2$s</string>
     <string name="today_spo2_scale" formatted="false">85\u00A0–\u00A0100%</string>
     <string name="today_steps_to_go">Faltam\u00A0%1$s\u00A0· cerca de %2$s de caminhada</string>
     <string name="today_stress_range_meta">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>

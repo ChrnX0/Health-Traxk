@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.text.Collator
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +150,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
         applied?.let { current ->
             item {
                 SettingsCard(stringResource(R.string.traxk_sensor_mine)) {
-                    BodyNote(stringResource(R.string.traxk_sensor_mine_body, stringResource(profileName(current.profile)), dateTime(context, current.at)))
+                    BodyNote(stringResource(R.string.traxk_sensor_mine_body, stringResource(profileName(current.profile)), whenText(current.at / 1000, inside = true)))
                     PillButton(
                         stringResource(R.string.traxk_sensor_restore),
                         { pending = Pending(null, SensorProfiles.changes(current.before, values)) },
@@ -224,10 +225,10 @@ internal fun BandConditionPage() {
                 val at = seen.batteryAt
                 ListRow(
                     stringResource(R.string.traxk_band_state_battery),
-                    if (level == null) unknown else if (at == null) "$level%" else stringResource(R.string.traxk_band_state_battery_at, level, dateTime(context, at)),
+                    if (level == null) unknown else if (at == null) "$level%" else stringResource(R.string.traxk_band_state_battery_at, level, whenText(at / 1000, inside = true)),
                 )
             }
-            row { ListRow(stringResource(R.string.traxk_band_state_sync), sync.lastSyncMillis?.let { dateTime(context, it) } ?: stringResource(R.string.h_never_synced)) }
+            row { ListRow(stringResource(R.string.traxk_band_state_sync), sync.lastSyncMillis?.let { whenText(it / 1000) } ?: stringResource(R.string.h_never_synced)) }
             row {
                 SettingsNavRow(stringResource(R.string.traxk_band_state_drops), counted(R.plurals.traxk_band_state_drops_sub, drops)) {
                     navigator.push(Route.SettingsSub(SettingsPage.CONNECTION))
@@ -252,7 +253,7 @@ internal fun BandConditionPage() {
                 row { ListRow(stringResource(R.string.traxk_band_state_left), stringResource(R.string.traxk_band_state_left_sub, oneDecimal.format(rate.daysLeft(level)))) }
             }
             BatteryDrain.lastCharge(log)?.let { at ->
-                row { ListRow(stringResource(R.string.traxk_band_state_charged), dateTime(context, at)) }
+                row { ListRow(stringResource(R.string.traxk_band_state_charged), whenText(at / 1000)) }
             }
             SensorProfile.entries.forEach { profile ->
                 BatteryDrain.rate(log) { it.profile == profile.name }?.let { r ->
@@ -358,7 +359,7 @@ internal fun FirmwareMapPage() {
                 }
                 Section("${firmware.model}\u00A0· ${firmware.version}") {
                     answers.forEach { (name, a) ->
-                        row { ListRow(name, stringResource(R.string.today_sub, if (a.offered) yes else no, dateTime(context, a.at))) }
+                        row { ListRow(name, stringResource(R.string.today_sub, if (a.offered) yes else no, whenText(a.at / 1000, inside = true))) }
                     }
                 }
             }
@@ -375,7 +376,7 @@ internal fun FirmwareMapPage() {
         measured?.let { map ->
             settingsSection(R.string.traxk_fwmap_measured) {
                 HealthStore.Measured.entries.forEach { m ->
-                    row { ListRow(stringResource(measuredName(m)), map[m]?.let { dateTime(context, it * 1000) } ?: stringResource(R.string.traxk_fwmap_not_measured)) }
+                    row { ListRow(stringResource(measuredName(m)), map[m]?.let { whenText(it) } ?: stringResource(R.string.traxk_fwmap_not_measured)) }
                 }
             }
         }

@@ -44,7 +44,10 @@ fun timeFormat(context: Context, locale: Locale): DateTimeFormatter =
 @Composable
 fun timeFormat(): DateTimeFormatter = timeFormat(LocalContext.current, LocalConfiguration.current.locales[0])
 
-/** A date, an hour or both, as Android writes them for this phone; [show] is what goes in, in Android's own FORMAT_SHOW flags. In the time of [zone], or of the phone. */
+/**
+ * A date, an hour or both, as Android writes them for this phone; [show] is what goes in, in Android's own FORMAT_SHOW flags. In the time of [zone], or of the
+ * phone. For what isn't drawn again at midnight, such as a widget: a page calls a day by its name, with `whenText` or `momentText`.
+ */
 fun dateTimeText(context: Context, millis: Long, show: Int, zone: String? = null): String {
     val locale = context.resources.configuration.locales[0]
     return DateUtils.formatDateRange(context, Formatter(StringBuilder(), locale), millis, millis, show, zone).toString().wholeHours().wholeDates(locale)
@@ -211,13 +214,6 @@ internal fun rangeText(first: String, last: String): String =
 @Composable
 internal fun shortRange(first: String, last: String): String =
     if (first == last) last else stringResource(R.string.today_day_range, startOfRange(first, last), last)
-
-/** "Today, 08:40" for a reading's time, and "today, 08:40" when it stands [inside] a sentence. */
-@Composable
-fun readingTime(epochSeconds: Long, clock: Clock, inside: Boolean = false): String {
-    val date = Instant.ofEpochSecond(epochSeconds).atZone(currentZone()).toLocalDate()
-    return stringResource(R.string.today_reading_at, dayName(date, inside), clock.at(epochSeconds))
-}
 
 /** One-letter weekday labels in the phone's language. */
 @Composable

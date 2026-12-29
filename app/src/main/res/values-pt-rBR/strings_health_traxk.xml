@@ -234,6 +234,6 @@
     <string name="traxk_hc_syncing">Conexão Saúde em sincronização</string>
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
-    <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
+    <string name="traxk_hc_last">Último envio à Conexão Saúde: %1$s</string>
     <string name="calendar_no_title">(sem título)</string>
 </resources>

@@ -13,7 +13,6 @@
     <string name="today_band_button">Band</string>
     <string name="today_band_button_battery">Band, %1$d%% battery</string>
     <string name="today_edit_goals">Edit goals</string>
-    <string name="today_reading_at">%1$s, %2$s</string>
 
     <!-- One-time GitHub star card -->
     <string name="star_nudge_title">Enjoying Health-Traxk?</string>
