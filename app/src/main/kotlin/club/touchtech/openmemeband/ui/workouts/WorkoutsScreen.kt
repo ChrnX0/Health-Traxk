@@ -62,6 +62,8 @@ import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.LineButton
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -110,6 +112,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     var beginning by rememberSaveable { mutableStateOf(false) }
     // From when to when the workout ran that is being given a number.
     var rating by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
+    // Of the older months only their totals stand; these are the ones whose workouts were asked for.
+    var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
 
     val all = workouts
     // Each type once, with its sport for the icon and group; groups in the table's order.
@@ -207,9 +211,17 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             }
         }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard(stringResource(R.string.h_no_workouts_title), stringResource(R.string.h_no_workouts_body)) }
-        months.forEach { month ->
-            card(month.month.toString()) { MonthHead(month) { n.push(Route.TrainingMonths(active, month.month.atDay(1))) } }
-            rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w, w.start in holders) { n.push(Route.Workout(w.start)) } }
+        // The newest months are listed; the older ones, which would make the page go on for years, are a press away.
+        months.forEachIndexed { index, month ->
+            val key = month.month.toString()
+            val folds = index >= MONTHS_OPEN
+            val open = !folds || key in unfolded
+            card(key) { MonthHead(month) { n.push(Route.TrainingMonths(active, month.month.atDay(1))) } }
+            if (open) rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w, w.start in holders) { n.push(Route.Workout(w.start)) } }
+            if (folds) card("$key-fold") {
+                val label = if (open) stringResource(R.string.workouts_hide_month) else stringResource(R.string.workouts_show_month, counted(R.plurals.count_workouts, month.ids.size))
+                LineButton(label, { unfolded = if (open) unfolded - key else unfolded + key })
+            }
         }
     }
 
@@ -482,6 +494,9 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int
 private const val SHOWN_SPLITS = 3
 
 // ---------------------------------------------------------------- List
+
+/** How many months of the list start with their workouts in sight. */
+private const val MONTHS_OPEN = 2
 
 /** The name of a month and what its workouts add up to, which opens the page that holds it against the others. */
 @Composable

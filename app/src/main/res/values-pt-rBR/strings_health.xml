@@ -133,6 +133,8 @@
     <string name="workouts_synced_hours">Sincronizado há %1$d\u00A0h</string>
     <string name="workouts_synced_on">Última sincronização: %1$s</string>
     <string name="workouts_filter_all">Todos os tipos</string>
+    <string name="workouts_show_month">Mostrar %1$s</string>
+    <string name="workouts_hide_month">Recolher</string>
     <string name="workouts_filter_title">Tipo de treino</string>
     <string name="workouts_cat_outdoor">Ao ar livre</string>
     <string name="workouts_cat_indoor">Cardio em ambiente interno</string>

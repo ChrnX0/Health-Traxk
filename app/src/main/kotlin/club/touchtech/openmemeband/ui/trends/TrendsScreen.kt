@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.lineHeight
+import club.touchtech.openmemeband.ui.overview.AnalysisRows
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
@@ -283,15 +284,7 @@ private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, ac
 /** The screens that look at the whole history, so they are here whatever this period has. */
 private fun LazyListScope.explore(navigator: Navigator) {
     item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
-    item(key = "discoveries") {
-        RowGroup {
-            row { NavRow(stringResource(R.string.ask_title), stringResource(R.string.ask_row_sub), R.drawable.ic_search) { navigator.push(Route.Ask) } }
-            row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
-            row { NavRow(stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub), R.drawable.ic_favorite) { navigator.push(Route.HeartMovers) } }
-            row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
-            row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
-        }
-    }
+    item(key = "discoveries") { AnalysisRows(navigator) }
 }
 
 // ------------------------------------------------------------------ Period
