@@ -76,13 +76,14 @@ public object SelfTrial {
         val used = whole.flatten()
         val skipped = used.count { it.day in notFollowed }
         if (whole.size < MIN_BLOCKS) return Result(Answer.NOT_ENOUGH, null, whole.size, skipped)
-        val differences = whole.map { block ->
+        val sides = whole.map { block ->
             val (with, without) = block.partition { it.withFactor }
-            with.map { byDay.getValue(it.day) }.average() - without.map { byDay.getValue(it.day) }.average()
-        }.toDoubleArray()
+            with.map { byDay.getValue(it.day) }.average() to without.map { byDay.getValue(it.day) }.average()
+        }
+        val differences = sides.map { (with, without) -> with - without }.toDoubleArray()
         val mean = differences.average()
         val effect = Estimate(mean, edge(differences, mean, differences.min()), edge(differences, mean, differences.max()), used.size)
-        val matters = plan.metric.noticeable
+        val matters = plan.metric.noticeable.from(sides.map { (_, without) -> without }.average())
         val answer = when {
             effect.low > -matters && effect.high < matters -> Answer.NO_REAL_DIFFERENCE
             effect.low > 0 -> Answer.RAISES

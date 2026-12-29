@@ -28,8 +28,9 @@ internal fun kind(key: String): NumberKind = HealthNumbers[key]!!
 /** All there are: those the app knows of and one for each kind of Health Connect. */
 internal val kinds = (HealthNumbers.ALL + ExternalKinds.ALL.flatMap { of -> of.numbers.map { it.first } }).distinctBy { it.key }
 
+/** What is worth a word follows what one had before where it is a part of that: 40 here. */
 internal fun change(key: String, by: Double, low: Double, high: Double, answer: Answer = if (by > 0) Answer.HIGHER else Answer.LOWER, days: Int = 28, forLength: Boolean = false) =
-    Change(kind(key), null, answer, Estimate(by, low, high, days), noticeable = kind(key).noticeable ?: 1.0, forLength)
+    Change(kind(key), null, answer, Estimate(by, low, high, days), noticeable = kind(key).noticeable?.from(40.0) ?: 1.0, forLength)
 
 /** [kind] measured on each of the last [days] days, today left out. */
 internal fun known(key: String, value: Double, days: Int, source: String? = null, app: String? = source, before: Long = 1) = Known(

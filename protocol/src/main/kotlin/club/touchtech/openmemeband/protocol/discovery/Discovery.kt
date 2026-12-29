@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -17,25 +18,37 @@ public data class Reading(
 public data class Estimate(val value: Double, val low: Double, val high: Double, val nights: Int)
 
 /**
+ * The smallest difference worth a word: this [amount] in the number's own unit or, [ofItself], this much of what it is held against, for a number that some
+ * people have several times as much of as others.
+ */
+public data class Noticeable(val amount: Double, val ofItself: Boolean = false) {
+    /** In the number's own unit, for a difference from [value]. */
+    public fun from(value: Double): Double = if (ofItself) amount * abs(value) else amount
+}
+
+/**
  * What a night is measured by. [step] is the smallest spread believed, on the scale the signal is compared on,
  * so that a run of identical nights doesn't turn one step of the sensor into an event. [noticeable] is the
- * smallest difference worth acting on, in the signal's own unit. Both are choices of this app, not findings.
+ * smallest difference worth acting on. Both are choices of this app, not findings.
  */
-public enum class NightMetric(internal val step: Double, public val noticeable: Double, internal val strain: Int) {
+public enum class NightMetric(internal val step: Double, public val noticeable: Noticeable, internal val strain: Int) {
     /** Beats per minute. */
-    RESTING_HR(1.0, 2.0, 1),
+    RESTING_HR(1.0, Noticeable(2.0), 1),
 
-    /** RMSSD in ms, compared on the log scale: it is lopsided between nights, and that is the usual choice for a personal range (Plews et al. 2013, Sports Med 43:773). */
-    HRV(0.05, 4.0, -1),
+    /**
+     * RMSSD in ms, compared on the log scale: it is lopsided between nights, and that is the usual choice for a personal range (Plews et al. 2013, Sports Med 43:773).
+     * One person has 20 ms and another 100, so what is worth a word is a tenth of one's own. How that was chosen: docs/motor-de-descobertas.md.
+     */
+    HRV(0.05, Noticeable(0.1, ofItself = true), -1),
 
     /** Percent. */
-    SPO2(1.0, 1.0, -1),
+    SPO2(1.0, Noticeable(1.0), -1),
 
     /** Breaths per minute. */
-    BREATHING(0.3, 0.5, 1),
+    BREATHING(0.3, Noticeable(0.5), 1),
 
     /** Minutes asleep. It says nothing about strain: a short night is often a choice. */
-    SLEEP_MINUTES(10.0, 15.0, 0),
+    SLEEP_MINUTES(10.0, Noticeable(15.0), 0),
     ;
 
     internal fun scaled(value: Double): Double = if (this == HRV) ln(value) else value

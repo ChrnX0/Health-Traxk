@@ -141,6 +141,20 @@ class HabitsTest {
         assertTrue(hrv.by.low < hrv.by.value && hrv.by.value < hrv.by.high && hrv.by.high < 0, "${hrv.by}")
     }
 
+    /** 6 ms are much to who has 20 and little to who has 100. */
+    @Test
+    fun `how much less HRV is worth a word goes by how much one has`() {
+        fun hrv(usual: Int, less: Double) = assertNotNull(found(List(80) { i ->
+            night(first + i, Measure.HRV to usual * exp(wobble(i, 10) / 200.0) * if (third(i)) 1 - less else 1.0, with = third(i))
+        })[Measure.HRV])
+        for (usual in listOf(20, 100)) {
+            val told = hrv(usual, less = 0.15)
+            assertEquals(Answer.LOWER, told.answer, "$told")
+            assertEquals(1.5, told.weight, 0.1, "once and a half a tenth of what one has")
+            assertEquals(Answer.ALIKE, hrv(usual, less = 0.06).answer, "of $usual")
+        }
+    }
+
     @Test
     fun `an HRV of zero is no reading`() {
         val nights = List(60) { i -> night(first + i, Measure.HRV to 50 + wobble(i, 10), with = third(i)) }

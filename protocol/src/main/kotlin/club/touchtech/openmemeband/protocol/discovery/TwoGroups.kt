@@ -14,8 +14,7 @@ import kotlin.math.sqrt
 internal class Scale(
     /** The smallest spread believed, on the scale it is compared on. */
     val step: Double,
-    /** The smallest difference worth a word, in its own unit. */
-    val noticeable: Double,
+    val noticeable: Noticeable,
     /** How much of what sets a day apart the next one usually still has. */
     val carry: Double,
     /** Whose scale it is compared on, where that isn't its own. */
@@ -48,8 +47,11 @@ internal object TwoGroups {
     /** The number of a [day], on the scale it is compared on. [off] says on which kind of day, [source] who measured it, and [length] how long the night was. */
     class Point(val day: Long, val off: Boolean, val source: String?, var value: Double, val length: Double = 0.0)
 
-    /** [with] is the middle of the days with it, [without] what the same days would be without it, and [by] the first less the second, from so many days with it. */
-    class Told(val answer: Habits.Answer, val with: Double, val without: Double, val by: Estimate)
+    /**
+     * [with] is the middle of the days with it, [without] what the same days would be without it, and [by] the first less the second, from so many days with it.
+     * A difference from [without] is worth a word from [noticeable] on, in the unit of the number.
+     */
+    class Told(val answer: Habits.Answer, val with: Double, val without: Double, val by: Estimate, val noticeable: Double)
 
     class Compared(private val scale: Scale, private val with: Double, private val apart: Double, private val chance: Double, private val free: Double, private val days: Int) {
         /** How often luck alone brings days so far apart. */
@@ -61,14 +63,15 @@ internal object TwoGroups {
             val middle = scale.unscaled(with)
             fun by(apart: Double) = middle - scale.unscaled(with - apart)
             val by = Estimate(by(apart), by(apart - margin), by(apart + margin), days)
+            val without = middle - by.value
+            val noticeable = scale.noticeable.from(without)
             val answer = when {
-                by.low > -scale.noticeable && by.high < scale.noticeable -> Habits.Answer.ALIKE
-                byLuck > limit || abs(by.value) < scale.noticeable -> Habits.Answer.UNKNOWN
+                by.low > -noticeable && by.high < noticeable -> Habits.Answer.ALIKE
+                byLuck > limit || abs(by.value) < noticeable -> Habits.Answer.UNKNOWN
                 by.value > 0 -> Habits.Answer.HIGHER
                 else -> Habits.Answer.LOWER
             }
-            val without = middle - by.value
-            return if (scale.ofClock) Told(answer, middle.mod(DAY), without.mod(DAY), by) else Told(answer, middle, without, by)
+            return if (scale.ofClock) Told(answer, middle.mod(DAY), without.mod(DAY), by, noticeable) else Told(answer, middle, without, by, noticeable)
         }
     }
 

@@ -68,7 +68,7 @@ public object ChangeDay {
             if (points.isEmpty()) return
             val sides = (listOf(from) + points + to).zipWithNext()
             val levels = sides.map { (a, b) -> trimmedMean(values.copyOfRange(a, b)) }
-            if (levels.zipWithNext().any { (a, b) -> abs(b - a) < metric.noticeable }) return
+            if (levels.zipWithNext().any { (a, b) -> abs(b - a) < metric.noticeable.from(a) }) return
             cuts += points
             sides.forEach { (a, b) -> search(a, b) }
         }

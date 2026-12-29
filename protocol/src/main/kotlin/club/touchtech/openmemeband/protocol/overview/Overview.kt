@@ -32,6 +32,7 @@ public data class Change(
     val source: String?,
     val answer: Habits.Answer,
     val by: Estimate,
+    /** The smallest one worth a word, in the unit of [by]. */
     val noticeable: Double,
     /** Whether it is the difference between nights as long, and not the one between the averages: shorter nights have less of every stage. */
     val forLength: Boolean = false,
@@ -45,7 +46,7 @@ public data class Change(
     public companion object {
         /** As the account of the nights has it, which the page of the sleep shows. */
         public fun of(difference: Habits.Difference): Change =
-            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.measure.noticeable, difference.measure.byLength)
+            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.noticeable, difference.measure.byLength)
 
         /** As the page of the scale has it: within what water alone can change, or an error of the scale, nobody can tell. */
         public fun ofWeight(change: ScaleTrend.Change, source: String?): Change = ofScale(HealthNumbers.WEIGHT, source, change, ScaleTrend.weightMargin(change), ScaleTrend.weightChanged(change))

@@ -113,6 +113,20 @@ class OverviewTest {
     }
 
     @Test
+    fun `the HRV that another app tells goes by a tenth of what one had, as that of the band does`() {
+        fun change(usual: Int, less: Double) =
+            of(known("hrv", source = watch) { usual * (1 + wobble(it, 5) / 100.0) * if (it < 28) 1 - less else 1.0 }).changes.single()
+        for (usual in listOf(20, 100)) {
+            val told = change(usual, less = 0.15)
+            assertEquals(Answer.LOWER, told.answer, "$told")
+            assertEquals(usual / 10.0, told.noticeable, usual / 500.0)
+            assertEquals(Answer.ALIKE, change(usual, less = 0.04).answer, "of $usual")
+            val night = Change.of(Habits.Difference(Habits.Measure.HRV, Answer.LOWER, usual * 0.85, usual.toDouble(), Estimate(-usual * 0.15, -usual * 0.2, -usual * 0.1, 28)))
+            assertEquals(usual / 10.0 to 1.5, night.noticeable to night.weight)
+        }
+    }
+
+    @Test
     fun `the sleep is held against seven hours`() {
         fun sleep(minutes: Int) = of(known("sleep") { minutes + wobble(it, 20) }).area(HealthArea.SLEEP)
         assertEquals(State.ATTENTION, sleep(380).state)
@@ -423,7 +437,7 @@ class OverviewTest {
                 var off = 0.0
                 Known(kind, null, List(57) { i ->
                     off = kind.carry * off + sqrt(1 - kind.carry * kind.carry) * gauss()
-                    Reading(today - 56 + i, 100 + off * (kind.noticeable ?: 10.0) * 3)
+                    Reading(today - 56 + i, 100 + off * (kind.noticeable?.from(100.0) ?: 10.0) * 3)
                 }, null)
             }
             Overview.of(today, known).changes.any { it.told }
@@ -442,7 +456,7 @@ class OverviewTest {
             // Some of them changed a little, so that how they are judged together decides which are told.
             val known = kinds.map { kind ->
                 val more = random.nextInt(3) * 1.5
-                Known(kind, null, List(56) { i -> Reading(today - 55 + i, 100 + kind.noticeable!! * (3 * gauss() + if (i >= 28) more else 0.0)) }, null)
+                Known(kind, null, List(56) { i -> Reading(today - 55 + i, 100 + kind.noticeable!!.from(100.0) * (3 * gauss() + if (i >= 28) more else 0.0)) }, null)
             }
             fun told(group: (NumberKind) -> Any?) = DayNumbers.lately(known.map { DayNumbers.Series(it.kind.key, it.days, it.kind.noticeable, it.kind.carry, group(it.kind)) }, today)
                 .filter { it.answer == Answer.HIGHER || it.answer == Answer.LOWER }.map { it.key }.toSet()
@@ -460,7 +474,7 @@ class OverviewTest {
         kinds.zip(Habits.Measure.entries) { kind, measure ->
             assertEquals(measure.noticeable to NumberKind.Compared.NIGHTS, kind.noticeable to kind.compared)
             val difference = Habits.Difference(measure, Answer.HIGHER, 2.0, 1.0, Estimate(1.0, 0.5, 1.5, 28))
-            assertEquals(Change(kind, null, Answer.HIGHER, difference.by, measure.noticeable, measure.byLength), Change.of(difference))
+            assertEquals(Change(kind, null, Answer.HIGHER, difference.by, measure.noticeable.from(1.0), measure.byLength), Change.of(difference))
             assertEquals(difference.weight, Change.of(difference).weight)
         }
     }

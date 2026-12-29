@@ -68,6 +68,16 @@ class ChangeDayTest {
     }
 
     @Test
+    fun `how far the HRV has to go to be told goes by how much one had`() {
+        fun changes(usual: Int, less: Double) =
+            ChangeDay.find(mapOf(NightMetric.HRV to List(120) { Reading(it.toLong(), usual * (1 + it % 3 / 100.0) * if (it < 60) 1.0 else 1 - less) })).changes.map { it.day }
+        for (usual in listOf(20, 100)) {
+            assertEquals(listOf(60L), changes(usual, less = 0.15), "of $usual")
+            assertEquals(emptyList(), changes(usual, less = 0.06), "of $usual")
+        }
+    }
+
+    @Test
     fun `names a change of source or of firmware on the same days`() {
         val nights = shifted(Random(9), 70, 6.0).map { it.copy(source = if (it.day < 70) "import" else "band") }
         val bySource = ChangeDay.find(mapOf(NightMetric.RESTING_HR to nights)).changes.single()
