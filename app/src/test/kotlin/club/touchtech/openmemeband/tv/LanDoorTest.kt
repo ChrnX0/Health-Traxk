@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.protocol.tv.TvFault
 import club.touchtech.openmemeband.protocol.tv.TvKey
 import club.touchtech.openmemeband.protocol.tv.TvPairing
 import club.touchtech.openmemeband.protocol.tv.TvPress
+import club.touchtech.openmemeband.protocol.tv.TvSession
 import java.io.File
 import java.net.ConnectException
 import kotlinx.coroutines.awaitCancellation
@@ -37,6 +38,7 @@ class LanDoorTest {
     private val house = HashMap<String, SimulatedTv>()
     private var announced = emptyList<FoundTv>()
     private var searches = 0
+    private val tried = ArrayList<String>()
     private lateinit var store: TvStore
 
     private val search = object : TvSearch {
@@ -49,7 +51,12 @@ class LanDoorTest {
     }
 
     private val door by lazy {
-        LanDoor(store, search, searchMs = 300) { host -> TvDial { port -> (house[host] ?: throw ConnectException("nobody at $host")).dial.connect(port) } }
+        LanDoor(store, search, searchMs = 300) { host ->
+            TvDial { port ->
+                if (port == TvSession.PORT) tried += host
+                (house[host] ?: throw ConnectException("nobody at $host")).dial.connect(port)
+            }
+        }
     }
 
     @Before
@@ -161,7 +168,9 @@ class LanDoorTest {
         assertEquals(TvFault.AWAY, fault())
         // Announced where it doesn't answer: some routers remember a TV that was unplugged.
         announced = listOf(FoundTv("Sala", "192.168.0.20", sala.mac))
+        tried.clear()
         assertEquals(TvFault.AWAY, fault())
+        assertEquals("nobody waits twice for the same address", listOf("192.168.0.20"), tried)
     }
 
     @Test

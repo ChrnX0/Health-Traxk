@@ -138,7 +138,7 @@ class TvBandApp internal constructor(
             is RemoteState.Ready -> if (state.tv.on) "on" else "off"
             is RemoteState.Failed -> word(state.why)
         }
-        val all = if (state == RemoteState.Failed(TvTrouble.NO_TV)) Tvs() else tvs.read()
+        val all = tvs.read()
         val names = shown(all)
         val tv = (state as? RemoteState.Ready)?.tv
         return JSONObject().put("t", "tv").put("l", bandAppLanguage(context)).put("s", how)

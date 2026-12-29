@@ -208,6 +208,23 @@ class TvBandAppTest {
         wrist.key("down", ago = -900_000)
         advanceTimeBy(1_000)
         assertEquals(listOf("UP", "DOWN"), wrist.door.keys)
+        wrist.remote.rest()
+        wrist.told()
+        wrist.door.opensIn = 5_000
+        val n = wrist.key("pow", ago = -900_000)
+        advanceTimeBy(10_000)
+        assertEquals("and waits no longer than one made now", listOf(n to "late"), wrist.answers())
+    }
+
+    @Test
+    fun `a finger that rested on a key long ago holds nothing`() = wrist { wrist ->
+        wrist.hello()
+        advanceTimeBy(1_000)
+        wrist.told()
+        val n = wrist.key("vu", ago = 4_100, kind = "hold")
+        advanceTimeBy(3_000)
+        assertEquals(listOf(n to "late"), wrist.answers())
+        assertEquals(emptyList<String>(), wrist.door.keys)
     }
 
     // --- Power, which turns the TV on and off by turns ---
@@ -261,6 +278,16 @@ class TvBandAppTest {
         wrist.says("""{"t":"look"}""")
         advanceTimeBy(1_000)
         assertEquals(listOf("conn", "pair"), wrist.states())
+    }
+
+    @Test
+    fun `what changes nothing on the wrist isn't said again`() = wrist { wrist ->
+        wrist.hello()
+        advanceTimeBy(1_000)
+        wrist.told()
+        store.learned("1", host = "192.168.0.99", keys = listOf("0a", "0b"))
+        advanceTimeBy(1_000)
+        assertEquals(emptyList<JSONObject>(), wrist.told())
     }
 
     @Test
@@ -335,14 +362,14 @@ class TvBandAppTest {
 
     private val three = listOf(tv("1", "TV da sala"), tv("2", "TV do quarto"), tv("3", "TV da cozinha"))
 
-    private fun JSONObject.names() = getJSONArray("a").let { a -> List(a.length()) { a.getString(it) } }
+    private fun JSONObject.tvs() = getJSONArray("a").let { a -> List(a.length()) { a.getString(it) } }
 
     @Test
     fun `the wrist knows every TV, and chooses one by its place and its name`() = wrist(three) { wrist ->
         wrist.hello()
         advanceTimeBy(1_000)
         val told = wrist.told().last()
-        assertEquals(listOf("TV da sala", "TV do quarto", "TV da cozinha") to 0, told.names() to told.getInt("i"))
+        assertEquals(listOf("TV da sala", "TV do quarto", "TV da cozinha") to 0, told.tvs() to told.getInt("i"))
         wrist.says("""{"t":"pick","i":2,"n":"TV da cozinha"}""")
         wrist.key("ok")
         advanceTimeBy(1_000)
@@ -357,13 +384,36 @@ class TvBandAppTest {
         wrist.hello()
         advanceTimeBy(1_000)
         store.forget("2")
-        wrist.says("""{"t":"pick","i":1,"n":"TV do quarto"}""")
-        wrist.says("""{"t":"pick","i":9,"n":"TV da cozinha"}""")
-        wrist.says("""{"t":"pick"}""")
         advanceTimeBy(1_000)
-        assertEquals("1", store.read().current?.id)
-        val told = wrist.told().last()
-        assertEquals("and the wrist hears which there are", listOf("TV da sala", "TV da cozinha") to 0, told.names() to told.getInt("i"))
+        wrist.told()
+        for (pick in listOf("""{"t":"pick","i":1,"n":"TV do quarto"}""", """{"t":"pick","i":9,"n":"TV da cozinha"}""", """{"t":"pick"}""")) {
+            wrist.says(pick)
+            advanceTimeBy(1_000)
+            assertEquals("1", store.read().current?.id)
+            val told = wrist.told().last()
+            assertEquals("and the wrist hears which there are", listOf("TV da sala", "TV da cozinha") to 0, told.tvs() to told.getInt("i"))
+        }
+    }
+
+    @Test
+    fun `choosing the TV that already is in use is answered too`() = wrist(three) { wrist ->
+        wrist.hello()
+        advanceTimeBy(1_000)
+        wrist.told()
+        wrist.says("""{"t":"pick","i":0,"n":"TV da sala"}""")
+        advanceTimeBy(1_000)
+        assertEquals(listOf("on"), wrist.states())
+        assertEquals("with the connection there was", 1, wrist.door.visits.size)
+    }
+
+    @Test
+    fun `a name goes without what the wrist can't draw, and chooses its TV all the same`() = wrist(listOf(tv("1", "TV da sala"), tv("2", "\uD83D\uDCFA Quarto"))) { wrist ->
+        wrist.hello()
+        advanceTimeBy(1_000)
+        assertEquals(listOf("TV da sala", "Quarto"), wrist.told().last().tvs())
+        wrist.says("""{"t":"pick","i":1,"n":"Quarto"}""")
+        runCurrent()
+        assertEquals("2", store.read().current?.id)
     }
 
     @Test
@@ -372,7 +422,7 @@ class TvBandAppTest {
         wrist.hello()
         advanceTimeBy(1_000)
         val told = wrist.told().last()
-        assertEquals(listOf("TV 0", "TV 1", "TV 2", "TV 3", "TV 4", "TV 8") to 5, told.names() to told.getInt("i"))
+        assertEquals(listOf("TV 0", "TV 1", "TV 2", "TV 3", "TV 4", "TV 8") to 5, told.tvs() to told.getInt("i"))
         wrist.says("""{"t":"pick","i":5,"n":"TV 8"}""")
         advanceTimeBy(1_000)
         assertEquals("8", store.read().current?.id)
@@ -386,7 +436,7 @@ class TvBandAppTest {
         store.forget("1")
         advanceTimeBy(1_000)
         val told = wrist.told().last()
-        assertEquals("without the name of a TV that isn't there", "none" to emptyList<String>(), told.getString("s") to told.names())
+        assertEquals("without the name of a TV that isn't there", "none" to emptyList<String>(), told.getString("s") to told.tvs())
         assertTrue(wrist.door.last.closed)
     }
 

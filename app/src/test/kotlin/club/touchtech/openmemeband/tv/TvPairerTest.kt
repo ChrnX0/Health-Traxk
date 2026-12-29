@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.tv.SimulatedTv
 import club.touchtech.openmemeband.protocol.tv.TvDial
 import java.io.File
 import java.net.ConnectException
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,8 +39,16 @@ class TvPairerTest {
     private var paired = 0
     private val store by lazy { TvStore(context) }
     private val pairer by lazy {
-        TvPairer(store, scope, barred = { barred }, onPaired = { paired++ }) { host -> TvDial { port -> (house[host] ?: throw ConnectException("nobody at $host")).dial.connect(port) } }
+        TvPairer(store, scope, barred = { barred }, onPaired = { paired++ }) { host ->
+            TvDial { port ->
+                if (host == here.host) answers.await()
+                (house[host] ?: throw ConnectException("nobody at $host")).dial.connect(port)
+            }
+        }
     }
+
+    /** The TV of the living room answers once this is down to zero. */
+    private var answers = CountDownLatch(0)
 
     @Before
     fun clean() {
@@ -164,6 +173,29 @@ class TvPairerTest {
         pairer.code(quarto.code!!)
         assertEquals("Quarto", reached<Pairing.Done>().tv.name)
         assertEquals(listOf("Quarto"), store.read().list.map { it.name })
+    }
+
+    @Test
+    fun `a TV that answers after another was picked doesn't take its place`() {
+        answers = CountDownLatch(1)
+        pairer.begin(here)
+        pairer.begin(FoundTv("Quarto", "192.168.0.21", quarto.mac))
+        val now = reached<Pairing.Code>()
+        answers.countDown()
+        runBlocking { delay(300) }
+        assertEquals("Quarto" to now, now.tv.name to pairer.state.value)
+        assertNull("and shows no code for nothing", sala.code)
+    }
+
+    @Test
+    fun `what was typed before the TV shows its code is no answer to it`() {
+        answers = CountDownLatch(1)
+        pairer.begin(here)
+        pairer.code("ABCDEF")
+        answers.countDown()
+        reached<Pairing.Code>()
+        runBlocking { delay(200) }
+        assertEquals(Pairing.Code(here), pairer.state.value)
     }
 
     @Test

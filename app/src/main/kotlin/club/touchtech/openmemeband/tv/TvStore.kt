@@ -63,7 +63,7 @@ class TvStore(private val context: Context) {
     }
 
     /** The last one takes the secret along: nothing of a remote control stays in the phone. */
-    fun forget(id: String) = change { tvs -> Tvs(tvs.list.filter { it.id != id }, tvs.current?.takeIf { it.id != id }) }
+    fun forget(id: String) = change { tvs -> tvs.copy(list = tvs.list.filter { it.id != id }) }
 
     fun choose(id: String) = change { tvs -> tvs.copy(current = tvs.list.firstOrNull { it.id == id } ?: tvs.current) }
 
