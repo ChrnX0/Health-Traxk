@@ -40,8 +40,11 @@ internal sealed interface Sense {
     /** As long as this, whichever days they are: "em um mês". Up to today where nothing else says which. */
     data class Within(val period: Period) : Sense
 
-    /** The same days one [grain] before, of whatever time was spoken of: "o mesmo período do ano passado". */
-    data class SameTime(val grain: Grain) : Sense
+    /** The same days one [grain] before, of whatever time was spoken of, "o mesmo período do ano passado", or the [whole] of what they are part of: "o mesmo mês". */
+    data class SameTime(val grain: Grain, val whole: Boolean = false) : Sense
+
+    /** Its [place] among others: "a segunda melhor". */
+    data class Nth(val place: Int) : Sense
 
     /** Days of a kind. [last] is the last of them, which the same words mean when one tells what was. */
     data class Days(val which: Which, val last: Period? = null) : Sense
@@ -81,7 +84,10 @@ internal enum class Cue : Sense {
     /** "Do que antes". */
     THAN_BEFORE,
 
-    GOAL, REACHES, IN_A_ROW, LAST_TIME, FIRST_TIME, LAST_ONE,
+    GOAL,
+
+    /** Beside [GOAL] where it speaks of more than one. */
+    GOALS, REACHES, IN_A_ROW, LAST_TIME, FIRST_TIME, LAST_ONE,
 
     NORMAL, USUALLY, ENOUGH, GOOD, BAD, HIGH, LOW, MUCH, LITTLE, LATE, EARLY, REGULAR, NEED, EVER,
 
@@ -101,8 +107,16 @@ internal enum class Cue : Sense {
     /** "Que horas do dia", "em que parte do dia". Only what is a time of the day can be told so. */
     HOUR_OF_DAY,
 
+    /** What was spoken of last: "isso". */
+    THIS,
+
     /** What somebody says who has something, or fears it: "estou com". */
-    HAVE,
+    HAVE;
+
+    companion object {
+        /** What puts things in an order, the first of which is asked for. */
+        val RANKING = arrayOf(GREATEST, SMALLEST, LONGEST, SHORTEST, FASTEST, SLOWEST, BETTER, WORSE, RECORD)
+    }
 }
 
 internal enum class Tense {

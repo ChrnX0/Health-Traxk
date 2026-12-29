@@ -30,7 +30,7 @@ private fun Lexicon.nights() {
     thing("sleep", "sono; sonos; (horas|hora|minutos|tempo|tempo total|duracao|duracao total|quantidade|total de horas) (de|do) [$MINE] sono; (horas|hora|tempo) (dormidas|dormida|dormido|dormidos); sono total")
     say(listOf(Sense.Thing("sleep"), Sense.Of(Measure.NIGHTS)), "(noite|noites) de sono; (noite|noites) dormidas; (noite|noites) dormida")
     say("(minha|essa|nessa|desta|dessa|a) noite de sono") { calendar.night(now.today)?.let { listOf(Sense.Thing("sleep"), Sense.Time(it)) } }
-    thing("deep", "[(horas|hora|tempo|quantidade|minutos|fase|fases|estagio)] [(de|do)] [$MINE] sono (profundo|pesado|reparador); sono mais profundo; (fase|fases|estagio) (profunda|profundas|profundo)")
+    thing("deep", "profundo; [(horas|hora|tempo|quantidade|minutos|fase|fases|estagio)] [(de|do)] [$MINE] sono (profundo|pesado|reparador); sono mais profundo; (fase|fases|estagio) (profunda|profundas|profundo)")
     thing("rem", "[(horas|hora|tempo|quantidade|minutos|fase|fases|estagio)] [(de|do)] [$MINE] sono rem; (fase|fases|estagio) rem; rem; sono dos sonhos")
     thing("light", "[(horas|hora|tempo|quantidade|minutos|fase|fases|estagio)] [(de|do)] [$MINE] sono (leve|superficial); (fase|fases|estagio) (leve|leves)")
     thing("awake", "(tempo|minutos|horas) (acordado|acordada|desperto|desperta|em vigilia); vigilia; tempo sem dormir")
@@ -289,6 +289,7 @@ private fun Lexicon.comparing() {
     say(listOf(Cue.LONGEST, Cue.MORE), "mais (longo|longa|longos|longas|comprido|comprida|demorado|demorada); (maior|maiores) (duracao|tempo)")
     say(listOf(Cue.SHORTEST, Cue.LESS), "mais (curto|curta|curtos|curtas); (menor|menores) (duracao|tempo)")
     say(Cue.FASTEST, "mais (rapido|rapida|rapidos|rapidas|veloz)")
+    say(listOf(Cue.FASTEST, Cue.WHAT), "(a|as|o|os) mais (rapida|rapidas|rapidos|veloz)")
     say(Cue.SLOWEST, "mais (lento|lenta|lentos|lentas|devagar)")
     say(Cue.RECORD, "recorde; recordes; record; records; melhor marca; melhores marcas; marca")
 
@@ -322,10 +323,11 @@ private fun Lexicon.comparing() {
     say(Sense.Side(true), "(depois|apos|passado|passada) [(da|das|de|do|as|a|o)]; mais tarde (que|do que) [(as|a|o)]; a partir (da|das|de|do); acima (da|das|de|do)")
     say(Sense.Side(false), "antes [(da|das|de|do)]; ate (as|a|o); mais cedo (que|do que) [(as|a|o)]")
 
-    say(Cue.GOAL, "[$MINE] (meta|metas|objetivo|objetivos|alvo) [(diaria|diario|diarias|do dia|semanal)] [(de|do|dos|da|das|para|em)]")
+    say(Cue.GOAL, "[$MINE] (meta|objetivo|alvo) [(diaria|diario|do dia|semanal)] [(de|do|dos|da|das|para|em)]")
+    say(listOf(Cue.GOAL, Cue.GOALS), "[$MINE] (metas|objetivos) [(diarias|diarios|do dia|semanais)] [(de|do|dos|da|das|para|em)]")
     say(Cue.IN_A_ROW, "seguido; seguidos; seguida; seguidas; consecutivo; consecutivos; consecutiva; consecutivas; em sequencia; [(maior|melhor|minha maior|atual)] (sequencia|sequencias) [(de|em|com)]; em seguida; sem (parar|falhar|falha|interrupcao); direto; streak; ofensiva")
     say(Cue.LAST_TIME, "[(a|na|pela|da)] (ultima vez|ultimas vezes) [(que|q|em que|na qual)]; por ultimo")
-    say(Cue.FIRST_TIME, "[(a|na|pela|da)] (primeira vez|primeiras vezes) [(que|q|em que|na qual)]")
+    say(Cue.FIRST_TIME, "[(a|na|pela|da)] (primeira vez|primeiras vezes) [(que|q|em que|na qual)]; [(a|o|minha|meu)] (primeira|primeiro)")
     say(Cue.LAST_ONE, "ultimo; ultima; ultimos; ultimas; mais recente; mais recentes; atual; atuais; recente; recentes; de agora")
 }
 
@@ -373,7 +375,7 @@ private fun Lexicon.fillers() {
     say(
         Sense.Filler(),
         "o; a; os; as; um; uma; uns; umas; de; do; da; dos; das; em; no; na; nos; nas; num; numa; por; para; pra; pro; pros; pras; p; ao; aos; pelo; pela; pelos; pelas; per; me; mim; meu; minha; meus; minhas; eu; se; si; " +
-            "seu; sua; seus; suas; voce; vc; ele; ela; que; q; so; apenas; somente; mesmo; mesma; tambem; tb; tbm; ai; la; aqui; entao; mas; pois; ne; tipo; assim; isso; isto; esse; essa; este; esta; esses; essas; aquele; aquela; " +
+            "seu; sua; seus; suas; voce; vc; ele; ela; que; q; so; apenas; somente; mesmo; mesma; tambem; tb; tbm; ai; la; aqui; entao; mas; pois; ne; tipo; assim; esse; essa; este; esta; esses; essas; aquele; aquela; " +
             "algum; alguma; alguns; algumas; todo; toda; todos; todas; cada; qualquer; cerca; aproximadamente; mais ou menos; exatamente; real; realmente; de fato; ainda; agorinha; ultimo dado; por favor; pf; pfv; pfvr; favor; " +
             "oi; ola; opa; eai; bom dia; boa tarde; boa noite; obrigado; obrigada; valeu; diz; diga; dizer; me diz; me diga; me dizer; me fala; me fale; fala; fale; falar; me conta; conta; conte; contar; me mostra; me mostre; mostra; mostre; mostrar; me da; me de; " +
             "me passa; me informa; informe; informar; exiba; exibir; calcula; calcule; calcular; verifica; verifique; verificar; veja; ver; vejo; quero; queria; gostaria; gostaria de; [(quero|queria|gostaria de|preciso|da pra|da para|pode|poderia|consegue|consigo)] (saber|ver|entender|conhecer|me dizer|me mostrar|dizer|mostrar); " +
@@ -381,6 +383,7 @@ private fun Lexicon.fillers() {
             "resultado; resultados; dado; dados; registro; registros; registrado; registrada; registrados; informacao; informacoes; gente; a gente; pessoa; comigo; cmg; atualmente; hoje em dia; aproximado; mostrando; durante; ao longo de; dentro de; periodo; feito; feita; dados de; " +
             "alem disso; no dia seguinte; ali; coisa; algo; ate (agora|hoje|o momento|aqui|entao); relogio; pulseira; band; app; aplicativo",
     )
+    say(listOf(Sense.Filler(), Cue.THIS), "isso; isto")
     say(Sense.Filler(Tense.IS), "e; sao; estao; ta; tao; tem; fica; ficam; anda; andam; vai; vao; vem; vem sendo; continua; continuam; segue; seguem; esta; esta sendo; da; estou; to; tou")
     say(Sense.Filler(Tense.PRESENT), "tenho; temos; dou; faco; fico; venho; vivo; continuo; possuo; consigo")
     say(Sense.Filler(Tense.PAST), "foi; foram; era; eram; houve; rolou; veio; vieram; aconteceu; ocorreu; ocorreram; teve; deu; ja foi; registrei; marquei; marcou; fechei; somei; totalizei")

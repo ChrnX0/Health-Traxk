@@ -46,6 +46,9 @@ internal object Topics {
     /** All that [part] speaks of, in its order. Words that say one thing together are one. */
     fun of(part: List<Chunk>): List<Topic> = Search(part).run()
 
+    /** Whether [topic] can also be asked of the workouts. */
+    fun ofWorkouts(topic: Topic): Boolean = topic.number in FIGURES
+
     /** What a number is, where only its unit was said: "quantos dias passei de 10 mil passos". */
     fun guess(part: List<Chunk>): About? {
         val units = part.flatMapTo(HashSet()) { it.units }

@@ -658,3 +658,58 @@ em que horário eu durmo? | bedtime average
 a que horas acordei hoje? | wake amount @12-16
 estou dormindo em horários regulares? | bedtime_off how
 meu melhor tempo nos 5 km | workouts/run.pace best by=workout limit>=5000m
+a segunda melhor noite de sono | sleep best top=2 by=day
+qual foi minha segunda corrida mais longa? | workouts/run.length most top=2 by=workout
+como dormi na segunda? | sleep how @12-15
+novembro comparado com o ano passado, quanto dormi? | sleep against @11 than@2025-11
+passos deste mês comparado com o mesmo mês do ano passado | steps against @12-01.. than@2025-12
+passos deste mês comparado com o mesmo período do ano passado | steps against @12-01.. than@2025-12-01..2025-12-16
+
+## More ways to go on
+quanto dormi ontem? > e anteontem? | sleep amount @12-15
+quanto dormi ontem? > e no sábado? | sleep amount @12-13
+quanto dormi ontem? > isso é bom? | sleep how @12-16
+quanto dormi ontem? > por que dormi tão pouco? | sleep causes @12-16
+quanto dormi ontem? > e profundo? | deep amount @12-16
+quanto dormi ontem? > e quando acordei? | wake amount @12-16
+quanto dormi ontem? > e por semana? | sleep each by=week
+quanto dormi ontem? > e no mesmo dia do ano passado? | sleep amount @2025-12-16
+quanto dormi na semana passada? > e na anterior? | sleep amount @11-29..12-05
+quanto dormi em novembro? > e em outubro? > e em setembro? | sleep amount @09
+quanto dormi em novembro? > compare com outubro | sleep against @11 than@10
+quanto dormi em novembro? > comparado com outubro? | sleep against @11 than@10
+quanto dormi em novembro? > e comparado com o ano passado? | sleep against @11 than@2025-11
+quanto dormi em novembro? > e no mesmo mês do ano passado? | sleep amount @2025-11
+quanto dormi em novembro? > quanto durmo em média? | sleep average
+quantos passos dei em novembro? > em que dia andei mais? | steps most by=day @11
+quantos passos dei em novembro? > quantos dias bati a meta? | steps days limit=goal @11
+quantos passos dei em novembro? > e no total? | steps total @11
+quantos passos dei em novembro? > e a distância? | distance amount @11
+quantos passos dei em novembro? > e em km? | distance amount @11
+quantos passos dei em novembro? > e quanto dormi? | sleep amount @11
+quantos passos dei em novembro? > qual foi meu recorde? | steps most by=day @11
+como está meu sono? > piorou? | sleep trend
+como está meu sono? > o que atrapalha? | sleep causes
+durmo pior quando bebo? > e nos fins de semana? | sleep groups when=weekend
+minha pressão subiu? > quando foi a mais alta? | pressure most by=day
+minha pressão subiu? > e a sistólica? | systolic trend
+quantas vezes treinei este mês? > e corrida? | workouts/run amount @12-01..
+quantas vezes corri este mês? > quantos km? | workouts/run.distance amount @12-01..
+quantas vezes corri este mês? > e quantas calorias? | workouts/run.energy amount @12-01..
+quantas vezes corri este mês? > e quanto tempo? | workouts/run.time amount @12-01..
+quantas vezes corri este mês? > e a mais rápida? | workouts/run.pace best by=workout @12-01..
+quantas vezes corri este mês? > e passos? | steps amount @12-01..
+qual foi minha corrida mais longa? > quando foi? | workouts/run.length most by=workout
+qual foi minha corrida mais longa? > e a segunda? | workouts/run.length most top=2 by=workout
+qual foi minha corrida mais longa? > e as 3 mais longas? | workouts/run.length most top=3 by=workout
+qual foi minha corrida mais longa? > e pedalada? | workouts/ride.length most by=workout
+quando foi a última vez que dormi 8 horas? > e 9 horas? | sleep last limit>=540
+quando foi a última vez que dormi 8 horas? > quantas vezes este mês? | sleep days limit>=480 @12-01..
+quando foi a última vez que dormi 8 horas? > e a primeira? | sleep first limit>=480
+quantos dias bebi este mês? > quando foi a última vez? | tag:alcohol last
+quantos dias bebi este mês? > isso afeta meu sono? | sleep groups when=tag:alcohol
+quantos dias bebi este mês? > afeta minha VFC? | hrv groups when=tag:alcohol
+qual meu peso? > quanto perdi este ano? | weight change @2026-01-01..
+qual meu peso? > está caindo? | weight trend
+qual meu peso? > e a capital da França? | no:nothing
+qual meu peso? > obrigado | no:nothing

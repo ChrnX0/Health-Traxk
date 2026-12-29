@@ -214,7 +214,7 @@ private fun Lexicon.times() {
     one("[(na|da|a|no|do|o)] @unit (passada|passado)") { calendar.one(at(0), 1) }
     say("[(na|da|a|no|do|o|que a|que o)] @unit anterior") { listOf(Sense.Time(calendar.one(at(0), 1)), Cue.THE_ONE_BEFORE) }
     say("[(no|o|do|na|a|da|ao)] (mesmo|mesma|mesmos|mesmas) (periodo|intervalo|tempo|epoca|altura|data|dia|dias|semana) (de|do|da) @unit (passado|passada|anterior)") { Sense.SameTime(at(0)) }
-    one("[(no|o|do|ao)] mesmo mes (de|do) ano (passado|anterior)") { calendar.month(now.today.monthValue, now.today.year - 1) }
+    say(Sense.SameTime(Grain.YEAR, whole = true), "[(no|o|do|ao)] mesmo mes (de|do) ano (passado|anterior)")
     one("[(na|da|a|no|do|o)] @unit (retrasada|retrasado); [(na|da|a|no|do|o)] @unit antes (da passada|do passado)") { calendar.one(at(0), 2) }
     one("[(na|da|a|no|do|o|nesta|neste|nessa|nesse)] (ultima|ultimo) @unit") { calendar.last(1, at(0)) }
     one(
@@ -300,6 +300,8 @@ private fun Lexicon.times() {
         val (first, last) = at<DayOfWeek>(0) to at<DayOfWeek>(1)
         Sense.Days(Which.Weekdays(generateSequence(first) { if (it == last) null else it + 1 }.toSet()))
     }
+
+    listOf("segunda segundo", "terceira terceiro", "quarta quarto", "quinta quinto", "sexta sexto").forEachIndexed { i, names -> say(Sense.Nth(i + 2), "[(a|o|as|os|minha|meu)] (${names.replace(' ', '|')})") }
 
     val future = Sense.No(Understood.Why.FUTURE)
     say(future, "amanha; depois de amanha; [(na|no|da|do|a|o)] @unit que vem; [(na|no|da|do|a|o|nos|nas)] (proximo|proxima|proximos|proximas) [@n] @units; no futuro; vou conseguir")

@@ -19,6 +19,7 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
             if (!illness.measured || said.has(Cue.HAVE)) return refused(Why.DIAGNOSIS, illness.about?.let(About::Number))
             chunk.means(Sense.Thing(illness.about!!))
         }
+        ranked(said)
         val words = (before?.let { GoingOn(it.words, said, Calendar(now)).words() } ?: said).mapIndexed { i, chunk -> chunk.at(i) }
         val parts = Circumstances(words).parts()
         if (Topics.of(parts.main).any { topic -> topic.number?.let { AskNumbers[it].days } == AskNumbers.Days.NIGHT }) words.forEach { it.slept() }
@@ -42,6 +43,15 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
         // What stands in no row did its part when they were cut, or else it was one too many.
         val lost = words.filter { !it.old && !it.used && if (it.from in seen) it.from in left else it.says }
         return Understood.Asked(questions, (unknown + lost.map { it.place to it.said }).sortedBy { it.first }.map { it.second }, cover.fixed, words)
+    }
+
+    /** "A segunda melhor noite" is told by the best two. */
+    private fun ranked(said: List<Chunk>) {
+        val content = said.filterNot { it.filler }
+        for ((i, chunk) in content.withIndex()) {
+            val nth = chunk.the<Sense.Nth>() ?: continue
+            if (content.drop(i + 1).take(2).has(*Cue.RANKING)) chunk.means(Sense.Value(nth.place.toDouble()))
+        }
     }
 
     private val Chunk.says: Boolean get() = !filler && !any(Cue.AND, Cue.WITH, Cue.IF, Cue.HOW_MUCH, Cue.WHAT)

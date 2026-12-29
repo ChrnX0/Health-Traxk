@@ -101,7 +101,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
 
         /** What speaks of no number in particular. */
         private fun whole(): About? = when {
-            own.take(Cue.GOAL) != null -> About.Goals
+            own.take(Cue.GOAL, Cue.GOALS) != null -> About.Goals
             own.take(Cue.ALL_OF_IT) != null -> About.Everything
             // "Como foi o jogo?" is about something that nobody knows here.
             !known -> null
@@ -310,7 +310,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             val ends = periods.singleOrNull()?.ends
             val (one, other) = when {
                 // "Este mês e o mesmo período do ano passado".
-                same != null -> (periods.firstOrNull() ?: calendar.last(4, Grain.WEEK)!!).let { it to calendar.earlier(it, same.the<Sense.SameTime>()!!.grain) }
+                same != null -> same.the<Sense.SameTime>()!!.let { sense -> (periods.firstOrNull() ?: if (sense.whole) calendar.one(Grain.MONTH) else calendar.last(4, Grain.WEEK)!!).let { it to calendar.earlier(it, sense) } }
                 ends != null && (compared || or) -> ends
                 periods.size > 1 && (than != null || compared || or) -> periods[0] to periods[1]
                 periods.size == 1 && own.filterNot { it.time }.take(Cue.THE_ONE_BEFORE) != null -> periods[0] to (calendar.before(periods[0]) ?: return null)
@@ -324,9 +324,13 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             use(Cue.COMPARE, Cue.THAN, Cue.OR, Cue.WITH, Cue.HOW_MUCH, *COMPARATIVES, *CHANGING)
             val span = dated(one)
             // "Mais hoje do que ontem" are two nights, though either word alone means the last one.
-            val against = dated(other).let { if (it == span && it.first != null) Span(it.first.minusDays(1), it.last.minusDays(1)) else it }
+            val against = dated(alike(one, other)).let { if (it == span && it.first != null) Span(it.first.minusDays(1), it.last.minusDays(1)) else it }
             return ask(Want.AGAINST, span = span, than = against)
         }
+
+        /** "Novembro comparado com o ano passado" is held against that month of it. */
+        private fun alike(one: Period, other: Period): Period =
+            if (one.grain == Grain.MONTH && other.grain == Grain.YEAR && other.first == calendar.one(Grain.YEAR, 1).first) calendar.earlier(one, Sense.SameTime(Grain.YEAR, whole = true)) else other
 
         /** The time that somebody stands in who says "mais do que" [other]. */
         private fun current(other: Period): Period = when {
@@ -386,7 +390,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             val named = noun?.unit?.grain ?: top?.the<Sense.Value>()?.unit?.grain
             val sport = about is About.Workouts
             // "Estou correndo mais rápido?" compares with before, "minha corrida mais rápida" with the other ones.
-            val strong = own.firstOrNull { it.any(*SUPERLATIVES) }?.takeUnless { chunk -> chunk.any(Cue.FASTEST, Cue.SLOWEST) && sport && named == null && !has(Cue.WHEN) && own.none { it.the<Sense.Sport>() != null } }
+            val strong = own.firstOrNull { it.any(*SUPERLATIVES) }?.takeUnless { chunk -> chunk.any(Cue.FASTEST, Cue.SLOWEST) && sport && named == null && !has(Cue.WHEN) && Cue.WHAT !in chunk && own.none { it.the<Sense.Sport>() != null } }
             // "Estou dormindo mais" compares with before, "em que dia dormi mais" with the other days.
             val word = strong ?: own.firstOrNull { it.any(*COMPARATIVES) }?.takeIf { chunk ->
                 has(Cue.WHEN) || named != null || sport && chunk.any(Cue.BETTER, Cue.WORSE) && (has(Cue.WHAT) || next(chunk)?.let { it.the<Sense.Sport>() != null || it.the<Sense.Fig>() != null || it.unit == Measure.HOURS } == true)

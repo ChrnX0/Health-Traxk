@@ -92,9 +92,13 @@ internal class Calendar(private val now: AskNow) {
         return span(middle.minusDays(reach), middle.plusDays(reach))?.copy(during = last(count, grain))
     }
 
-    /** The same days one [grain] earlier. */
-    fun earlier(period: Period, grain: Grain): Period =
-        period.copy(first = period.first?.minus(1, unit(grain)), last = period.last.minus(1, unit(grain)), ends = null, grain = period.grain?.takeIf { it == Grain.DAY }, near = false, during = null)
+    /** The days that [same] means of [period]. */
+    fun earlier(period: Period, same: Sense.SameTime): Period {
+        val first = period.first?.minus(1, unit(same.grain))
+        val whole = period.grain?.takeIf { same.whole && it != Grain.DAY }
+        val last = if (whole != null && first != null) first.plus(1, unit(whole)).minusDays(1) else period.last.minus(1, unit(same.grain))
+        return period.copy(first = first, last = last, ends = null, grain = period.grain?.takeIf { it == Grain.DAY || whole != null }, near = false, during = null)
+    }
 
     /** What came just before [period], of the same kind and as long. */
     fun before(period: Period): Period? {
