@@ -10,6 +10,9 @@ public class CourseWalk(private val lengthM: Double, private val startMs: Long) 
 
     private val ends = mutableListOf<Long>()
 
+    /** The ends of the lengths that somebody rested in, by their own word. */
+    private val rested = mutableSetOf<Long>()
+
     /** How many times the course was walked from one end to the other. */
     public val lengths: Int get() = ends.size
 
@@ -22,7 +25,7 @@ public class CourseWalk(private val lengthM: Double, private val startMs: Long) 
             val times = (listOf(startMs) + ends).zipWithNext { a, b -> b - a }
             if (times.size < 3) return null
             val usual = times.sorted()[times.size / 2]
-            return (times.indexOfFirst { it > TWICE * usual } + 1).takeIf { it > 0 }
+            return times.indices.firstOrNull { times[it] > TWICE * usual && ends[it] !in rested }?.plus(1)
         }
 
     /** An end was reached. Returns whether it counts: a tap that comes sooner than anybody can walk there is a finger that touched twice. */
@@ -41,6 +44,11 @@ public class CourseWalk(private val lengthM: Double, private val startMs: Long) 
     public fun putIn() {
         val at = doubtful?.minus(1) ?: return
         ends.add(at, ((if (at == 0) startMs else ends[at - 1]) + ends[at]) / 2)
+    }
+
+    /** The [doubtful] length was one after all: somebody rested in it. */
+    public fun leaveIt() {
+        rested += ends[doubtful?.minus(1) ?: return]
     }
 
     /** By then. Of the length that wasn't walked to its end it is as much as went into the time that was left, at the pace of all the others. */

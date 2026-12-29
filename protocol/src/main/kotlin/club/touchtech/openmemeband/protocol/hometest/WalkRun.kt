@@ -37,8 +37,6 @@ public class WalkRun(private val lengthM: Double? = null) {
         public val walked: Walked?,
         public val body: WalkBody.Told,
         public val lengths: Int? = null,
-        /** As in [CourseWalk.doubtful]. */
-        public val doubtful: Int? = null,
     )
 
     private val meter = WalkMeter()
@@ -65,6 +63,9 @@ public class WalkRun(private val lengthM: Double? = null) {
         return true
     }
 
+    /** As in [CourseWalk.doubtful]. */
+    public val doubtful: Int? get() = course?.doubtful
+
     /** An end of the measured course was reached. Returns whether it counts. */
     public fun turn(ms: Long): Boolean {
         val start = start ?: return false
@@ -78,6 +79,11 @@ public class WalkRun(private val lengthM: Double? = null) {
     /** An end was left out by whoever tapped them, see [CourseWalk.putIn]. */
     public fun putIn() {
         course?.putIn()
+    }
+
+    /** None was left out: somebody rested, see [CourseWalk.leaveIt]. */
+    public fun leaveIt() {
+        course?.leaveIt()
     }
 
     /** Doesn't wait for the pulse of a minute after. The walk itself can't be cut short: who gets tired rests, and the clock goes on. */
@@ -120,7 +126,7 @@ public class WalkRun(private val lengthM: Double? = null) {
             val grade = if (course.doubtful == null) MetricQuality.Grade.GOOD else MetricQuality.Grade.FAIR
             Walked(course.metres(end), course.minutes(end), null, null, null, MetricQuality(grade, lengths, 100))
         }
-        return Result(walked, body.told(start, end), course?.lengths, course?.doubtful)
+        return Result(walked, body.told(start, end), course?.lengths)
     }
 
     private fun mayBegin(ms: Long): Boolean {

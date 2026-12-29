@@ -92,6 +92,22 @@ class CourseWalkTest {
     }
 
     @Test
+    fun `somebody who rested isn't asked again, and the next long one is asked for`() {
+        val walk = CourseWalk(30.0, START)
+        listOf(20, 40, 60, 100, 120, 140, 160, 200, 220).forEach { assertTrue(walk.turn(START + it * 1000)) }
+        assertEquals(4, walk.doubtful)
+        walk.leaveIt()
+        assertEquals(8, walk.doubtful)
+        assertEquals(9, walk.lengths)
+        walk.putIn()
+        assertNull(walk.doubtful)
+        assertEquals(10, walk.lengths)
+        // Without a doubt there is nothing to leave.
+        walk.leaveIt()
+        assertNull(walk.doubtful)
+    }
+
+    @Test
     fun `the length has to be one somebody can walk up and down`() {
         assertTrue(CourseWalk.LENGTHS.start <= 10.0 && CourseWalk.LENGTHS.endInclusive >= 100.0)
         assertNotNull(runCatching { CourseWalk(0.0, START) }.exceptionOrNull())
