@@ -46,18 +46,16 @@
     <string name="ask_lately">Ultimamente: %1$s</string>
     <string name="ask_share">%1$s do tempo</string>
     <string name="ask_times">em %1$s</string>
-    <string name="ask_usual">O habitual fica entre %1$s e %2$s</string>
-    <string name="ask_usual_work">Em dia de trabalho, o habitual fica entre %1$s e %2$s</string>
-    <string name="ask_usual_off">Em dia de folga, o habitual fica entre %1$s e %2$s</string>
-    <string name="ask_above">Acima do habitual</string>
-    <string name="ask_below">Abaixo do habitual</string>
-    <string name="ask_within">Dentro do habitual</string>
+    <string name="ask_usual">O seu normal fica entre %1$s e %2$s</string>
+    <string name="ask_usual_work">Em dia de trabalho, o seu normal fica entre %1$s e %2$s</string>
+    <string name="ask_usual_off">Em dia de folga, o seu normal fica entre %1$s e %2$s</string>
+    <string name="ask_above">Acima do seu normal</string>
+    <string name="ask_below">Abaixo do seu normal</string>
+    <string name="ask_within">Dentro do seu normal</string>
     <string name="ask_up">%1$s a mais que %2$s</string>
     <string name="ask_down">%1$s a menos que %2$s</string>
     <string name="ask_same">Sem diferença clara para %1$s</string>
     <string name="ask_before">as quatro semanas anteriores</string>
-    <string name="ask_spread">De %1$s a %2$s</string>
-    <string name="ask_trained">Treinos: %1$s</string>
     <string name="ask_of_days">%1$s de %2$s</string>
     <string name="ask_untold">Sem informação em %1$s deles</string>
     <string name="ask_open">Hoje ainda não acabou</string>
@@ -67,7 +65,6 @@
     <string name="ask_streak_now">Seguidos agora</string>
     <string name="ask_streak_longest">Maior sequência: %1$s, até %2$s</string>
     <string name="ask_streak_maybe">Pode ser maior: faltam informações dos dias no meio.</string>
-    <string name="ask_goal">%1$s: %2$s de %3$s</string>
     <string name="ask_left">falta para a meta</string>
     <string name="ask_need">de sono por noite, pelas suas próprias noites</string>
     <string name="ask_together_yes">Andaram %1$s</string>
@@ -112,9 +109,9 @@
     <string name="ask_against">comparado com %1$s</string>
     <string name="ask_w_average">média</string>
     <string name="ask_w_total">total</string>
-    <string name="ask_w_median">mediana</string>
+    <string name="ask_w_median">valor do meio</string>
     <string name="ask_w_spread">do menor ao maior</string>
-    <string name="ask_w_usual">o habitual</string>
+    <string name="ask_w_usual">o seu normal</string>
     <string name="ask_w_need">o necessário</string>
     <string name="ask_w_left">o que falta</string>
     <string name="ask_w_trend">tendência</string>
@@ -162,4 +159,5 @@
     <string name="ask_k_muscle">Músculo</string>
     <string name="ask_when_high">Quando %1$s está alto</string>
     <string name="ask_when_low">Quando %1$s está baixo</string>
+    <string name="ask_no_data">sem dado</string>
 </resources>

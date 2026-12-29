@@ -46,18 +46,16 @@
     <string name="ask_lately">Lately: %1$s</string>
     <string name="ask_share">%1$s of the time</string>
     <string name="ask_times">in %1$s</string>
-    <string name="ask_usual">Usually between %1$s and %2$s</string>
-    <string name="ask_usual_work">On days of work, usually between %1$s and %2$s</string>
-    <string name="ask_usual_off">On days off, usually between %1$s and %2$s</string>
-    <string name="ask_above">Above the usual</string>
-    <string name="ask_below">Below the usual</string>
-    <string name="ask_within">Within the usual</string>
+    <string name="ask_usual">Your usual is between %1$s and %2$s</string>
+    <string name="ask_usual_work">On days of work, your usual is between %1$s and %2$s</string>
+    <string name="ask_usual_off">On days off, your usual is between %1$s and %2$s</string>
+    <string name="ask_above">Above your usual</string>
+    <string name="ask_below">Below your usual</string>
+    <string name="ask_within">Within your usual</string>
     <string name="ask_up">%1$s more than %2$s</string>
     <string name="ask_down">%1$s less than %2$s</string>
     <string name="ask_same">No clear difference from %1$s</string>
     <string name="ask_before">the four weeks before</string>
-    <string name="ask_spread">From %1$s to %2$s</string>
-    <string name="ask_trained">%1$s workouts</string>
     <string name="ask_of_days">%1$s of %2$s</string>
     <string name="ask_untold">Nothing told of %1$s of them</string>
     <string name="ask_open">Today isn\'t over</string>
@@ -67,7 +65,6 @@
     <string name="ask_streak_now">In a row now</string>
     <string name="ask_streak_longest">Longest in a row: %1$s, up to %2$s</string>
     <string name="ask_streak_maybe">It may be longer: nothing told of the days in between.</string>
-    <string name="ask_goal">%1$s: %2$s of %3$s</string>
     <string name="ask_left">missing for the goal</string>
     <string name="ask_need">of sleep a night, from your own nights</string>
     <string name="ask_together_yes">They moved %1$s</string>
@@ -114,7 +111,7 @@
     <string name="ask_w_total">total</string>
     <string name="ask_w_median">middle value</string>
     <string name="ask_w_spread">from lowest to highest</string>
-    <string name="ask_w_usual">what is usual</string>
+    <string name="ask_w_usual">your usual</string>
     <string name="ask_w_need">what is needed</string>
     <string name="ask_w_left">what is missing</string>
     <string name="ask_w_trend">trend</string>
@@ -162,4 +159,5 @@
     <string name="ask_k_muscle">Muscle</string>
     <string name="ask_when_high">When %1$s is high</string>
     <string name="ask_when_low">When %1$s is low</string>
+    <string name="ask_no_data">no data</string>
 </resources>

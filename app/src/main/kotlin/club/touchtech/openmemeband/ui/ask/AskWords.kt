@@ -254,7 +254,7 @@ private fun rowName(row: Row, sports: SportNames): String {
         first != null && last != null && last != first -> dateRange(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(last))
         first != null -> if (row.sport != null) "${day(first)}\u00a0· ${sportName(row.sport, sports)}" else day(first)
         row.sport != null -> sportName(row.sport, sports)
-        else -> "—"
+        else -> stringResource(R.string.ask_no_data)
     }
 }
 
@@ -332,8 +332,8 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             Told(days(said.count), stringResource(R.string.ask_workouts), lines)
         }
         is Said.Two -> {
-            val one = said.one.amount?.let { value(about, it) } ?: said.one.total?.let(::plain) ?: "—"
-            val other = said.other.amount?.let { value(question.other ?: about, it) } ?: said.other.total?.let(::plain) ?: "—"
+            val one = said.one.amount?.let { value(about, it) } ?: said.one.total?.let(::plain) ?: stringResource(R.string.ask_no_data)
+            val other = said.other.amount?.let { value(question.other ?: about, it) } ?: said.other.total?.let(::plain) ?: stringResource(R.string.ask_no_data)
             val lines = mutableListOf<String>()
             val by = said.by
             if (by != null) {
@@ -364,7 +364,9 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             said.lately?.let { (n, of) -> lines += stringResource(R.string.ask_lately, stringResource(R.string.ask_of_days, days(n), days(of))) }
             said.times?.let { lines += stringResource(R.string.ask_times, days(it)) }
             said.closest?.let { lines += stringResource(R.string.ask_closest, value(about, it.amount), rowName(it, sports)) }
-            Told(stringResource(R.string.ask_of_days, days(said.days), days(said.of)), lines = lines, rows = rows(about, said.list, sports))
+            // Where nearly every day was so, the ones that were not say more than the list of those that were.
+            if (said.list.isEmpty() && said.missed.isNotEmpty()) lines += stringResource(R.string.ask_missed)
+            Told(stringResource(R.string.ask_of_days, days(said.days), days(said.of)), lines = lines, rows = rows(about, said.list.ifEmpty { said.missed }, sports))
         }
         is Said.When -> {
             val row = said.row
@@ -385,7 +387,7 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             stringResource(R.string.ask_of_days, days(said.goals.count { it.met }), days(said.goals.size)), stringResource(R.string.ask_goals),
             rows = said.goals.map { goal ->
                 val number = About.Number(goal.key)
-                keyName(goal.key) to stringResource(R.string.ask_of_days, goal.has?.let { value(number, Amount(it)) } ?: "—", value(number, Amount(goal.goal)))
+                keyName(goal.key) to stringResource(R.string.ask_of_days, goal.has?.let { value(number, Amount(it)) } ?: stringResource(R.string.ask_no_data), value(number, Amount(goal.goal)))
             },
         )
         is Said.Left -> {
