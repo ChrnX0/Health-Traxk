@@ -152,7 +152,7 @@ class HeartLifeTest {
                 log.played("com.music", Played(span(back, "10:00", "11:00"), "Marisa Monte"))
                 log.message("com.chat", Message(at("10:10", back), "Bia"))
             }
-            if (back % 3 != 1) log.played("com.music", Played(span(back, "14:00", "20:00"), "Marisa Monte"))
+            if (back % 3 != 1) for (hour in 14..18) log.played("com.music", Played(span(back, "$hour:00", "$hour:50"), "Marisa Monte"))
         }
         val life = life(CALENDAR, MESSAGES, MomentSource.MUSIC)
         assertEquals(Answer.HIGHER, life.one(Kind.MEETING).answer)
