@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.ui.band.BandTabViewModel
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -103,7 +104,7 @@ private fun ChangeRow(change: SettingChange, canUndo: Boolean, waits: Boolean, o
             canUndo -> PillButton(stringResource(R.string.band_undo), onUndo, style = PillStyle.TONAL)
             // The band's own settings can only be put back while it listens.
             waits && change.key !in PhoneSettings.byKey && change.before != null && change.outcome != SettingOutcome.REFUSED ->
-                Text(stringResource(R.string.control_undo_connect), style = Omb.text.meta, color = Omb.colors.textSecondary)
+                Text(awayText(R.string.control_undo_connect), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
     }
 }

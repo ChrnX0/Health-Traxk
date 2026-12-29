@@ -131,10 +131,26 @@ class ActivitySyncer(
     var onLight: (band: Int) -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
-        val recovered = store.pendingRawFiles().onEach(ingest::ingest).count()
-        if (recovered > 0) {
-            LogBook.i("Activity: recovered $recovered saved files after interruption")
+        if (readWaiting() > 0) {
+            // The next pass tells of them, even if it brings nothing itself.
+            prefs.edit { putBoolean(KEY_NEWS, true) }
             store.notifyChanged()
+        }
+    }
+
+    /** Reads the files that are here and never were: the app was closed right after one came, or the phone had no room for what is in it. */
+    private fun readWaiting(): Int {
+        val waiting = store.pendingRawFiles().iterator()
+        var read = 0
+        while (true) {
+            // Never while another one is being kept, or the older copy of a file could be read after the newer one.
+            synchronized(ingest) {
+                if (!waiting.hasNext()) {
+                    if (read > 0) LogBook.i("Activity: recovered $read saved files")
+                    return read
+                }
+                if (ingest.ingest(waiting.next())) read++
+            }
         }
     }
 
@@ -203,7 +219,7 @@ class ActivitySyncer(
         }
         if (file.id.isProfile) return
         val ok = runCatching { keep(ActivityFile(file.id, file.raw, store.bandNumber(address)), address) }
-            .onFailure { LogBook.w("Activity: it couldn't be kept", it) }.isSuccess
+            .onFailure { LogBook.w("Activity: it couldn't be kept", it) }.getOrDefault(false)
         if (ok) untold.incrementAndGet()
         if (job?.isActive == true) inbox.trySend(Kept(file.id, ok))
         if (!passing && untold.getAndSet(0) > 0) {
@@ -454,6 +470,7 @@ class ActivitySyncer(
         val finished = saved.toMutableSet()
         passing = true
         try {
+            untold.addAndGet(readWaiting())
             val current = linkedSetOf<ActivityFileId>()
             val earlier = linkedSetOf<ActivityFileId>()
             var missingList = false
@@ -606,15 +623,15 @@ class ActivitySyncer(
         ids
     }
 
-    /** Stores the raw file, then acks it (so the band may drop it), then parses it. */
-    private fun keep(file: ActivityFile, address: String) {
+    /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
+    private fun keep(file: ActivityFile, address: String): Boolean = synchronized(ingest) {
         if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
         store.putRaw(file)
         // By now the band may be gone and another one here.
         if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
-        ingest.ingest(file)
         filesOk++
         versionsSeen += "${file.id.kind.label} v${file.id.version}"
+        ingest.ingest(file)
     }
 
     /**

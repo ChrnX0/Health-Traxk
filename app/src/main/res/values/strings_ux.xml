@@ -57,7 +57,7 @@
     <string name="ux_disc_within">In your usual: %1$s\u00A0to\u00A0%2$s</string>
     <string name="ux_disc_above">Above your usual: %1$s\u00A0to\u00A0%2$s</string>
     <string name="ux_disc_below">Below your usual: %1$s\u00A0to\u00A0%2$s</string>
-    <string name="ux_disc_reason">Was there a reason, such as illness, alcohol, heat or a hard workout?</string>
+    <string name="ux_disc_reason">Was there a reason, such as illness, alcohol, heat, a hard workout or a short night?</string>
     <string name="ux_explore_first">Compare</string>
     <string name="ux_explore_second">With</string>
     <string name="ux_explore_pick">Choose a number</string>

@@ -116,7 +116,10 @@ class BandFaces(private val band: SimulatedBand) {
         check(DataUpload.md5(whole).contentEquals(named)) { "what arrived isn't the file that was announced" }
         named = ByteArray(0)
         parts = emptyList()
-        if (type == DataUpload.TYPE_WATCHFACE) install(whole)
+        when (type) {
+            DataUpload.TYPE_WATCHFACE -> install(whole)
+            DataUpload.TYPE_APP -> band.miniApps.install(whole)
+        }
     }
 
     private fun List<ByteArray>.joined() = fold(ByteArray(0)) { all, part -> all + part }

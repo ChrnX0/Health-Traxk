@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Até quanto o batimento subiu em cada série anotada: na página da sessão e na do treino registrado no mesmo horário. -->
+<resources>
+    <string name="seth_up_to">até\u00A0%1$d\u00A0bpm</string>
+    <!-- Na página do treino, por exercício. %1$s: seth_up_to. -->
+    <string name="seth_exercise">Batimento: %1$s</string>
+    <string name="seth_session">Ver a sessão das %1$s</string>
+    <string name="seth_session_sub">O descanso e o batimento de cada série</string>
+    <!-- O pé da página da sessão, com uma das duas frases seguintes quando nenhuma série tem batimento. -->
+    <string name="seth_correct">Toque em uma série para corrigir.</string>
+    <string name="seth_none_recorded">Com um treino registrado no mesmo horário, na pulseira ou pelo app, cada série mostra, no fim dele, até quanto o batimento subiu.</string>
+    <string name="seth_none_read">O treino registrado no mesmo horário não tem o batimento lido perto das séries.</string>
+    <string name="seth_how">O batimento de cada série</string>
+    <string name="seth_how_top">É o mais alto que a pulseira leu de 1\u00A0minuto antes até 30\u00A0segundos depois de você anotar a série, porque no pulso a subida aparece com atraso. O que é da série anterior ou da seguinte fica de fora.</string>
+    <string name="seth_how_wrist">No pulso, o batimento erra mais na musculação do que em repouso. Em um estudo com 70\u00A0homens, dois de quatro relógios marcaram 20 e 26\u00A0bpm a menos que o eletrocardiograma logo depois das séries. Esta pulseira não estava entre eles. Compare uma série com outras suas, e não com o número de outra pessoa.</string>
+    <string name="seth_how_none">Uma série fica sem número quando foi anotada a menos de 20\u00A0segundos de outra, ou quando a pulseira leu menos da metade desse tempo.</string>
+</resources>

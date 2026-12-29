@@ -29,7 +29,7 @@ internal fun EraseBandGroup(connected: Boolean, onErase: () -> Unit) {
         row {
             ListRow(
                 title = stringResource(R.string.band_erase_row),
-                subtitle = stringResource(if (connected) R.string.band_erase_row_sub else R.string.band_connect_to_erase),
+                subtitle = if (connected) stringResource(R.string.band_erase_row_sub) else awayText(R.string.band_connect_to_erase),
                 enabled = connected,
                 onClick = { open = true },
                 leading = { IconTile(R.drawable.ic_delete_outline, container = Omb.colors.roseContainer, content = Omb.colors.onRoseContainer) },
