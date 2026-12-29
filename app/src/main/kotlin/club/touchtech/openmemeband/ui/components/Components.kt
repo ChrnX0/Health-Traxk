@@ -1145,21 +1145,22 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
     }
 }
 
-/** A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. */
+/**
+ * A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. It has no [title] where that would be the
+ * one of its page again, and no note either where the state row says where the thing is kept.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BandCard(
-    title: String, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
+    title: String?, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val note = @Composable { if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary) }
     Column(
         modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextWithSide(
-            Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start,
-            side = { if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary) },
-        ) {
+        if (title == null) note() else TextWithSide(Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start, side = note) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
                 mark?.invoke()

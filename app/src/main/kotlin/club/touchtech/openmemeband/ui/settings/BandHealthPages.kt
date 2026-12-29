@@ -143,7 +143,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
     val live by features.bandSettings.collectAsStateWithLifecycle()
     PushedScreen(stringResource(R.string.set_hr_title), onBack = { navigator.back() }) {
         item {
-            BandSettingCard(stringResource(R.string.set_hr_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.MEASURING) }, tellsAnswer = false) { raw ->
+            BandSettingCard(stringResource(R.string.set_measuring), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.MEASURING) }, tellsAnswer = false) { raw ->
                 val hr = HeartRateSettings.read(raw)
                 fun save(change: (HeartRateSettings) -> HeartRateSettings) = features.changeSetting(SettingKind.HEART_RATE) { change(HeartRateSettings.read(it)).applyTo(it) }
                 InnerGroup {
@@ -278,7 +278,7 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.set_sleep_tracking_title), onBack = { navigator.back() }) {
         item {
             // Sleep tracking switches live in the heart-rate settings; only the ones this band offers are shown.
-            BandSettingCard(stringResource(R.string.set_sleep_tracking_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.SLEEP) }, part = { SleepTrackingSettings.read(it) }) { raw ->
+            BandSettingCard(stringResource(R.string.set_measuring), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.SLEEP) }, part = { SleepTrackingSettings.read(it) }) { raw ->
                 val sleep = SleepTrackingSettings.read(raw)
                 fun save(change: (SleepTrackingSettings) -> SleepTrackingSettings) = features.changeSetting(SettingKind.HEART_RATE) { change(SleepTrackingSettings.read(it)).applyTo(it) }
                 if (!sleep.anyOffered) {
@@ -363,7 +363,7 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     PushedScreen(stringResource(R.string.set_spo2_title), onBack = { navigator.back() }) {
         item {
-            BandSettingCard(stringResource(R.string.set_spo2_title), SettingKind.SPO2, features, tellsAnswer = false) { raw ->
+            BandSettingCard(null, SettingKind.SPO2, features, tellsAnswer = false) { raw ->
                 val spo2 = SpO2Settings.read(raw)
                 fun save(change: (SpO2Settings) -> SpO2Settings) = features.changeSetting(SettingKind.SPO2) { change(SpO2Settings.read(it)).applyTo(it) }
                 val modes = SpO2Settings.modes(raw)
@@ -419,7 +419,7 @@ internal fun StressPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     PushedScreen(stringResource(R.string.set_stress_title), onBack = { navigator.back() }) {
         item {
-            BandSettingCard(stringResource(R.string.set_stress_title), SettingKind.STRESS, features) { raw ->
+            BandSettingCard(null, SettingKind.STRESS, features) { raw ->
                 val stress = StressSettings.read(raw)
                 fun save(change: (StressSettings) -> StressSettings) = features.changeSetting(SettingKind.STRESS) { change(StressSettings.read(it)).applyTo(it) }
                 InnerGroup {
@@ -446,7 +446,7 @@ internal fun LightMovementPage(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.light_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
         item(key = "switch") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BandSettingCard(stringResource(R.string.light_title), SettingKind.LIGHT_AND_MOVEMENT, features) { raw ->
+                BandSettingCard(null, SettingKind.LIGHT_AND_MOVEMENT, features) { raw ->
                     InnerGroup {
                         InnerSwitch(stringResource(R.string.light_on), stringResource(R.string.light_on_sub), LightMovementSettings.read(raw).enabled) { on ->
                             features.changeSetting(SettingKind.LIGHT_AND_MOVEMENT) { LightMovementSettings(on).applyTo(it) }
@@ -481,7 +481,7 @@ internal fun DiaryReminderPage(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.diary_ask_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
         item(key = "hours") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BandSettingCard(stringResource(R.string.diary_ask_title), SettingKind.SLEEP_DIARY_REMINDER, features) { raw -> AskTimes(SleepDiaryReminder.read(raw), features) }
+                BandSettingCard(null, SettingKind.SLEEP_DIARY_REMINDER, features) { raw -> AskTimes(SleepDiaryReminder.read(raw), features) }
                 Footnote(stringResource(R.string.diary_ask_intro))
             }
         }

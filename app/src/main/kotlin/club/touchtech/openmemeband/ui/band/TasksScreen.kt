@@ -120,7 +120,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
         PushedScreen(title = stringResource(R.string.band_tasks_title), onBack = { navigator.back() }) {
             if (phase != ListPhase.READY || current == null) {
                 item {
-                    ListStateCard(stringResource(R.string.band_tasks_title), phase, onConnect = connect) {
+                    ListStateCard(phase, onConnect = connect) {
                         vm.refresh()
                         retry()
                     }

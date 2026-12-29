@@ -165,7 +165,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         val a = apps
         if (phase != ListPhase.READY || f == null || a == null) {
             item {
-                ListStateCard(stringResource(R.string.band_row_faces), phase, onConnect = connect) {
+                ListStateCard(phase, onConnect = connect) {
                     vm.refresh()
                     retry()
                 }

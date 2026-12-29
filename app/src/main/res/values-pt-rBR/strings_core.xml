@@ -187,6 +187,7 @@
     <string name="settings_state_no_answer_sub">A pulseira não respondeu a esta consulta</string>
     <string name="settings_state_not_offered_sub">Esta versão da pulseira não tem esta opção</string>
     <string name="set_hr_title">Frequência cardíaca</string>
+    <string name="set_measuring">Medição</string>
     <string name="set_hr_on">Medir durante o dia</string>
     <string name="set_hr_interval">Intervalo entre medições</string>
     <string name="set_hr_smart">Inteligente</string>

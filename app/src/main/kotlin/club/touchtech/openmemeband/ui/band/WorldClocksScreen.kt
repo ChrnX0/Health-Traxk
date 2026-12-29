@@ -87,7 +87,7 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
             item(key = "home") { HomeClock(now) }
             if (phase != ListPhase.READY || current == null) {
                 item {
-                    ListStateCard(stringResource(R.string.wc_title), phase, onConnect = connect) {
+                    ListStateCard(phase, onConnect = connect) {
                         vm.refresh()
                         retry()
                     }

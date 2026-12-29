@@ -100,14 +100,14 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
     ) {
         when {
             phase != ListPhase.READY || read == null -> item {
-                ListStateCard(stringResource(R.string.sos_title), phase, onConnect = connect) {
+                ListStateCard(phase, onConnect = connect) {
                     vm.refresh()
                     retry()
                 }
             }
             // The entry row is hidden for such a band, but the search and old links still lead here.
             s == null -> item {
-                BandCard(stringResource(R.string.sos_title)) {
+                BandCard(null, where = null) {
                     BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.alerts_state_not_offered), stringResource(R.string.sos_not_offered_sub), null) {}
                 }
             }

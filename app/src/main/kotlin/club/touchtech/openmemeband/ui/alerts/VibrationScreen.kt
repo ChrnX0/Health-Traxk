@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
+import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Cancel
@@ -112,7 +113,7 @@ fun VibrationScreen() {
         PushedScreen(stringResource(R.string.vib_title), onBack = { navigator.back() }, subtitle = stringResource(if (saving) R.string.vib_saving else R.string.stored_on_band)) {
             item(key = "intro") { Footnote(stringResource(R.string.vib_intro)) }
             if (s == null) {
-                item(key = "state") { StateCard { NoListRow(connected, status, vm::refresh) } }
+                item(key = "state") { BandCard(null, where = null) { NoListRow(connected, status, vm::refresh) } }
             } else {
                 item(key = "events") {
                     RowGroup {

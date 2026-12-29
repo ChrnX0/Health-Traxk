@@ -300,7 +300,8 @@ internal fun BandValueState.rowNote(): String = stringResource(
  */
 @Composable
 internal fun BandSettingCard(
-    title: String,
+    /** Null where it would be the title of the page again. */
+    title: String?,
     kind: SettingKind,
     features: FeaturesViewModel,
     /** What this card is about, for when the band is away and only the last values can be told. */

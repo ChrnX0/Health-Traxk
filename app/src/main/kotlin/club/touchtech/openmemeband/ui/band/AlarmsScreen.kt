@@ -97,7 +97,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
         ) {
             if (phase != ListPhase.READY || current == null) {
                 item {
-                    ListStateCard(stringResource(R.string.alarms_title), phase, onConnect = connect) {
+                    ListStateCard(phase, onConnect = connect) {
                         vm.refresh()
                         retry()
                     }

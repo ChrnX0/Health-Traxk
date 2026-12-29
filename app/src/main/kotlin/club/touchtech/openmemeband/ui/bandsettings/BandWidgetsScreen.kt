@@ -97,7 +97,7 @@ fun BandWidgetsScreen() {
         item(key = WIDGETS) {
             val reorder = rememberReorderScroll(listState, WIDGETS)
             Box(reorder.itemModifier) {
-                BandSettingCard(stringResource(R.string.widgets_title), SettingKind.WIDGETS, features) {
+                BandSettingCard(null, SettingKind.WIDGETS, features) {
                     val shown = draft
                     if (list != null && shown != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
