@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Sports
@@ -120,8 +119,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
 
 @Composable
 private fun WeekPage(vm: ActiveViewModel, first: LocalDate, onWeek: (LocalDate) -> Unit) {
-    val flow = remember(first) { vm.page(first) }
-    val page by flow.collectAsStateWithLifecycle(remember(first) { vm.cached(first) })
+    val page by stateOf(first, { vm.cached(first) }) { vm.page(first) }
     var table by rememberSaveable { mutableStateOf(false) }
     PageCards {
         val p = page ?: return@PageCards
