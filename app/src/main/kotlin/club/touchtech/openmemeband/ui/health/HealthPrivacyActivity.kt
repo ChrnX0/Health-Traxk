@@ -63,8 +63,8 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
     PushedScreen(stringResource(R.string.hc_privacy_title), onBack) {
         item {
             Told(
-                R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_tv,
-                R.string.hc_privacy_here_written, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
+                R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_cpap,
+                R.string.hc_privacy_here_tv, R.string.hc_privacy_here_written, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
             ) {
                 BodyNote(stringResource(R.string.hc_privacy_here_update, stringResource(R.string.tab_control), stringResource(R.string.upd_section)))
             }
@@ -103,7 +103,8 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                 )
                 BodyNote(
                     stringResource(
-                        R.string.hc_privacy_erase_cpap, stringResource(R.string.cpap_title), stringResource(R.string.cpap_sign_out), stringResource(R.string.cpap_erase),
+                        R.string.hc_privacy_erase_cpap, stringResource(R.string.cpap_title), stringResource(R.string.omron_forget), stringResource(R.string.cpap_sign_out),
+                        stringResource(R.string.cpap_erase),
                     ),
                 )
                 BodyNote(stringResource(R.string.hc_privacy_erase_omron, stringResource(R.string.tab_control), stringResource(R.string.omron_forget)))

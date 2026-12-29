@@ -387,7 +387,7 @@ class OverviewTextTest : RealApp() {
         val yesterday = told { dayName(today.minusDays(1), inside = true) }.common()
         assertEquals("Pulseira · média de 26 noites", of(HealthArea.SLEEP, known("sleep", 441.0, 26)))
         assertEquals("one alone is no average", "Pulseira · $yesterday", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 1)))
-        assertEquals("CPAP pelo myAir · média de 20 noites", of(HealthArea.BREATHING, known("cpap_use", 300.0, 20)))
+        assertEquals("CPAP ResMed · média de 20 noites", of(HealthArea.BREATHING, known("cpap_use", 300.0, 20)))
         assertEquals("Do seu diário · últimas 4 semanas", of(HealthArea.MIND, known("symptoms", 1.0, 2)))
         assertEquals("Do seu diário · média de 5 noites", of(HealthArea.MIND, known("energy", 4.0, 5)))
         assertEquals("Deste app · média de 5 dias", of(HealthArea.MIND, known("mindfulness", 4.0, 5)))

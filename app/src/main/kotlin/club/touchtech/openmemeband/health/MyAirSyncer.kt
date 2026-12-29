@@ -225,6 +225,17 @@ internal class MyAirSyncer(
         scope.launch(io) { if (due(opened)) read() }
     }
 
+    /** Nights that were here are gone, and nobody asked for that: all that myAir still has is read again. */
+    @Synchronized
+    fun lost() {
+        if (!_state.value.signedIn) return
+        reading?.cancel()
+        reading = null
+        historyReplaced(context)
+        _state.update { it.copy(running = false) }
+        readIfDue()
+    }
+
     private fun due(opened: Boolean): Boolean {
         val state = _state.value
         val time = now()
@@ -409,6 +420,9 @@ internal class MyAirSyncer(
 
         /** Whether all that myAir has was read, so that an evening without a night here is one without the CPAP. */
         fun readWhole(context: Context): Boolean = context.getSharedPreferences("myair", Context.MODE_PRIVATE).let { it.contains(READ_DAY) && !it.contains(OLDER_TO) }
+
+        /** Another history took the place of the one here, which may lack nights from any time. */
+        fun historyReplaced(context: Context) = context.getSharedPreferences("myair", Context.MODE_PRIVATE).edit { remove(READ_DAY); remove(TRIED_AT) }
 
         private const val HANDSET = "handset"
         private const val OWNER = "owner"

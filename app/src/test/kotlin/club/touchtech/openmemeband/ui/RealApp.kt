@@ -975,7 +975,7 @@ abstract class RealApp {
         settle(600)
     }
 
-    /** Types into the field under [label], after whatever it holds. */
+    /** Types into the field under [label], in the place of whatever it holds. */
     protected fun type(label: String, text: String) {
         able(label) { find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null } }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
         settle(400)

@@ -52,8 +52,8 @@ class OneLookTest {
         val files = code.walk().filter { it.extension == "kt" && it.name != "Choices.kt" }.associate { it.name to it.readText() }
         assertEquals("take ChoiceRow, or OptionPill", OWN_CHOICES, files.filterValues { "Role.RadioButton" in it }.keys.sorted())
         assertEquals("take ChoiceRow", emptyList<String>(), files.filterValues { CHECKED.containsMatchIn(it) }.keys.sorted())
-        // In these two a button gives way to another one that matters more by then.
-        assertEquals("a button is no option", listOf("SourcePages.kt", "StrengthScreens.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
+        // In these three a button gives way to another one that matters more by then.
+        assertEquals("a button is no option", listOf("CpapSources.kt", "SourcePages.kt", "StrengthScreens.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
     }
 
     /** The nights, the symptoms, the days of an exercise and the workouts of the calendar opened a page and looked like lines to read. The arrow had two sizes. */
@@ -108,8 +108,9 @@ class OneLookTest {
     fun `a text button begins where the texts around it do, and stands in the middle only at the foot of a sheet or of a page`() {
         val files = code.walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
         val ways = files.flatMap { (file, text) -> WAYS.findAll(text).filter { "OmbSheet" !in text.take(it.range.first).open() }.map { file } }
-        // The steps of the pairing are drawn apart from their sheet, and at the foot of two pages these stand under a button as wide as the page.
-        assertEquals("take LineButton", listOf("OmronPairing.kt", "SetupFlowScreen.kt", "Sheets.kt", "StrengthScreens.kt"), ways.sorted())
+        // The steps of the two pairings are drawn apart from their sheets, and at the foot of two pages these stand under a button as wide as the page.
+        val apart = listOf("MachinePairing.kt", "MachinePairing.kt", "OmronPairing.kt", "SetupFlowScreen.kt", "Sheets.kt", "StrengthScreens.kt")
+        assertEquals("take LineButton", apart, ways.sorted())
         val byHand = files.flatMap { (file, text) ->
             BUTTON.findAll(text).map { text.drop(it.range.last + 1).call() }.filter { "PillStyle.TEXT" in it && "inLine()" in it }.map { file }
         }

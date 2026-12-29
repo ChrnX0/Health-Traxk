@@ -37,8 +37,8 @@ class WhatTheBandIsTest {
     }
 
     @Test
-    fun `an Omron scale or monitor isn't offered as a band`() {
-        for (name in listOf("BLEsmart_0001013AA0B1C2D3E4F5", "BLEsmart_00000116A0B1C2D3E4F5", "HEM-6232T", "VIVA", "HBF-702T")) assertFalse(name, PairedDevices.mayBeBand(name, null))
+    fun `a scale, a blood pressure monitor and a CPAP aren't offered as a band`() {
+        for (name in listOf("BLEsmart_0001013AA0B1C2D3E4F5", "BLEsmart_00000116A0B1C2D3E4F5", "HEM-6232T", "VIVA", "HBF-702T", "ResMed 535441")) assertFalse(name, PairedDevices.mayBeBand(name, null))
     }
 
     @Test

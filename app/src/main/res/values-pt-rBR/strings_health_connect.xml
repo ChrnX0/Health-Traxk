@@ -162,6 +162,7 @@
     <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade da frequência cardíaca (VFC) de cada noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
+    <string name="hc_privacy_here_cpap">O que você lê do seu CPAP AirSense 11 por Bluetooth: as horas de uso, as pausas na respiração, a pressão, o vazamento e os ajustes da terapia. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_here_tv">As TVs que você pareou: o nome, o endereço na rede e a chave que elas aceitam, fora dos backups e da troca de celular. Cada TV recebe só o nome do app e as teclas que você toca na pulseira.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
@@ -185,7 +186,7 @@
     <string name="hc_privacy_erase_title">Para apagar</string>
     <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
-    <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
+    <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s” se você pareou o aparelho e em “%3$s” se entrou no myAir, o que apaga daqui a chave, o e-mail e a senha. Depois disso aparece lá “%4$s”.</string>
     <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página e, com a Conexão Saúde ligada, sai de lá também.</string>
     <string name="hc_privacy_erase_tv">As TVs e a chave delas: na página %1$s, remova cada TV.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>

@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.CameraButton
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BandPins
@@ -19,6 +20,7 @@ import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
+import club.touchtech.openmemeband.health.cpapProofs
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.features.BandMenu
@@ -83,6 +85,8 @@ internal class ControlFacts(
     val denied: Set<Access>,
     /** The myAir account. */
     val cpap: MyAirSyncer.State,
+    /** The CPAP itself, when it is paired with this phone. */
+    val airSense: AirSenseReader.State,
     /** The person's own scale and blood pressure monitor. */
     val omron: Map<OmronModel, OmronReader.State>,
 ) {
@@ -129,6 +133,8 @@ internal class ControlItem(
     val part: ((ByteArray) -> Any?)? = null,
     /** Never seen working on this band's firmware; the seal goes once [SettingRecords.proven] has this key. */
     val proof: String? = null,
+    /** The same for a row with more than one thing to prove: the seal stays until each has been. */
+    val proofs: (ControlFacts) -> List<String> = { listOfNotNull(proof) },
     val visible: (ControlFacts) -> Boolean = { true },
     /** Why it is missing, for the search. */
     @StringRes val missing: Int = R.string.control_missing,
@@ -141,7 +147,7 @@ internal class ControlItem(
 ) {
     val onPhone: Boolean get() = key != null && key in PhoneSettings.byKey
 
-    fun testing(f: ControlFacts): Boolean = proof != null && proof !in f.records.proven
+    fun testing(f: ControlFacts): Boolean = proofs(f).any { it !in f.records.proven }
 
     /** [wrist] on this band. */
     fun onWrist(f: ControlFacts): OnlyOnBand? = wrist?.takeIf { knowsMenu(f) }
@@ -530,8 +536,15 @@ internal object ControlCatalog {
         ControlItem(HEALTH_CONNECT, R.string.h_hc_title, ControlGroup.CONNECTION, R.drawable.ic_sync, R.string.control_words_health_connect, page(SettingsPage.HEALTH_CONNECT)),
         ControlItem("other_apps", R.string.hcx_others_title, ControlGroup.CONNECTION, R.drawable.ic_apps, R.string.control_words_other_apps, page(SettingsPage.OTHER_APPS), value = { stringResource(R.string.control_other_apps_sub) }),
         ControlItem(
-            "cpap", R.string.cpap_title, ControlGroup.CONNECTION, R.drawable.ic_air, R.string.control_words_cpap, Opens.Screen(Route.Cpap), proof = MyAirSyncer.PROOF,
-            value = { if (it.cpap.signedIn && it.cpap.trouble?.stops == true) stringResource(R.string.cpap_row_again) else onOff(it.cpap.signedIn) },
+            "cpap", R.string.cpap_title, ControlGroup.CONNECTION, R.drawable.ic_air, R.string.control_words_cpap, Opens.Screen(Route.Cpap),
+            proofs = { cpapProofs(it.airSense.paired, it.cpap.signedIn) },
+            value = {
+                when {
+                    it.airSense.trouble?.unpaired == true -> stringResource(R.string.omron_row_again)
+                    it.cpap.signedIn && it.cpap.trouble?.stops == true -> stringResource(R.string.cpap_row_again)
+                    else -> onOff(it.airSense.paired || it.cpap.signedIn)
+                }
+            },
         ),
         omronItem(OmronModel.SCALE, R.string.control_words_omron_scale),
         omronItem(OmronModel.PRESSURE, R.string.control_words_omron_monitor),
