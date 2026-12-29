@@ -10,7 +10,7 @@ import vm from 'node:vm'
  * `tells` is what it lets a page know of a finger: its touches, its clicks or both.
  */
 export function newBand(now = Date.UTC(2026, 11, 22, 10, 30)) {
-  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, sent: [], phone: null, tells: ['touch', 'click'] }
+  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, screenCalls: 0, sent: [], phone: null, tells: ['touch', 'click'] }
 }
 
 /**
@@ -40,7 +40,7 @@ export function runApp(file, band) {
         return conn
       },
     },
-    brightness: { setKeepScreenOn: (o) => { band.keepOn = o.keepScreenOn } },
+    brightness: { setKeepScreenOn: (o) => { band.keepOn = o.keepScreenOn; band.screenCalls++ } },
     vibrator: { vibrate: (o) => { band.buzzes.push({ at: band.now, mode: o.mode }) } },
     storage: {
       get: ({ key, success, fail }) => later(() => (band.storageWorks && !band.unreadable.includes(key) ? success(key in band.store ? band.store[key] : '') : fail()), band.storageMs),

@@ -629,10 +629,6 @@ export default {
     link = createLink(interconnect, {
       hello: { v: 1 },
       onMessage: (msg) => this.onMessage(msg),
-      onOpen: () => {
-        ahead = null
-        this.waitForPhone(PHONE_MS)
-      },
       onClose: () => this.lose()
     })
   },
@@ -682,7 +678,6 @@ export default {
   },
 
   speak(l) {
-    if ((l !== 'pt' && l !== 'en') || l === lang) return
     lang = l
     this.t = textsFor(l)
     this.draw()
@@ -728,7 +723,6 @@ export default {
     if (holding !== k) {
       holding = k
       buzz('short')
-      stopWaiting('lit')
       this.set('lit', k)
     }
     this.send('hold', k)
@@ -754,7 +748,6 @@ export default {
     buzz('short')
     this.set('waking', true)
     after('wake', WAKE_MS, () => {
-      power = null
       this.set('waking', false)
       this.look()
     })
@@ -769,7 +762,7 @@ export default {
     // What it was for whoever pressed it: the phone sends no Power to a TV that isn't so any more.
     if (k === 'pow' && tv && (tv.s === 'on' || tv.s === 'off')) m.was = tv.s === 'on' ? 1 : 0
     asked.push([m.n, at])
-    if (asked.length === 1) this.waitForAnswer()
+    this.waitForAnswer()
     if (ahead === null) early.push([m, at])
     else this.go(m, at)
   },
@@ -819,8 +812,9 @@ export default {
     this.drawLine()
   },
 
-  /** The phone is out of reach. */
+  /** The phone is out of reach, and with it what was on its way. */
   lose() {
+    if (asked.length) buzz('long')
     asked = []
     early = []
     ahead = null
@@ -835,7 +829,7 @@ export default {
     if (away) return
     if (typeof msg.p === 'number') {
       const by = msg.p - Date.now()
-      ahead = ahead === null || msg.e === 'late' ? by : Math.max(ahead, by)
+      ahead = ahead === null ? by : Math.max(ahead, by)
       early.splice(0).forEach((one) => this.go(one[0], one[1]))
     }
     stopWaiting('phone')
@@ -865,9 +859,9 @@ export default {
   },
 
   take(msg) {
-    if (msg.l && msg.l !== lang) {
+    if (msg.l !== lang) {
       this.speak(msg.l)
-      sset(K_LANG, lang || 'en')
+      sset(K_LANG, lang)
     }
     const before = tv
     tv = cleanTv(msg)

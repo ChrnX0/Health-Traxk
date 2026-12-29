@@ -47,6 +47,15 @@ test('a band that tells of touches and not of clicks still gets its taps, in ord
   assert.deepEqual(did, ['ok'], 'the next touch waits for nobody')
   wait(60); touch.up(at(50, 350)); wait(300)
   assert.deepEqual(did, ['ok', 'back'])
+  touch.down('vu', at(180, 400)); wait(700); touch.up(at(180, 400)); wait(1000)
+  assert.deepEqual(did, ['ok', 'back', 'vu+', '-'], 'and a hold is no tap')
+})
+
+test('a band that tells of clicks and gives none made something else of the touch', (t) => {
+  const { touch, did, wait } = keys(t)
+  touch.click('ok')
+  touch.down('ok', at(100, 180)); wait(80); touch.up(at(100, 180)); wait(1000)
+  assert.deepEqual(did, ['ok'])
 })
 
 test('a click that comes late is the same touch', (t) => {
@@ -69,6 +78,8 @@ test('a finger that stays goes on until it leaves, and its click is no tap', (t)
   assert.deepEqual(did, ['vd+', 'vd+', 'vd+', '-'])
   touch.down('vd', at(30, 400)); wait(50); touch.up(at(30, 400)); touch.click('vd')
   assert.equal(did.at(-1), 'vd', 'the next one is a tap again')
+  touch.down('ok', at(100, 180)); wait(500); touch.up(at(100, 180)); touch.click('ok'); touch.click('ok')
+  assert.deepEqual(did.slice(-3), ['ok+', '-', 'ok'], 'also one whose beginning the band never told')
 })
 
 test('nothing goes on by itself on a band that was never seen to tell when a finger leaves', (t) => {

@@ -45,6 +45,7 @@ function press(a, key, ms = 80) {
 const flat = (nodes) => nodes.flatMap((n) => [n, ...flat(n.children)])
 const plate = (a, picture) => flat(a.tree()).filter((n) => n.click && flat([n]).some((x) => String(x.src).endsWith(`/${picture}.png`))).at(-1).css.backgroundColor
 const buzzes = (band) => band.buzzes.map((b) => b.mode)
+const shows = (a, picture) => flat(a.tree()).some((n) => String(n.src).endsWith(`/${picture}.png`))
 
 // --- a touch ---
 
@@ -56,6 +57,17 @@ test('the keys are there at once, and the name of the TV as soon as the phone te
   a.advance(200)
   assert.match(a.text(), /Sala de estar/)
   assert.doesNotMatch(a.text(), /Connecting/)
+  assert.deepEqual(band.sent[0], { t: 'hello', v: 1 })
+})
+
+test('a phone that never answers is told, with nothing touched', () => {
+  const w = world()
+  w.phone.deaf = true
+  const a = runApp(PAGE, w.band)
+  a.advance(8900)
+  assert.match(a.text(), /Connecting…/)
+  a.advance(200)
+  assert.match(a.text(), /Your phone doesn't answer/)
 })
 
 test('each key is sent once, and felt', () => {
@@ -102,6 +114,32 @@ test('each touch says when it was made, by the clock of the phone', () => {
   assert.equal(phone.heard.at(-1).a, now)
 })
 
+test('the clock of the phone is read off the message that came quickest', () => {
+  const w = world()
+  const late = (ms) => ({ t: 'tv', l: 'en', ...ONE, p: w.phone.clock() - ms })
+  w.phone.told = () => late(900)
+  const { a, phone } = open(null, w)
+  a.receive(late(0))
+  a.receive(late(700))
+  const now = phone.clock()
+  a.tap('OK')
+  a.advance(100)
+  assert.equal(phone.heard.at(-1).a, now)
+})
+
+test('a phone that was turned off and on has another clock', () => {
+  const { a, phone } = open()
+  a.link().onclose()
+  const before = phone.clock
+  phone.clock = () => before() - 4_000_000
+  a.link().onopen()
+  a.advance(1000)
+  const now = phone.clock()
+  a.tap('OK')
+  a.advance(100)
+  assert.equal(phone.heard.at(-1).a, now)
+})
+
 test('touches made before the phone is heard go once it is, in order and with their age', () => {
   const w = world()
   w.phone.deaf = true
@@ -135,6 +173,64 @@ test('a touch that no phone hears in time is thrown away, and the wrist says so'
   a.advance(1000)
   assert.match(a.text(), /Sala de estar/)
   assert.deepEqual(w.phone.keys(), [], 'nobody wants the TV off so much later')
+})
+
+test('a touch said to be lost is not sent after all', () => {
+  const w = world()
+  w.phone.deaf = true
+  const a = runApp(PAGE, w.band)
+  a.advance(300)
+  press(a, 'up')
+  a.advance(4500)
+  press(a, 'down')
+  a.advance(600)
+  assert.deepEqual(buzzes(w.band), ['short', 'short', 'long'])
+  w.phone.deaf = false
+  a.link().onopen()
+  a.advance(1000)
+  assert.deepEqual(w.phone.keys(), [])
+})
+
+test('nor is one that waited for a phone that was given up', () => {
+  const w = world()
+  w.phone.deaf = true
+  const a = runApp(PAGE, w.band)
+  a.advance(8500)
+  press(a, 'up')
+  a.advance(500)
+  assert.deepEqual(buzzes(w.band), ['short', 'long'])
+  w.phone.deaf = false
+  a.link().onopen()
+  a.advance(1000)
+  assert.match(a.text(), /Sala de estar/)
+  assert.deepEqual(w.phone.keys(), [])
+})
+
+test('a touch on its way when the phone goes out of reach is told as lost, once', () => {
+  const { a, band, phone } = open()
+  phone.deaf = true
+  press(a, 'up')
+  a.advance(1000)
+  a.link().onclose()
+  assert.deepEqual(buzzes(band), ['short', 'long'])
+  assert.match(a.text(), /Your phone doesn't answer/)
+  a.advance(8000)
+  assert.deepEqual(buzzes(band), ['short', 'long'])
+})
+
+test('only the touch that is answered is done with', () => {
+  const { a, band, phone } = open()
+  phone.answers = false
+  press(a, 'up', 10)
+  press(a, 'down', 10)
+  a.advance(200)
+  const [first, second] = phone.heard.slice(-2).map((m) => m.n)
+  a.receive({ t: 'did', n: first, p: phone.clock() })
+  a.advance(5000)
+  assert.deepEqual(buzzes(band), ['short', 'short', 'long'], 'the other one got lost')
+  press(a, 'OK', 10)
+  a.receive({ t: 'did', n: second, p: phone.clock(), e: 'late' })
+  assert.deepEqual(buzzes(band), ['short', 'short', 'long', 'short'], 'that is told once, and is no word on the next one')
 })
 
 test('after a silence, touches wait until the phone is heard again', () => {
@@ -189,14 +285,14 @@ test('a key that came too late to the TV is told, and not sent again', () => {
   assert.deepEqual(phone.keys(), ['up'])
 })
 
-test('a key that goes nowhere brings the page that says why', () => {
-  const { a, band, phone } = open()
+test('a key that goes nowhere brings the page that says why, and of which TV', () => {
+  const { a, band, phone } = open(TWO)
   phone.why = 'away'
   press(a, 'up', 10)
   press(a, 'up', 10)
   a.advance(200)
   assert.deepEqual(buzzes(band), ['short', 'short', 'long'])
-  assert.match(a.text(), /The TV doesn't answer/)
+  assert.match(a.text(), /Sala de estar The TV doesn't answer .*Other TV/)
 })
 
 test('a band that slept over an answer looks again and complains of nothing', () => {
@@ -225,6 +321,37 @@ test('a finger that stays goes on until it leaves', () => {
   assert.deepEqual(phone.keys(), ['ok', 'vu+', 'vu+', '-'])
   assert.deepEqual(buzzes(band), ['short', 'short'], 'felt once')
   assert.equal(plate(a, 'louder'), plate(a, 'quieter'))
+  a.finger('louder').down()
+  a.advance(700)
+  assert.deepEqual(buzzes(band), ['short', 'short', 'short'], 'and again the next time')
+  assert.notEqual(plate(a, 'louder'), plate(a, 'quieter'))
+})
+
+test('a finger that stays before the phone is heard is one touch', () => {
+  const w = world()
+  w.band.store.ends = '1'
+  w.phone.deaf = true
+  const a = runApp(PAGE, w.band)
+  a.advance(300)
+  press(a, 'down', 2000)
+  w.phone.deaf = false
+  a.advance(1500)
+  assert.deepEqual(w.phone.keys(), ['down'])
+})
+
+test('a finger that stays lets go when the phone stops answering', () => {
+  const { a, phone } = open()
+  press(a, 'up')
+  a.advance(100)
+  phone.answers = false
+  press(a, 'OK')
+  a.advance(250)
+  a.finger('down').down()
+  a.advance(4900)
+  const keys = phone.keys()
+  assert.equal(keys.at(-1), '-')
+  a.advance(4000)
+  assert.deepEqual(phone.keys(), keys)
 })
 
 test('the volume goes up for three seconds at most, an arrow for longer', () => {
@@ -288,12 +415,18 @@ test('a TV that is off has one button, and it turns on once', () => {
   press(a, 'wake')
   a.advance(300)
   assert.match(a.text(), /Turning on…/)
+  tells({ ...ONE, s: 'off', v: 17 })
+  a.advance(4000)
+  assert.match(a.text(), /Turning on…/, 'it is told to be off until it is on')
+  press(a, 'wake')
+  a.advance(300)
   assert.deepEqual(phone.heard.filter((m) => m.t === 'key').map((m) => [m.k, m.was]), [['pow', 0]], 'a second one would turn it off')
   tells(ONE)
   a.advance(600)
   press(a, 'OK')
-  a.advance(100)
+  a.advance(10_000)
   assert.equal(phone.keys().at(-1), 'ok')
+  assert.ok(!phone.heard.some((m) => m.t === 'look'), 'it came on: there is nothing more to ask')
 })
 
 test('a TV that stays off can be asked again', () => {
@@ -308,6 +441,17 @@ test('a TV that stays off can be asked again', () => {
   press(a, 'wake')
   a.advance(100)
   assert.deepEqual(phone.keys(), ['pow', 'pow'])
+})
+
+test('a TV turned off by mistake is turned on again at once', () => {
+  const { a, phone, tells } = open()
+  press(a, 'power')
+  a.advance(500)
+  tells({ ...ONE, s: 'off' })
+  a.advance(600)
+  press(a, 'wake')
+  a.advance(100)
+  assert.deepEqual(phone.heard.filter((m) => m.t === 'key').map((m) => [m.k, m.was]), [['pow', 1], ['pow', 0]])
 })
 
 test('Power says how the TV was for whoever pressed it, if that was known, and twice in a hurry is once', () => {
@@ -363,6 +507,18 @@ test('the volume shows when the TV says that it changed', () => {
   assert.match(a.text(), /Sala de estar/, 'told again, but not changed')
 })
 
+test('only beside the name of the TV is the picture that says it can be changed', () => {
+  const { a, tells } = open(TWO)
+  assert.ok(shows(a, 'other'))
+  tells({ ...TWO, v: 19 })
+  assert.match(a.text(), /Volume 19/)
+  assert.ok(!shows(a, 'other'))
+  tells({ ...TWO, s: 'conn' })
+  a.advance(2100)
+  assert.match(a.text(), /Connecting…/)
+  assert.ok(!shows(a, 'other'))
+})
+
 test('a connection being made again shows, and the keys stay', () => {
   const { a, tells } = open()
   tells({ s: 'conn', a: ['Sala de estar'], i: 0 })
@@ -386,6 +542,8 @@ test('each trouble has its words, and a way to try again', () => {
   for (const [s, said] of Object.entries(words)) {
     const { a, phone, tells } = open(s === 'none' ? { s, a: [], i: 0 } : { ...ONE, s })
     assert.match(a.text(), said)
+    assert.equal(shows(a, 'phone'), s === 'perm' || s === 'wifi', 'a picture of what has to be seen to')
+    assert.equal(shows(a, 'tv'), !shows(a, 'phone'))
     a.advance(600)
     phone.heard.length = 0
     phone.tv = { s: 'conn', a: ['Sala de estar'], i: 0 }
@@ -399,13 +557,26 @@ test('each trouble has its words, and a way to try again', () => {
   }
 })
 
+test('a try that finds the same trouble can be made again at once', () => {
+  const { a, phone } = open({ ...ONE, s: 'away' })
+  a.advance(600)
+  a.tap('Try again')
+  a.advance(200)
+  a.tap('Try again')
+  a.advance(100)
+  assert.equal(phone.heard.filter((m) => m.t === 'look').length, 2)
+})
+
 test('a try that comes to nothing can be made again', () => {
   const { a, phone } = open({ ...ONE, s: 'away' })
   a.advance(600)
   phone.tv = { s: 'conn', a: ['Sala de estar'], i: 0 }
   a.tap('Try again')
-  a.advance(19_000)
+  a.advance(1000)
+  a.tap('Trying…')
+  a.advance(18_000)
   assert.match(a.text(), /Trying…/)
+  assert.equal(phone.heard.filter((m) => m.t === 'look').length, 1)
   a.advance(2000)
   a.tap('Try again')
   a.advance(100)
@@ -416,10 +587,20 @@ test('a trouble that this app doesn\'t know yet is a TV that doesn\'t answer', (
   assert.match(open({ ...ONE, s: 'soon' }).a.text(), /The TV doesn't answer/)
 })
 
+test('what keeps the phone from every TV names none of them', () => {
+  for (const s of ['perm', 'wifi']) assert.doesNotMatch(open({ ...TWO, s }).a.text(), /Sala de estar|Other TV/, s)
+})
+
+test('a list of TVs that makes no sense still shows the first one', () => {
+  assert.match(open({ s: 'on', a: ['', 7, 'Sala de estar'], i: 5, v: 'x', q: 'y' }).a.text(), /Sala de estar/)
+})
+
 test('a phone out of reach is told, and is back by itself', () => {
-  const { a, phone } = open()
+  const { a, band, phone } = open()
   a.link().onclose()
   assert.match(a.text(), /Your phone doesn't answer/)
+  assert.ok(shows(a, 'phone'))
+  assert.deepEqual(buzzes(band), [], 'nobody touched anything')
   a.advance(5000)
   a.link().onopen()
   a.advance(200)
@@ -436,6 +617,11 @@ test('another TV is chosen from a list, and its name shows', () => {
   const { a, phone, tells } = open(TWO)
   a.tap('Sala de estar')
   assert.match(a.text(), /WHICH TV\? Sala de estar Quarto/)
+  const [used, other] = flat(a.tree()).filter((n) => n.click).map((row) => row.children[0].css.backgroundColor)
+  assert.notEqual(used, other, 'the one in use is marked')
+  a.advance(100)
+  a.tap('Quarto')
+  assert.match(a.text(), /WHICH TV\?/, 'a hurried second tap was still meant for the name')
   a.advance(600)
   a.tap('Quarto')
   a.advance(100)
@@ -443,12 +629,32 @@ test('another TV is chosen from a list, and its name shows', () => {
   assert.deepEqual([t, i, n], ['pick', 1, 'Quarto'])
   assert.match(a.text(), /Quarto/)
   assert.doesNotMatch(a.text(), /Sala/)
+  a.advance(2500)
+  assert.match(a.text(), /Connecting…/, 'the TV before it is not in hand any more')
   tells({ s: 'conn', a: TWO.a, i: 1 })
   a.advance(3000)
   assert.match(a.text(), /Connecting…/)
   tells({ ...TWO, i: 1, v: 3 })
   assert.match(a.text(), /Quarto/)
   assert.doesNotMatch(a.text(), /Volume/, 'the volume of another TV is no news')
+})
+
+test('another TV chosen on the phone shows its name, and its volume is no news', () => {
+  const { a, tells } = open(TWO)
+  tells({ ...TWO, i: 1, v: 3 })
+  assert.match(a.text(), /Quarto/)
+  assert.doesNotMatch(a.text(), /Volume/)
+})
+
+test('a phone that says nothing of the TV chosen is out of reach', () => {
+  const { a } = open(TWO)
+  a.tap('Sala de estar')
+  a.advance(600)
+  a.tap('Quarto')
+  a.advance(8900)
+  assert.match(a.text(), /Connecting…/)
+  a.advance(200)
+  assert.match(a.text(), /Your phone doesn't answer/)
 })
 
 test('the list is left without choosing by going back, or by the TV in use', () => {
@@ -478,10 +684,20 @@ test('another TV can be chosen where the one in use is off or doesn\'t answer', 
   }
 })
 
+test('a list that comes down to one TV closes for good', () => {
+  const { a, tells } = open(TWO)
+  a.tap('Sala de estar')
+  tells(ONE)
+  assert.ok(plate(a, 'up'))
+  tells(TWO)
+  assert.ok(plate(a, 'up'))
+})
+
 test('with one TV there is nothing to choose', () => {
-  const { a, phone } = open()
+  const { a, band } = open()
   a.tap('Sala de estar')
   assert.ok(plate(a, 'up'))
+  assert.deepEqual(buzzes(band), [])
   for (const s of ['off', 'away']) assert.doesNotMatch(open({ ...ONE, s }).a.text(), /Other TV/)
 })
 
@@ -494,10 +710,34 @@ test('the screen stays on for half a minute after the last touch', () => {
   press(a, 'up')
   a.advance(25_000)
   assert.equal(band.keepOn, true)
+  assert.equal(band.screenCalls, 1, 'the band is asked once')
   a.advance(6000)
   assert.equal(band.keepOn, false)
   press(a, 'up')
   assert.equal(band.keepOn, true)
+})
+
+test('whatever is touched keeps the screen on', () => {
+  const nothing = () => {}
+  const uses = {
+    'a finger that stays': [ONE, nothing, (a) => press(a, 'down', 700)],
+    'Turn on': [{ ...ONE, s: 'off' }, nothing, (a) => press(a, 'wake')],
+    'Try again': [{ ...ONE, s: 'away' }, nothing, (a) => a.tap('Try again')],
+    'the name of the TV': [TWO, nothing, (a) => a.tap('Sala de estar')],
+    'a TV of the list': [TWO, (a) => a.tap('Sala de estar'), (a) => a.tap('Quarto')],
+  }
+  for (const [what, [tv, before, use]] of Object.entries(uses)) {
+    const w = world(tv)
+    w.band.store.ends = '1'
+    const { a, band } = open(null, w)
+    before(a)
+    a.advance(25_000)
+    use(a)
+    a.advance(25_000)
+    assert.equal(band.keepOn, true, what)
+    a.advance(6000)
+    assert.equal(band.keepOn, false, what)
+  }
 })
 
 test('leaving lets go of the key and of the TV, once', () => {
@@ -514,6 +754,30 @@ test('leaving lets go of the key and of the TV, once', () => {
   a.stop()
   assert.deepEqual(band.sent.map((m) => m.t), ['free', 'bye'])
   assert.deepEqual(phone.keys().slice(-2), ['down+', '-'])
+})
+
+test('nothing goes on behind a hidden page', () => {
+  const { a, band, phone } = open()
+  phone.deaf = true
+  press(a, 'up')
+  a.app.onHide()
+  const text = a.text()
+  band.sent.length = 0
+  a.advance(60_000)
+  a.receive({ ...phone.told(), s: 'off' })
+  assert.deepEqual(buzzes(band), ['short'])
+  assert.deepEqual(band.sent, [])
+  assert.equal(a.text(), text)
+})
+
+test('a page that is gone says goodbye, and calls the phone no more', () => {
+  const w = world()
+  w.phone.deaf = true
+  const a = runApp(PAGE, w.band)
+  a.advance(100)
+  a.app.onDestroy()
+  a.advance(20_000)
+  assert.deepEqual(w.band.sent.map((m) => m.t), ['hello', 'bye'])
 })
 
 test('coming back looks at the TV again', () => {
@@ -541,7 +805,29 @@ test('it writes in the language of the phone, and remembers it', () => {
   assert.match(again.text(), /Conectando…/)
 })
 
-test('a band without storage, or with a slow one, works all the same', () => {
+test('the language is written down when it changes, and not at each word of the phone', () => {
+  const w = world()
+  const written = []
+  Object.defineProperty(w.band.store, 'lang', { get: () => 'pt', set: (l) => written.push(l) })
+  const { a, tells } = open(null, w)
+  tells({ ...ONE, v: 19 })
+  tells({ ...ONE, v: 20 })
+  a.advance(100)
+  assert.deepEqual(written, ['en'])
+})
+
+test('the language that the phone tells stands over the one remembered, however late that one comes', () => {
+  const w = world({ ...ONE, s: 'off' })
+  // What was asked for before the phone spoke is answered after it.
+  Object.defineProperty(w.band.store, 'lang', { get: () => 'pt', set: () => {} })
+  w.band.storageMs = 1000
+  const { a } = open(null, w)
+  assert.match(a.text(), /Turn on/)
+  a.advance(2000)
+  assert.match(a.text(), /Turn on/)
+})
+
+test('a band without storage works all the same', () => {
   const w = world()
   w.band.storageWorks = false
   const { a, phone } = open(null, w)

@@ -65,7 +65,7 @@ const isNum = (v) => typeof v === 'number' && isFinite(v)
  */
 export function cleanTv(m) {
   const all = Array.isArray(m.a) ? m.a.filter((n) => typeof n === 'string' && n) : []
-  const s = m.s === 'conn' || m.s === 'on' || m.s === 'off' || (m.s !== 'phone' && TEXTS.en.trouble[m.s]) ? m.s : 'away'
+  const s = m.s === 'conn' || m.s === 'on' || m.s === 'off' || TEXTS.en.trouble[m.s] ? m.s : 'away'
   return { s, all, i: isNum(m.i) && all[m.i] ? m.i : 0, v: isNum(m.v) ? m.v : null, q: m.q === 1 }
 }
 
