@@ -31,7 +31,7 @@ internal object AfterUpdate {
         if (!context.updater.inFront) tell(context)
     }
 
-    private fun tell(context: Context) {
+    fun tell(context: Context) {
         val system = context.getSystemService(NotificationManager::class.java) ?: return
         // It shows over whatever is on the screen, where the app was a moment ago, and makes no sound: nobody has to be called.
         val channel = NotificationChannel(CHANNEL, context.getString(R.string.upd_section), NotificationManager.IMPORTANCE_HIGH)

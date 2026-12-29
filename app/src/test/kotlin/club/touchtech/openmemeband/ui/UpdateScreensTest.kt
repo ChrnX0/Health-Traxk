@@ -454,8 +454,8 @@ class UpdateScreensTest : RealUse() {
     fun `where Android doesn't let it open, a notice does with a tap, and goes once the app is open`() {
         update()
         replacedBy(NEWEST)
-        assertTrue("${shade()}", await { shade() == listOf("Health-Traxk atualizado | Toque para abrir") })
-        openedBy("Health-Traxk atualizado")
+        assertTrue("${shade()}", await { shade() == listOf("App atualizado | Toque para abrir") })
+        openedBy("App atualizado")
         assertEquals(emptyList<String>(), shade())
         // The next start of the app has nothing to tell.
         closedByAndroid()

@@ -48,7 +48,7 @@
     <string name="upd_note">Your data and settings stay. The app closes for a few seconds, and the band reconnects by itself.</string>
 
     <!-- Notification, when Android doesn’t let the new version open by itself -->
-    <string name="upd_done">Health-Traxk updated</string>
+    <string name="upd_done">App updated</string>
     <string name="upd_done_open">Tap to open</string>
 
     <!-- Install permission -->
