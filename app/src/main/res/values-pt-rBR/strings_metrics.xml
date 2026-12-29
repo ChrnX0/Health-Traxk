@@ -18,7 +18,7 @@
     <string name="effort_why_easy">Sua recuperação está baixa, então a faixa é a parte mais leve dos seus próprios dias.</string>
     <string name="effort_why_steady">Sua recuperação está moderada, então a faixa é o meio dos seus próprios dias.</string>
     <string name="effort_why_ready">Sua recuperação está boa, então a faixa é a parte mais forte dos seus próprios dias.</string>
-    <string name="effort_why_unknown">Sem nota de recuperação nesta manhã, então a faixa é o meio dos seus próprios dias.</string>
+    <string name="effort_why_unknown">Sem pontuação de recuperação nesta manhã, então a faixa é o meio dos seus próprios dias.</string>
     <string name="effort_partial">Só %1$d%% do tempo foi medido, então o esforço real pode ser maior.</string>
     <string name="effort_legend_days">Dias anteriores</string>
     <string name="effort_legend_target">Faixa deste dia</string>

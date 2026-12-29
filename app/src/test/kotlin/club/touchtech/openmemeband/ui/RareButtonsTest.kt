@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ContentValues
 import android.provider.Settings
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
@@ -21,7 +22,8 @@ import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.Readiness
-import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
+import club.touchtech.openmemeband.protocol.activity.Readiness.Factor
+import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.Felt
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -34,7 +36,6 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -191,38 +192,72 @@ class RareButtonsTest : RealApp() {
         assertSees("Por hora")
     }
 
+    /** What was said of the last fourteen mornings: six of the nights were short, and nothing else was ever out of the usual. */
+    private fun twoWeeks(felt: (short: Boolean) -> Felt) = (1L..14).forEach { back ->
+        val short = back in setOf(1L, 3L, 6L, 10L, 11L, 12L)
+        val parts = Factor.entries.map { Readiness.Part(it, if (it == Factor.SLEEP && short) 30 else 75, Readiness.DEFAULT_WEIGHTS.getValue(it)) }
+        ReadinessFeedbackStore.setAnswer(app, today.toEpochDay() - back, Readiness.Score(75, Readiness.Level.READY, parts, null), felt(short))
+    }
+
+    private fun answers(id: Int, missing: Int, vararg more: Any) = activity.resources.getQuantityString(id, missing, missing, *more).replace('\u00a0', ' ')
+
     @Test
-    fun `mornings that disagree offer other weights, which can be taken or refused`() {
+    fun `short nights that were felt offer other weights, which can be taken or refused`() {
         nights(16)
-        val score = Readiness.Score(
-            50, Readiness.Level.STEADY,
-            listOf(Readiness.Part(Readiness.Factor.HRV, 20, 50), Readiness.Part(Readiness.Factor.SLEEP, 95, 25), Readiness.Part(Readiness.Factor.RESTING_HR, 60, 15)), null,
-        )
-        fun answers() = (1..8).forEach { ReadinessFeedbackStore.setAnswer(app, today.toEpochDay() - it, score, ReadinessFeedback.Felt.BETTER) }
-        answers()
-        assertNotNull(ReadinessFeedbackStore.proposal(app))
+        // Not the standard ones: an offer was taken before, and going back goes back to these.
+        val before = Readiness.DEFAULT_WEIGHTS + mapOf(Factor.HRV to 30, Factor.SLEEP to 35)
+        ReadinessFeedbackStore.setWeights(app, before, 0)
+        twoWeeks { short -> if (short) Felt.WORSE else Felt.SAME }
         open()
         tap(s(R.string.ux_dial_recovery))
-        assertSees(s(R.string.ready_offer, 8, 8))
+        // Of 30, 35 and 15: no training was recorded, and the other three share its part.
+        fun shares() = texts().mapNotNull { Regex("de 100 · (\\d+)% da pontuação").find(it)?.groupValues?.get(1)?.toInt() }
+        assertTrue("${shares()}", await { shares() == listOf(38, 44, 19) })
+        val offer = s(R.string.ready_offer, 6, 14)
+        assertSees(offer)
+        assertSees("Passar 20 pontos de peso de “VFC da noite” para “Horas de sono”")
         tap(s(R.string.ready_not_now))
-        assertGone(s(R.string.ready_offer, 8, 8))
-        assertEquals(Readiness.DEFAULT_WEIGHTS, ReadinessFeedbackStore.weights(app))
-        ReadinessFeedbackStore.setWeights(app, null, 0)
-        assertSees(s(R.string.ready_offer, 8, 8))
-        tap(s(R.string.ready_apply))
-        assertGone(s(R.string.ready_offer, 8, 8))
-        assertTrue(Readiness.DEFAULT_WEIGHTS != ReadinessFeedbackStore.weights(app))
+        assertGone(offer)
+        assertSees(answers(R.plurals.ready_left, 14))
+        assertEquals(before, ReadinessFeedbackStore.weights(app))
+        ReadinessFeedbackStore.setWeights(app, before, 0)
+        assertSees(offer)
+        // Twice before the page has gone on: a second change would leave only the new weights to go back to.
+        val take = find(s(R.string.ready_apply), ::inFront) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action!!
+        repeat(2) { take() }
+        settle(600)
+        assertGone(offer)
+        assertTrue(before != ReadinessFeedbackStore.weights(app))
+        assertTrue("the score on the page goes by them: ${shares()}", await { shares() == listOf(13, 69, 19) })
         tap(s(R.string.band_undo))
-        assertTrue(await { Readiness.DEFAULT_WEIGHTS == ReadinessFeedbackStore.weights(app) })
+        assertTrue(await { before == ReadinessFeedbackStore.weights(app) })
         // Taken once more, and the sheet closed: it can still be undone, now from the page.
-        ReadinessFeedbackStore.setWeights(app, null, 0)
-        assertSees(s(R.string.ready_offer, 8, 8))
+        ReadinessFeedbackStore.setWeights(app, before, 0)
+        assertSees(offer)
         tap(s(R.string.ready_apply))
         tap(s(R.string.sheet_handle))
         assertGone(s(R.string.sheet_handle))
-        assertTrue(Readiness.DEFAULT_WEIGHTS != ReadinessFeedbackStore.weights(app))
+        assertTrue(before != ReadinessFeedbackStore.weights(app))
         tap(s(R.string.band_undo))
-        assertTrue(await { Readiness.DEFAULT_WEIGHTS == ReadinessFeedbackStore.weights(app) })
+        assertTrue(await { before == ReadinessFeedbackStore.weights(app) })
+    }
+
+    @Test
+    fun `mornings that bring no other weights say what came of them, and how many the next look takes`() {
+        nights(16)
+        open()
+        tap(s(R.string.ux_dial_recovery))
+        assertSees(answers(R.plurals.ready_left, 14))
+        tap(s(R.string.ready_same))
+        assertSees(answers(R.plurals.ready_left, 13))
+        twoWeeks { Felt.SAME }
+        assertSees(answers(R.plurals.ready_looked, 13, 14, 14))
+        // Tapped again, the answer is taken back.
+        tap(s(R.string.ready_same))
+        assertSees(answers(R.plurals.ready_looked, 14, 14, 14))
+        // Every morning a little better than the number says so of no input.
+        twoWeeks { Felt.BETTER }
+        assertSees(answers(R.plurals.ready_looked, 14, 0, 14))
     }
 
     @Test
