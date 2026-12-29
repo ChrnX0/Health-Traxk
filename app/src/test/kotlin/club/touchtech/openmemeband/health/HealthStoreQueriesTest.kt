@@ -72,6 +72,14 @@ class HealthStoreQueriesTest {
 
     private val day = 1_795_132_800L
 
+    @Test
+    fun `since when other apps have told of anything`() {
+        assertNull(store.earliestExternal())
+        fun row(id: String, at: Long) = ExternalRow(id, "steps", at, at + 60, null, 10.0, null, null, app = "com.example")
+        store.putExternal(listOf(row("b", day + 500), row("a", day + 100)), 1)
+        assertEquals(day + 100, store.earliestExternal())
+    }
+
     /** A raw file with nothing readable in it: only its ID matters to these queries. */
     private fun raw(ts: Long, type: Int, subtype: Int, detail: Int) =
         ActivityFile.parse(ActivityFileId(ts, -12, 4, type, subtype, detail).toBytes() + ByteArray(5) { it.toByte() })

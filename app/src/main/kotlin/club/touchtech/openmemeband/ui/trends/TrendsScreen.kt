@@ -285,6 +285,7 @@ private fun LazyListScope.explore(navigator: Navigator) {
     item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
     item(key = "discoveries") {
         RowGroup {
+            row { NavRow(stringResource(R.string.ask_title), stringResource(R.string.ask_row_sub), R.drawable.ic_search) { navigator.push(Route.Ask) } }
             row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
             row { NavRow(stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub), R.drawable.ic_favorite) { navigator.push(Route.HeartMovers) } }
             row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
