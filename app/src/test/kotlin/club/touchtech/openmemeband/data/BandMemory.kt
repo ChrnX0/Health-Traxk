@@ -87,6 +87,18 @@ class BandMemory {
         if (!growing) delivered += file.id.key()
     }
 
-    /** Right after today's details are acknowledged, a real Band 10 has sent them once more without being asked. */
-    fun unasked(id: ByteArray): ActivityFile? = file(id)?.takeIf { it.id.type == 0 && it.id.subtype == 0 && it.id.detailType == 0 && day(it.id.timestamp) == today() }
+    /** The last file that the phone asked for, until it says that it has it. */
+    private var asked: String? = null
+
+    fun asked(id: ByteArray): ActivityFile? = file(id)?.also { asked = it.id.key() }
+
+    /**
+     * Right after today's details are acknowledged, a real Band 10 has sent them once more without being asked. With its maker's app nothing
+     * more came once a file that had come like that was acknowledged as well.
+     */
+    fun unasked(id: ByteArray): ActivityFile? {
+        val again = file(id)?.takeIf { it.id.key() == asked && it.id.type == 0 && it.id.subtype == 0 && it.id.detailType == 0 && day(it.id.timestamp) == today() }
+        asked = null
+        return again
+    }
 }

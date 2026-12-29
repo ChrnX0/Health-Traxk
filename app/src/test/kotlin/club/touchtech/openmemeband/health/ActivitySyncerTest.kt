@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.BandOccurrence
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.BandWorkout
@@ -402,6 +403,43 @@ class ActivitySyncerTest {
         assertEquals(1, acked(extra))
         assertEquals("1 of 1 files", syncer.status.value.lastResult)
         assertFalse(syncer.status.value.interrupted)
+    }
+
+    /** A Band 10 has sent today's details once more as they were acknowledged. If that were its answer to each one, the two would never stop. */
+    @Test
+    fun `a file that comes again as soon as it is acknowledged isn't acknowledged for ever`() = runTest {
+        val details = BandFiles.details(mapOf(1_795_212_600L to BandMinute(steps = 12)))
+        val summary = file(5_000)
+        val news = BandFiles.details(mapOf(1_795_212_600L to BandMinute(steps = 12), 1_795_212_660L to BandMinute(steps = 7)))
+        today = listOf(details)
+        start()
+        var most = 100
+        var again = details
+        link.onSend = { sent ->
+            if (FakeBandLink.commandOf(sent) == "8/5" && most-- > 0) {
+                link.activity.tryEmit(BandEvent.ActivityFileReceived(if (sent.contentEquals(ActivitySync.ack(summary.id))) again else summary))
+            }
+            answer(sent)
+        }
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals("one that was asked for, and one that came with it", listOf(1, 1), listOf(acked(details), acked(summary)))
+
+        // With something new in it the band has to hear that it is here.
+        again = news
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(news))
+        runCurrent()
+        assertEquals(2, acked(news))
+        assertEquals(2, store.counts("minutes").values.single())
+
+        // Listed again, it is asked for, and the band is waiting for the answer.
+        most = 0
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(3, acked(details))
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(summary))
+        runCurrent()
+        assertEquals("the band sends it anew, after another pass", 2, acked(summary))
     }
 
     /** A Band 10 does it with a night, once its wearer is up. */

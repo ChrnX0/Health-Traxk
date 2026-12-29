@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 private fun syncPreferences(context: Context) = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
@@ -108,6 +109,9 @@ class ActivitySyncer(
     /** The file that a pass has just asked for. */
     @Volatile
     private var askedFor: ActivityFileId? = null
+
+    /** The files that the band was told are here since the last pass began, each with a mark of what was in it. */
+    private val acknowledged = ConcurrentHashMap<String, Int>()
 
     /** Files kept that nobody has been told of. A pass tells of them all at its end, also of those that came in between by themselves. */
     private val untold = AtomicInteger()
@@ -214,6 +218,8 @@ class ActivitySyncer(
             askedFor = null
             LogBook.i("Activity: got ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
         } else {
+            // Were the same file a band's answer to every acknowledgement, the two would never stop. The next pass asks for what is still listed.
+            if (acknowledged[file.id.key()] == file.raw.contentHashCode()) return
             filesHandedOver++
             LogBook.i("Activity: the band handed over ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
         }
@@ -469,6 +475,7 @@ class ActivitySyncer(
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
         passing = true
+        acknowledged.clear()
         try {
             untold.addAndGet(readWaiting())
             val current = linkedSetOf<ActivityFileId>()
@@ -628,7 +635,9 @@ class ActivitySyncer(
         if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
         store.putRaw(file)
         // By now the band may be gone and another one here.
-        if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
+        if (connection.readyAddress == address && connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")) {
+            acknowledged[file.id.key()] = file.raw.contentHashCode()
+        }
         filesOk++
         versionsSeen += "${file.id.kind.label} v${file.id.version}"
         ingest.ingest(file)

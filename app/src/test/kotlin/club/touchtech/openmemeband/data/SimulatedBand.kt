@@ -767,7 +767,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
             }
             // The answer is the file itself. The band says nothing about one it no longer has.
-            "8/3" -> r.message(10)?.bytes(2)?.let(memory::file)?.let(::sendFile)
+            "8/3" -> r.message(10)?.bytes(2)?.let(memory::asked)?.let(::sendFile)
             "8/5" -> r.message(10)?.bytes(3)?.let { id ->
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
