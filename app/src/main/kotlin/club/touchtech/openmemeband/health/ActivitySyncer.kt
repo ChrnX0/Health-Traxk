@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 private fun syncPreferences(context: Context) = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
 
@@ -47,7 +49,8 @@ private const val KEY_NIGHTS_TAKEN = "nights_taken_"
 /**
  * Pulls activity files off the band one at a time (docs/protocol/spec-activity-sync.md §4): list
  * today's and earlier files, request each, store the raw file, then acknowledge it so the band can
- * drop it, and parse it into the health tables.
+ * drop it, and parse it into the health tables. The band also hands files over by itself (§7.2), and
+ * those are kept the same way, whether or not a pass is running.
  */
 class ActivitySyncer(
     context: Context,
@@ -92,12 +95,28 @@ class ActivitySyncer(
         ),
     )
     val status: StateFlow<Status> = _status.asStateFlow()
-    private val _completedWithData = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    private val _completedWithData = MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** A pass over the band's files ended and brought something new since the last time this was said. */
+    /** Something new is here since the last time this was said: a pass over the band's files ended, or the band handed a file over by itself. */
     internal val completedWithData = _completedWithData.asSharedFlow()
 
     private val inbox = Channel<Any>(Channel.UNLIMITED)
+
+    /** Every file that came whole, with the band that sent it. They are kept one at a time and in the order they came: of a night the last one is the longest. */
+    private val arrived = Channel<Pair<String, ActivityFile>>(Channel.UNLIMITED)
+
+    /** The file that a pass has just asked for. */
+    @Volatile
+    private var askedFor: ActivityFileId? = null
+
+    /** Files kept that nobody has been told of. A pass tells of them all at its end, also of those that came in between by themselves. */
+    private val untold = AtomicInteger()
+
+    @Volatile
+    private var passing = false
+
+    /** What became of a file that came whole. */
+    private class Kept(val id: ActivityFileId, val ok: Boolean)
 
     @Volatile
     private var job: Job? = null
@@ -112,10 +131,26 @@ class ActivitySyncer(
     var onLight: (band: Int) -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
-        val recovered = store.pendingRawFiles().onEach(ingest::ingest).count()
-        if (recovered > 0) {
-            LogBook.i("Activity: recovered $recovered saved files after interruption")
+        if (readWaiting() > 0) {
+            // The next pass tells of them, even if it brings nothing itself.
+            prefs.edit { putBoolean(KEY_NEWS, true) }
             store.notifyChanged()
+        }
+    }
+
+    /** Reads the files that are here and never were: the app was closed right after one came, or the phone had no room for what is in it. */
+    private fun readWaiting(): Int {
+        val waiting = store.pendingRawFiles().iterator()
+        var read = 0
+        while (true) {
+            // Never while another one is being kept, or the older copy of a file could be read after the newer one.
+            synchronized(ingest) {
+                if (!waiting.hasNext()) {
+                    if (read > 0) LogBook.i("Activity: recovered $read saved files")
+                    return read
+                }
+                if (ingest.ingest(waiting.next())) read++
+            }
         }
     }
 
@@ -144,14 +179,59 @@ class ActivitySyncer(
 
     // Counters for the diagnostics report.
     private var filesOk = 0
+    private var filesHandedOver = 0
     private var filesBad = 0
     private var filesTimedOut = 0
     private val versionsSeen = sortedSetOf<String>()
 
     fun start() {
         recoverSavedFiles.start()
-        scope.launch { connection.activity.collect { if (job?.isActive == true) inbox.trySend(it) } }
+        scope.launch { connection.activity.collect(::onActivity) }
+        scope.launch(io) {
+            recoverSavedFiles.join()
+            for ((address, file) in arrived) take(address, file)
+        }
     }
+
+    private fun onActivity(event: BandEvent) {
+        // Without a link nobody can tell whose file it is. The band lists again what was never acknowledged.
+        val address = connection.readyAddress ?: return
+        val inPass = job?.isActive == true
+        if (inPass) inbox.trySend(event)
+        when (event) {
+            is BandEvent.ActivityFileReceived -> arrived.trySend(address to event.file)
+            is BandEvent.ActivityFileError -> if (!inPass) LogBook.w("Activity: a file that nobody asked for was dropped: ${event.reason}")
+            else -> Unit
+        }
+    }
+
+    /**
+     * Keeps a file that came whole. Nobody may have asked for it: a Band 10 hands its night over as its wearer gets up, and once more as it
+     * closes it, about an hour later. Nothing else would bring the end of that night before the next pass.
+     */
+    private fun take(address: String, file: ActivityFile) {
+        if (file.id == askedFor) {
+            askedFor = null
+            LogBook.i("Activity: got ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
+        } else {
+            filesHandedOver++
+            LogBook.i("Activity: the band handed over ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
+        }
+        if (file.id.isProfile) return
+        val ok = runCatching { keep(ActivityFile(file.id, file.raw, store.bandNumber(address)), address) }
+            .onFailure { LogBook.w("Activity: it couldn't be kept", it) }.getOrDefault(false)
+        if (ok) untold.incrementAndGet()
+        if (job?.isActive == true) inbox.trySend(Kept(file.id, ok))
+        if (!passing && untold.getAndSet(0) > 0) {
+            // Some only look at a night once a whole pass had nothing more of it, and such a pass may bring nothing itself.
+            prefs.edit { putBoolean(KEY_NEWS, true) }
+            store.notifyChanged()
+            _completedWithData.tryEmit(System.currentTimeMillis())
+        }
+    }
+
+    /** The user's own profile, which is neither asked for nor acknowledged. */
+    private val ActivityFileId.isProfile get() = type == 0 && subtype == SUBTYPE_PROFILE
 
     /** Called from the feature hub for 8/1 and 8/2 replies. */
     fun onBand(event: Incoming.ActivityFileIds) {
@@ -373,7 +453,8 @@ class ActivitySyncer(
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
-        var stored = 0
+        // What was kept since the pass began, also what the band sent by itself.
+        val came = mutableSetOf<ActivityFileId>()
         var complete = false
         // Every file was asked for, even if one never came: what did come is whole and can be used.
         var passed = false
@@ -387,7 +468,9 @@ class ActivitySyncer(
         val resume = loadCheckpoint(address, band)
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
+        passing = true
         try {
+            untold.addAndGet(readWaiting())
             val current = linkedSetOf<ActivityFileId>()
             val earlier = linkedSetOf<ActivityFileId>()
             var missingList = false
@@ -397,7 +480,7 @@ class ActivitySyncer(
             for (today in listOf(true, false)) {
                 val sent = connection.send(if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
                 if (!sent) return
-                val list = awaitList(today)
+                val list = awaitList(today, onKept = came::add)
                 if (list == null) {
                     LogBook.w("Activity: no ${if (today) "today" else "earlier"} list from the band")
                     missingList = true
@@ -405,7 +488,7 @@ class ActivitySyncer(
                 }
                 LogBook.i("Activity: ${if (today) "today" else "earlier"} list: ${list.size} files ${list.joinToString { "${it.kind.label} v${it.version}" }}")
                 val target = if (today) current else earlier
-                target += list.filter { it.type != 0 || it.subtype != SUBTYPE_PROFILE }
+                target += list.filterNot { it.isProfile }
             }
             // Today can change under the same file ID, and so can the night, which the band lists with the
             // earlier files while it grows. Only reuse the other completed earlier files, during a short
@@ -438,15 +521,14 @@ class ActivitySyncer(
             }
             val missing = mutableListOf<ActivityFileId>()
             for ((i, id) in queue.withIndex()) {
-                val received = fetch(id, band) { file ->
-                    stored++
-                    _status.update { it.copy(savedFiles = stored) }
-                    if (file in earlier && file !in current && finished.add(file)) {
-                        saveCheckpoint(Checkpoint(address, System.currentTimeMillis(), finished.toSet()))
-                    }
+                // One that came by itself after it was listed is gone from the band, which says nothing when asked for it.
+                val received = id in came || fetch(id, onKept = came::add)
+                if (!received) {
+                    missing += id
+                } else if (id in earlier && id !in current && finished.add(id)) {
+                    saveCheckpoint(Checkpoint(address, System.currentTimeMillis(), finished.toSet()))
                 }
-                if (!received) missing += id
-                _status.update { it.copy(done = i + 1) }
+                _status.update { it.copy(done = i + 1, savedFiles = came.size) }
             }
             // A dropped link makes every request after it fail at once, before the cancellation gets here.
             passed = connection.readyAddress == address
@@ -466,8 +548,12 @@ class ActivitySyncer(
             }
             LogBook.i("Activity: sync done, $result")
         } finally {
-            // Cut short (the link dropped, or an error): what was stored before that still has to show.
-            if (stored > 0) store.notifyChanged()
+            askedFor = null
+            // From here on what comes is told of as it comes.
+            passing = false
+            // Cut short (the link dropped, or an error): what was kept before that still has to show.
+            val brought = untold.getAndSet(0) > 0
+            if (brought) store.notifyChanged()
             val checkpoint = when {
                 (complete && deferredCount == 0) || finished.isEmpty() -> null
                 finished == saved -> resume
@@ -476,7 +562,7 @@ class ActivitySyncer(
             saveCheckpoint(checkpoint)
             val now = System.currentTimeMillis()
             // Kept across a cut sync: the next one may find those files already here and store nothing itself.
-            val news = stored > 0 || prefs.getBoolean(KEY_NEWS, false)
+            val news = brought || prefs.getBoolean(KEY_NEWS, false)
             prefs.edit {
                 putBoolean(KEY_NEWS, news && !passed)
                 if (complete) putLong("last_success", now)
@@ -524,10 +610,11 @@ class ActivitySyncer(
         return missing.filterTo(HashSet()) { now.getValue(it.key()) >= LOST_AFTER }
     }
 
-    private suspend fun awaitList(today: Boolean): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
+    private suspend fun awaitList(today: Boolean, onKept: (ActivityFileId) -> Unit): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
         var ids: List<ActivityFileId>? = null
         while (ids == null) {
             val e = inbox.receive()
+            if (e is Kept && e.ok) onKept(e.id)
             if (e is Incoming.ActivityFileIds && e.today == today) {
                 if (e.ids == null) LogBook.w("Activity: malformed file list")
                 ids = e.ids ?: return@withTimeoutOrNull null
@@ -536,43 +623,44 @@ class ActivitySyncer(
         ids
     }
 
-    /** Stores the raw file, then acks it (so the band may drop it), then parses it. */
-    private fun keep(file: ActivityFile) {
+    /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
+    private fun keep(file: ActivityFile, address: String): Boolean = synchronized(ingest) {
+        if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
         store.putRaw(file)
-        connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
-        ingest.ingest(file)
+        // By now the band may be gone and another one here.
+        if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
         filesOk++
         versionsSeen += "${file.id.kind.label} v${file.id.version}"
+        ingest.ingest(file)
     }
 
     /**
-     * Requests one file and waits for it, giving up after [FILE_TIMEOUT_MS] without a chunk. Files the
-     * band sends that we didn't ask for (seen: a fresh details file right after acking the old one) are
-     * kept too, and the wait goes on. Returns whether the requested file arrived.
+     * Requests one file and waits until it is kept, giving up after [FILE_TIMEOUT_MS] without a chunk. Files
+     * that come meanwhile without being asked for (seen: a fresh details file right after acking the old one)
+     * are kept too, and the wait goes on. Returns whether the requested file is here.
      */
-    private suspend fun fetch(id: ActivityFileId, band: Int, onStored: (ActivityFileId) -> Unit): Boolean {
+    private suspend fun fetch(id: ActivityFileId, onKept: (ActivityFileId) -> Unit): Boolean {
+        askedFor = id
         if (!connection.send(ActivitySync.request(listOf(id)), "request ${id.kind.label}")) return false
+        var whole = false
         while (true) {
-            val e = withTimeoutOrNull(FILE_TIMEOUT_MS) { inbox.receive() }
+            // Once it is whole only the store is waited for, and that can be busy for minutes: while it reads all its files again, say.
+            val e = if (whole) inbox.receive() else withTimeoutOrNull(FILE_TIMEOUT_MS) { inbox.receive() }
             when (e) {
                 null -> {
                     filesTimedOut++
                     LogBook.w("Activity: ${id.kind.label} v${id.version} timed out")
                     return false
                 }
-                is BandEvent.ActivityFileReceived -> {
-                    val file = ActivityFile(e.file.id, e.file.raw, band)
-                    LogBook.i("Activity: got ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
-                    if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
-                    keep(file)
-                    onStored(file.id)
-                    if (file.id == id) return true
-                    LogBook.w("Activity: asked for ${id.key()}, got ${file.id.key()}; still waiting")
+                is BandEvent.ActivityFileReceived -> if (e.file.id == id) whole = true
+                is Kept -> {
+                    if (e.ok) onKept(e.id)
+                    if (e.id == id) return e.ok
                 }
                 is BandEvent.ActivityFileError -> {
                     filesBad++
-                    LogBook.w("Activity: ${id.kind.label} dropped: ${e.reason}")
-                    return false
+                    LogBook.w("Activity: ${if (whole) "another file" else id.kind.label} dropped: ${e.reason}")
+                    if (!whole) return false
                 }
                 else -> Unit // chunk progress resets the timeout; stray lists are ignored
             }
@@ -587,7 +675,7 @@ class ActivitySyncer(
 
     fun report(): List<String> = listOf(
         "Activity sync: last ${status.value.lastSyncMillis?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: "never"} " +
-            "(${status.value.lastResult ?: "-"}); this run: $filesOk stored, $filesBad bad, $filesTimedOut timed out",
+            "(${status.value.lastResult ?: "-"}); this run: $filesOk stored, $filesHandedOver sent by the band itself, $filesBad bad, $filesTimedOut timed out",
         "Battery-adaptive sync: ${if (batteryAdaptiveEnabled) "on" else "off"}" +
             if (status.value.deferredCount > 0) " (${status.value.deferredCount} deferred)" else "",
         "Activity files seen: ${versionsSeen.joinToString().ifEmpty { "none" }}",
