@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.Estimate
@@ -18,6 +19,7 @@ import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.NumberKind
+import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Place
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
@@ -205,9 +207,6 @@ class OverviewTextTest : RealApp() {
         assertEquals(listOf("Febre", "Medida de $`when`: 38,6 °C. " + string(R.string.ov_fever_sub)), saying(Urgent.Fever(at, 38.6, "com.watch")))
         assertEquals(listOf("Glicose muito baixa", "Medida de $`when`: 51 mg/dL. " + string(R.string.ov_glucose_low_sub)), saying(Urgent.Glucose(at, 51.0, low = true, "com.watch")))
         assertEquals(listOf("Glicose muito alta", "Medida de $`when`: 281 mg/dL. " + string(R.string.ov_glucose_high_sub)), saying(Urgent.Glucose(at, 281.0, low = false, "com.watch")))
-        fun night(day: Long, strain: Double) = NightSentinel.Night(
-            day, strain, listOf(NightMetric.RESTING_HR to (71.0 to 55.0), NightMetric.BREATHING to (18.4 to 14.5)).map { (metric, of) -> NightSentinel.Signal(metric, of.first, Estimate(of.second, of.second - 1, of.second + 1, 40), strain) },
-        )
         val last = today.toEpochDay()
         val one = Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last))
         assertEquals(
@@ -215,6 +214,85 @@ class OverviewTextTest : RealApp() {
             listOf("Noite fora do normal", "Repouso: 71 bpm (normal 55)\nRespiração: 18,4 por minuto (normal 14,5)\nVá no seu ritmo hoje"), saying(one),
         )
         assertEquals("2 noites incomuns", saying(Urgent.Night(NightSentinel.Alert(listOf(night(last - 1, 2.4), night(last, 2.6)), last))).first())
+    }
+
+    private fun night(day: Long, strain: Double) = NightSentinel.Night(
+        day, strain, listOf(NightMetric.RESTING_HR to (71.0 to 55.0), NightMetric.BREATHING to (18.4 to 14.5)).map { (metric, of) -> NightSentinel.Signal(metric, of.first, Estimate(of.second, of.second - 1, of.second + 1, 40), strain) },
+    )
+
+    @Test
+    fun `the headline names up to three parts that need attention, and says so when none does or it is too soon to tell`() {
+        open("pt-rBR")
+        fun saying(overview: Overview) = told { headline(overview) }.common()
+        val moves = Standing.Activity(96, 4, Place.MISSED)
+        val high = pressure(Place.MISSED, readings(4, 136.0, 86.0))
+        val cpap = Standing.Cpap(17, 30, 2, Place.MISSED)
+        val racing = known("resting_hr", 104.0, 27)
+        assertEquals("Movimento pede atenção", saying(joined(standings = listOf(moves))))
+        assertEquals("Pressão arterial e movimento pedem atenção", saying(joined(standings = listOf(moves, high))))
+        assertEquals("Coração, pressão arterial e movimento pedem atenção", saying(joined(racing, standings = listOf(moves, high))))
+        assertEquals("4 áreas pedem atenção", saying(joined(racing, standings = listOf(moves, high, cpap))))
+
+        val at = today.atTime(0, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+        val last = today.toEpochDay()
+        assertEquals(
+            "what of the area it is, where its name says more than that",
+            listOf("Recuperação pede atenção", "Temperatura corporal pede atenção", "Glicose no sangue pede atenção", "Pressão arterial pede atenção", "Movimento, recuperação e temperatura corporal pedem atenção"),
+            listOf(
+                listOf(Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last))), listOf(Urgent.Fever(at, 38.6, null)), listOf(Urgent.Glucose(at, 51.0, low = true, null)),
+                listOf(Urgent.Pressure(at, 184.0, 96.0, null)),
+            ).map { saying(joined(urgent = it)) } +
+                saying(joined(standings = listOf(moves), urgent = listOf(Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last)), Urgent.Fever(at, 38.6, null)))),
+        )
+
+        assertEquals("Nada pede atenção", saying(joined(known("resting_hr", 55.0, 20))))
+        assertEquals("Ainda são poucos dias para concluir", saying(joined(known("resting_hr", 55.0, 4))))
+        dropScreen()
+        open("en-rUS")
+        assertEquals("Movement needs attention", saying(joined(standings = listOf(moves))))
+        assertEquals("Heart, blood pressure, and movement need attention", saying(joined(racing, standings = listOf(moves, high))))
+        assertEquals("4 areas need attention", saying(joined(racing, standings = listOf(moves, high, cpap))))
+    }
+
+    @Test
+    fun `under the headline stands of how many parts something is known, and how many changed`() {
+        open("pt-rBR")
+        val steps = known("steps", 8_214.0, 26)
+        val pulse = known("resting_hr", 55.0, 26)
+        val more = change("steps", 2_318.0, 912.0, 3_724.0)
+        val further = change("distance", 1_900.0, 700.0, 3_100.0)
+        val slower = Change(kind("resting_hr"), null, Answer.LOWER, Estimate(-6.0, -8.0, -4.0, 26), 2.0)
+        val same = Change(kind("resting_hr"), null, Answer.ALIKE, Estimate(-1.0, -1.5, 0.5, 26), 2.0)
+        assertEquals(
+            listOf("2 de 11 áreas com dados", "2 de 11 áreas com dados · 1 mudou", "2 de 11 áreas com dados · 2 mudaram"),
+            // Of one part, however many of its numbers changed. One that is as it was didn't.
+            listOf(listOf(same), listOf(same, more, further), listOf(slower, more)).map { given -> told { knownParts(joined(steps, pulse, known("distance", 5_900.0, 26), given = given)) }.common() },
+        )
+        assertEquals("the second change of a part is one of the whole, too", 2, joined(steps, pulse, known("distance", 5_900.0, 26), given = listOf(same, more, further)).changes.count { it.told })
+    }
+
+    @Test
+    fun `what was compared is counted, with what became of those that aren't told`() {
+        open("pt-rBR")
+        fun saying(vararg changes: Change) = told { compared(changes.toList()) }.common()
+        val more = change("steps", 2_318.0, 912.0, 3_724.0)
+        val same = change("stress", 0.2, -0.8, 1.2, Answer.ALIKE)
+        val varies = change("active", 9.0, -9.0, 27.0, Answer.UNKNOWN)
+        assertEquals("Para comparar, cada período precisa de pelo menos 10 dias.", saying())
+        assertEquals("1 número comparado", saying(more))
+        assertEquals("4 números comparados · 2 sem diferença que dê para notar · 1 em que os dias variam demais para saber", saying(more, same, varies, same))
+        assertEquals("Nenhum número mudou com clareza. 2 números comparados · 1 sem diferença que dê para notar · 1 em que os dias variam demais para saber", saying(same, varies))
+    }
+
+    /** What answers at once is never told to be on its way: the note would be gone before anybody had read it. */
+    @Test
+    fun `that the data are being read is told only where it takes a while`() {
+        open("pt-rBR")
+        val began = DelayClock.now()
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { Reading() } }
+        assertSees("Lendo seus dados…")
+        val waited = (DelayClock.now() - began) / 1_000_000
+        assertTrue("told after $waited ms", waited >= 400)
     }
 
     @Test

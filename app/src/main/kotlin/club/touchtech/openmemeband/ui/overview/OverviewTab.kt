@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
-import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.Change
@@ -86,15 +84,11 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
-import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.insideText
 import kotlinx.coroutines.delay
-
-/** So many parts are named in the headline. More than these are counted. */
-private const val NAMED = 3
 
 /** What answers sooner is never told to be on its way: the note would be gone before it could be read. */
 private const val SAY_SO_MS = 400L
@@ -208,38 +202,10 @@ private fun Hero(overview: Overview, onOpen: (HealthArea) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(OmbShapes.hero).background(ground).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.padding(horizontal = 20.dp).saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             WholeText(headline(overview), Omb.text.hero, ink)
-            WholeText(known(overview), Omb.text.rowSub, ink)
+            WholeText(knownParts(overview), Omb.text.rowSub, ink)
         }
         Strip(overview.areas, ground, onOpen)
     }
-}
-
-/** "Sono e pressão arterial pedem atenção". */
-@Composable
-private fun headline(overview: Overview): String {
-    if (overview.headline == Overview.Headline.LEARNING) return stringResource(R.string.ov_head_learning)
-    val asking = overview.areas.filter { it.state == AreaView.State.ATTENTION }
-    if (asking.isEmpty()) return stringResource(R.string.ov_head_calm)
-    if (asking.size > NAMED) return pluralStringResource(R.plurals.ov_head_areas, asking.size, asking.size)
-    val names = asking.mapIndexed { i, view -> view.asks().let { if (i > 0) it.insideText() else it } }
-    return pluralStringResource(R.plurals.ov_head_needs, asking.size, listed(names))
-}
-
-/** What of an area needs attention, by a name that can stand beside others in a sentence: those of some areas have an "and" of their own. */
-@Composable
-private fun AreaView.asks(): String = when ((foremost as? Reason.Now)?.urgent) {
-    is Urgent.Night -> stringResource(R.string.readiness_title)
-    is Urgent.Fever -> externalName("body_temp")
-    is Urgent.Glucose -> externalName("glucose")
-    is Urgent.Pressure, null -> stringResource(area.title)
-}
-
-/** "9 de 11 áreas com dados · 2 mudaram". */
-@Composable
-private fun known(overview: Overview): String {
-    val known = stringResource(R.string.ov_head_known, overview.known.size, overview.areas.size)
-    val changed = overview.areas.count { view -> view.numbers.any { it.change?.told == true } }
-    return if (changed == 0) known else stringResource(R.string.today_sub, known, pluralStringResource(R.plurals.ov_head_changed, changed, changed))
 }
 
 /** All parts of the health side by side, each with its state. A finger finds a page in it; for a screen reader it is one sentence, and the rows below open the same pages. */
@@ -357,20 +323,6 @@ private fun LazyListScope.changes(changes: List<Change>, all: Boolean, onAll: (B
             }
         }
     }
-}
-
-/** How many were compared and what became of those that aren't told of. */
-@Composable
-private fun compared(changes: List<Change>): String {
-    if (changes.isEmpty()) return stringResource(R.string.traxk_sleep_cmp_need_more, counted(R.plurals.count_days, DayNumbers.MIN_DAYS))
-    val alike = changes.count { it.answer == Habits.Answer.ALIKE }
-    val unknown = changes.count { it.answer == Habits.Answer.UNKNOWN }
-    val counts = listOfNotNull(
-        pluralStringResource(R.plurals.ov_compared, changes.size, changes.size),
-        if (alike > 0) stringResource(R.string.ov_compared_alike, alike) else null,
-        if (unknown > 0) stringResource(R.string.ov_compared_unknown, unknown) else null,
-    ).reduce { one, next -> stringResource(R.string.today_sub, one, next) }
-    return if (changes.any { it.told }) counts else "${stringResource(R.string.ov_changes_none)} $counts"
 }
 
 /** A number beside itself four weeks before. The [last] of them also says which way is which: all stand on the same scale. */

@@ -109,13 +109,15 @@ class AreaScreenTest : RealOverview() {
         }
     }
 
+    /** What the page of [area] says before the first of its numbers, which begins [until]. */
+    private fun answer(area: HealthArea, until: String): List<String> {
+        openArea(area)
+        return said().let { it.subList(it.indexOf("Últimas 4 semanas") + 1, it.indexOfFirst { stop -> stop.startsWith(until) }) }.also { back() }
+    }
+
     @Test
     fun `the answer comes first and says why`() {
         openAreas()
-        fun answer(area: HealthArea, until: String): List<String> {
-            openArea(area)
-            return said().let { it.subList(it.indexOf("Últimas 4 semanas") + 1, it.indexOfFirst { stop -> stop.startsWith(until) }) }.also { back() }
-        }
         assertEquals(listOf("Mudou em 4 semanas", "Coração em repouso: 6 bpm a menos"), answer(HealthArea.HEART, "Coração em repouso, "))
         assertEquals(
             listOf("Dentro do recomendado", "Tempo de sono, 7 horas ou mais, 7h 39m", "Nada mudou com clareza em relação às 4 semanas anteriores."),
@@ -129,6 +131,55 @@ class AreaScreenTest : RealOverview() {
             answer(HealthArea.MOVEMENT, "Passos, "),
         )
         assertEquals(listOf("Ainda são poucos dias", "Cada número abaixo já mostra o que foi medido."), answer(HealthArea.METABOLISM, "Glicose no sangue, "))
+    }
+
+    /** The word for the area is that of the banner, and it would stand there twice. */
+    @Test
+    fun `under what can't wait the answer says only what else there is`() {
+        life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
+        life.kept(life.taken(0, "13:30", 184, 122))
+        openAreas()
+        fun begins(said: List<String>) = said.map { it.substringBefore(". ") }
+        assertEquals(listOf("Febre", "Medida de hoje, 13:20: 38,6 °C"), begins(answer(HealthArea.METABOLISM, "Glicose no sangue, ")))
+        assertEquals(
+            listOf("Pressão muito alta", "Medida de hoje, 13:30: 184/122 mmHg", "Pressão em casa, Abaixo de 130/80, 138/87 mmHg, Alta, Média de 25 medidas em 7 dias"),
+            begins(answer(HealthArea.PRESSURE, "Primeiro número da pressão, ")).map { it.substringBefore(" (") },
+        )
+    }
+
+    @Test
+    fun `a number with too few days says so beside those that were compared, and what came of a VO2 max stands under it`() {
+        life.others((1L..5).map { life.other("floors", it, 10.0) })
+        openAreas()
+        openArea(HealthArea.MOVEMENT)
+        assertEquals(listOf("Andares subidos, 10, com.watch · média de 5 dias, Poucos dias para comparar"), said().filter { "Poucos dias" in it })
+        back()
+        openArea(HealthArea.FITNESS)
+        assertTrue("${said()}", said().any { it.startsWith("VO₂ máximo, 44 ml/kg/min, ") && it.endsWith(", Bom para sua idade") })
+        // Where no number can be compared, the answer has said it for all of them.
+        back()
+        openArea(HealthArea.MIND)
+        assertSees("Para comparar, cada período precisa de pelo menos 10 dias.")
+        assertGone("Poucos dias para comparar")
+    }
+
+    /** Whoever is told that something isn't as it should be finds on the same page who says how it should. */
+    @Test
+    fun `each limit that a page speaks of is explained at its end`() {
+        openAreas()
+        val limits = mapOf(
+            HealthArea.SLEEP to listOf("Academia Americana de Medicina do Sono"), HealthArea.HEART to listOf("de 50 a 99 bpm (Sociedade Brasileira de Cardiologia, 2022)"),
+            HealthArea.PRESSURE to listOf("diretrizes brasileiras de 2023 e 2025"), HealthArea.BREATHING to listOf("abaixo de 90%", "4 horas ou mais em 7 de cada 10 noites"),
+            HealthArea.MOVEMENT to listOf("de 150 a 300 minutos moderados por semana"), HealthArea.FITNESS to listOf("Cooper Institute"), HealthArea.BODY to listOf("passa de 2% do peso"),
+            HealthArea.RECOVERY to listOf("cada uma comparada com o que é normal para você"), HealthArea.METABOLISM to listOf("37,8 °C ou mais", "54 e 250 mg/dL"),
+        )
+        for (area in HealthArea.entries) {
+            openArea(area)
+            tap("Como é calculado")
+            for (limit in limits[area].orEmpty()) assertSees(limit)
+            assertSees("Nada aqui é um diagnóstico.")
+            back()
+        }
     }
 
     @Test

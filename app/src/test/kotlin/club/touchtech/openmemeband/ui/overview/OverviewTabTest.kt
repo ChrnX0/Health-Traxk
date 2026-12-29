@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Volume
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
@@ -13,11 +15,14 @@ import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.ui.TourHealthConnect
+import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -196,6 +201,48 @@ class OverviewTabTest : RealOverview() {
         life.kept(life.weighed(0, 71.3).copy(number = 2_000))
         store.notifyChanged()
         assertSees("11 de 11 áreas com dados")
+    }
+
+    /** The clock goes on and nothing is measured. What looks at it every ten minutes begins anew with the tab, once that has been out of sight for a while. */
+    @Test
+    fun `a fever is no news a day later`() {
+        life.whole()
+        life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
+        openTab()
+        assertSees("Pressão arterial, movimento e temperatura corporal pedem atenção")
+        ScreenClock.millis = { System.currentTimeMillis() + 24 * 3_600_000 }
+        leave()
+        pass(Duration.ofSeconds(8))
+        comeBack()
+        assertSees("Pressão arterial e movimento pedem atenção")
+        assertGone("Febre")
+        // It is still among what was measured in these weeks.
+        assertUnder("Glicose e temperatura", "Glicose no sangue: média de 3 dias")
+    }
+
+    @After
+    fun theRealClock() {
+        ScreenClock.millis = System::currentTimeMillis
+    }
+
+    /** As while the band sends its files one by one. */
+    @Test
+    fun `many changes one after another are worked out a few at a time, and the last one is not left out`() {
+        life.whole()
+        openTab()
+        fun worked() = ViewModelProvider(activity)[OverviewViewModel::class.java].state.value!!.history
+        val began = DelayClock.now()
+        val seen = mutableListOf(worked())
+        repeat(20) {
+            store.notifyChanged()
+            settle(180)
+            if (worked() !== seen.last()) seen += worked()
+        }
+        val seconds = Duration.ofNanos(DelayClock.now() - began).toMillis() / 1_000.0
+        assertTrue("worked out ${seen.size - 1} times in $seconds s", seen.size - 1 <= 1 + seconds / 2)
+        life.kept(life.weighed(0, 71.3).copy(number = 2_000))
+        store.notifyChanged()
+        assertTrue("${said()}", await { said().any { it.startsWith("Peso e corpo, ") && "71,3" in it } })
     }
 
     @Test

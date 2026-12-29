@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
+import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.overview.AreaView
@@ -23,6 +24,7 @@ import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
+import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Place
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
@@ -579,4 +581,51 @@ internal fun ofDay(kind: NumberKind, value: Double, source: String?): String = w
     kind.key == "symptoms" -> counted(R.plurals.count_symptoms, value.roundToInt())
     kind.key == "planned" -> counted(R.plurals.count_workouts, value.roundToInt())
     else -> counted(R.plurals.count_warnings, value.roundToInt())
+}
+
+// ---------------------------------------------------------------- The whole
+
+/** So many parts are named in the headline. More than these are counted. */
+private const val NAMED = 3
+
+/** "Sono e pressão arterial pedem atenção". */
+@Composable
+internal fun headline(overview: Overview): String {
+    if (overview.headline == Overview.Headline.LEARNING) return stringResource(R.string.ov_head_learning)
+    val asking = overview.areas.filter { it.state == AreaView.State.ATTENTION }
+    if (asking.isEmpty()) return stringResource(R.string.ov_head_calm)
+    if (asking.size > NAMED) return pluralStringResource(R.plurals.ov_head_areas, asking.size, asking.size)
+    val names = asking.mapIndexed { i, view -> view.asks().let { if (i > 0) it.insideText() else it } }
+    return pluralStringResource(R.plurals.ov_head_needs, asking.size, listed(names))
+}
+
+/** What of an area needs attention, by a name that can stand beside others in a sentence: those of some areas have an "and" of their own. */
+@Composable
+private fun AreaView.asks(): String = when ((foremost as? Reason.Now)?.urgent) {
+    is Urgent.Night -> stringResource(R.string.readiness_title)
+    is Urgent.Fever -> externalName("body_temp")
+    is Urgent.Glucose -> externalName("glucose")
+    is Urgent.Pressure, null -> stringResource(area.title)
+}
+
+/** "9 de 11 áreas com dados · 2 mudaram". */
+@Composable
+internal fun knownParts(overview: Overview): String {
+    val known = stringResource(R.string.ov_head_known, overview.known.size, overview.areas.size)
+    val changed = overview.areas.count { view -> view.numbers.any { it.change?.told == true } }
+    return if (changed == 0) known else stringResource(R.string.today_sub, known, pluralStringResource(R.plurals.ov_head_changed, changed, changed))
+}
+
+/** How many were compared and what became of those that aren't told of. */
+@Composable
+internal fun compared(changes: List<Change>): String {
+    if (changes.isEmpty()) return stringResource(R.string.traxk_sleep_cmp_need_more, counted(R.plurals.count_days, DayNumbers.MIN_DAYS))
+    val alike = changes.count { it.answer == Habits.Answer.ALIKE }
+    val unknown = changes.count { it.answer == Habits.Answer.UNKNOWN }
+    val counts = listOfNotNull(
+        pluralStringResource(R.plurals.ov_compared, changes.size, changes.size),
+        if (alike > 0) stringResource(R.string.ov_compared_alike, alike) else null,
+        if (unknown > 0) stringResource(R.string.ov_compared_unknown, unknown) else null,
+    ).reduce { one, next -> stringResource(R.string.today_sub, one, next) }
+    return if (changes.any { it.told }) counts else "${stringResource(R.string.ov_changes_none)} $counts"
 }

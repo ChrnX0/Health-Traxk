@@ -184,7 +184,7 @@
     <string name="ov_bring_mind">Responda ao diário matinal do app.</string>
 
     <!-- Como é calculado -->
-    <string name="ov_how_all">Esta página junta tudo o que o app tem: a pulseira, a balança, o medidor de pressão, o CPAP, o que você escreve e o que outros apps mandam pela Conexão Saúde. Um tipo novo de dado entra sozinho na parte dele.</string>
+    <string name="ov_how_all">Esta página junta tudo o que o app tem: a pulseira, a balança, o medidor de pressão, o CPAP, o que você escreve e o que outros apps enviam pela Conexão Saúde. Um tipo novo de dado entra sozinho na parte dele.</string>
     <string name="ov_how_lead">Quando vários medem a mesma coisa, vale quem mediu mais dias, e os aparelhos deste app vêm primeiro a partir de %1$s. Nada é somado entre eles.</string>
     <string name="ov_how_attention">Uma parte pede atenção quando algo está com certeza abaixo do que se recomenda a todo adulto, ou quando uma medida não pode esperar.</string>
     <string name="ov_how_mean">As médias juntam todos os dias medidos nas últimas 4\u00A0semanas, e o de hoje só entra depois de acabar quando o número soma o dia inteiro.</string>
