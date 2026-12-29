@@ -1,26 +1,37 @@
 package club.touchtech.openmemeband.protocol.discovery
 
-import kotlin.math.ln
 import kotlin.math.sqrt
 
 /**
  * Replays the nights already recorded and marks those on which the body looked under strain: resting heart rate
  * and breathing up, HRV and blood oxygen down, taken together. Each night is judged only by the nights before
- * it, so an alert here is one the app would really have given that morning. It names no cause: illness, alcohol,
- * heat and a hard day look alike, which is why the user is asked which alerts had a reason ([justified]).
+ * it, so an alert here is one the app would really have given that morning, and no later night takes it back.
+ * It names no cause: illness, alcohol, heat and a hard day look alike, which is why the user is asked which
+ * alerts had a reason ([justified]). How it was chosen, on the nights of 33 people: docs/motor-de-descobertas.md.
  */
 public object NightSentinel {
     /** One signal that moved towards strain by [deviations] spreads of the user's own nights. */
     public data class Signal(val metric: NightMetric, val value: Double, val usual: Estimate, val deviations: Double)
 
-    /** One night past the limit and those right after it that hadn't settled yet. [strain] and [signals] are those of the worst night, largest first. */
-    public data class Alert(val from: Long, val to: Long, val strain: Double, val signals: List<Signal>)
+    /** The night that ended on [day] as its own morning saw it: how far off its signals were together, and those that moved, the furthest first. */
+    public data class Night(val day: Long, val strain: Double, val signals: List<Signal>)
+
+    /** One night past the [LIMIT], or two in a row that are past it together, and those right after that hadn't settled yet. */
+    public data class Alert(
+        val nights: List<Night>,
+        /** The morning that could first tell it: the second one when it took two nights. */
+        val told: Long,
+    ) {
+        val from: Long get() = nights.first().day
+        val to: Long get() = nights.last().day
+
+        /** The night furthest off. */
+        val worst: Night get() = nights.maxBy { it.strain }
+    }
 
     public data class Result(
         val alerts: List<Alert>,
-        /** The strain a night had to pass, in spreads. */
-        val limit: Double,
-        /** Nights with any reading, and those with two signals and a baseline for both. */
+        /** Nights with any reading, and those with two signals and enough nights before them for both. */
         val nights: Int,
         val checked: Int,
         /** Nights with a usable reading, per signal. */
@@ -30,14 +41,23 @@ public object NightSentinel {
     /** One signal alone moves for too many reasons. */
     public const val MIN_SIGNALS: Int = 2
 
+    /** Nights of a signal before the one that is judged. With fewer, real nights were told about as often for being too good as for being under strain. */
+    public const val MIN_BEFORE: Int = 14
+
     /**
      * Days back a night is compared with: more than the [PersonalRange.WINDOW_DAYS] of what is usual, because an alarm hangs on
-     * the rarest nights and needs a steadier middle. In made-up nights it finds 80% of the strong illnesses, against 74% with fewer days.
+     * the rarest nights and needs a steadier middle.
      */
     private const val MEMORY_DAYS = 60
 
-    /** Signals of one body move together. Assumed, a little above what is usual, so that it errs to silence. */
-    private const val TOGETHER = 0.6
+    /** Days back that [morning] needs to know of: those that its night is compared with, for a stretch of up to a month. */
+    public const val MORNING_DAYS: Int = MEMORY_DAYS + 30
+
+    /**
+     * How far off, in spreads, a night has to be, or two in a row together. The nights that a lower one adds were no longer
+     * warmer than any other on a sensor that this account doesn't see, the skin's temperature.
+     */
+    private const val LIMIT = 3.0
 
     private const val LISTED_FROM = 1.0
 
@@ -45,68 +65,53 @@ public object NightSentinel {
     private const val OVER_BELOW = 2.0
 
     /** [history] has one list per signal; those that say nothing about strain are ignored. No night is compared with the [unusual] days. */
-    public fun replay(history: Map<NightMetric, List<Reading>>, limit: Double? = null, unusual: Set<Long> = emptySet()): Result {
-        val usable = history.filterKeys { it.strain != 0 }.mapValues { (_, nights) -> nights.usable().sortedBy { it.day } }
+    public fun replay(history: Map<NightMetric, List<Reading>>, unusual: Set<Long> = emptySet()): Result {
+        val usable = history.filterKeys { it.strain != 0 }.mapValues { (_, nights) -> nights.usable() }
         val byDay = sortedMapOf<Long, MutableList<Pair<NightMetric, Reading>>>()
         usable.forEach { (metric, nights) -> nights.forEach { byDay.getOrPut(it.day) { mutableListOf() }.add(metric to it) } }
         val judged = byDay.mapNotNull { (day, readings) ->
             val signals = readings.mapNotNull { (metric, reading) ->
                 val nights = usable.getValue(metric)
-                val range = PersonalRange.of(metric, PersonalRange.within(MEMORY_DAYS, metric, nights, day, reading.source, unusual)) ?: return@mapNotNull null
+                val before = PersonalRange.within(MEMORY_DAYS, metric, nights, day, reading.source, unusual)
+                val range = before.takeIf { it.size >= MIN_BEFORE }?.let { PersonalRange.of(metric, it) } ?: return@mapNotNull null
                 // The number told beside the reading is the one every screen has for that morning.
                 val usual = PersonalRange.before(metric, nights, day, reading.source, unusual) ?: range
                 Signal(metric, reading.value, usual.typical, metric.strain * range.deviation(reading.value))
             }
-            if (signals.size < MIN_SIGNALS) null else Alert(day, day, strain(signals), signals)
+            if (signals.size < MIN_SIGNALS) null else Night(day, strain(signals), signals.filter { it.deviations >= LISTED_FROM }.sortedByDescending { it.deviations })
         }
-        val needed = limit ?: limitFor(judged.size)
         val alerts = mutableListOf<Alert>()
-        for (night in judged) {
-            val goesOn = alerts.isNotEmpty() && night.from - alerts.last().to == 1L
-            if (night.strain < if (goesOn) minOf(needed, OVER_BELOW) else needed) continue
-            val worst = night.copy(signals = night.signals.filter { it.deviations >= LISTED_FROM }.sortedByDescending { it.deviations })
-            if (!goesOn) {
-                alerts += worst
-            } else {
-                val last = alerts.last()
-                alerts[alerts.lastIndex] = (if (worst.strain > last.strain) worst else last).copy(from = last.from, to = night.to)
+        judged.forEachIndexed { i, night ->
+            val open = alerts.lastOrNull()?.takeIf { it.to == night.day - 1 }
+            val eve = judged.getOrNull(i - 1)?.takeIf { it.day == night.day - 1 }
+            when {
+                open != null -> if (night.strain >= OVER_BELOW) alerts[alerts.lastIndex] = open.copy(nights = open.nights + night)
+                night.strain >= LIMIT -> alerts += Alert(listOf(night), night.day)
+                eve != null && inARow(eve.strain, night.strain) >= LIMIT -> alerts += Alert(listOf(eve, night), night.day)
             }
         }
-        return Result(alerts, needed, byDay.size, judged.size, usable.mapValues { it.value.size })
+        return Result(alerts, byDay.size, judged.size, usable.mapValues { it.value.size })
     }
 
-    /** Nights of proof before a warning may come in the morning. */
-    public const val LIVE_NIGHTS: Int = 60
+    /** The warning to give on the morning of [today], whose night is its last: only on the first one that can tell of a stretch, so one cold warns once. */
+    public fun morning(result: Result, today: Long): Alert? = result.alerts.lastOrNull()?.takeIf { it.told == today }
 
-    /** Whether the user's own past says a morning warning would be worth the fright. */
-    public enum class Live { TOO_FEW_NIGHTS, UNANSWERED, MOSTLY_WRONG, READY }
-
-    public fun live(result: Result, hadReason: Map<Long, Boolean>): Live {
-        val answers = result.alerts.mapNotNull { hadReason[it.from] }
-        return when {
-            result.checked < LIVE_NIGHTS -> Live.TOO_FEW_NIGHTS
-            answers.size < result.alerts.size -> Live.UNANSWERED
-            answers.isNotEmpty() && answers.count { it } * 2 < answers.size -> Live.MOSTLY_WRONG
-            else -> Live.READY
-        }
-    }
-
-    /** The warning to give on the morning of [today]: only for a stretch that starts with that night, so one cold warns once. */
-    public fun morning(result: Result, hadReason: Map<Long, Boolean>, today: Long): Alert? {
-        val alert = result.alerts.lastOrNull()?.takeIf { it.from == today } ?: return null
-        return alert.takeIf { live(result.copy(alerts = result.alerts - it), hadReason) == Live.READY }
-    }
-
+    /** How far off all of the [signals] are together. The more two of them go along with one another, the less the second one adds. */
     private fun strain(signals: List<Signal>): Double {
-        val n = signals.size
-        return signals.sumOf { it.deviations } / sqrt(n + n * (n - 1) * TOGETHER)
+        val along = signals.indices.sumOf { i -> (0 until i).sumOf { j -> along(signals[i].metric, signals[j].metric) } }
+        return signals.sumOf { it.deviations } / sqrt(signals.size + 2 * along)
     }
 
-    /**
-     * The limit that keeps a whole history of [nights] ordinary nights silent at least 95% of the time. The more
-     * nights are looked at, the more one of them stands out by luck, so it rises with their number. Fitted to simulated nights whose signals moved together at 0.7.
-     */
-    public fun limitFor(nights: Int): Double = 2.45 + 0.28 * ln(maxOf(nights, 1).toDouble())
+    /** The same for two nights in a row, the second of which goes along with the first anyway. */
+    private fun inARow(first: Double, second: Double): Double = (first + second) / sqrt(2 * (1 + PersonalRange.CARRY))
+
+    /** How much two signals go along with one another from night to night, as in the real nights. Blood oxygen goes its own way. */
+    private fun along(one: NightMetric, other: NightMetric): Double = when (setOf(one, other)) {
+        setOf(NightMetric.RESTING_HR, NightMetric.HRV) -> 0.7
+        setOf(NightMetric.RESTING_HR, NightMetric.BREATHING) -> 0.45
+        setOf(NightMetric.HRV, NightMetric.BREATHING) -> 0.25
+        else -> 0.0
+    }
 
     /** Which alerts had a reason, by their first day: as the user answered, and always when they marked a day of it as [unusual]. */
     public fun reasons(alerts: List<Alert>, answers: Map<Long, Boolean>, unusual: Set<Long>): Map<Long, Boolean> =

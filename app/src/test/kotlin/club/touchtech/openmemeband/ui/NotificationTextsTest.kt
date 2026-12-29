@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.media.AudioManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.backup.DriveBackupNotice
@@ -78,31 +80,48 @@ class NotificationTextsTest : InTheMorning() {
     }
 
     /**
-     * Three months of nights that are much the same, then two short ones, the last with the heart and the breath of someone falling ill,
-     * and in pieces: what is said of it is as long as it gets.
+     * Three months of nights that are much the same, then two short ones with the heart and the breath a little off, and the last one in pieces:
+     * what is said of it is as long as it gets.
      */
     private fun nights() {
         for (back in 85L downTo 0) {
             val start = if (back < 2) "02:30" else "23:00"
             night(back, start to "06:30")
-            breath(back, start, ill = back == 0L)
+            if (back < 2) breath(back, start, 43.0, 14.8) else breath(back, start)
         }
-        val pieces = listOf("02:30" to "03:00", "03:20" to "04:00", "04:40" to "06:30").map { (from, to) -> HealthStore.Stage(at(from), at(to), SleepStage.LIGHT) }
-        store.putSleep(HealthStore.Sleep(at("02:30"), at("06:30"), tz, 0, 180, 0, 0, null, 55, 96, false), pieces, "pieces")
+        pieces(spo2 = 96)
         // Awake for a while already, or the night might not be over.
         val now = Instant.now().epochSecond / 60 * 60
         store.putMinutes(0, (now - 7_200..now step 60).map { MinuteSample(it, heartRate = 52) })
     }
 
-    private fun breath(back: Long, start: String, ill: Boolean) {
-        store.putHrv(HealthStore.Hrv(at(start, back), at("06:30", back), tz, if (ill) 20.0 else 48.0 + back % 5, 90, 90), "night$back")
-        store.putBreaths(at(start, back), at("06:30", back), tz, if (ill) 19.0 else 13.8 + back % 4 * 0.2, "night$back")
+    private fun pieces(spo2: Int) {
+        val pieces = listOf("02:30" to "03:00", "03:20" to "04:00", "04:40" to "06:30").map { (from, to) -> HealthStore.Stage(at(from), at(to), SleepStage.LIGHT) }
+        store.putSleep(HealthStore.Sleep(at("02:30"), at("06:30"), tz, 0, 180, 0, 0, null, 55, spo2, false), pieces, "pieces")
     }
 
-    /** The night before was no better, and at rest the heart was fast on both days: there is every reason for an alert. */
+    private fun breath(back: Long, start: String, hrv: Double = 48.0 + back % 5, breaths: Double = 13.8 + back % 4 * 0.2) {
+        store.putHrv(HealthStore.Hrv(at(start, back), at("06:30", back), tz, hrv, 90, 90), "night$back")
+        store.putBreaths(at(start, back), at("06:30", back), tz, breaths, "night$back")
+    }
+
+    /** At rest the heart was fast on the last [days]. */
+    private fun restless(days: Int) {
+        for (back in 40L downTo 0) store.putSummary(DailySummary(at("00:00", back), tz, restingHr = if (back < days) 70 else 54 + (back % 3).toInt()), at("08:00", back))
+    }
+
+    /** Of the last night everything is far off, and of the one before it nothing. */
+    private fun fallingIll() {
+        breath(1, "02:30")
+        breath(0, "02:30", 20.0, 19.0)
+        pieces(spo2 = 90)
+        restless(1)
+    }
+
+    /** The night before was no better: there is every reason for an alert. */
     private fun twoBadDays() {
-        breath(1, "02:30", ill = true)
-        for (back in 40L downTo 0) store.putSummary(DailySummary(at("00:00", back), tz, restingHr = if (back < 2) 70 else 54 + (back % 3).toInt()), at("08:00", back))
+        breath(1, "02:30", 20.0, 19.0)
+        restless(2)
     }
 
     private fun everyNotice() {
@@ -134,13 +153,21 @@ class NotificationTextsTest : InTheMorning() {
         BedtimeReminder.set(app, true, 21 * 60, evening.minusHours(1))
         keep("bedtime") { BedtimeReminder.deliver(app, evening) }
 
+        // Somebody who said to be ill is told nothing of such a night.
+        LifeModeStore.periods(app).forEach { LifeModeStore.delete(app, it.id) }
         nights()
         MorningNotification.setEnabled(app, true)
         keep("morning") { MorningNotification.maybeNotifyLatestNight(app, store) }
         SleepBriefing.setEnabled(app, true)
         keep("sleep") { SleepBriefing.deliver(app) }
         SentinelMorning.setEnabled(app, true)
-        keep("far from the usual") { SentinelMorning.check(app, store) }
+        keep("two nights a little off") { SentinelMorning.check(app, store) }
+        fallingIll()
+        for ((name, hrv) in listOf("everything but the HRV far off" to 50.0, "everything far off" to 20.0)) {
+            breath(0, "02:30", hrv, 19.0)
+            app.getSharedPreferences("sentinel_morning", Context.MODE_PRIVATE).edit(commit = true) { remove("last_day") }
+            keep(name) { SentinelMorning.check(app, store) }
+        }
         PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2) }
         twoBadDays()
         keep("alert") { PersonalAlertNotifier.check(app, store) }
@@ -149,6 +176,10 @@ class NotificationTextsTest : InTheMorning() {
         store.putAlerts((0L..11).map { BandAlert(BandAlertKind.IRREGULAR_RHYTHM, yesterday + it * 7_200 + 600, yesterday + it * 7_200 + 2_400, null, emptyList()) }, tz, band = 1)
         keep("irregular rhythm") { IrregularRhythmNotice.check(app, store) { _, _ -> } }
         assertEquals(PersonalAlerts.Kind.entries.size, made.getValue("alert").extras.getCharSequence(Notification.EXTRA_TEXT)!!.lines().size)
+        assertEquals(app.getString(R.string.sentinel_morning_heading_two), made.getValue("two nights a little off").extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        for (name in listOf("everything far off", "everything but the HRV far off")) {
+            assertEquals("three signals and the sleep: $name", 4, made.getValue(name).extras.getCharSequence(Notification.EXTRA_BIG_TEXT)!!.lines().size)
+        }
     }
 
     private fun assertWhole(language: String) {
