@@ -116,6 +116,38 @@ class LifeMomentsTest {
     }
 
     @Test
+    fun `of what is left out nothing is told, not even among the others`() {
+        val out = setOf(
+            LifeThing.Group.MEETING to "doctor", LifeThing.Group.PERSON to "ana", LifeThing.Group.ARTIST to "gil", LifeThing.Group.APP to "com.bank.app",
+            LifeThing.Group.PLACE to "2",
+        )
+        fun told(leftOut: Set<Pair<LifeThing.Group, String>>) = LifeMoments.of(
+            listOf(Meeting(span(0, 60), "Doctor 12/05", listOf("Bia")), Meeting(span(100, 160), "Lunch", listOf("~ANA", "Bia")), Meeting(span(200, 230), "Gil")),
+            listOf(Call(span(300, 310), "Ana"), Call(span(400, 410), null)),
+            listOf(Message(500 * 60L, "Ana"), Message(600 * 60L, "Ana ", crowd = true), Message(700 * 60L, "Bia")),
+            listOf(Played(span(800, 810), "Gil"), Played(span(900, 910), null)),
+            listOf(Used(span(1000, 1010), "com.bank.app"), Used(span(1100, 1110), "gil")),
+            listOf(Stay(span(1200, 1300), 1), Stay(span(1400, 1500), 2), Stay(span(1600, 1700), 3)),
+            home = 1, until = end, leftOut = leftOut,
+        )
+        val left = told(out)
+        assertEquals(
+            setOf(
+                LifeThing(Kind.MEETINGS), LifeThing(Kind.MEETING, "lunch"), LifeThing(Kind.MEETING, "gil"), LifeThing(Kind.MET, "bia"), LifeThing(Kind.CALLS),
+                LifeThing(Kind.MESSAGES), LifeThing(Kind.WROTE, "bia"), LifeThing(Kind.MUSIC), LifeThing(Kind.APP, "gil"), LifeThing(Kind.OUT), LifeThing(Kind.PLACE, "3"),
+            ),
+            left.things.keys,
+        )
+        assertEquals(listOf(span(100, 160), span(200, 230)), left.of(Kind.MEETINGS))
+        assertEquals(listOf(span(100, 160)), left.of(Kind.MET, "bia"))
+        assertEquals(listOf(span(400, 415)), left.of(Kind.CALLS))
+        assertEquals(listOf(span(700, 720)), left.of(Kind.MESSAGES))
+        assertEquals(listOf(span(900, 910)), left.of(Kind.MUSIC))
+        assertEquals(listOf(span(1600, 1700)), left.of(Kind.OUT))
+        assertEquals(out.mapTo(HashSet()) { it.second }, (told(emptySet()).things.keys - left.things.keys).mapTo(HashSet()) { it.key })
+    }
+
+    @Test
     fun `what still goes on waits until it is over`() {
         val meetings = listOf(Meeting(span(0, 60), "One"), Meeting(span(100, 160), "Two"))
         assertEquals(setOf("", "one"), LifeMoments.of(meetings, until = 159 * 60L).things.keys.mapTo(HashSet()) { it.key })

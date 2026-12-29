@@ -95,7 +95,7 @@ public class LifeMoments private constructor(
 
         /**
          * All of them that were over [until] then. [home] is the [Stay.place] that the person lives at: to be there is what the rest is compared with, so
-         * it is none of the things.
+         * it is none of the things. Of what is [leftOut], by its group and its key, nothing is told, neither alone nor together with others.
          */
         public fun of(
             meetings: List<Meeting> = emptyList(),
@@ -106,31 +106,36 @@ public class LifeMoments private constructor(
             stays: List<Stay> = emptyList(),
             home: Long? = null,
             until: Long,
+            leftOut: Set<Pair<LifeThing.Group, String>> = emptySet(),
         ): LifeMoments {
             val all = Gathered()
-            for ((span, title, people) in meetings) {
-                if (span.seconds > LONGEST_MEETING_S) continue
+            fun out(group: LifeThing.Group, name: String?) = name != null && group to keyOf(name) in leftOut
+            for ((span, called, people) in meetings) {
+                val title = withoutNumber(called)
+                if (span.seconds > LONGEST_MEETING_S || out(LifeThing.Group.MEETING, title)) continue
                 all.add(LifeThing.Kind.MEETINGS, span)
-                all.add(LifeThing.Kind.MEETING, withoutNumber(title), span)
-                if (people.size <= MOST_PEOPLE) people.forEach { all.add(LifeThing.Kind.MET, it, span) }
+                all.add(LifeThing.Kind.MEETING, title, span)
+                if (people.size <= MOST_PEOPLE) people.forEach { if (!out(LifeThing.Group.PERSON, it)) all.add(LifeThing.Kind.MET, it, span) }
             }
             for ((span, who) in calls) {
-                if (span.seconds < 1) continue
+                if (span.seconds < 1 || out(LifeThing.Group.PERSON, who)) continue
                 val felt = Span(span.start, span.end + AFTER_CALL_S)
                 all.add(LifeThing.Kind.CALLS, felt)
                 who?.let { all.add(LifeThing.Kind.CALLED, it, felt) }
             }
             for ((at, who, crowd) in messages) {
+                if (out(LifeThing.Group.PERSON, who)) continue
                 val felt = Span(at, at + MESSAGE_S)
                 all.add(LifeThing.Kind.MESSAGES, felt)
                 all.add(if (crowd) LifeThing.Kind.CHAT else LifeThing.Kind.WROTE, who, felt)
             }
             for ((span, artist) in played) {
+                if (out(LifeThing.Group.ARTIST, artist)) continue
                 all.add(LifeThing.Kind.MUSIC, span)
                 artist?.let { all.add(LifeThing.Kind.ARTIST, it, span) }
             }
-            for ((span, app) in used) all.add(LifeThing(LifeThing.Kind.APP, app), span)
-            for ((span, place) in stays) if (place != home) {
+            for ((span, app) in used) if (LifeThing.Group.APP to app !in leftOut) all.add(LifeThing(LifeThing.Kind.APP, app), span)
+            for ((span, place) in stays) if (place != home && LifeThing.Group.PLACE to place.toString() !in leftOut) {
                 all.add(LifeThing(LifeThing.Kind.PLACE, place.toString()), span)
                 // Without knowing where home is, a stay says nothing of having been out.
                 if (home != null) all.add(LifeThing.Kind.OUT, span)

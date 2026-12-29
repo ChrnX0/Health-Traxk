@@ -25,9 +25,6 @@ internal object PulseLevels {
     /** What a heart can do. */
     private val SCALE = 30.0..220.0
 
-    /** Until this hour a day whose night isn't here may still have been slept. */
-    private const val NOON = 12
-
     /** Of each day from [first] to [last] with enough of it read. */
     fun of(context: Context, store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId): Map<LocalDate, PulseLevel> {
         val today = LocalDate.now(zone)
@@ -42,13 +39,7 @@ internal object PulseLevels {
         val rates = store.minuteHeartRates(from, to)
         val steps = store.minuteSteps(from - (1 + PulseQuarters.STILL_MIN) * 60, to).let { walked -> LongArray(walked.size) { walked[it].first } }
         val workouts = store.workoutsIn(from - PulseQuarters.RESTED_MIN * 60, to).map { Span(it.start, it.end) }
-        val sleeps = store.sleeps(from, to)
-        val nights = sleeps.byDay(zone).filter { !it.main.nap }.mapTo(HashSet()) { it.date }
-        // Taken for time awake, a night that hasn't come, or of which only a part has, would make the pulse of its morning look low.
-        val unknown = generateSequence(begins) { it.plusDays(1) }.takeWhile { it <= last }
-            .filter { it !in nights || (it == today && !store.nightIsOver(it, zone)) }
-            .map { Span(it.atStartOfDay(zone).toEpochSecond(), it.atTime(NOON, 0).atZone(zone).toEpochSecond()) }
-        val still = PulseQuarters.still(rates, steps, sleeps.map { Span(it.start, it.end) } + unknown, workouts, zone)
+        val still = PulseQuarters.still(rates, steps, store.maybeAsleep(begins, last, today, zone), workouts, zone)
         val all = PulseQuarters.all(rates, workouts, zone)
         val unusual = unusualDays(context)
         val calendar = DaysOffStore.calendar(context)
@@ -57,4 +48,20 @@ internal object PulseLevels {
             all.level(day)?.let { whole -> day to PulseLevel(still.level(day)?.takeIf { it.range != null || it.hours.isEmpty() }, whole.hours) }
         }.toMap()
     }
+}
+
+/** Until this hour a day whose night isn't here may still have been slept. */
+private const val NOON = 12
+
+/**
+ * When the user slept on the days from [first] to [last], and may have slept: taken for time awake, a night that hasn't come, or of which only a part has,
+ * would make the pulse of its morning look low.
+ */
+internal fun HealthStore.maybeAsleep(first: LocalDate, last: LocalDate, today: LocalDate, zone: ZoneId): List<Span> {
+    val sleeps = sleeps(LocalDayWindow.bounds(first, zone).first, LocalDayWindow.bounds(last, zone).second)
+    val nights = sleeps.byDay(zone).filter { !it.main.nap }.mapTo(HashSet()) { it.date }
+    val unknown = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
+        .filter { it !in nights || (it == today && !nightIsOver(it, zone)) }
+        .map { Span(it.atStartOfDay(zone).toEpochSecond(), it.atTime(NOON, 0).atZone(zone).toEpochSecond()) }
+    return sleeps.map { Span(it.start, it.end) } + unknown
 }
