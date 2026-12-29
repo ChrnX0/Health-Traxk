@@ -25,8 +25,6 @@ import org.junit.Test
  * the figure in letters of 15, 18 or none.
  */
 class PartsOfAWholeTest : WholeTexts() {
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
-
     private fun TextLayoutResult.letters(): Pair<TextUnit, Int?> = layoutInput.style.run { fontSize to fontWeight?.weight }
 
     /** What the card called [title] writes, text by text, or the whole page when it has none. */

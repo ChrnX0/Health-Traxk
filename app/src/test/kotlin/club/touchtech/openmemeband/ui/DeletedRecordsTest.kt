@@ -56,13 +56,13 @@ class DeletedRecordsTest : WholeTexts() {
         listOf(1L, 100).forEach(::workout)
         page()
         tap("Últimos 7 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 2 registros?")
         assertSees("Sono · Últimos 7 dias")
         tap("Cancelar")
         tap("Treinos")
         tap("Mais de 90 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
         assertSees("Treinos · Mais de 90 dias")
         tap("Apagar deste celular")
@@ -75,12 +75,12 @@ class DeletedRecordsTest : WholeTexts() {
     fun `where there is nothing to delete nothing is asked`() {
         night(daysAgo = 40)
         page()
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Nenhum registro para apagar nesta escolha.")
         assertGone("Apagar deste celular")
         tap("Tudo")
         assertGone("Nenhum registro para apagar nesta escolha.")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
     }
 
@@ -94,7 +94,7 @@ class DeletedRecordsTest : WholeTexts() {
         notes.edit().putString("rating_${today.minusDays(3).toEpochDay()}", "TIRED").putStringSet("tags_${today.minusDays(4).toEpochDay()}", setOf("chá")).commit()
         page()
         tap("Diário matinal")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 4 registros?")
         assertSees("Diário matinal · Últimos 30 dias")
         tap("Apagar deste celular")
@@ -106,7 +106,7 @@ class DeletedRecordsTest : WholeTexts() {
         ConnectionHistoryStore.record(app, connected = true)
         val lines = ConnectionHistoryStore.list(app).size
         tap("Histórico de conexão")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees(if (lines == 1) "Apagar 1 registro?" else "Apagar $lines registros?")
         assertGone("Histórico de conexão · ")
         tap("Apagar deste celular")
@@ -125,7 +125,7 @@ class DeletedRecordsTest : WholeTexts() {
         }
         page()
         tap("Peso, altura e pressão")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 2 registros?")
         assertSees("Peso, altura e pressão · Últimos 30 dias")
         tap("Apagar deste celular")
@@ -143,7 +143,7 @@ class DeletedRecordsTest : WholeTexts() {
         page()
         tap("Treinos")
         tap("Mais de 90 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("O que este app já enviou continua lá")
         tap("Apagar também da Conexão Saúde")
         assertSees("O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.")
@@ -152,7 +152,7 @@ class DeletedRecordsTest : WholeTexts() {
         assertEquals(listOf(1L), workouts())
         tap("Sono")
         tap("Tudo")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar dos dois lugares")
         tap("Apagar também da Conexão Saúde")
         tap("Apagar deste celular")
@@ -166,7 +166,7 @@ class DeletedRecordsTest : WholeTexts() {
         TourHealthConnect.turnOn(app)
         night(daysAgo = 1)
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar dos dois lugares")
         }
     }
@@ -182,7 +182,7 @@ class DeletedRecordsTest : WholeTexts() {
         rotate()
         assertSees("Gerenciar e apagar dados")
         assertEquals(listOf("Treinos", "Mais de 90 dias"), picked())
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
         rotate()
         assertSees("Apagar 1 registro?")
@@ -198,11 +198,11 @@ class DeletedRecordsTest : WholeTexts() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
             tap("Diário matinal")
             tap("Mais de 90 dias")
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Nenhum registro para apagar nesta escolha.")
             assertWhole("nothing to delete at $it")
             tap("Últimos 30 dias")
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar 1 registro?")
         }
     }

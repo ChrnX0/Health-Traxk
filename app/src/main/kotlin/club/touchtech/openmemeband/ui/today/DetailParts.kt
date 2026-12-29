@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,7 +56,6 @@ import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
 
 /** Previous / next arrows for a detail screen's top bar; next is greyed on the period holding today. */
@@ -100,13 +99,10 @@ fun DetailCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 @Composable
 fun CardHeader(title: String, note: String? = null) = TextWithSide(
     Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, oneLine = largeText, under = Alignment.Start,
-    side = { if (note != null) Text(note, style = noteStyle(), color = Omb.colors.textSecondary) },
+    side = { if (note != null) Text(note, style = Omb.text.note, color = Omb.colors.textSecondary) },
 ) {
     WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
 }
-
-@Composable
-fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 
 /** A small figure card in a 2-up grid (Distance, Active calories…), with what there is to say of the figure [under] it. */
 @Composable
@@ -116,8 +112,8 @@ fun StatCard(@DrawableRes icon: Int, label: String, value: String?, modifier: Mo
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        TextWithIcon(icon, tint, label, Omb.text.chip.copy(fontWeight = FontWeight.Bold), c.text, Modifier.nameOfCell(), size = 16.dp)
-        FigureText(value, OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), c.text)
+        TextWithIcon(icon, tint, label, Omb.text.chip, c.text, Modifier.nameOfCell(), size = 16.dp)
+        FigureText(value, Omb.text.figureM, c.text)
         under()
     }
 }
@@ -180,17 +176,28 @@ fun NoDataCard(title: String = stringResource(R.string.h_no_data_title), explain
 @Composable
 fun LegendItem(color: Color, label: String, line: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OnFirstLine(noteStyle()) { Swatch(color, line = line) }
-        Text(label, style = noteStyle(), color = Omb.colors.textSecondary)
+        OnFirstLine(Omb.text.note) { Swatch(color, line = line) }
+        Text(label, style = Omb.text.note, color = Omb.colors.textSecondary)
     }
 }
 
-/** The [name] of a part of a whole, with the [color] that it has in the bar or the chart above, where it may be a [line]. */
+/** The [name] of a part of a whole, with the [color] that it has in the bar or the chart above. */
 @Composable
-internal fun PartName(name: String, color: Color?, line: Boolean = false) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    if (color != null) OnFirstLine(Omb.text.rowTitle) { Swatch(color, line = line) }
+internal fun PartName(name: String, color: Color) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    OnFirstLine(Omb.text.rowTitle) { Swatch(color) }
     WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text)
 }
+
+/**
+ * What there is to [tell] of a part of a whole, with the [color] that it has in the bar or the chart above, where it may be a [line].
+ * What has none there keeps its room, so that the names of all of them begin on one line.
+ */
+@Composable
+internal fun OfPart(color: Color?, line: Boolean = false, tell: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OnFirstLine(Omb.text.rowTitle) { Swatch(color ?: Color.Transparent, line = line) }
+        tell()
+    }
 
 /**
  * One part of a whole, under the ShareBar that shares it out: its [name] with the [color] it has there, what there is to say [about] it and [under] that,
@@ -198,11 +205,10 @@ internal fun PartName(name: String, color: Color?, line: Boolean = false) = Row(
  */
 @Composable
 internal fun PartLine(name: String, color: Color, about: String? = null, figure: String? = null, under: @Composable () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    OfPart(color) {
         val c = Omb.colors
         val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = c.text) }
         val value = @Composable { if (figure != null) Text(figure, style = Omb.text.figureS, color = c.text) }
-        OnFirstLine(Omb.text.rowTitle) { Swatch(color) }
         TextWithSide(Modifier.weight(1f), gap = 8.dp, below = 0.dp, side = { if (!largeText) value() }) {
             Column {
                 if (largeText && figure != null) BothEnds(start = title, end = value) else title()
@@ -265,7 +271,7 @@ fun WeekBars(
                 val isSelected = b.date == selected
                 Text(
                     weekdayLetter(b.date),
-                    style = Omb.text.meta.copy(fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = if (isSelected) Omb.text.tag else Omb.text.meta,
                     color = if (isSelected) c.primary else c.textSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).forTheEye(),

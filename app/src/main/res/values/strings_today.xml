@@ -117,7 +117,7 @@
     <string name="today_steps_short">%1$s short of your goal</string>
     <string name="today_by_hour">By hour</string>
     <string name="today_peak_at">Peak %1$s at %2$s</string>
-    <string name="today_peak_hour">Peak %1$s</string>
+    <string name="today_peak_hour">Peak at %1$s</string>
     <string name="today_workout_hours">Hours with a workout</string>
     <string name="today_active_calories">Active calories</string>
     <string name="today_kcal">%1$s\u00A0kcal</string>

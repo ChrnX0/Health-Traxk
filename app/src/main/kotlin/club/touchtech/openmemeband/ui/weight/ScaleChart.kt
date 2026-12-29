@@ -38,7 +38,6 @@ import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.number
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.trends.axisStyle
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -103,10 +102,10 @@ private const val DOT_ALPHA = 0.4f
 internal fun ScaleChart(kind: String, points: List<ExternalDays.Point?>, hasTrend: Boolean, each: String) {
     val c = Omb.colors
     val span = ChartSpan.of(kind, points)
-    val line = lineHeight(axisStyle)
+    val line = lineHeight(Omb.text.axis)
     val marks = span.marks(edge = line / 4 / HEIGHT)
     val numbers = marks.numbers.map { number(it, marks.decimals) }
-    val gutter = labelWidth(numbers, axisStyle) + 6.dp
+    val gutter = labelWidth(numbers, Omb.text.axis) + 6.dp
     val runs = if (hasTrend) runs(points) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
@@ -146,7 +145,7 @@ internal fun ScaleChart(kind: String, points: List<ExternalDays.Point?>, hasTren
             Box(Modifier.width(gutter).height(HEIGHT)) {
                 marks.numbers.forEachIndexed { i, mark ->
                     val from = (HEIGHT * span.down(mark) - line / 2).coerceIn(0.dp, HEIGHT - line)
-                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = axisStyle, color = c.textSecondary)
+                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = Omb.text.axis, color = c.textSecondary)
                 }
             }
         }
