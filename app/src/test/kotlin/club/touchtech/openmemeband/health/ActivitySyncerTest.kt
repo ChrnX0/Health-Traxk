@@ -762,6 +762,8 @@ class ActivitySyncerTest {
         start()
         assertTrue(syncer.sync(background = false))
         runCurrent()
+        // The band keeps nothing of what the phone has: a next sync brings none of it.
+        earlier = emptyList()
         val whole = minutes()
         LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
         assertTrue(runCatching { minutes() }.isFailure)
@@ -786,9 +788,14 @@ class ActivitySyncerTest {
     }
 
     @Test
-    fun `where that isn't possible yet, the next sync tries again`() = runTest {
+    fun `where that isn't possible yet, the next sync tries again`() = runTest { triedAgain("INSERT ON minutes") }
+
+    @Test
+    fun `where it can't even begin, the next sync tries again too`() = runTest { triedAgain("UPDATE ON raw_files") }
+
+    private suspend fun TestScope.triedAgain(impossible: String) {
         val whole = damaged()
-        store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE INSERT ON minutes BEGIN SELECT RAISE(ABORT, 'no room'); END")
+        store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE $impossible BEGIN SELECT RAISE(ABORT, 'no room'); END")
         runCurrent()
         assertTrue("it was possible", minutes().first < whole.first)
         store.writableDatabase.execSQL("DROP TRIGGER no_room")
