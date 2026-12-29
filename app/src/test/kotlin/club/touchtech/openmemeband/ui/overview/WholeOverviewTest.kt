@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.WholeTexts
@@ -32,6 +33,29 @@ class WholeOverviewTest : WholeTexts() {
             back()
         }
         return found
+    }
+
+    /** In large letters a figure at the end of a row would leave its words a narrow column. */
+    @Test
+    fun `the figure of an area stands beside its words, and over them in large letters`() {
+        atHour(14)
+        daysOff()
+        life.whole()
+        fun stands(fontScale: Float): String {
+            open(height = 9_000, width = 384, fontScale = fontScale)
+            go(Tab.HEALTH)
+            assertSees("Como é calculado")
+            fun place(text: String) = parts().last { words(it) == text && SemanticsActions.GetTextLayoutResult in it.config }.boundsInRoot
+            val line = place("VO₂ máximo: bom para sua idade")
+            val figure = place("44 ml/kg/min")
+            dropScreen()
+            return when {
+                figure.left > line.left && figure.top < line.bottom -> "beside"
+                figure.left == line.left && figure.bottom <= line.top -> "over"
+                else -> "$figure and $line"
+            }
+        }
+        assertEquals(listOf("beside", "over"), listOf(1f, 1.5f).map(::stands))
     }
 
     @Test

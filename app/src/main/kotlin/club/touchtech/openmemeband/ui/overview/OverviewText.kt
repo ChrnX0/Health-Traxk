@@ -502,17 +502,25 @@ internal fun AreaView.told(vo2: Vo2Rating? = null): Told = when (val first = for
 private fun AreaView.plain(vo2: Vo2Rating?): Told {
     // Of a pressure with too few readings the average says more than the last one, which swings.
     val open = reasons.firstNotNullOfOrNull { (it as? Reason.Limit)?.standing as? Standing.Pressure }
-    if (open != null) return Told(standingValue(open), stringResource(R.string.ov_line_pressure_open))
+    if (open != null) return Told(standingValue(open), stringResource(if (open.period.all?.readings == 1) R.string.ov_line_pressure_one else R.string.ov_line_pressure_open))
     val number = lead ?: return old.firstOrNull()?.told() ?: Told(null, stringResource(R.string.ov_line_nothing))
     val name = numberName(number.kind)
     if (vo2 != null && number.kind == HealthNumbers.VO2) return Told(number.figure(), stringResource(R.string.control_value, name, ratingText(vo2).insideText()))
-    val line = when (number.kind.told) {
-        NumberKind.Told.AVERAGE -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
-        NumberKind.Told.LATEST -> number.newest?.let { stringResource(R.string.today_sub, name, dayName(LocalDate.ofEpochDay(it.day), inside = true)) } ?: name
-        NumberKind.Told.DAYS -> stringResource(R.string.ov_line_days, name)
+    val day = number.day()
+    val line = when {
+        day != null -> stringResource(R.string.today_sub, name, dayName(day, inside = true))
+        number.kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_line_days, name)
+        else -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
     }
     return Told(number.figure(), line)
 }
+
+/** The day that a number is of: the last that was measured or, as one alone is no average, the only one. Null for what is told of several. */
+private fun NumberView.day(period: HomePressure.Period? = null): LocalDate? = when (kind.told) {
+    NumberKind.Told.LATEST -> newest?.day
+    NumberKind.Told.AVERAGE -> if ((period?.all?.readings ?: known) == 1) days.last().day else null
+    NumberKind.Told.DAYS -> null
+}?.let(LocalDate::ofEpochDay)
 
 /** "Bom para sua idade", as the page of the VO₂ max says it. */
 @Composable
@@ -556,14 +564,13 @@ private fun line(standing: Standing): Int = when (standing) {
 @Composable
 internal fun NumberView.origin(period: HomePressure.Period? = null): String {
     val name = sourceName(kind, source, newest?.app)
-    val of = when (kind.told) {
-        NumberKind.Told.AVERAGE -> {
-            stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known))
-        }
-        NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
-        NumberKind.Told.LATEST -> newest?.let { dayName(LocalDate.ofEpochDay(it.day), inside = true) }
+    val day = day(period)
+    val of = when {
+        day != null -> dayName(day, inside = true)
+        kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
+        else -> stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known))
     }
-    return if (of == null) name else stringResource(R.string.today_sub, name, of.insideText())
+    return stringResource(R.string.today_sub, name, of.insideText())
 }
 
 /** The same of one that has no day in the four weeks that counts. */

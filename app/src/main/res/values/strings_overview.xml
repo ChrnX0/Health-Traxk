@@ -73,6 +73,7 @@
     <string name="ov_line_pressure_high">Average at home; high from 130/80 on</string>
     <string name="ov_line_pressure_normal">Average at home; normal is below 130/80</string>
     <string name="ov_line_pressure_open">Average at home; too few measurements to conclude</string>
+    <string name="ov_line_pressure_one">Only one measurement at home; more are needed to conclude</string>
     <string name="ov_line_cpap">Nights with 4\u00A0hours of CPAP; regular use: 7\u00A0in\u00A010</string>
     <string name="ov_line_resting">Resting heart; up to 99\u00A0bpm is normal</string>
     <string name="ov_line_oxygen" formatted="false">Oxygen while asleep; healthy people have about 96%</string>

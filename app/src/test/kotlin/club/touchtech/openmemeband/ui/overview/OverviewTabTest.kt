@@ -11,8 +11,11 @@ import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.ui.TourHealthConnect
 import club.touchtech.openmemeband.ui.components.ScreenClock
@@ -21,6 +24,7 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,6 +47,9 @@ class OverviewTabTest : RealOverview() {
             names("Pede atenção", until = "O que mudou"),
         )
         assertEquals(listOf("Sem dados nas últimas 4 semanas", "Água e alimentação"), names("Sem dados nas últimas 4 semanas", until = "Mais análises"))
+        fun row(of: String) = said().single { it.startsWith("$of, ") }
+        assertEquals("Condicionamento, VO₂ máximo: bom para sua idade, 44 ml/kg/min", row("Condicionamento"))
+        assertTrue(row("Água e alimentação"), Regex("Água e alimentação, Água · [^,]+, 700 ml").matches(row("Água e alimentação")))
         for (area in HealthArea.entries) assertOpens(Route.HealthArea(area), "$area") { tap(app.getString(area.title).let(::plain)) }
     }
 
@@ -50,8 +57,7 @@ class OverviewTabTest : RealOverview() {
     fun `the first card says what needs attention, and a finger on each of its discs opens that page`() {
         life.whole()
         openTab()
-        assertSees("Pressão arterial e movimento pedem atenção")
-        assertSees("10 de 11 áreas com dados · 3 mudaram")
+        assertTrue("${said()}", "Pressão arterial e movimento pedem atenção, 10 de 11 áreas com dados · 3 mudaram" in said())
         fun strip() = nodes().single { words(it).startsWith("Pede atenção: ") }
         assertEquals(
             "Pede atenção: pressão arterial e movimento. Mudou em 4 semanas: coração, peso e corpo. Dentro do recomendado: sono e respiração. Nada se destaca: condicionamento, " +
@@ -105,6 +111,10 @@ class OverviewTabTest : RealOverview() {
 
         tap("Ver todos os números comparados")
         assertEquals(2 + 28, changed().size)
+        assertEquals("only of what surely changed it says by how much", changed().take(2 + 3), changed().take(2) + changed().drop(2).filter { ": " in it })
+        // All stand on one scale, and its two ends have their names under the last of them.
+        fun lastOne() = parts().filter { words(it) in listOf("menos", "mais") }.map { words(it) to (it.boundsInRoot.top > find(changed().last()) { true }.boundsInRoot.top) }
+        assertEquals(listOf("menos" to true, "mais" to true), lastOne())
         rotate()
         assertSees("Mostrar só o que mudou")
         assertEquals(2 + 28, changed().size)
@@ -123,6 +133,8 @@ class OverviewTabTest : RealOverview() {
             listOf("Tempo de sono", "Pressão em casa", "Noites com 4 horas ou mais de CPAP", "Minutos ativos por semana"),
             names("O que se recomenda a todo adulto", until = "Sem dados nas últimas 4 semanas").drop(1),
         )
+        assertTrue("${said()}", "Minutos ativos por semana, 150 minutos ou mais, 25 min, Abaixo do recomendado" in said())
+        assertTrue("${said()}", "Tempo de sono, 7 horas ou mais, 7h 39m, Dentro do recomendado" in said())
         for ((name, area) in listOf("Tempo de sono" to HealthArea.SLEEP, "Pressão em casa" to HealthArea.PRESSURE, "Noites com 4 horas" to HealthArea.BREATHING, "Minutos ativos por semana" to HealthArea.MOVEMENT)) {
             assertOpens(Route.HealthArea(area), name) { tap(name) }
         }
@@ -182,10 +194,45 @@ class OverviewTabTest : RealOverview() {
         assertEquals(Overview.Headline.NOTHING, overview!!.headline)
         // The card at the top has said it for all.
         assertGone("Sem dados nas últimas 4 semanas")
+        // Nor is there a title with nothing under it.
+        assertGone("O que se recomenda a todo adulto")
         assertUnder("Pressão arterial", "Meça em casa com um medidor")
         assertUnder("Bem-estar", "Responda ao diário matinal do app")
         assertEquals(HealthArea.entries.map { plain(app.getString(it.title)) }, names("Sono, Durma com a pulseira", until = "Mais análises"))
         assertOpens(Route.HealthArea(HealthArea.PRESSURE), "a page with nothing") { tap("Pressão arterial") }
+    }
+
+    /** Whoever comes back after months: nothing of now, and the way to what there was. */
+    @Test
+    fun `with nothing of these weeks it says where the days before them are`() {
+        life.others(listOf(life.other("water", 75, 700.0)))
+        openTab()
+        runBlocking { app.features.update { it.copy(profile = null, weights = Weights()) } }
+        assertSees("O que foi medido antes está na página de cada parte abaixo.")
+        assertEquals(Overview.Headline.NOTHING, overview!!.headline)
+        assertGone("Nada medido ainda")
+        assertEquals("said once, over all of them", 1, said().count { "Sem dados nas últimas 4 semanas" in it })
+        assertUnder("Água e alimentação", "Água · ")
+        assertUnder("Pressão arterial", "Meça em casa com um medidor")
+    }
+
+    /** That there is nothing is a word on somebody's health like any other: it is only said once it is known. */
+    @Test
+    fun `until the data are read nothing is said of them`() {
+        life.whole()
+        for (page in listOf(Route.HealthArea(HealthArea.HEART), null)) {
+            open(height = 9_000, width = 384)
+            // An answer that was kept would be there at once.
+            store.notifyChanged()
+            busyDatabase()
+            if (page != null) go(page) else go(Tab.HEALTH)
+            assertEquals("Lendo seus dados…", said().let { it[it.indexOf("Últimas 4 semanas") + 1] })
+            assertEquals("${said()}", emptyList<String>(), said().filter { "Sem dados" in it || "Nada" in it || it == "Como é calculado" })
+            freeDatabase()
+            assertSees(if (page != null) "Mudou em 4 semanas" else "Pressão arterial e movimento pedem atenção")
+            assertGone("Lendo seus dados…")
+            dropScreen()
+        }
     }
 
     @Test
@@ -201,6 +248,12 @@ class OverviewTabTest : RealOverview() {
         life.kept(life.weighed(0, 71.3).copy(number = 2_000))
         store.notifyChanged()
         assertSees("11 de 11 áreas com dados")
+
+        // What the user says of themselves is in none of the tables.
+        openArea(HealthArea.MIND)
+        assertFalse("${said()}", said().any { it.startsWith("Humor") })
+        WellbeingStore.save(app, Wellbeing.Mood("a", life.at(0, "09:00"), 4))
+        assertTrue("${said()}", await { "Humor, 4,0 de 5, Pulseira · hoje" in said() })
     }
 
     /** The clock goes on and nothing is measured. What looks at it every ten minutes begins anew with the tab, once that has been out of sight for a while. */
@@ -230,19 +283,26 @@ class OverviewTabTest : RealOverview() {
     fun `many changes one after another are worked out a few at a time, and the last one is not left out`() {
         life.whole()
         openTab()
-        fun worked() = ViewModelProvider(activity)[OverviewViewModel::class.java].state.value!!.history
-        val began = DelayClock.now()
-        val seen = mutableListOf(worked())
+        fun weight() = overview!!.areas.first { it.area == HealthArea.BODY }.numbers.first { it.kind == HealthNumbers.WEIGHT }.value
+        /** When the [nth] weighing that comes in now has been worked out, by the clock that the app waits by. */
+        fun weighed(nth: Int): Long {
+            val kg = 75.0 - nth
+            life.kept(life.weighed(0, kg).copy(number = 2_000 + nth))
+            store.notifyChanged()
+            assertTrue("never worked out again", await { abs(weight()!! - kg) < 0.01 })
+            return DelayClock.now()
+        }
+        val answers = (1..4).map(::weighed)
+        val seconds = Duration.ofNanos(answers.last() - answers.first()).toMillis() / 1_000.0
+        assertTrue("worked out three times more in $seconds s, with two seconds to wait each time", seconds > 5)
+
         repeat(20) {
             store.notifyChanged()
-            settle(180)
-            if (worked() !== seen.last()) seen += worked()
+            settle(60)
         }
-        val seconds = Duration.ofNanos(DelayClock.now() - began).toMillis() / 1_000.0
-        assertTrue("worked out ${seen.size - 1} times in $seconds s", seen.size - 1 <= 1 + seconds / 2)
-        life.kept(life.weighed(0, 71.3).copy(number = 2_000))
+        life.kept(life.weighed(0, 68.3).copy(number = 3_000))
         store.notifyChanged()
-        assertTrue("${said()}", await { said().any { it.startsWith("Peso e corpo, ") && "71,3" in it } })
+        assertTrue("${said()}", await { said().any { it.startsWith("Peso e corpo, ") && "68,3" in it } })
     }
 
     @Test

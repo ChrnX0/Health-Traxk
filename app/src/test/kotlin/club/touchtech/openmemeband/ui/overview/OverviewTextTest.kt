@@ -131,7 +131,20 @@ class OverviewTextTest : RealApp() {
             listOf("Peso: 1,6 kg a menos em 26 dias", "Passa de 0,9 kg, o quanto a água do corpo pode mudar sozinha.", "1,6 kg a menos em 26 dias. Passa de 0,9 kg, o quanto a água do corpo pode mudar sozinha."),
             saying(Change(HealthNumbers.WEIGHT, null, Answer.LOWER, Estimate(-1.6, -2.5, -0.7, 26), 0.9)),
         )
-        assertEquals("Gordura corporal: 1,5 ponto percentual a mais em 26 dias", saying(Change(HealthNumbers.BODY_FAT, null, Answer.HIGHER, Estimate(1.5, 0.5, 2.5, 26), 1.0)).first())
+        assertEquals(
+            listOf(
+                "Gordura corporal: 1,5 ponto percentual a mais em 26 dias", "Passa de 1 ponto percentual, o quanto uma balança de casa pode errar.",
+                "1,5 ponto percentual a mais em 26 dias. Passa de 1 ponto percentual, o quanto uma balança de casa pode errar.",
+            ),
+            saying(Change(HealthNumbers.BODY_FAT, null, Answer.HIGHER, Estimate(1.5, 0.5, 2.5, 26), 1.0)),
+        )
+        assertEquals(
+            "one that isn't told says what alone could make it",
+            listOf("Uma diferença de até 0,9 kg pode ser só água do corpo.", "Uma diferença de até 1 ponto percentual pode ser só erro da balança."),
+            listOf(
+                Change(HealthNumbers.WEIGHT, null, Answer.UNKNOWN, Estimate(-0.4, -1.3, 0.5, 26), 0.9), Change(HealthNumbers.BODY_FAT, null, Answer.UNKNOWN, Estimate(0.4, -0.6, 1.4, 26), 1.0),
+            ).map { saying(it).last() },
+        )
         assertEquals("Sem diferença que dê para notar.", saying(change("steps", 100.0, -200.0, 400.0, Answer.ALIKE)).last())
         assertEquals("Varia demais para saber se mudou.", saying(change("steps", 900.0, -900.0, 2_700.0, Answer.UNKNOWN)).last())
         dropScreen()
@@ -301,6 +314,7 @@ class OverviewTextTest : RealApp() {
         val yesterday = told { dayName(today.minusDays(1), inside = true) }.common()
         assertEquals("the average of what speaks for it", "14,5 por minuto" to "Frequência respiratória: média de 9 noites", area(HealthArea.BREATHING, known("breathing", 14.5, 9)).said())
         assertEquals("55 bpm" to "Coração em repouso: média de 9 noites", area(HealthArea.HEART, known("resting_hr", 55.0, 9)).said())
+        assertEquals("one alone is no average", "55 bpm" to "Coração em repouso · $yesterday", area(HealthArea.HEART, known("resting_hr", 55.0, 1)).said())
         assertEquals("the last one of what nobody measures every day", "81,3 kg" to "Peso · $yesterday", area(HealthArea.BODY, known("weight", 81.3, 1)).said())
         assertEquals("44 ml/kg/min" to "VO₂ máximo · $yesterday", area(HealthArea.FITNESS, known("vo2", 44.0, 1)).said())
         assertEquals("44 ml/kg/min" to "VO₂ máximo: bom para sua idade", area(HealthArea.FITNESS, known("vo2", 44.0, 1)).said(Vo2Rating.GOOD))
@@ -326,6 +340,7 @@ class OverviewTextTest : RealApp() {
         assertEquals("136/86 mmHg" to "Média em casa; alta a partir de 130/80", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.MISSED, readings(4, 136.0, 86.0)))).said())
         assertEquals("118/74 mmHg" to "Média em casa; o normal é abaixo de 130/80", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.MET, readings(4, 118.0, 74.0)))).said())
         assertEquals("136/86 mmHg" to "Média em casa; faltam medidas para concluir", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.UNKNOWN, readings(1, 136.0, 86.0)))).said())
+        assertEquals("136/86 mmHg" to "Só uma medida em casa; faltam outras para concluir", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.UNKNOWN, readings(1, 136.0, 86.0).take(1)))).said())
         assertEquals("17 de 30" to "Noites com 4 horas de CPAP; uso regular: 7 em cada 10", area(HealthArea.BREATHING, standings = listOf(Standing.Cpap(17, 30, 2, Place.MISSED))).said())
         assertEquals("7h 21m" to "Média por noite; recomendado: 7 horas ou mais", area(HealthArea.SLEEP, known("sleep", 441.0, 26)).said())
         assertEquals("104 bpm" to "Coração em repouso; até 99 bpm é normal", area(HealthArea.HEART, known("resting_hr", 104.0, 27)).said())
@@ -371,7 +386,7 @@ class OverviewTextTest : RealApp() {
         fun of(area: HealthArea, known: Known, period: HomePressure.Period? = null) = area(area, known).numbers.single().let { told { it.origin(period) } }.common()
         val yesterday = told { dayName(today.minusDays(1), inside = true) }.common()
         assertEquals("Pulseira · média de 26 noites", of(HealthArea.SLEEP, known("sleep", 441.0, 26)))
-        assertEquals("Pulseira · média de 1 dia", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 1)))
+        assertEquals("one alone is no average", "Pulseira · $yesterday", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 1)))
         assertEquals("CPAP pelo myAir · média de 20 noites", of(HealthArea.BREATHING, known("cpap_use", 300.0, 20)))
         assertEquals("Do seu diário · últimas 4 semanas", of(HealthArea.MIND, known("symptoms", 1.0, 2)))
         assertEquals("Do seu diário · média de 5 noites", of(HealthArea.MIND, known("energy", 4.0, 5)))
@@ -380,7 +395,9 @@ class OverviewTextTest : RealApp() {
         assertEquals("one of the scale", told { otherAppName("omron:scale") }.common() + " · $yesterday", of(HealthArea.BODY, known("weight", 81.3, 1, app = "omron:scale")))
         assertEquals("com.watch · média de 12 dias", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 12, "com.watch")))
         val readings = readings(4, 118.0, 74.0)
-        assertEquals("omron", told { otherAppName("omron:monitor") }.common() + " · média de 24 medidas em 4 dias", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings, today.minusDays(1))))
+        val omron = told { otherAppName("omron:monitor") }.common()
+        assertEquals("$omron · média de 24 medidas em 4 dias", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings, today.minusDays(1))))
+        assertEquals("$omron · $yesterday", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings.take(1), today.minusDays(1))))
         assertEquals("Pulseira: hoje até agora", told { known("steps", 1_240.0, 1, before = 0).origin() }.common())
         assertEquals("com.watch · " + told { dayName(today.minusDays(75), inside = true) }.common(), told { known("water", 700.0, 1, "com.watch", before = 75).origin() }.common())
     }

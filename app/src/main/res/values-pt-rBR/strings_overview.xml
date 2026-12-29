@@ -77,6 +77,7 @@
     <string name="ov_line_pressure_high">Média em casa; alta a partir de 130/80</string>
     <string name="ov_line_pressure_normal">Média em casa; o normal é abaixo de 130/80</string>
     <string name="ov_line_pressure_open">Média em casa; faltam medidas para concluir</string>
+    <string name="ov_line_pressure_one">Só uma medida em casa; faltam outras para concluir</string>
     <string name="ov_line_cpap">Noites com 4\u00A0horas de CPAP; uso regular: 7\u00A0em\u00A0cada\u00A010</string>
     <string name="ov_line_resting">Coração em repouso; até 99\u00A0bpm é normal</string>
     <string name="ov_line_oxygen" formatted="false">Oxigênio dormindo; pessoas saudáveis têm cerca de 96%</string>
