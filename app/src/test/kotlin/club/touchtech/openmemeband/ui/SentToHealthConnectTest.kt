@@ -207,7 +207,7 @@ class SentToHealthConnectTest : RealApp() {
             "1,2,outdoor_running,$start,running,$run,$start\n"
         }
         val file = zip("hlth_center_sport_record", "Uid,Sid,Key,Time,Category,Value,UpdateTime\n$runs")
-        tap("Selecionar os arquivos")
+        tap("Escolher os arquivos")
         shadowOf(activity).receiveResult(shadowOf(activity).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(file))
         tap("Ver o que será importado")
         tap("Confirmar importação")

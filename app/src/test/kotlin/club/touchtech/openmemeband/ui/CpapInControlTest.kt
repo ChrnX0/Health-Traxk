@@ -106,7 +106,7 @@ class CpapInControlTest : RealCpap() {
         val too = "As noites do CPAP do mesmo período também"
         fun asked(of: String, how: String) {
             tap(of)
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar $how?")
             settle(600)
         }

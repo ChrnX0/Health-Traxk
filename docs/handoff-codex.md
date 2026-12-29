@@ -249,7 +249,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     3. Criar um alarme de uma vez só e deixá-lo tocar: ele sai de Hoje e do Controle, e na pulseira continua na lista, desligado.
     4. Exportar o diagnóstico: uma mensagem da pulseira na hora da mudança quer dizer que ela avisa, e a releitura pode ser mais rara.
   - Alarmes "Dias de trabalho" e "Dias de folga" (`features/DaysOffFeed.kt`, mensagens 17/6 e 17/7): o formato foi lido no programa da 3.2.7 e nunca foi enviado a uma pulseira. Conferir, nesta ordem:
-    1. Em **Alarmes → Feriados e folgas**, ligar **Mandar para a pulseira**: a tela precisa dizer que a pulseira aceitou os dois anos. Uma recusa ou um silêncio também aparecem ali.
+    1. Em **Alarmes → Feriados e folgas**, ligar **Enviar para a pulseira**: a tela precisa dizer que a pulseira aceitou os dois anos. Uma recusa ou um silêncio também aparecem ali.
     2. Abrir o calendário da própria pulseira e ver se o próximo feriado está marcado como folga.
     3. Criar um alarme **Dias de trabalho** e ver na pulseira se a repetição dele é "Dias da sem.". No primeiro feriado, ver se ele ficou quieto; no dia útil seguinte, se tocou.
     4. Marcar um sábado próximo como **Dia de trabalho** e ver se o alarme toca nele.

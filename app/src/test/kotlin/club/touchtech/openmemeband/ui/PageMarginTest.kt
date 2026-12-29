@@ -471,7 +471,7 @@ class PageMarginTest : WholeTexts() {
         }
     }
 
-    /** "Selecione a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
+    /** "Escolha a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
     @Test
     fun `with large text, and no band yet, Hoje and its cards have the same margins`() {
         open(height = 3600, fontScale = 1.5f, width = 384)
