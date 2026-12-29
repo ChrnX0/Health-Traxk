@@ -192,8 +192,8 @@ import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -710,6 +710,8 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
     }
 }
 
+private const val AFTER_THE_PAGE_MS = 500L
+
 /** Brings to the app's messages what the view models have to say, also those of pages already left. */
 @Composable
 private fun SnackbarBridge(messages: AppMessages) {
@@ -721,7 +723,10 @@ private fun SnackbarBridge(messages: AppMessages) {
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
     // Only from now on: of what was waiting before, the card on Today tells.
     LaunchedEffect(Unit) {
-        Unsaved.state.drop(1).filterNotNull().collect { (noRoom) ->
+        Unsaved.state.drop(1).collectLatest { state ->
+            val (noRoom) = state ?: return@collectLatest
+            // The page has just said that it is saved, or is about to. This corrects it, so it goes last.
+            delay(AFTER_THE_PAGE_MS)
             if (noRoom) messages.show(resources.getString(R.string.unsaved_full_message), resources.getString(R.string.unsaved_free), SnackbarDuration.Long, context::openStorage)
             else messages.show(resources.getString(R.string.unsaved_refused_message))
         }

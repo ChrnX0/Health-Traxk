@@ -2,10 +2,12 @@ package club.touchtech.openmemeband.ui
 
 import android.os.storage.StorageManager
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.ShadowFullDisk
+import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.settingsFile
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
@@ -90,15 +92,46 @@ class FullPhoneTest : RealUse() {
         assertEquals(!was, isOn())
     }
 
+    /** Something that waits, and is written the next time. */
+    private val change = object : Unsaved.Keeper {
+        override suspend fun write() = Unsaved.written(this)
+    }
+
+    /** The page says "saved" of what the app holds, a moment before or after the phone refuses to write it down. */
+    @Test
+    fun `the last word on what is not stored yet is that it is not`() {
+        open()
+        Unsaved.waits(change, noRoom = true)
+        pass(Duration.ofMillis(100))
+        ViewModelProvider(activity)[AppMessages::class.java].show("Nota guardada")
+        pass(Duration.ofSeconds(1))
+        assertEquals("the page's word, this one", listOf(true, false), listOf(sees("Nota guardada"), sees("ainda não foi guardado")))
+        pass(Duration.ofSeconds(5))
+        assertEquals("the page's word, this one", listOf(false, true), listOf(sees("Nota guardada"), sees("ainda não foi guardado")))
+    }
+
+    @Test
+    fun `nothing is said of what was refused once and written at once afterwards`() {
+        open()
+        Unsaved.waits(change, noRoom = true)
+        pass(Duration.ofMillis(100))
+        Unsaved.written(change)
+        pass(Duration.ofSeconds(2))
+        assertFalse("${texts()}", sees("ainda não foi guardado"))
+    }
+
+    /** As a full phone leaves what Android keeps for the app: the old file beside its place under another name, and none in it. */
+    private fun refused(name: String) = File(app.dataDir, "shared_prefs/$name.xml").also {
+        File(it, "x").mkdirs()
+        File("$it.bak").writeText("<map />")
+    }
+
     @Test
     fun `a choice that Android keeps for the app is told and written later too`() {
         use()
         go(Tab.BAND)
         tap("O aplicativo")
-        val file = File(app.dataDir, "shared_prefs/morning_notification.xml")
-        // As a full phone leaves it: the old one beside it under another name, and none in its place.
-        File(file, "x").mkdirs()
-        File("$file.bak").writeText("<map />")
+        val file = refused("morning_notification")
         flip(inFront().filter { SemanticsProperties.ToggleableState in it.config }.indexOfFirst { "Notificação matinal do sono" in words(it) })
         assertTrue("it is on for as long as the app goes on", MorningNotification.isEnabled(app))
         val told = await { texts().any { it == "O celular não deixou guardar o que mudou agora." } }
@@ -110,6 +143,23 @@ class FullPhoneTest : RealUse() {
         val written = await { file.isFile && "\"enabled\" value=\"true\"" in file.readText() }
         assertEquals(listOf(true, true, true), listOf(told, stays, written))
         assertGone("O celular não deixou o app guardar")
+    }
+
+    /** Nobody but its sheet opens the file that holds it. */
+    @Test
+    fun `what a page keeps by itself is told and written later too`() {
+        band.counters = Counters(heartRate = 88)
+        use()
+        tap("Medir em repouso")
+        val file = refused("resting_session")
+        tap("Começar")
+        pass(Duration.ofSeconds(62))
+        tap("Salvar a medição")
+        val told = await { texts().any { it == "O celular não deixou guardar o que mudou agora." } }
+        file.deleteRecursively()
+        leave()
+        comeBack()
+        assertEquals("told, written", listOf(true, true), listOf(told, await { file.isFile && "median" in file.readText() }))
     }
 
     @Test

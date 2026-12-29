@@ -58,6 +58,9 @@ class JsonFileTest {
         assertEquals("a=1, b=2", onDisk())
         assertEquals("a=1, b=2", there())
         assertNull(waiting())
+        // As a restored backup does.
+        disk.writeText("""{"c":3}""")
+        assertEquals("what waited once still leads", "c=3", there())
     }
 
     @Test
