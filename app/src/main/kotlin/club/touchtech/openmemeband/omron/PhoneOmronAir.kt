@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -96,6 +97,12 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
             // The connection tells it, if it needs that too.
         }
     }
+
+    override fun waitFor(model: OmronModel, address: String) = Unit
+
+    override fun stopWaiting(model: OmronModel) = Unit
+
+    override val radio: Flow<Boolean> = emptyFlow()
 
     private fun ready() {
         if (!isAllowed(context)) throw refused()

@@ -928,7 +928,7 @@ class OmronReaderTest {
         val alone = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.readCalled(call()) }
         reader.state.first { (it.step as? OmronStep.Reading)?.done == 10 }
         reader.stop()
-        assertNull(alone.await())
+        assertEquals("nothing new, and nothing to try once more", 0, alone.await())
         assertEquals(listOf(null, null, null), reader.state.value.let { listOf(it.step, it.trouble, it.missedAt) })
         assertEquals("give up", scale.asked.last())
         assertTrue(air.links.none { it.up })

@@ -166,6 +166,12 @@ internal class OmronReader(
 
     private fun device(): String? = kept()?.optString("device")
 
+    /** Where the device that is paired calls from. Null when the phone can't open what it sealed, now or ever again. */
+    suspend fun address(): String? = withContext(io) { OmronVault.open(context, model)?.address }
+
+    /** Whether it is the one that is paired that [near] calls. */
+    fun knows(near: OmronNear): Boolean = device() == mark(near.address)
+
     /** Tells one device from another without its address, and the same way on any phone: a backup goes from one to the next. */
     private fun mark(address: String): String = MessageDigest.getInstance("SHA-256").digest(address.uppercase().encodeToByteArray()).toHexString().take(8)
 
@@ -328,13 +334,15 @@ internal class OmronReader(
     }
 
     /**
-     * Reads the device that just called, though nobody asked for it. Returns how many measurements came new, null when it wasn't read. What
+     * Reads the device that just called, though nobody asked for it. Returns how many measurements came new, null when it couldn't be read. What
      * goes wrong is told only where the person has to do something about it: the device calls again.
      */
     suspend fun readCalled(near: OmronNear): Int? {
         var new: Int? = null
-        begin(OmronStep.Connecting, byHand = false) { new = read(it, near) }?.join()
-        return new
+        val visit = begin(OmronStep.Connecting, byHand = false) { new = read(it, near) } ?: return null
+        visit.join()
+        // Whoever stopped it doesn't want it to begin again at once.
+        return if (visit.isCancelled) 0 else new
     }
 
     @Synchronized
@@ -382,10 +390,14 @@ internal class OmronReader(
         return new
     }
 
-    /** With [noted], what the next call may mend isn't told as a trouble: only when it was is written down. */
+    /**
+     * With [noted], what the next call may mend isn't told as a trouble: only when it was is written down. A phone that can't open its key now may do
+     * so in a minute, and as long as somebody looks they are asked to pair the device again.
+     */
     private suspend fun fail(me: Job, trouble: OmronTrouble, noted: Boolean = false) = keep(me) {
         val state = _state.value
-        val after = if (noted && !trouble.waitsForPerson) state.copy(missedAt = now().epochSecond) else state.copy(trouble = trouble, missedAt = null)
+        val mendsItself = !trouble.waitsForPerson || trouble == OmronTrouble.NOT_KEPT
+        val after = if (noted && mendsItself) state.copy(missedAt = now().epochSecond) else state.copy(trouble = trouble, missedAt = null)
         device()?.let { remember(it, after) }
     }
 

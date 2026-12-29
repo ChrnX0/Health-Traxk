@@ -3,12 +3,14 @@ package club.touchtech.openmemeband.omron
 import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
@@ -375,6 +377,13 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
     /** What for, of each connection. */
     val errands = CopyOnWriteArrayList<OmronErrand>()
 
+    /** The address that Android listens for with the app closed, by the kind of device. */
+    val waits = ConcurrentHashMap<OmronModel, String>()
+
+    /** How many times it was told to. */
+    @Volatile var waited = 0
+    override val radio = MutableStateFlow(true)
+
     override fun calls(): Flow<OmronNear> = flow {
         listened++
         while (true) {
@@ -382,6 +391,24 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
             for (device in calling) emit(OmronNear(device.mac, device.airName, OmronCall(device.waitsForApp, device.clockSet, 1).takeIf { device.plainCall }))
             delay(250)
         }
+    }
+
+    override fun waitFor(model: OmronModel, address: String) {
+        waits -= model
+        if (!radio.value) throw OmronError(OmronTrouble.BLUETOOTH_OFF, "Bluetooth is off")
+        trouble?.let { throw OmronError(it, "the test wants it so") }
+        waits[model] = address
+        waited++
+    }
+
+    override fun stopWaiting(model: OmronModel) {
+        waits -= model
+    }
+
+    /** Whoever turns Bluetooth off or on also ends what Android listens for. */
+    fun turn(on: Boolean) {
+        waits.clear()
+        radio.value = on
     }
 
     override suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit): OmronLink {
