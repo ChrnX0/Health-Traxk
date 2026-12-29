@@ -316,7 +316,7 @@ class PressureWeekScreenTest : RealPressure() {
         paired(monitor)
         begun(0)
         page()
-        assertGone("Parear o medidor")
+        assertComes(listOf(title, "Dia 1 de 5", "Agora: meça três vezes", before, "Ler o medidor")) { card() }
         tap("Ler o medidor")
         assertEquals(Route.Omron(OmronModel.PRESSURE), pages().last())
     }

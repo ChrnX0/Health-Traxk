@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.omron
 
 import android.Manifest
 import android.app.Application
+import android.app.PendingIntent
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -302,6 +303,7 @@ class PhoneOmronAirTest {
         assertEquals(ScanSettings.SCAN_MODE_LOW_POWER, phone.searches.single().settings.scanMode)
         assertEquals("no search that ends with the app", emptySet<ScanCallback>(), OmronInReach.searches())
         assertEquals(emptyList<Intent>(), told())
+        assertTrue("Android can't write into it who called", shadowOf(phone.searches.single().tell).flags and PendingIntent.FLAG_MUTABLE != 0)
     }
 
     @Test

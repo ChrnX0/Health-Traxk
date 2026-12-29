@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -882,6 +883,45 @@ class OmronReaderTest {
         press()
         assertEquals(0, reader.readCalled(call()))
         assertEquals(listOf(null, null), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+    }
+
+    /** The page would ask for a reading by hand and tell of another trouble at once, or of a call missed by what is turned off. */
+    @Test
+    fun `a newer trouble, or turning it off, takes the place of the call that was missed`() = runTest {
+        start()
+        pair()
+        suspend fun misses() {
+            reader.readAlone(true)
+            air.calling.clear()
+            assertNull(reader.readCalled(call()))
+            assertNotNull(reader.state.value.missedAt)
+        }
+        fun now() = reader.state.value.let { it.trouble to it.missedAt }
+        misses()
+        reader.readNow()
+        reader.state.first { it.step == null }
+        assertEquals(OmronTrouble.NOT_FOUND to null, now())
+        misses()
+        reader.readAlone(false)
+        assertNull(reader.state.value.missedAt)
+        misses()
+        reader.keyLost()
+        assertEquals(OmronTrouble.NOT_KEPT to null, now())
+    }
+
+    @Test
+    fun `Android may ask once the person wants the reading that began by itself`() = runTest {
+        start()
+        pair()
+        scale.weigh(1, here.minusHours(1), 82.0)
+        air.asks = true
+        val steps = steps()
+        val alone = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.readCalled(call()) }
+        reader.state.first { it.step != null }
+        reader.readNow()
+        assertEquals(1, alone.await())
+        assertTrue(OmronStep.Asking in steps)
+        assertNull(reader.state.value.trouble)
     }
 
     @Test

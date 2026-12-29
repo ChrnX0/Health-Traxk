@@ -362,6 +362,34 @@ class OmronWatchTest {
         assertNull(ring)
     }
 
+    /** Each look would wake a device that goes on calling, and wear out its batteries. */
+    @Test
+    fun `opening the page while it rests changes nothing`() = runTest {
+        begin()
+        weigh(82.1)
+        callsOnce()
+        val before = Triple(ring!!.at, ring!!.wakes, watch.state.value)
+        assertNotNull(before.third.again)
+        delay(10_000)
+        watch.look()
+        assertEquals(before, Triple(ring!!.at, ring!!.wakes, watch.state.value))
+        assertEquals(false, listens)
+    }
+
+    @Test
+    fun `one turned off in the middle of a visit tells nobody what went wrong in it`() = runTest {
+        begin()
+        scale.key = ByteArray(16) { 7 }
+        air.calling += scale
+        inApp { heard(near(scale)) }
+        reader.state.first { it.step != null }
+        reader.readAlone(false)
+        delay(60_000)
+        assertEquals("it did go wrong", OmronTrouble.ANOTHER_KEY, reader.state.value.trouble)
+        assertEquals(listOf(null, 0), listOf(told, tellings))
+        assertNull(ring)
+    }
+
     @Test
     fun `whoever reads it by hand at that moment is let to`() = runTest {
         begin()

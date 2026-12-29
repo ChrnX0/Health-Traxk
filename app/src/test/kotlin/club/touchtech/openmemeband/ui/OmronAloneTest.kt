@@ -29,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowPowerManager
@@ -108,6 +109,7 @@ class OmronAloneTest : RealOmron() {
     /** Who is asked to measure takes three, some minutes apart, and that is all there is to do. */
     @Test
     fun `the three that the reminder asks for are kept by themselves, and it leaves with the first`() {
+        RuntimeEnvironment.setQualifiers("+pt-rBR")
         alone(monitor)
         val reminder = app.features.pressureWeek
         reminder.keep(PressureReminder.Week(PressureWeek.Plan(LocalDate.now(), 5, LocalTime.of(10, 0), LocalTime.of(20, 0)), reminds = true))
@@ -118,7 +120,10 @@ class OmronAloneTest : RealOmron() {
         assertEquals(3, left())
         val taken = listOf(124, 121, 119)
         taken.forEachIndexed { i, systolic ->
-            if (i > 0) rings(monitor)
+            if (i > 0) {
+                assertVisited(monitor)
+                rings(monitor)
+            }
             assertListens(monitor)
             monitor.press(0, LocalDateTime.now().minusMinutes(5L - i), systolic, 78, 62)
             press(monitor)
