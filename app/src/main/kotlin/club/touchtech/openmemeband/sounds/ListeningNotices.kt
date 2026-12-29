@@ -24,8 +24,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /** The notifications of the night's listening: the one that Android asks for while it goes on, and how it went once it is over. */
 internal object ListeningNotices {
     private const val CHANNEL = "night_sounds"
-    const val LISTENING = 41430
-    private const val OVER = 41431
+    const val LISTENING = 41440
+    private const val OVER = 41441
 
     /** Shown for as long as it goes on. Its button stops it. */
     fun listening(context: Context, since: Long): Notification = builder(context, LISTENING)
