@@ -112,6 +112,12 @@ test('the count is proposed when it is likely and says something else than the l
   assert.deepEqual([9, 11].map((n) => propose(n, true)), [9, 11], 'but not when it closed round')
 })
 
+test('no more repetitions are proposed than a set may have', () => {
+  // The phone throws away a set of more than 200.
+  assert.equal(L.proposal(200, { n: 201, sure: true }, 0), 200)
+  assert.equal(L.proposal(100, { n: 240, sure: false }, 0), 200)
+})
+
 test('an exercise that the wrist got wrong twice in a row is no longer proposed, until it gets it right', () => {
   let misses = []
   const after = (n, r) => { misses = L.withCount(misses, ' Supino ', n, r); return L.missesOf(misses, 'supino') }

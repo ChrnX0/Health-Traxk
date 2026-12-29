@@ -257,8 +257,10 @@ export function stepKg(kg, step, up) {
   return Math.min(1000, next)
 }
 
+const MAX_REPS = 200 // The most that a set may have: the phone throws away one with more.
+
 export function stepReps(reps, up) {
-  return Math.max(1, Math.min(200, reps + (up ? 1 : -1)))
+  return Math.max(1, Math.min(MAX_REPS, reps + (up ? 1 : -1)))
 }
 
 // The plan is what the phone told of the next sessions, for the band to go through them alone: {v, p, pu, q, x}.
@@ -558,7 +560,7 @@ export const isLikely = (n, goal) => n >= 0.4 * goal && n <= 2.5 * goal
  */
 export function proposal(goal, count, misses) {
   if (!count || misses >= WRONG || !isLikely(count.n, goal)) return goal
-  return Math.abs(count.n - goal) > 1 || count.sure ? count.n : goal
+  return Math.abs(count.n - goal) > 1 || count.sure ? Math.min(MAX_REPS, count.n) : goal
 }
 
 /** How many times in a row the wrist got the exercise [name] wrong. [misses] has a pair for each exercise with any, [name, times]. */
