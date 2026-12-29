@@ -186,3 +186,14 @@ mexe-reuniao-grande|tall big|route:HeartMover:MEETING:diretoria>wait:3000
 mexe-musica|tall|route:HeartMover:ARTIST:marisa monte>wait:3000
 mexe-lugar|tall night|route:HeartMover:PLACE:3>wait:3000>shot:pagina>Dar um nome a este lugar
 mexe-sem-resposta|tall|route:HeartMover:WROTE:bia>wait:3000
+atualizar|narrow|update
+atualizar-escuro|narrow night|update:43
+atualizar-grande|narrow big|update:no_room
+atualizar-espera|narrow night|update:workout
+atualizar-permissao|narrow night|update>Atualizar
+atualizar-pagina|tall narrow|update>route:Settings:UPDATES
+atualizar-pagina-escuro|tall narrow night|update:43>route:Settings:UPDATES
+atualizar-pagina-grande|tall narrow big|update:unverified>route:Settings:UPDATES
+atualizar-pagina-cheio|tall narrow night|update:no_room>route:Settings:UPDATES
+atualizado|tall narrow|updated>route:Settings:UPDATES
+atualizado-escuro|tall narrow night|updated>route:Settings:UPDATES

@@ -171,6 +171,7 @@
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
     <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
     <string name="hc_privacy_here_nobody">The app has no server, no sign-up and no ads. Whoever makes it gets none of this.</string>
+    <string name="hc_privacy_here_update">Once a day the app asks GitHub, where it is published, which version is the newest. Nothing about you, your health or the band goes along: like any site, GitHub sees which internet address the question comes from. You can turn it off in %1$s, %2$s.</string>
     <string name="hc_privacy_in_title">Comes from other apps</string>
     <string name="hc_privacy_in_what">With your permission, the app reads in Health Connect what other apps recorded and keeps a copy on this phone: body, heart and circulation, vital signs, activity, workouts, sleep and mind, food and water.</string>
     <string name="hc_privacy_in_when">Reading with the app closed and going back more than 30\u00A0days each take one more permission. Periods are read only when you ask to import them.</string>

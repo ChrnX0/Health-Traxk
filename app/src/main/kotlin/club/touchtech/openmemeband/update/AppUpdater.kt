@@ -1,399 +1,397 @@
 package club.touchtech.openmemeband.update
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
-import android.content.pm.Signature
-import android.os.Build
-import club.touchtech.openmemeband.BuildConfig
+import androidx.core.content.edit
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.installed
-import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.io.File
-import java.io.FileNotFoundException
-import java.net.HttpURLConnection
-import java.net.URL
+import java.io.IOException
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
-/**
- * Where updates come from. Both channels are the same app, signed with the same key and numbered
- * by commit count, so moving to Nightly is an ordinary update; moving back to Stable waits for the
- * next release numbered above the installed nightly (Android won't downgrade without wiping data).
- */
-enum class UpdateChannel { STABLE, NIGHTLY }
+/** A newer version, and how far it has come. */
+data class UpdateOffer(val info: UpdateInfo, val step: UpdateStep = UpdateStep.Offered)
 
-/** One build on the channel, from its release's update.json. */
-data class UpdateInfo(
-    val versionCode: Long,
-    val versionName: String,
-    val url: String,
-    val sha256: String,
-    val size: Long,
-    val changelog: String? = null,
-)
+sealed interface UpdateStep {
+    /** Waits for a tap. */
+    data object Offered : UpdateStep
 
-enum class UpdateError { CHECK_FAILED, DOWNLOAD_FAILED, BAD_FILE, INSTALL_FAILED }
+    /** Wanted, but it would cut something short. */
+    data class Held(val by: UpdateHold) : UpdateStep
+    data class Downloading(val percent: Int) : UpdateStep
 
-sealed interface UpdateState {
-    data object Idle : UpdateState
-    data object Checking : UpdateState
-    data class UpToDate(val checkedAt: Long) : UpdateState
-
-    /** The channel has no release yet. */
-    data object NoRelease : UpdateState
-    data class Available(val info: UpdateInfo) : UpdateState
-
-    /** [progress] is 0..1, or null while the size is unknown. */
-    data class Downloading(val info: UpdateInfo, val progress: Float?) : UpdateState
-
-    /** Downloaded and checked; waiting for (or back from) the system's install prompt. */
-    data class Ready(val info: UpdateInfo) : UpdateState
-    data class Installing(val info: UpdateInfo) : UpdateState
-    data class Failed(val error: UpdateError, val info: UpdateInfo?) : UpdateState
+    /** Handed to Android, which closes the app to put the new version in its place. */
+    data object Installing : UpdateStep
+    data class Failed(val why: UpdateFailure) : UpdateStep
 }
 
-/** The build an [UpdateState] is about, if any. */
-val UpdateState.info: UpdateInfo?
-    get() = when (this) {
-        is UpdateState.Available -> info
-        is UpdateState.Downloading -> info
-        is UpdateState.Ready -> info
-        is UpdateState.Installing -> info
-        is UpdateState.Failed -> info
-        else -> null
-    }
+enum class UpdateFailure {
+    /** No internet, or nobody answers there. What came of the file is kept for the next try. */
+    NO_ANSWER,
+    NO_ROOM,
+
+    /** Another file than the one published. It was deleted. */
+    WRONG_FILE,
+    REFUSED,
+
+    /** Android wants to know who makes the app before it installs it, and doesn't. */
+    UNVERIFIED,
+}
+
+/** When GitHub last said which version is the newest. */
+data class UpdateLook(val at: Long?, val running: Boolean = false, val failed: Boolean = false)
 
 /**
- * Updates the app from its channel's GitHub release: reads the release's update.json, downloads
- * the APK, checks its SHA-256, package, version and signing certificate, then hands it to the
- * system installer, which asks the user. Only GitHub is contacted, and only to fetch those files.
+ * Brings the app up to date out of its own releases on GitHub: looks once a day for a newer version ([UpdateCheck]) and, on a tap, downloads it, makes
+ * sure that it is ours and hands it to Android. All that it holds changes on the main thread.
  */
-class AppUpdater(private val context: Context) {
-    /** The channel this build was published on, set by CI. Local, pull-request and store builds have none. */
-    val builtFor: UpdateChannel? = channelOf(BuildConfig.UPDATE_CHANNEL)
+class AppUpdater(private val context: Context, private val held: () -> UpdateHold? = { context.features.holdsUpdate() }) {
+    private val installed = context.installed
 
-    /** False for builds without a channel; the UI then hides everything about updates. */
-    val enabled = builtFor != null
+    /** The one installed. */
+    val version = installed.longVersionCode
+
+    /** Only what is published has a number this high. A version built for anything else is never told of another. */
+    val enabled = version > PUBLISHED_FROM
 
     private val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
-
-    private val _channel = MutableStateFlow(channelOf(prefs.getString(K_CHANNEL, null)) ?: builtFor ?: UpdateChannel.STABLE)
-
-    /** The channel the user follows; starts as the one the installed build came from. */
-    val channel: StateFlow<UpdateChannel> = _channel.asStateFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dir = File(context.cacheDir, "updates")
-    private var job: Job? = null
+    private val installer = Installer(context)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val known = runCatching { prefs.getString(OFFER, null)?.let { UpdateInfo.of(JSONObject(it)) } }.getOrNull()
 
-    private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
-    val state: StateFlow<UpdateState> = _state.asStateFlow()
+    private val _offer = MutableStateFlow(known?.takeIf { enabled && it.versionCode > version }?.let { UpdateOffer(it) })
+    val offer: StateFlow<UpdateOffer?> = _offer.asStateFlow()
 
-    private val _autoCheck = MutableStateFlow(prefs.getBoolean(K_AUTO, true))
-    val autoCheck: StateFlow<Boolean> = _autoCheck.asStateFlow()
+    /** What came with the version that is installed, if it was offered here. */
+    val arrived: List<String> = known?.takeIf { it.versionCode == version }?.changes.orEmpty()
 
-    private val dismissed = MutableStateFlow(prefs.getLong(K_DISMISSED, 0L))
+    private val _look = MutableStateFlow(UpdateLook(prefs.getLong(LOOKED_AT, 0L).takeIf { it > 0 }))
+    val look: StateFlow<UpdateLook> = _look.asStateFlow()
 
-    /** The version whose Today card was closed; Settings still offers it. */
-    val dismissedVersion: StateFlow<Long> = dismissed.asStateFlow()
+    private val _daily = MutableStateFlow(prefs.getBoolean(DAILY, true))
+    val daily: StateFlow<Boolean> = _daily.asStateFlow()
 
-    /** The system's install prompt, for the UI to open; see [confirmShown]. */
-    private val _confirm = MutableStateFlow<Intent?>(null)
-    val confirm: StateFlow<Intent?> = _confirm.asStateFlow()
+    private val _showsCard = MutableStateFlow(false)
 
-    init {
-        if (enabled) scope.launch { restoreDownload() }
+    /** Whether Today tells of the [offer]. It only begins to as the app comes to the front, never under the eyes of who is reading. */
+    val showsCard: StateFlow<Boolean> = _showsCard.asStateFlow()
+
+    private val _question = MutableStateFlow<Intent?>(null)
+
+    /** A window of Android's installer that has to be opened: see [questionShown]. */
+    val question: StateFlow<Intent?> = _question.asStateFlow()
+
+    private val words = MutableStateFlow<InstallerWord?>(null)
+    private val uncovered = MutableStateFlow(false)
+    private var asking = false
+    private var looking: Deferred<Boolean>? = null
+    private var going: Job? = null
+
+    /** What is left of a version that nobody wants any more, before anything new comes there. */
+    private val swept = scope.launch(Dispatchers.IO) { if (enabled) sweep(_offer.value?.info) }
+
+    fun setDaily(on: Boolean) {
+        prefs.edit { putBoolean(DAILY, on) }
+        _daily.value = on
+        UpdateCheck.schedule(context, on)
     }
 
-    /** Follows [to] from now on and checks it straight away. */
-    fun setChannel(to: UpdateChannel) {
-        if (to == _channel.value || busy) return
-        job?.cancel()
-        prefs.edit().putString(K_CHANNEL, to.name.lowercase()).remove(K_DISMISSED).apply()
-        _channel.value = to
-        dismissed.value = 0L
-        dir.listFiles()?.forEach { it.delete() }
-        _state.value = UpdateState.Idle
-        check()
+    /** Whether the app is on the screen. */
+    var inFront = false
+        private set
+
+    fun cameToFront() {
+        inFront = true
+        noteWhoLooks()
+        AfterUpdate.takeBack(context)
+        // That was the internet of another moment, and whoever saw that there is no room may have made some.
+        val why = (_offer.value?.step as? UpdateStep.Failed)?.why
+        if (why == UpdateFailure.NO_ANSWER || why == UpdateFailure.NO_ROOM) step(UpdateStep.Offered)
+        _showsCard.value = isWorthTelling()
     }
 
-    /** Downloading or installing: the channel can't change until that's done. */
-    val busy: Boolean
-        get() = _state.value is UpdateState.Downloading || _state.value is UpdateState.Installing
+    /** Whether there is a newer version that nobody put away. */
+    private fun isWorthTelling() = _offer.value.let { it != null && it.info.versionCode != prefs.getLong(DISMISSED, 0L) }
 
-    fun setAutoCheck(on: Boolean) {
-        prefs.edit().putBoolean(K_AUTO, on).apply()
-        _autoCheck.value = on
+    fun leftFront() {
+        // What Android asks may fill the screen, and whoever answers it is still here.
+        if (asking) return
+        inFront = false
+        noteWhoLooks()
     }
 
-    fun dismiss(versionCode: Long) {
-        prefs.edit().putLong(K_DISMISSED, versionCode).apply()
-        dismissed.value = versionCode
+    /** Whether nothing stands over the app, as what Android asks does. */
+    fun uncovered(now: Boolean) {
+        uncovered.value = now
+        if (now) asking = false
     }
 
-    /** Checks when automatic checks are on and the last one was long enough ago. */
-    fun checkIfDue() {
-        if (!enabled || !_autoCheck.value) return
-        if (Elapsed.within(System.currentTimeMillis(), prefs.getLong(K_LAST_CHECK, 0L), CHECK_EVERY_MS)) return
-        check()
+    /** Today doesn't tell of this version any more. The page still does. */
+    fun dismiss() {
+        val put = _offer.value ?: return
+        if (put.step is UpdateStep.Held) cancel()
+        prefs.edit { putLong(DISMISSED, put.info.versionCode) }
+        _showsCard.value = false
     }
 
-    fun check() {
-        if (!enabled || job?.isActive == true) return
-        val before = _state.value
-        if (before is UpdateState.Ready || before is UpdateState.Installing) return
-        val following = _channel.value
-        job = scope.launch {
-            _state.value = UpdateState.Checking
-            val result = runCatching { fetchLatest(following) }
-            // The answer is for the channel asked about; a switch meanwhile starts its own check.
-            if (_channel.value != following) return@launch
-            _state.value = result.fold(
-                onSuccess = { info ->
-                    prefs.edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply()
-                    when {
-                        info == null -> UpdateState.NoRelease
-                        info.versionCode > context.installed.longVersionCode -> UpdateState.Available(info)
-                        else -> UpdateState.UpToDate(System.currentTimeMillis())
-                    }
-                },
-                onFailure = {
-                    LogBook.w("Update check failed", it)
-                    UpdateState.Failed(UpdateError.CHECK_FAILED, null)
-                },
-            )
-            (_state.value as? UpdateState.Available)?.let { LogBook.i("Update available: ${it.info.versionCode} (installed ${context.installed.longVersionCode})") }
+    /** Asks GitHub which version is the newest. The answer is false when it didn't say. */
+    fun look(): Deferred<Boolean> = looking?.takeIf { it.isActive } ?: scope.async { lookNow() }.also { looking = it }
+
+    /** The same, for whoever asks for it: what it finds is there on Today too as they go back. */
+    fun lookAsked() {
+        scope.launch { if (look().await()) _showsCard.value = isWorthTelling() }
+    }
+
+    private suspend fun lookNow(): Boolean {
+        _look.update { it.copy(running = true, failed = false) }
+        val answer = newest()
+        if (answer == null) {
+            _look.update { it.copy(running = false, failed = true) }
+            return false
         }
+        // The one that is on its way stays.
+        if (going?.isActive != true && answer.info != _offer.value?.info) offer(answer.info)
+        return true
     }
 
-    /** Downloads (unless already done) and installs the available build. Needs the install permission. */
-    fun downloadAndInstall() {
-        val info = _state.value.info ?: return
-        if (job?.isActive == true) return
-        job = scope.launch {
-            val apk = apkFile(info)
-            if (!apk.isFile) {
-                _state.value = UpdateState.Downloading(info, null)
-                val ok = runCatching { download(info) }.onFailure { LogBook.w("Update download failed", it) }
-                if (ok.isFailure) {
-                    val error = if (ok.exceptionOrNull() is BadFile) UpdateError.BAD_FILE else UpdateError.DOWNLOAD_FAILED
-                    _state.value = UpdateState.Failed(error, info)
-                    return@launch
-                }
-            }
-            _state.value = UpdateState.Ready(info)
-            runCatching { install(apk, info) }.onFailure {
-                LogBook.w("Update install failed", it)
-                _state.value = UpdateState.Failed(UpdateError.INSTALL_FAILED, info)
-            }
-        }
-    }
+    /** What GitHub says: a newer version, or that there is none. */
+    private class Answer(val info: UpdateInfo?)
 
-    fun confirmShown() {
-        _confirm.value = null
-    }
-
-    /** From [InstallResultReceiver]. On success the app is replaced, so that case never arrives. */
-    internal fun onInstallStatus(status: Int, confirmIntent: Intent?) {
-        val info = _state.value.info
-        when (status) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> _confirm.value = confirmIntent
-            PackageInstaller.STATUS_SUCCESS -> Unit
-            PackageInstaller.STATUS_FAILURE_ABORTED -> _state.value = info?.let { UpdateState.Ready(it) } ?: UpdateState.Idle
-            else -> {
-                LogBook.w("Update install failed: status $status")
-                _state.value = UpdateState.Failed(UpdateError.INSTALL_FAILED, info)
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------ Network
-
-    /** The channel's newest build, or null when it has no release yet. */
-    private fun fetchLatest(channel: UpdateChannel): UpdateInfo? {
-        val text = try {
-            get(manifestUrl(channel)).use { it.inputStream.bufferedReader().readText() }
-        } catch (_: FileNotFoundException) {
+    /** Null when GitHub didn't say. */
+    private suspend fun newest(): Answer? {
+        val answer = try {
+            val text = Releases.newest()
+            withContext(Dispatchers.Default) { Answer(newerVersion(text, version, installed.versionName.orEmpty())) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogBook.w("Update: no word on the newest version", e)
             return null
         }
-        return parse(text)
+        LogBook.i("Update: ${answer.info?.versionCode ?: "nothing newer"} is there, $version is installed")
+        val now = System.currentTimeMillis()
+        prefs.edit { putLong(LOOKED_AT, now) }
+        _look.value = UpdateLook(now)
+        return answer
     }
 
-    private fun manifestUrl(channel: UpdateChannel) = when (channel) {
-        UpdateChannel.STABLE -> "$REPO/releases/latest/download/update.json"
-        else -> "$REPO/releases/download/nightly/update.json"
+    private fun offer(info: UpdateInfo?) {
+        prefs.edit { if (info == null) remove(OFFER) else putString(OFFER, info.toJson().toString()) }
+        _offer.value = info?.let { UpdateOffer(it) }
+        if (info == null) _showsCard.value = false
     }
 
-    private fun download(info: UpdateInfo) {
-        dir.listFiles()?.forEach { it.delete() }
-        dir.mkdirs()
-        val part = File(dir, "download.apk")
-        val digest = MessageDigest.getInstance("SHA-256")
-        get(info.url).use { conn ->
-            val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.size
-            conn.inputStream.use { input ->
-                part.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    var done = 0L
-                    var shown = -1
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        digest.update(buf, 0, n)
-                        done += n
-                        if (done > MAX_APK_BYTES) throw BadFile("too large")
-                        val percent = if (total > 0) (done * 100 / total).toInt() else -1
-                        if (percent != shown) {
-                            shown = percent
-                            _state.value = UpdateState.Downloading(info, if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null)
-                        }
-                    }
-                }
+    private fun step(to: UpdateStep) = _offer.update { it?.copy(step = to) }
+
+    /** Goes all the way, from where the last try stopped. In the end Android closes the app. Needs its permission to install apps. */
+    fun update() {
+        val wanted = _offer.value?.info ?: return
+        val before = going
+        if (before?.isActive == true) return
+        _showsCard.value = true
+        going = scope.launch {
+            // One that was given up may still have to let go of the file.
+            before?.join()
+            var end: UpdateStep = UpdateStep.Offered
+            try {
+                end = goThrough(wanted)
+            } finally {
+                step(end)
+                noteWhoLooks()
             }
         }
-        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        if (!hash.equals(info.sha256, ignoreCase = true)) {
-            part.delete()
-            throw BadFile("hash")
+    }
+
+    /** Gives up the wait, or the download: the next one goes on from there. */
+    fun cancel() {
+        if (_offer.value?.step.let { it is UpdateStep.Downloading || it is UpdateStep.Held }) going?.cancel()
+    }
+
+    private suspend fun goThrough(wanted: UpdateInfo): UpdateStep {
+        if (waitedForOthers()) return UpdateStep.Offered
+        step(UpdateStep.Downloading(0))
+        // On a busy day ten versions come out: the one that was offered may be an old one by now, or was even taken back.
+        val answer = withTimeoutOrNull(ASK_MS) { newest() }
+        val info = if (answer == null) wanted else answer.info
+        if (info != wanted) offer(info)
+        if (info == null) return UpdateStep.Offered
+        step(UpdateStep.Downloading(0))
+        return try {
+            val file = bring(info)
+            if (waitedForOthers()) return UpdateStep.Offered
+            step(UpdateStep.Installing)
+            install(file)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogBook.w("Update to ${info.versionCode} failed", e)
+            UpdateStep.Failed(why(e, info))
         }
-        verifyArchive(part, info)
-        part.renameTo(apkFile(info))
-        File(dir, "update.json").writeText(info.toJson())
     }
 
-    private fun get(url: String): HttpURLConnection {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 30_000
-        conn.instanceFollowRedirects = true
-        conn.setRequestProperty("User-Agent", "OpenMemeBand")
-        val code = conn.responseCode
-        if (code == 404) {
-            conn.disconnect()
-            throw FileNotFoundException()
+    /** Whether there was something to wait for. After it the update doesn't begin by itself: nobody may be thinking of it any more. */
+    private suspend fun waitedForOthers(): Boolean {
+        var by = held() ?: return false
+        while (true) {
+            step(UpdateStep.Held(by))
+            delay(HELD_LOOK_MS)
+            uncovered.first { it }
+            by = held() ?: return true
         }
-        if (code != 200) {
-            conn.disconnect()
-            error("HTTP $code")
+    }
+
+    private suspend fun bring(info: UpdateInfo): File {
+        swept.join()
+        val file = withContext(Dispatchers.IO) {
+            sweep(info)
+            dir.mkdirs()
+            fileOf(info)
         }
-        return conn
+        Releases.bring(info.url, file, info.size) { there -> step(UpdateStep.Downloading((there * 100 / info.size).toInt())) }
+        withContext(Dispatchers.IO) { makeSure(file, info) }
+        LogBook.i("Update: ${info.versionCode} is here, ${info.size} bytes")
+        return file
     }
 
-    private inline fun <T> HttpURLConnection.use(block: (HttpURLConnection) -> T): T = try {
-        block(this)
-    } finally {
-        disconnect()
+    private fun fileOf(info: UpdateInfo) = File(dir, "${info.versionCode}.apk")
+
+    private fun sweep(but: UpdateInfo?) {
+        dir.listFiles().orEmpty().filter { but == null || it != fileOf(but) }.forEach(File::delete)
     }
 
-    // ------------------------------------------------------------------ Checks
-
-    /** The file must be this app, the advertised version, and signed with the installed app's key. */
-    @Suppress("DEPRECATION") // the PackageInfoFlags overloads are API 33+
-    private fun verifyArchive(file: File, info: UpdateInfo) {
-        val pm = context.packageManager
-        val archive = pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES) ?: throw BadFile("unreadable")
-        if (archive.packageName != context.packageName) throw BadFile("package")
-        if (archive.longVersionCode != info.versionCode) throw BadFile("version")
-        val installed = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        val theirs = archive.signingInfo?.apkContentsSigners?.fingerprints()
-        val ours = installed.signingInfo?.apkContentsSigners?.fingerprints()
-        // Android refuses a differently signed update anyway; this just says so before the prompt.
-        if (theirs != null && ours != null && theirs != ours) throw BadFile("signature")
-    }
-
-    private fun Array<Signature>.fingerprints(): Set<String> = mapTo(mutableSetOf()) { sig ->
-        MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
-    }
-
-    // ------------------------------------------------------------------ Install
-
-    private fun install(apk: File, info: UpdateInfo) {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
-            setSize(apk.length())
+    /** It is whole, and is this app in the version promised, signed by who signed the one installed. */
+    private fun makeSure(file: File, info: UpdateInfo) {
+        fun wrong(what: String): Nothing {
+            file.delete()
+            throw Releases.AnotherFile(what)
         }
-        val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("base.apk", 0, apk.length()).use { out ->
-                apk.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
+        val sum = MessageDigest.getInstance("SHA-256")
+        file.forEachBlock { bytes, count -> sum.update(bytes, 0, count) }
+        if (sum.digest().toHexString() != info.sha256) wrong("another sum")
+        val packages = context.packageManager
+        val inside = packages.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES) ?: wrong("not an app")
+        if (inside.packageName != context.packageName) wrong("another app")
+        if (inside.longVersionCode != info.versionCode) wrong("version ${inside.longVersionCode}")
+        // Android looks at the signature by itself too, and all it says then is no. Android 10 doesn't tell that of a file.
+        val signers = inside.signers ?: return
+        if (signers != packages.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signers) wrong("another signature")
+    }
+
+    private val PackageInfo.signers get() = signingInfo?.apkContentsSigners?.toSet()
+
+    private suspend fun install(file: File): UpdateStep {
+        val session = withContext(Dispatchers.IO) { installer.write(file) }
+        noteWhoLooks()
+        withContext(Dispatchers.IO) { installer.commit(session) }
+        LogBook.i("Update: Android has it, in session $session")
+        var last: InstallerWord? = null
+        while (true) {
+            val word = nextWord(session, last, if (last == null) SILENT_S else UNANSWERED_S)
+                // Android may still go on with it. All that is known is that nothing is seen of it.
+                ?: return if (last == null) UpdateStep.Failed(UpdateFailure.REFUSED) else UpdateStep.Offered
+            _question.value = word.question
+            if (word.status != PackageInstaller.STATUS_PENDING_USER_ACTION) return word.step
+            last = word
+        }
+    }
+
+    /** What the installer says of [session] after its [last] word, or null after so many [seconds] of nothing with the app before one's eyes. */
+    private suspend fun nextWord(session: Int, last: InstallerWord?, seconds: Int): InstallerWord? = merge(
+        words.filter { it?.session == session && it != last },
+        flow {
+            repeat(seconds) {
+                uncovered.first { it }
+                delay(1_000)
             }
-            val intent = Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName)
-            // Mutable so the installer can add the status and the confirm intent; explicit, so that's safe.
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val pending = PendingIntent.getBroadcast(context, id, intent, flags)
-            _state.value = UpdateState.Installing(info)
-            session.commit(pending.intentSender)
+            emit(null)
+        },
+    ).first()
+
+    private val InstallerWord.step: UpdateStep
+        get() = when {
+            // Nobody gets to read this: the app ends here.
+            status == PackageInstaller.STATUS_SUCCESS -> UpdateStep.Installing
+            unverified == PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_NETWORK_UNAVAILABLE -> UpdateStep.Failed(UpdateFailure.NO_ANSWER)
+            unverified != null -> UpdateStep.Failed(UpdateFailure.UNVERIFIED)
+            // The person said no.
+            status == PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateStep.Offered
+            status == PackageInstaller.STATUS_FAILURE_STORAGE -> UpdateStep.Failed(UpdateFailure.NO_ROOM)
+            else -> UpdateStep.Failed(UpdateFailure.REFUSED)
         }
+
+    internal fun onInstallerSays(word: InstallerWord) {
+        words.value = word
+        if (going?.isActive == true || _offer.value == null) return
+        // It comes late, or to a process that wasn't there yet when the update began.
+        _question.value = word.question
+        if (word.status != PackageInstaller.STATUS_PENDING_USER_ACTION) step(word.step)
     }
 
-    // ------------------------------------------------------------------ Cache
-
-    private fun apkFile(info: UpdateInfo) = File(dir, "update-${info.versionCode}.apk")
-
-    /** A build downloaded before the app was closed (e.g. while granting the permission) is offered again. */
-    private fun restoreDownload() {
-        val info = runCatching { parse(File(dir, "update.json").readText()) }.getOrNull()
-        if (info == null || info.versionCode <= context.installed.longVersionCode || !apkFile(info).isFile) {
-            dir.listFiles()?.forEach { it.delete() }
-            return
-        }
-        if (_state.value == UpdateState.Idle) _state.value = UpdateState.Ready(info)
+    fun questionShown() {
+        _question.value = null
+        asking = true
     }
 
-    private class BadFile(what: String) : Exception(what)
+    private fun why(e: Exception, info: UpdateInfo) = when {
+        e is Releases.AnotherFile -> UpdateFailure.WRONG_FILE
+        // Android takes no session that it has no room for.
+        e is IOException && (_offer.value?.step == UpdateStep.Installing || dir.usableSpace < info.size) -> UpdateFailure.NO_ROOM
+        e is IOException -> UpdateFailure.NO_ANSWER
+        else -> UpdateFailure.REFUSED
+    }
 
-    companion object {
-        const val REPO = "https://github.com/TouchTechClub/openmemeband"
-        private const val ASSET_PREFIX = "$REPO/releases/download/"
-        private const val CHECK_EVERY_MS = 20 * 60 * 60 * 1000L
-        private const val MAX_APK_BYTES = 200L * 1024 * 1024
-        private const val K_AUTO = "auto_check"
-        private const val K_LAST_CHECK = "last_check"
-        private const val K_DISMISSED = "dismissed_version"
-        private const val K_CHANNEL = "channel"
+    /** Written down while Android may close the app at any moment: who was looking at it gets it back ([AfterUpdate]). */
+    private fun noteWhoLooks() {
+        val closing = _offer.value?.takeIf { it.step == UpdateStep.Installing && inFront }?.info?.versionCode ?: 0L
+        if (prefs.getLong(SEEN_CLOSING, 0L) != closing) prefs.edit(commit = true) { putLong(SEEN_CLOSING, closing) }
+    }
 
-        private fun channelOf(name: String?) = when (name) {
-            "stable" -> UpdateChannel.STABLE
-            "nightly" -> UpdateChannel.NIGHTLY
-            else -> null
-        }
+    /** Whether someone was looking as the app closed for the version now installed. True only once. */
+    internal fun wasSeenClosing(): Boolean {
+        val seen = prefs.getLong(SEEN_CLOSING, 0L) == version
+        prefs.edit { remove(SEEN_CLOSING) }
+        return seen
+    }
 
-        internal fun parse(text: String): UpdateInfo {
-            val j = JSONObject(text)
-            val info = UpdateInfo(
-                versionCode = j.getLong("versionCode"),
-                versionName = j.getString("versionName"),
-                url = j.getString("url"),
-                sha256 = j.getString("sha256"),
-                size = j.optLong("size", 0L),
-                changelog = j.optString("changelog", "").trim().ifEmpty { null },
-            )
-            // Only this repository's release files.
-            require(info.url.startsWith(ASSET_PREFIX) && ".." !in info.url) { "unexpected URL" }
-            require(info.sha256.length == 64) { "bad hash" }
-            return info
-        }
+    private companion object {
+        /** The number of the first version that is published is this and the count of publications (publish-apk.yml). */
+        const val PUBLISHED_FROM = 100_000L
+        const val ASK_MS = 5_000L
+        const val HELD_LOOK_MS = 2_000L
 
-        private fun UpdateInfo.toJson() = JSONObject()
-            .put("versionCode", versionCode)
-            .put("versionName", versionName)
-            .put("url", url)
-            .put("sha256", sha256)
-            .put("size", size)
-            .apply { if (changelog != null) put("changelog", changelog) }
-            .toString()
+        /** On a slow phone the whole of it takes some ten seconds. */
+        const val SILENT_S = 120
+        const val UNANSWERED_S = 60
+
+        const val OFFER = "offer"
+        const val LOOKED_AT = "looked_at"
+        const val DAILY = "auto_check"
+        const val DISMISSED = "dismissed_version"
+        const val SEEN_CLOSING = "seen_closing"
     }
 }
