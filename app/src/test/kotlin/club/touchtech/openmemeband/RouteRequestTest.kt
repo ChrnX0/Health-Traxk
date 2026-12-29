@@ -52,6 +52,12 @@ class RouteRequestTest {
     }
 
     @Test
+    fun `the notification of a walk opens the walk under way or what came of it`() {
+        assertEquals(Route.WalkRun, opened(RouteRequest.intent(app, RouteRequest.WALK_RUN)))
+        assertEquals(Route.WalkTest, opened(RouteRequest.intent(app, RouteRequest.WALK_TEST)))
+    }
+
+    @Test
     fun `a day that can't be opens the page of today`() {
         for (day in listOf(Long.MIN_VALUE, Long.MAX_VALUE, today.plusDays(1).toEpochDay(), -1L, -2L, "2026-12-24")) {
             assertEquals("$day", Route.MetricDetail(Metric.HEART_RATE), heart(day))

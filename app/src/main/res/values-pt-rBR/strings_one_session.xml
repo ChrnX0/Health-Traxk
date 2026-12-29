@@ -5,6 +5,8 @@
     <string name="going_since">Desde %1$s</string>
     <string name="going_last">última série às %1$s</string>
     <string name="going_continue">Continuar</string>
+    <string name="going_end">Encerrar</string>
+    <string name="going_ended">Sessão encerrada</string>
     <string name="going_sets">Anotar séries</string>
     <string name="join_with">Juntar com a sessão das %1$s</string>
     <string name="join_q">Juntar as duas sessões?</string>

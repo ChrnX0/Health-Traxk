@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.DayCount
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.NewHrvScale
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.StandingCalc
@@ -179,6 +180,18 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private var warming: Job? = null
+
+    private val hrvScaleSeen = MutableStateFlow(false)
+
+    /** Whether to say that the HRV of the nights is on another scale. Null until that is read: it stands above the day, and the first frame has it. */
+    val newHrvScale: StateFlow<Boolean?> = combine(store.changes, hrvScaleSeen) { _, seen -> !seen && NewHrvScale.isUntold(getApplication()) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun closeNewHrvScale() {
+        hrvScaleSeen.value = true
+        viewModelScope.launch(Dispatchers.IO) { NewHrvScale.told(getApplication()) }
+    }
 
     /** The target for [kind]: the daily goal if set, else the band profile's, else the default. */
     fun target(kind: GoalKind): Int {

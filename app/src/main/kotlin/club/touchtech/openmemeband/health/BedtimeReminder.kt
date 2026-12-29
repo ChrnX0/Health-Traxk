@@ -13,10 +13,10 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.protocol.activity.BedtimeWindow
 import club.touchtech.openmemeband.says
 import java.time.ZonedDateTime
@@ -46,7 +46,7 @@ internal object BedtimeReminder {
         }
         if (enabled) schedule(context)
         else {
-            WorkManager.getInstance(context).cancelUniqueWork(WORK)
+            context.plan(WORK) { cancelUniqueWork(it) }
             NotificationManagerCompat.from(context).cancel(ID)
         }
     }
@@ -54,8 +54,9 @@ internal object BedtimeReminder {
     /** Also at every start, like the other daily work: with the setting on, something is always waiting. */
     fun schedule(context: Context) {
         if (!enabled(context)) return
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<BedtimeReminderWorker>(15, TimeUnit.MINUTES).build())
+        context.plan(WORK) {
+            enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<BedtimeReminderWorker>(15, TimeUnit.MINUTES).build())
+        }
     }
 
     fun deliver(context: Context, now: ZonedDateTime) {

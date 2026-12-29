@@ -52,8 +52,8 @@ class OneLookTest {
         val files = code.walk().filter { it.extension == "kt" && it.name != "Choices.kt" }.associate { it.name to it.readText() }
         assertEquals("take ChoiceRow, or OptionPill", OWN_CHOICES, files.filterValues { "Role.RadioButton" in it }.keys.sorted())
         assertEquals("take ChoiceRow", emptyList<String>(), files.filterValues { CHECKED.containsMatchIn(it) }.keys.sorted())
-        // In these two a button gives way to another one that matters more by then.
-        assertEquals("a button is no option", listOf("SourcePages.kt", "StrengthScreens.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
+        // In these three a button gives way to another one that matters more by then.
+        assertEquals("a button is no option", listOf("CpapSources.kt", "SourcePages.kt", "StrengthScreens.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
     }
 
     /** The nights, the symptoms, the days of an exercise and the workouts of the calendar opened a page and looked like lines to read. The arrow had two sizes. */
@@ -108,8 +108,9 @@ class OneLookTest {
     fun `a text button begins where the texts around it do, and stands in the middle only at the foot of a sheet or of a page`() {
         val files = code.walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
         val ways = files.flatMap { (file, text) -> WAYS.findAll(text).filter { "OmbSheet" !in text.take(it.range.first).open() }.map { file } }
-        // The steps of the pairing are drawn apart from their sheet, and at the foot of two pages these stand under a button as wide as the page.
-        assertEquals("take LineButton", listOf("OmronPairing.kt", "SetupFlowScreen.kt", "Sheets.kt", "StrengthScreens.kt"), ways.sorted())
+        // The steps of the two pairings are drawn apart from their sheets, and at the foot of two pages these stand under a button as wide as the page.
+        val apart = listOf("MachinePairing.kt", "MachinePairing.kt", "OmronPairing.kt", "SetupFlowScreen.kt", "Sheets.kt", "StrengthScreens.kt")
+        assertEquals("take LineButton", apart, ways.sorted())
         val byHand = files.flatMap { (file, text) ->
             BUTTON.findAll(text).map { text.drop(it.range.last + 1).call() }.filter { "PillStyle.TEXT" in it && "inLine()" in it }.map { file }
         }
@@ -142,6 +143,56 @@ class OneLookTest {
             PAINTED.findAll(text).map { text.drop(it.range.last + 1).callAndLambda() }.filter { GROUND.containsMatchIn(it) }.map { "${file.name}: ${it.replace(Regex("\\s+"), " ").trim()}" }
         }
         assertEquals("take a hue, as Omb.colors.energy", "", pale.joinToString("\n"))
+    }
+
+    /** The title of a card had five sizes and its figure ten, and the one number that a page is about was of 48, 56 or 64 as it came. */
+    @Test
+    fun `a text is written in a style of the app as it is`() {
+        val byHand = code.walk().filter { it.extension == "kt" && it.parentFile.name != "theme" && it.name !in OWN_LETTERS }.flatMap { file ->
+            file.readLines().filter { LETTERS.containsMatchIn(it) && "SpanStyle(" !in it }.map { "${file.name}: ${it.trim()}" }
+        }.toList()
+        assertEquals("take a style of OmbType, and change nothing but its colour", "", byHand.joinToString("\n"))
+    }
+
+    /** Words were lifted beside a figure by eye, 3, 4, 8 or 14 dp, and what filled up a tile brought a gap of its own. */
+    @Test
+    fun `nothing is put on a line or at the foot of a tile by hand`() {
+        val files = code.walk().filter { it.extension == "kt" }.map { it.name to it.readText() }.toList()
+        val lifted = files.flatMap { (file, text) ->
+            LINE_OF.findAll(text).map { text.drop(it.range.last + 1) }.filter { "Alignment.Bottom" in it.call() }.flatMap { row ->
+                val inside = row.callAndLambda()
+                WRITTEN.findAll(inside).map { inside.drop(it.range.last + 1).call() }.filter { "padding(bottom = " in it }.map { "$file: ${it.replace(Regex("\\s+"), " ").trim()}" }
+            }
+        }
+        assertEquals("words beside a figure take alignByBaseline(), and in a TextWithSide beside = null", "", lifted.joinToString("\n"))
+        // The picture of the band's own screen has a height of its own.
+        val pushed = files.filter { (file, text) -> file != "NavigationScreen.kt" && "Spacer(Modifier.weight(1f))" in text }.map { it.first }
+        assertEquals("a tile has its last part at its foot by LastAtFoot", emptyList<String>(), pushed)
+    }
+
+    /** In the light theme the levels of stress and the range of the heart had colours mixed by hand, and in the dark one those of the words on a coloured card. */
+    @Test
+    fun `no page mixes a colour of its own`() {
+        // The five zones have the colours of the band's own screen, and two parts of the ribbon a brown and a grey that nothing else has.
+        val mixed = code.walk().filter { it.extension == "kt" && it.parentFile.name != "theme" && "Color(0x" in it.readText() }.map { it.name }.sorted().toList()
+        assertEquals("take a hue, as Omb.colors.energy", listOf("HeartZones.kt", "Ribbon.kt"), mixed)
+    }
+
+    /** Hours under a bar were a runner, also when they were spent lifting weights. */
+    @Test
+    fun `a workout has the picture of its sport`() {
+        val running = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val text = file.readText()
+            CALL.findAll(text).map { text.drop(it.range.last + 1).call() }.filter { "ic_directions_run" in it && SPORT.containsMatchIn(it) && it.length < 600 }.map { "${file.name}: ${it.replace(Regex("\\s+"), " ").trim()}" }
+        }.distinct().toList()
+        assertEquals("take sportIcon", "", running.joinToString("\n"))
+    }
+
+    /** Three lists said what the numbers of a night are called, and no two of them agreed. */
+    @Test
+    fun `a number of the night has its name and its picture in one place`() {
+        val named = code.walk().filter { it.extension == "kt" }.filter { file -> file.readLines().any(OF_THE_NIGHT::containsMatchIn) }.map { it.name }.toList()
+        assertEquals("take NightMetric.title, icon and tint()", listOf("NightMeasures.kt"), named)
     }
 
     /** "Excluir" of a trial was green, in its card as well as in the question, and so were "Limpar histórico" and "Apagar histórico". */
@@ -205,8 +256,8 @@ class OneLookTest {
     }
 
     private companion object {
-        /** What has the size of a sheet's title and is none: the headline of a card, a code to type in elsewhere, a time that runs. */
-        const val OWN_TITLES = "{BreathingScreen.kt=1, ListsUi.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
+        /** What has the size of a sheet's title and is none: the headline of a card, a code to type in elsewhere, a time that runs, what to do now on a screen of its own. */
+        const val OWN_TITLES = "{BreathingScreen.kt=1, Cover.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
 
         /** What one picks here is a picture, a colour, an hour of the clock or a card of its own look, and not a line of a list. */
         val OWN_CHOICES = listOf("AppSettingRows.kt", "Dialogs.kt", "FacesAppsScreen.kt", "FeltEffortCard.kt", "PhotoFaceEditor.kt", "QrCodeTypes.kt")
@@ -227,10 +278,25 @@ class OneLookTest {
         /** A text and nothing else at the end of a row that has more than one. */
         val FIGURE_AT_END = Regex("""trailing = \(?\{\s*(?:Whole|Figure)?Text\(""")
 
+        /** What of a style belongs to the scale. */
+        val LETTERS = Regex("""\b(?:fontSize|fontWeight|fontFamily|lineHeight|letterSpacing) = |\bTextStyle\(""")
+
+        /** The names of the tabs, which grow less than the rest, a sentence whose words are pressed one by one, and what draws a word smaller where it is too wide. */
+        val OWN_LETTERS = setOf("AppShell.kt", "AutomationsScreen.kt", "RoomForWords.kt")
+
+        val LINE_OF = Regex("""(?<![\w.])(?:Flow)?Row\(|\bTextWithSide\(""")
+        val WRITTEN = Regex("""\b(?:Figure|Whole)?Text\(""")
+
+        val CALL = Regex("""\b[A-Z]\w+\(""")
+        val SPORT = Regex("""\bSports\.of\(|\bsportName\(""")
+
+        val OF_THE_NIGHT = Regex("""\bNightMetric\.\w+ -> R\.(?:string|drawable)\.""")
+
         val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
         val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")
 
-        val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
+        /** A picture, or a mark drawn by hand. */
+        val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?(?:Icon\(|Box\((?=Modifier\.(?:size|width)\())""")
         val TEXT = Regex("""^(?:Whole)?Text\(""")
         val BUTTON = Regex("""(?<!fun )PillButton\(""")
         val WORDED = Regex("""(?<!fun )\b(?:Pill|Line)Button\(|(?<!fun )\bWayOut\(""")

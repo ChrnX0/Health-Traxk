@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 
 /**
@@ -41,6 +42,9 @@ internal object HealthRebuild {
         }
         db.execSQL("UPDATE raw_files SET parsed = 0, note = NULL")
     }
+
+    /** On a full phone SQLite undoes the whole transaction by itself, and what was set aside goes with it. */
+    fun isGoingOn(db: SQLiteDatabase) = DatabaseUtils.longForQuery(db, "SELECT COUNT(*) FROM sqlite_temp_master WHERE name = 'old_minutes'", null) > 0
 
     fun restore(db: SQLiteDatabase) {
         restoreMinutes(db)

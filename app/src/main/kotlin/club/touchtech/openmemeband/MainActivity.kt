@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,36 +11,41 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import club.touchtech.openmemeband.ui.settings.SetupSkip
+import club.touchtech.openmemeband.data.PairedDevices
+import club.touchtech.openmemeband.data.PermissionHistory
+import club.touchtech.openmemeband.data.SensitiveLock
+import club.touchtech.openmemeband.data.SharedAccess
 import club.touchtech.openmemeband.ui.AppShell
 import club.touchtech.openmemeband.ui.FirstFrame
 import club.touchtech.openmemeband.ui.LocalFirstFrame
+import club.touchtech.openmemeband.ui.components.SensitiveLockGate
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.settings.SetupSkip
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
 import club.touchtech.openmemeband.ui.today.readTodayAhead
-import club.touchtech.openmemeband.data.PairedDevices
-import club.touchtech.openmemeband.data.PermissionHistory
-import club.touchtech.openmemeband.data.SharedAccess
-import club.touchtech.openmemeband.data.SensitiveLock
-import club.touchtech.openmemeband.ui.components.SensitiveLockGate
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
+    /** What a page changes is looked after as what the app changes ([OpenMemeBandApp]). */
+    override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = applicationContext.getSharedPreferences(name, mode)
+
     override fun onStart() {
         super.onStart()
         SensitiveLock.onStart(this)
+        updater.cameToFront()
     }
 
     override fun onStop() {
         super.onStop()
         SensitiveLock.onStop()
+        updater.leftFront()
         bandManager.onAppLeft()
     }
 

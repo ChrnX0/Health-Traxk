@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.UsageFiles
+import club.touchtech.openmemeband.health.FullHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.usage
@@ -171,6 +173,21 @@ class BandUsageTest {
         sends(UsageFiles.of("1,5,$t,7"))
         sends(UsageFiles.of("1,5,$t,7", "1,5,${t + 20},3"))
         assertEquals(2, kept().size)
+    }
+
+    @Test
+    fun `what comes on a full phone waits for room, because the band has deleted it`() = runTest {
+        start()
+        synced()
+        val (version, changes) = usage.version.value to store.changes.value
+        val history = FullHistory(store).apply { fill() }
+        sends(UsageFiles.of("1,5,$t,7", "1,18,${t + 60},0"))
+        assertEquals("there was room", version, usage.version.value)
+        history.makeRoom()
+        Unsaved.tryAgain()
+        assertEquals(2, kept().size)
+        assertEquals("its own page", version + 1, usage.version.value)
+        assertTrue("the pages of the days", store.changes.value > changes)
     }
 
     @Test

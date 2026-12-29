@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.health.external
 import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.latestVo2
 import club.touchtech.openmemeband.health.readings
+import club.touchtech.openmemeband.health.recorded
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.records
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
@@ -37,10 +38,12 @@ import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.vo2s
 import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.weighings
+import club.touchtech.openmemeband.health.whenRoom
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.health.wristRecords
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
@@ -171,11 +174,12 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
+        val recorded = w.recorded()
         val exercises by lazy { StrengthRecords.of(sessions) }
-        val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= w.end }.flatMap { s ->
+        val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= recorded.until }.flatMap { s ->
             val hearts = health.store.setHearts(s)
             s.exercises.mapNotNull { e ->
-                e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
+                e.sets.filter { it.at in w.start - StrengthLog.AFTER_END_S..w.end + StrengthLog.AFTER_END_S }.takeIf { it.isNotEmpty() }
                     ?.let { sets ->
                         val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
                         val before = StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }
@@ -183,6 +187,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                     }
             }
         }
+        // The other workouts of those days may be what the sets noted near this one are of.
+        val unwritten = lifts.isEmpty() && recorded.sets &&
+            recorded in StrengthLog.unwritten(sessions, health.store.workoutsIn(w.start - DAY_S, w.end + DAY_S).map { it.recorded() })
         WorkoutStoryPage(
             story = WorkoutStory.of(mine, others),
             ribbon = extras.heartRate.takeIf { it.size > MIN_RIBBON }?.let { hr ->
@@ -200,6 +207,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             drops = DropsAlike.of(mine, others),
             heart = HeartAtPace.of(mine, others),
             drift = resting?.let { w.way(extras.route) }?.let { HeartDrift.of(it, extras.heartRate, extras.heartHoldS, resting) },
+            noteAt = if (unwritten) StrengthLog.emptyIn(sessions, recorded)?.start ?: w.start else null,
         )
     }
 
@@ -353,29 +361,31 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             val sport = SportCodes.byCode(sportCode)
             val distance = s.distanceM?.takeIf { it > 0 && sport?.distance == true }
-            health.store.addConfirmedWorkout(
-                HealthStore.Workout(
-                    start = s.start,
-                    end = s.end,
-                    tz = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(s.start)).totalSeconds,
-                    sport = sportCode,
-                    // Freestyle: the family without a route, whatever the sport.
-                    fileSubtype = 8,
-                    durationS = (s.end - s.start).toInt(),
-                    distanceM = distance,
-                    kcal = s.activeKcal,
-                    avgHr = s.avgHeartRate,
-                    maxHr = s.maxHeartRate,
-                    minHr = s.minHeartRate,
-                    steps = s.steps,
-                    avgPaceS = distance?.takeIf { sport?.pace == true }?.let { ((s.end - s.start) * 1000 / it).toInt() },
-                    avgCadence = s.cadence,
-                    ascentM = null,
-                    descentM = null,
-                    load = null,
-                    effect = null,
-                ),
-            )
+            health.store.whenRoom {
+                addConfirmedWorkout(
+                    HealthStore.Workout(
+                        start = s.start,
+                        end = s.end,
+                        tz = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(s.start)).totalSeconds,
+                        sport = sportCode,
+                        // Freestyle: the family without a route, whatever the sport.
+                        fileSubtype = 8,
+                        durationS = (s.end - s.start).toInt(),
+                        distanceM = distance,
+                        kcal = s.activeKcal,
+                        avgHr = s.avgHeartRate,
+                        maxHr = s.maxHeartRate,
+                        minHr = s.minHeartRate,
+                        steps = s.steps,
+                        avgPaceS = distance?.takeIf { sport?.pace == true }?.let { ((s.end - s.start) * 1000 / it).toInt() },
+                        avgCadence = s.cadence,
+                        ascentM = null,
+                        descentM = null,
+                        load = null,
+                        effect = null,
+                    ),
+                )
+            }
         }
     }
 
@@ -388,7 +398,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** Takes away [w], which the user had confirmed, and what they said of it. */
     fun removeConfirmed(w: HealthStore.Workout) {
-        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
+        viewModelScope.launch(Dispatchers.IO) {
+            health.store.whenRoom { if (removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
+        }
     }
 
     // --- zones per sport (idea 056) ---
@@ -416,8 +428,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         /** Heart readings a ribbon needs to say anything. */
         private const val MIN_RIBBON = 5
 
-        /** The last set is often noted just after the workout was ended on the band. */
-        private const val SET_SLACK_S = 120L
+        private const val DAY_S = 86_400L
 
         /** How long one reading stands for: the band's workout samples, or the all-day ones a minute apart. */
         private const val SAMPLE_HOLD_S = 30

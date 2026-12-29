@@ -125,7 +125,7 @@ internal fun PhotoFaceEditor(draft: PhotoDraft, vm: PhotoFaceViewModel, onPick: 
 private fun Tools(photos: List<FacePhoto>, photo: FacePhoto?, vm: PhotoFaceViewModel, adding: Boolean, onPick: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     if (photo == null) {
         Text(stringResource(R.string.photo_face_empty), style = Omb.text.body, color = Omb.colors.text)
-        PillButton(stringResource(R.string.photo_face_choose), onPick, large = true, enabled = !adding, icon = R.drawable.ic_image)
+        PillButton(stringResource(R.string.photo_face_choose), onPick, enabled = !adding, icon = R.drawable.ic_image)
         return@Column
     }
     EvenColumns(2, gap = 8.dp, stretch = true) {
@@ -402,7 +402,7 @@ private fun SmallBand(picture: ImageBitmap?, width: Dp = 26.dp) {
 private fun DataPart(look: PhotoFace, vm: PhotoFaceViewModel) = Column {
     listOf(
         FaceExtra.DATE to R.string.photo_face_date, FaceExtra.BATTERY to R.string.traxk_band_state_battery,
-        FaceExtra.STEPS to R.string.h_steps, FaceExtra.HEART_RATE to R.string.photo_face_heart,
+        FaceExtra.STEPS to R.string.h_steps, FaceExtra.HEART_RATE to R.string.h_heart_rate,
     ).forEach { (extra, name) ->
         SwitchListRow(stringResource(name), checked = extra in look.extras) { on -> vm.look { it.copy(extras = if (on) it.extras + extra else it.extras - extra) } }
     }

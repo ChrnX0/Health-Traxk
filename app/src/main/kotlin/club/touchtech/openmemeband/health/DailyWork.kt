@@ -7,6 +7,7 @@ import androidx.work.Operation
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -32,8 +33,7 @@ internal object DailyWork {
     }
 
     fun schedule(context: Context, name: String, worker: Class<out CoroutineWorker>, time: LocalTime, change: Change, now: ZonedDateTime = ZonedDateTime.now()): Operation? {
-        val works = WorkManager.getInstance(context)
-        if (change == Change.CLOCK && works.getWorkInfosForUniqueWork(name).get().any {
+        if (change == Change.CLOCK && WorkManager.getInstance(context).getWorkInfosForUniqueWork(name).get().any {
                 it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED && it.nextScheduleTimeMillis <= now.toInstant().toEpochMilli()
             }
         ) return null
@@ -42,10 +42,7 @@ internal object DailyWork {
         val request = PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
         // UPDATE keeps the old count of 24 hours, so the time itself is given; it also doesn't stop a worker that calls this.
         if (change != Change.KEEP) request.setNextScheduleTimeOverride(next) else request.setInitialDelay(delay, TimeUnit.MILLISECONDS)
-        return works.enqueueUniquePeriodicWork(
-            name,
-            if (change == Change.KEEP) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE,
-            request.build(),
-        )
+        val policy = if (change == Change.KEEP) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE
+        return context.plan(name) { enqueueUniquePeriodicWork(it, policy, request.build()) }
     }
 }

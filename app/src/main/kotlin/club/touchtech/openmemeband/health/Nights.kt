@@ -125,7 +125,7 @@ internal fun nearest(from: Long, time: LocalTime, zone: ZoneId): Long {
 internal fun List<HealthStore.Hrv>.byMorning(nights: List<SleepDays.Day<HealthStore.Sleep>>): Map<LocalDate, Double> = buildMap {
     for (night in nights) {
         if (night.main.nap) continue
-        SleepDays.during(night.main.start, night.main.end, this@byMorning, { it.start }, { it.end })?.let { put(night.date, it.rmssd) }
+        SleepDays.during(night.main.start, night.main.end, this@byMorning, { it.start }, { it.end })?.rmssd?.let { put(night.date, it) }
     }
 }
 

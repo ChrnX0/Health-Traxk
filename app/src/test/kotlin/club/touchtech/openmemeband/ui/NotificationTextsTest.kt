@@ -35,6 +35,8 @@ import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.omron.OmronNotice
+import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.DailySummary
@@ -47,6 +49,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WristQuestions.Question
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.rules.Action
@@ -54,6 +57,7 @@ import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.update.AfterUpdate
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -152,6 +156,11 @@ class NotificationTextsTest : InTheMorning() {
             AutomationNotifier.offer(app, AutomationRule("r", Trigger.HeartHigh(150, 30), Action.Open(screen)), screen)
         }
         for (why in DriveBackup.Issue.entries) keep("no copy goes to Drive, $why") { DriveBackupNotice.tell(app, why) }
+        for (model in OmronModel.entries) for (why in OmronTrouble.entries.filter { it.waitsForPerson }) keep("$model isn't read by itself, $why") {
+            OmronNotice.tell(app, model, null)
+            OmronNotice.tell(app, model, why)
+        }
+        keep("the app was updated") { AfterUpdate.tell(app) }
         // A warm-up of the longest exercise that is offered, and one more like it to come.
         val since = Instant.now().epochSecond - 60
         app.putSession(since, app.resources.getStringArray(R.array.exercise_names).maxBy { it.length } to "w12x102.5")

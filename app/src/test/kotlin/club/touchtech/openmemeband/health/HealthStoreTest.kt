@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.health
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
@@ -355,6 +358,28 @@ class HealthStoreTest {
     private fun sync(vararg files: ActivityFile) = files.forEach { store.putRaw(it); ingest.ingest(it) }
 
     private fun reread() = store.rebuild(ingest::ingest)
+
+    @Test
+    fun `a rebuild that finds no room stops there and changes nothing`() {
+        val days = List(3) { 1_790_000_040L + it * 86_400 }
+        days.forEach { sync(BandFiles.details(mapOf(it to BandMinute(steps = 5)))) }
+        // As an earlier version read them.
+        store.writableDatabase.execSQL("UPDATE minutes SET steps = 4")
+        val history = FullHistory(store)
+        val before = rows("minutes") to rows("raw_files")
+        var read = 0
+        assertThrows(IllegalStateException::class.java) {
+            store.rebuild {
+                if (++read == 2) history.fill()
+                ingest.ingest(it)
+            }
+        }
+        history.makeRoom()
+        assertEquals(before, rows("minutes") to rows("raw_files"))
+        assertEquals("what comes after it is written on its own", 2, read)
+        assertEquals(3, reread())
+        assertEquals(listOf("5", "5", "5"), rows("minutes").map { it["steps"] })
+    }
 
     private fun importedSleep(start: Long, end: Long = start + 8 * 3600) = HealthStore.Sleep(
         start, end, -10_800, 60, 300, 90, 10, 77, 55, 96, nap = false, source = MiFitnessExport.SLEEP_SOURCE,
@@ -783,9 +808,12 @@ class HealthStoreTest {
         }
     }
 
+    /** A night in the kind of file that no Band 10 is known to send, with its beats too: the app keeps the file and tells nothing of it. */
+    private fun untoldNight(start: Long) = BandFiles.sleep(listOf(BandSleep(start, listOf(1 to 240))), subtype = 7) { 14.0 }
+
     @Test
     fun `a database as version 1 wrote it ends like a new one, whole, and can be read again`() {
-        sync(night, workoutSummary, details)
+        sync(night, workoutSummary, details, nightFile(nightStart - 86_400) { 14.0 }, untoldNight(nightStart - 2 * 86_400))
         val fresh = schema()
         val before = derived.associateWith(::rows)
         val path = store.writableDatabase.path
@@ -826,6 +854,11 @@ class HealthStoreTest {
             fun old(rows: List<Map<String, String?>>) = rows.map { it - later[table].orEmpty() }
             assertEquals(table, old(before.getValue(table)), old(rows(table)))
         }
+        val variability = before.getValue("hrv")
+        assertEquals(1, variability.size)
+        assertEquals("nobody is told of a night before it is measured", emptyList<HealthStore.Hrv>(), store.hrv(Long.MIN_VALUE, Long.MAX_VALUE))
+        assertEquals(1, store.fillHrv())
+        assertEquals(variability, rows("hrv"))
         reread()
         derived.forEach { assertEquals(it, before[it], rows(it).map { row -> before.getValue(it).first().keys.associateWith(row::get) }) }
         assertEquals(1, store.deleteSleepRange(nightStart, nightStart))
@@ -920,15 +953,15 @@ class HealthStoreTest {
 
         updateFrom11()
 
-        (tables - measured).forEach { assertEquals(it, whole[it], rows(it)) }
+        (tables - measured - "hrv").forEach { assertEquals(it, whole[it], rows(it)) }
         measured.forEach { assertTrue(it, rows(it).isEmpty()) }
 
-        assertEquals(listOf(1, 1), listOf(store.fillMotion(), store.fillBreathing()))
+        assertEquals(listOf(1, 1, 1), listOf(store.fillMotion(), store.fillBreathing(), store.fillHrv()))
         tables.forEach { assertEquals(it, whole[it], rows(it)) }
         assertEquals("sent to Health Connect again", listOf(file.id.key()), rows("health_export_pending").map { it["file_key"] })
         store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
 
-        assertEquals("again finds nothing left to measure", listOf(0, 0), listOf(store.fillMotion(), store.fillBreathing()))
+        assertEquals("again finds nothing left to measure", listOf(0, 0, 0), listOf(store.fillMotion(), store.fillBreathing(), store.fillHrv()))
         tables.forEach { assertEquals(it, whole[it], rows(it)) }
         assertEquals(0, store.pendingHealthExportCount())
     }

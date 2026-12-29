@@ -56,11 +56,12 @@ From OpenMemeBand's logs over many syncs:
 
 - **No file carries an HRV value** (RMSSD, SDNN or a score): not the daily details, daily summary, manual samples, sleep or workout files.
 - **The all-day sleep file carries raw RR intervals.** Inside `daily/8` (v5 on the Band 10), after the HR, SpO₂ and snore series, the band appends raw sleep-algorithm packets ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §2.5). Packet type **`0x01`** holds RR intervals:
-  - The payload is a list of **u8, one per beat, in 10 ms units**, so 0–2.55 s at 10 ms resolution.
-  - The packet header's u64 timestamp is in **nanoseconds** for this type. It marks roughly the start of a group of beats.
+  - The payload is a list of **u8, one per beat, in units of 10 ms**, so up to 2.55 s. A Band 10 fills them in steps of **40 ms**: it looks at the light on the wrist 25 times a second and takes the look at the top of each wave as the beat (read in the program of firmware 3.2.7). Every interval looked at so far is a multiple of 40 (**Confirmed on a Band 10**). What this does to the HRV is in §8.3.
+  - Read in the same program: of two tops less than 520 ms apart it keeps one, so a heart above 115 a minute comes out slower than it is, and an early beat makes one longer interval. No beat is marked as uncertain: movement and a loose strap give intervals like any other. After 2.5 s without a wave it starts again, with no sign of the hole: the beats after it in the same packet stand too early by its length.
+  - The packet header's u64 timestamp is in **milliseconds** (read in the same program; in the nights of a Band 10 it is too small for nanoseconds, which this document once gave). It marks roughly the start of a group of beats. OpenMemeBand picks the unit (ns, µs, ms or s) by size, in case another firmware writes another one.
   - The band collects RR intervals in **groups of about 10 minutes**, one packet per group. The header time can jitter or drift by several seconds against the sum of the intervals. Keep a running "last beat" clock across packets, and resync to the header time when the two differ by more than about 30 s.
   - Type `0x00` packets in the same stream say in which seconds the wrist moved, and could help pick clean RR stretches. Type `0x0A` says how still the wrist was. This document once took it for breathing rates, which it doesn't hold ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §2.5).
-- **Presence is Confirmed on a Band 10.** `0x01` packets appear every night, with hours of beats per night. Whether the header times are always Unix nanoseconds on the Band 10 is **Not yet confirmed on hardware**; OpenMemeBand picks the unit (ns, µs, ms or s) by magnitude.
+- **Presence is Confirmed on a Band 10.** `0x01` packets appear every night, with hours of beats per night.
 - **Band settings.** RR collection may depend on **advanced sleep monitoring** (`Health.8.5.1`), and maybe on **breathing score** (`Health.8.9`) or **sleep respiratory rate** (`Health.8.11`). **Not yet confirmed on hardware.** Each file says which of the three were on that night (packets `0x0C`, `0x0D` and `0x12`), so a night with one of them off will tell.
 - **Live RR**: the realtime stream (8/45–47) gives bpm only, so there is no live RR over the protobuf channel.
 - The band's per-minute **body energy** (daily details G5) is the band's own score. It is not an HRV value.
@@ -223,11 +224,50 @@ Any new file kind the band lists (a sport detail-3 file, `daily/5`, `daily/9`, `
 2. **Range filter.** Keep intervals within 300–2000 ms (30–200 bpm). Anything else is a missed or split beat.
 3. **Successive-change filter.** Drop a beat that differs from the beat before it by more than 20 % of that beat. Only beats that directly follow each other (within 100 ms of the expected time) are compared; after a gap the first beat is judged on its range alone.
 4. **Asleep time only.** Only beats during light, deep, REM or plain "asleep" stages count. With no stages, the whole session counts.
-5. **5-minute windows.** Cut the session into 5-minute windows from its start. A window counts when its clean beats span at least 60 % of it and give at least 50 successive differences. Its RMSSD uses only pairs of adjacent clean beats in the same window. RMSSD and the 5-minute short-term length follow the Task Force of the ESC and NASPE (1996).
-6. **Night value.** The **median** of the window values, given at least 12 windows (an hour of clean data). The median is used because RMSSD across windows is right-skewed and some noisy windows (movement, a loose strap) cannot be spotted without per-window signal quality.
-7. **Baseline.** With at least 14 nights, the usual range is the mean ± 1 SD of ln(RMSSD) over the nights, turned back into ms (Plews et al. 2013). A night is shown as below, within or above that range.
+5. **5-minute windows.** Cut the session into 5-minute windows from its start. A window counts when its clean beats span at least 60 % of it and give at least 50 differences between one interval and the next, each between adjacent clean beats of the same window. RMSSD, the root of the mean square of these differences, and the 5-minute length follow the Task Force of the ESC and NASPE (1996).
+6. **The band's own error.** The band puts each beat a little early or late, and that alone makes a heart look livelier than it is. How much of the mean square comes from it is read in the night itself (below).
+7. **Night value.** The **median** window's mean square, less the band's part, given at least 12 windows (an hour of clean data). Its root is the RMSSD of the night. The median is used because RMSSD across windows is right-skewed and some noisy windows (movement, a loose strap) cannot be spotted without per-window signal quality. When less than 5 % of the mean square is left, the heart varied less than the band can tell from its own error: the night has no number, and its page says why.
+8. **The way through the night.** With the band's part off, one window is too short to be told alone. Each point is the RMSSD of a quarter of an hour: the window, the one before and the one after, where these count.
+9. **What is usual** is told as for every other measure of a night (`PersonalRange`), on the natural logarithm of the RMSSD (Plews et al. 2013).
 
-This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms resolution: fine for a nightly figure and its trend, not for a single short reading (Schäfer & Vagedes 2013).
+Each stored night keeps the number of the account that told it (`NightlyHrv.ACCOUNT`). When the account changes, the nights are worked out again from their files, for the numbers of two accounts must never stand side by side.
+
+**The band's own error** (`BeatNoise`). A beat is put off its time for two reasons:
+
+- **The steps of 40 ms** (§2.1). A beat lands on the nearest look at the light, up to 20 ms away. Off by that much or less, all alike, is a variance of 40² / 12 = 133 ms².
+- **The light.** The top of the wave on the wrist doesn't always come the same time after the heart's own beat. In 58 still stretches of 16 people awake, with a sensor on the wrist and a strap on the chest (GalaxyPPG, Park et al. 2025), it was off by 8.2 ms (SD) in the middle stretch, and by 6.5 to 10.1 ms in eight out of ten.
+
+An error of each beat's own enters three differences in a row, as 1, −2 and 1 times itself. So it adds six times its variance to their mean square: 800 ms² for the steps, and about 400 for the light. The steps alone turn an RMSSD of 25 ms into 38. The error also makes the differences jump back and forth from one beat to the next. A sleeping heart is quiet there: it sways with the breath, over a few beats. That is how the two are told apart:
+
+1. How the differences follow one another, up to 24 beats apart, over the half of the windows that lies in the middle by mean square.
+2. Out of that, how strong each pace of sway is, from one in 4 beats to one in 2, against what errors alone would give at that pace (a spectrum with Parzen's window). The **floor** is the level that a quarter of these paces stay under.
+3. The floor holds the steps' part, which is known, nine tenths of the light's, and a fifth of what the heart itself does. That gives the light's part.
+4. The livelier the heart, the less the floor says about the light. So the light's part is drawn towards what it usually adds, 400 ms² with a spread of 600, as if the reading were off by 15 % of what the heart does and by 100 ms² at least.
+
+Where fewer than a quarter of the differences have the two before them, the two can't be told apart, and the night has no number.
+
+**How far off it is.** Measured on 154 public nights with the beats of the heart's electric signal: 109 of ISRUC-Sleep (Khalighi et al. 2016) and 25 of DOD-H (Guillot et al. 2020), with an ECG in a sleep laboratory, and 20 of MMASH (Rossi et al. 2020), young men who wore a chest strap for a day and a night. Each beat was put off by the errors that the light had in the 16 people above, and then on steps of 40 ms, as a Band 10 stores them. The last three columns are 224 nights that went through a model of the band's sensor and of its program, made apart from this account. "Before" is the account that left the band's error in. These are the mean errors, night by night, of the app's own code. Six nights of the model, all under 18 ms, varied too little for a number, and count as 100 % off:
+
+| RMSSD of the ECG | Nights | Before | Now | The light half as far off | The light 1.5 times as far off | Model: nights | Before | Now |
+|---|---|---|---|---|---|---|---|---|
+| up to 12 ms | 10 | 346 % | 59 % | 20 % | 116 % | 13 | 406 % | 53 % |
+| 12 to 18 ms | 25 | 171 % | 20 % | 7 % | 42 % | 33 | 199 % | 31 % |
+| 18 to 25 ms | 19 | 99 % | 13 % | 6 % | 29 % | 38 | 113 % | 13 % |
+| 25 to 35 ms | 26 | 56 % | 6 % | 6 % | 9 % | 45 | 79 % | 14 % |
+| 35 to 50 ms | 38 | 31 % | 7 % | 5 % | 10 % | 50 | 42 % | 9 % |
+| 50 to 75 ms | 31 | 15 % | 3 % | 3 % | 5 % | 37 | 17 % | 9 % |
+| over 75 ms | 5 | 8 % | 2 % | 3 % | 1 % | 8 | 6 % | 9 % |
+
+- **Half of the nights chose the numbers of the account.** On the other half the mean error, over every size of the light's error and the model, was 12.1 %, against 12.3 % on all of them.
+- **Real beats of a wrist beside a chest strap.** In the 16 people of GalaxyPPG, awake and on steps of 40 ms, the account before was 61 % off on the mean, and this one 14 %.
+- **Real nights of a wrist.** In 113 nights of 16 people with a sensor that looks 64 times a second (BIG IDEAs Lab, Cho et al. 2023), the light put a beat off by 8.8 ms in the middle night, and by 5.9 to 13.3 ms in nine out of ten. With those beats on steps of 40 ms, the account came 1.3 ms, on the mean, from what it told of the finer times.
+
+**What it can't do:**
+
+- **Under 18 ms the number is less certain**, and the app says so. Such a night tells little of how far off the light is. With the light as in the 16 people the number came out too high on 34 of 35 nights, by 25 % in the middle one; with the light half as far off, by 3 %. In the model it was too high on 20 of 46 nights. From 25 ms up the middle night was within 5 % of the ECG in all of them.
+- A heart whose every interval is drawn by itself, with no sway from beat to beat, would be read far too low: 38 ms as 14. No sleeping heart of the nights above was like that. With fibrillation the filter of step 3 leaves too few beats, and the night has no number.
+- It is wrist pulse-rate variability (PPG), not ECG HRV: fine for a nightly figure and its trend, not for a single short reading (Schäfer & Vagedes 2013).
+- What the band's own beats give has **not been compared with an ECG of the same night yet**.
 
 **Breathing during sleep.** The band gives no breathing number either. The heart quickens a little as we breathe in and slows as we breathe out, so the time between beats sways at the pace of the breathing. OpenMemeBand reads that pace from the same RR intervals (`NightBreathing`). The way there, averaged spectra with the background taken off, was published for a wrist device (Natarajan et al. 2021); the steps and their numbers are this app's own:
 
@@ -238,7 +278,7 @@ This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms res
 5. **Clear windows.** A window counts when its height, averaged with those of the windows beside it at half weight, is at least 0.8 near that pace. Its rate is the middle of the peak there. The others say nothing and aren't guessed.
 6. **Night value.** The **median** of the clear windows, given at least 6 of them (half an hour) and a fifth of the windows that hold a beat of asleep time. The range shown holds the middle eight tenths of them. A night with less has no number.
 
-How far off it is was measured on public recordings with the heart and the breathing side by side, from PhysioNet: [Fantasia](https://physionet.org/content/fantasia/1.0.0/) (at rest, awake), [Apnea-ECG](https://physionet.org/content/apnea-ecg/1.0.0/), the [MIT-BIH Polysomnographic Database](https://physionet.org/content/slpdb/1.0.0/) and [UCDDB](https://physionet.org/content/ucddb/1.0.0/) (asleep), 91 recordings of 89 people. The method was chosen on 47 of them. These are the clear windows of the 42 people whom it had never met, with their beats in steps of 10 ms as the band gives them. The other two columns add what a sensor on the wrist gets wrong: a random error of each beat, and beats lost.
+How far off it is was measured on public recordings with the heart and the breathing side by side, from PhysioNet: [Fantasia](https://physionet.org/content/fantasia/1.0.0/) (at rest, awake), [Apnea-ECG](https://physionet.org/content/apnea-ecg/1.0.0/), the [MIT-BIH Polysomnographic Database](https://physionet.org/content/slpdb/1.0.0/) and [UCDDB](https://physionet.org/content/ucddb/1.0.0/) (asleep), 91 recordings of 89 people. The method was chosen on 47 of them. These are the clear windows of the 42 people whom it had never met, with their beats in steps of 10 ms. The other two columns add what a sensor on the wrist gets wrong: a random error of each beat, and beats lost. A Band 10 lies between these two: its steps of 40 ms and the light together put a beat about 14 ms off (SD).
 
 | | As recorded | Error of 10 ms (SD), 2 % lost | Error of 20 ms (SD), 5 % lost |
 |---|---|---|---|
@@ -280,7 +320,7 @@ While the breathing stands still the heart slows down, and when the air comes ba
 5. **The sign.** A stretch of five minutes, counted from falling asleep, has it when the pauses expected in the time slept there would make 30 or more an hour. A stretch with less than half of its line says nothing. One slept through for less than half of its time isn't read.
 6. **The night.** It is told from 6 clear stretches (half an hour) that make a fifth or more of those slept through.
 
-**How it learnt.** From 834 nights of the training set of the PhysioNet/CinC Challenge 2018 (Ghassemi et al. 2018), recorded in a sleep laboratory, where technologists noted every apnea and hypopnea. The beats come from the ECG. Each night was used three times: as recorded, with a random error of 10 ms (SD) and 2 % of the beats lost, and with 20 ms and 5 %, as a sensor on the wrist goes wrong; always in steps of 10 ms, as the band gives them. The programs, and how to do it all again, are in [tools/pauses](../../tools/pauses/README.md).
+**How it learnt.** From 834 nights of the training set of the PhysioNet/CinC Challenge 2018 (Ghassemi et al. 2018), recorded in a sleep laboratory, where technologists noted every apnea and hypopnea. The beats come from the ECG. Each night was used three times: as recorded, with a random error of 10 ms (SD) and 2 % of the beats lost, and with 20 ms and 5 %, as a sensor on the wrist goes wrong; always in steps of 10 ms. A Band 10 gives steps of 40 (§2.1), which with the error of the light put a beat about 14 ms off, between these two. The programs, and how to do it all again, are in [tools/pauses](../../tools/pauses/README.md).
 
 **How it was tried.** The limits were written down before anybody looked, and each group of people was looked at once.
 
@@ -320,6 +360,7 @@ All of this was measured on beats of an ECG with the errors of a wrist put in. I
 4. Does the Band 10 ever produce VO₂ max (field 27), and for which sports?
 5. Will a firmware update move the daily summary to v6 (fitness/fatigue slots)?
 6. What is workout field 114 (training status enum)?
+7. How far off does the light put a beat on a sleeping wrist? The band's own beats beside an ECG of the same night would tell, and so would how good the nightly HRV is (§8.3).
 
 ---
 
@@ -327,6 +368,9 @@ All of this was measured on beats of an ECG with the errors of a wrist put in. I
 
 - Task Force of the European Society of Cardiology and the North American Society of Pacing and Electrophysiology (1996). Heart rate variability: standards of measurement, physiological interpretation and clinical use. *Circulation* 93(5):1043–1065.
 - Plews D. J., Laursen P. B., Stanley J., Kilding A. E., Buchheit M. (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. *Sports Medicine* 43(9):773–781.
+- Park S., Zheng D., Lee U. (2025). A PPG signal dataset collected in semi-naturalistic settings using Galaxy Watch. *Scientific Data* 12:892. [doi:10.1038/s41597-025-05152-z](https://doi.org/10.1038/s41597-025-05152-z). The recordings: [doi:10.5281/zenodo.14635823](https://doi.org/10.5281/zenodo.14635823), under the Creative Commons Attribution 4.0 licence.
+- Rossi A., Da Pozzo E., Menicagli D., Tremolanti C., Priami C., Sîrbu A., Clifton D. A., Martini C., Morelli D. (2020). A public dataset of 24-h multi-levels psycho-physiological responses in young healthy adults. *Data* 5(4):91. [doi:10.3390/data5040091](https://doi.org/10.3390/data5040091). The recordings: [doi:10.13026/cerq-fc86](https://doi.org/10.13026/cerq-fc86), under the Open Data Commons Open Database License 1.0.
+- Cho P., Kim J., Bent B., Dunn J. (2023). BIG IDEAs Lab glycemic variability and wearable device data (version 1.1.2). *PhysioNet*. [doi:10.13026/zthx-5212](https://doi.org/10.13026/zthx-5212), under the Open Data Commons Attribution License 1.0. The study: Bent B., Cho P. J., Henriquez M. et al. (2021). Engineering digital biomarkers of interstitial glucose from noninvasive smartwatches. *npj Digital Medicine* 4:89. [doi:10.1038/s41746-021-00465-w](https://doi.org/10.1038/s41746-021-00465-w)
 - Schäfer A., Vagedes J. (2013). How accurate is pulse rate variability as an estimate of heart rate variability? *International Journal of Cardiology* 166(1):15–29.
 - Natarajan A., Su H.-W., Heneghan C., Blunt L., O'Connor C., Niehaus L. (2021). Measurement of respiratory rate using wearable devices and applications to COVID-19 detection. *npj Digital Medicine* 4:136. [doi:10.1038/s41746-021-00493-6](https://doi.org/10.1038/s41746-021-00493-6)
 - Guilleminault C., Connolly S., Winkle R., Melvin K., Tilkian A. (1984). Cyclical variation of the heart rate in sleep apnoea syndrome. Mechanisms, and usefulness of 24 h electrocardiography as a screening technique. *Lancet* 323(8369):126–131. [doi:10.1016/S0140-6736(84)90062-X](https://doi.org/10.1016/S0140-6736%2884%2990062-X)

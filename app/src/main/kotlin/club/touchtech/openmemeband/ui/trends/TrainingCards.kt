@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
@@ -150,7 +149,7 @@ private fun Meta(text: String, color: Color) {
 @Composable
 private fun LevelChip(text: String, container: Color, content: Color) {
     Box(Modifier.heightIn(min = LEVEL_HEIGHT).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = content)
+        Text(text, style = Omb.text.tag, color = content)
     }
 }
 
@@ -171,7 +170,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
     Card(c.surfaceContainer) {
         TopWithLevel(title, onInfo, { ReadinessLevelChip(score.level) }) {
             TileTitle(R.drawable.ic_self_improvement, title, iconTint = c.primary, labelColor = c.text)
-            Text(score.value.toString(), style = tileFigure, color = c.text)
+            Text(score.value.toString(), style = Omb.text.figureL, color = c.text)
         }
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
         if (r.days.any { it != null }) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
@@ -193,7 +192,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
     Card(c.surfaceContainer) {
         TopWithLevel(stringResource(R.string.trends_load_info_title), onInfo, chip) {
             TileTitle(R.drawable.ic_fitness_center, stringResource(R.string.trends_load_title), iconTint = c.primary, labelColor = c.text)
-            FigureText(load.week?.toString(), tileFigure, c.text)
+            FigureText(load.week?.toString(), Omb.text.figureL, c.text)
         }
         if (days.any { it != null }) {
             TrendBars(t, bars, stringResource(R.string.trends_load_title), c.primary, { it / max })
@@ -224,7 +223,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
     Card(c.surfaceContainer) {
         TopWithLevel(title, onInfo, chip) {
             TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
-            Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
+            Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = Omb.text.figureL, color = c.text)
         }
         if (f.fitnessDays.any { it != null }) {
             val n = f.fitnessDays.size
@@ -312,7 +311,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
     Card(c.surfaceContainer) {
         TopWithLevel(stringResource(R.string.trends_vitality_info_title), onInfo) {
             TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
-            FigureText(v.total?.toString(), tileFigure, c.text)
+            FigureText(v.total?.toString(), Omb.text.figureL, c.text)
         }
         if (days.any { it != null }) {
             TrendBars(t, bars, stringResource(R.string.trends_vitality_title), on, { it / max }, color = { if (it >= 100) on else on.copy(alpha = 0.55f) })
@@ -344,7 +343,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         TopWithLevel(title, onInfo, chip) {
             TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+                Text(h.last.toString(), style = Omb.text.figureL, color = c.text, modifier = Modifier.alignByBaseline())
                 FigureUnit(stringResource(R.string.trends_hrv_unit), Modifier.alignByBaseline())
             }
         }
@@ -412,7 +411,7 @@ private fun FigureCard(
 private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, shared: Boolean = false, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val figure = @Composable { Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text) }
+    val figure = @Composable { Text(stringResource(R.string.trends_hours, r.hours), style = Omb.text.figureL, color = c.text) }
     FigureCard(R.drawable.ic_battery_charging, stringResource(R.string.trends_recovery), c.move, modifier, shared, onInfo, figure) {
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
@@ -433,7 +432,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boole
     val figure = @Composable {
         // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+            Text(v.value.toString(), style = Omb.text.figureL, color = c.text, modifier = Modifier.alignByBaseline())
             FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
         }
     }

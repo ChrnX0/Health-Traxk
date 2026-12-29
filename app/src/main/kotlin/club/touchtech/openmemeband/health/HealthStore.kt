@@ -3,16 +3,24 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.database.Cursor
 import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
+import android.database.sqlite.SQLiteTransactionListener
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.NightMotion
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +42,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     override fun getReadableDatabase(): SQLiteDatabase = mended { super.getReadableDatabase() }
 
     /** A damaged file may be found by whoever reads, or right here as it is opened. What can be read of it is brought over before anyone gets the new one. */
-    private inline fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
+    private fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
         repeat(2) {
             if (damaged.waits) {
                 close()
@@ -45,14 +53,16 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 notifyChanged()
             }
             try {
-                val db = open()
+                val db = damaged.opened(open)
                 if (!damaged.waits) return db
             } catch (e: RuntimeException) {
                 if (!damaged.waits) throw e
             }
         }
-        open()
+        damaged.opened(open)
     }
+
+    internal val owed = OwedToHistory(this)
 
     private val _changes = MutableStateFlow(0L)
 
@@ -106,7 +116,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     fun snapshotTo(dir: File) {
         val db = writableDatabase
         runCatching { db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
-        dir.mkdirs()
+        Files.createDirectories(dir.toPath())
         db.beginTransaction()
         try {
             val main = File(db.path)
@@ -185,6 +195,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         USAGE_TABLES.forEach(db::execSQL)
         CPAP_TABLES.forEach(db::execSQL)
         OMRON_TABLES.forEach(db::execSQL)
+        CPAP_OWN_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -195,8 +206,9 @@ class HealthStore internal constructor(internal val context: Context, internal v
             db.execSQL(VO2_TABLE)
         }
         if (oldVersion < 3) {
-            // Nightly HRV computed from the sleep files' RR intervals; ActivitySyncer backfills it from raw files.
+            // Nightly HRV, from the beats in the sleep files. Each of those waits for [fillHrv], under a time that no night has.
             db.execSQL(HRV_TABLE)
+            db.execSQL("INSERT INTO hrv (start, end_ts, file) SELECT -rowid, -rowid, key FROM raw_files WHERE type = 0 AND subtype = 8")
         }
         if (oldVersion < 4) {
             // Pre-reset daily totals and last raw band counters so mid-day band resets don't wipe the day.
@@ -281,6 +293,14 @@ class HealthStore internal constructor(internal val context: Context, internal v
             db.execSQL("INSERT INTO sleep_motion SELECT start, end_ts, tz, seconds, moving, moves, longest_still, file FROM sleep_motion_17")
             db.execSQL("DROP TABLE sleep_motion_17")
         }
+        if (oldVersion in 3..18) {
+            // Which account told each night. What is stored had the band's own error in it, so no row gets the number of today's: all wait for [fillHrv].
+            db.execSQL("ALTER TABLE hrv ADD COLUMN account INTEGER")
+        }
+        if (oldVersion < 20) {
+            // Only adds tables, empty until a CPAP is paired.
+            CPAP_OWN_TABLES.forEach(db::execSQL)
+        }
     }
 
     // --- raw files ---
@@ -335,7 +355,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
             Measured.SPO2 to newest("SELECT MAX(ts) FROM minutes WHERE spo2 > 0 AND spo2_origin != $ORIGIN_IMPORT"),
             Measured.STRESS to newest("SELECT MAX(ts) FROM minutes WHERE stress > 0 AND stress_origin != $ORIGIN_IMPORT"),
             Measured.SLEEP to newest("SELECT MAX(end_ts) FROM sleep WHERE file IS NOT '$IMPORT_FILE'"),
-            Measured.HRV to newest("SELECT MAX(end_ts) FROM hrv WHERE rmssd IS NOT NULL"),
+            Measured.HRV to newest("SELECT MAX(end_ts) FROM hrv WHERE rmssd IS NOT NULL AND $HRV_TOLD"),
             Measured.VO2 to listOfNotNull(
                 newest("SELECT MAX(ts) FROM vo2max WHERE value > 0"),
                 fromBand.filter { (it.vo2max ?: 0) > 0 }.maxOfOrNull { it.end },
@@ -499,10 +519,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
     // --- nightly HRV ---
 
     /**
-     * One night's RMSSD (ms) over the sleep [start]–[end] it was computed for. Kept apart from the
-     * sleep row: a night file can replace the all-day file's session the RR intervals came from.
+     * One night's RMSSD (ms) over the sleep [start]–[end] it was computed for, null where the heart varied less than the band can tell.
+     * Kept apart from the sleep row: a night file can replace the all-day file's session the RR intervals came from.
      */
-    data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
+    data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double?, val windows: Int, val used: Int)
 
     /**
      * Breaths a minute over the sleep [start]–[end], and between which two of them most of it went, worked out from its beats
@@ -564,19 +584,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
     }
 
     /** Runs [block] in one transaction: all of it is stored, or none. */
-    internal inline fun tx(block: (SQLiteDatabase) -> Unit) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            block(db)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
+    internal inline fun tx(block: (SQLiteDatabase) -> Unit) = writableDatabase.inOne(work = block)
 
     companion object {
-        private const val VERSION = 18
+        private const val VERSION = 20
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -612,7 +623,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -631,9 +642,13 @@ class HealthStore internal constructor(internal val context: Context, internal v
         /** VO₂ max estimates imported from Mi Fitness (band values live on their workouts). */
         private const val VO2_TABLE = "CREATE TABLE IF NOT EXISTS vo2max (ts INTEGER PRIMARY KEY, value INTEGER, level INTEGER)"
 
-        /** Schema 3: nightly HRV, one row per sleep it was computed for (keyed by that sleep's start). */
+        /**
+         * Schema 3: nightly HRV, one row per sleep it was computed for (keyed by that sleep's start). `account`, of schema 19, is which [NightlyHrv.ACCOUNT]
+         * told it. A row of another one, or of none, is told to nobody ([HRV_TOLD]): it only says that the beats in its file wait for [fillHrv].
+         */
         private const val HRV_TABLE = "CREATE TABLE IF NOT EXISTS hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
-            "rmssd REAL, windows INTEGER, used INTEGER, file TEXT)"
+            "rmssd REAL, windows INTEGER, used INTEGER, file TEXT, account INTEGER)"
+        internal const val HRV_TOLD = "account IS ${NightlyHrv.ACCOUNT}"
 
         /** Schema 18: breaths a minute over a night, worked out from its beats, one row per sleep, keyed like [HRV_TABLE]. */
         private const val BREATHING_TABLE = "CREATE TABLE IF NOT EXISTS breathing (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
@@ -695,7 +710,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         )
 
         /**
-         * Schema 16: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
+         * Schema 16: the nights of the CPAP, out of the person's myAir account or of the CPAP itself, and none of it from the band. `evening` is the day each
          * began on, in days since 1970, as myAir only gives a date. The two `_told` say whether the list came at all: a night with no events
          * and one whose events nobody told look the same without them. `machine` is 1 for what happened to the CPAP (the mask on or off)
          * and 0 for the breathing; `kind` is myAir's own word, and the hours are by the CPAP's clock.
@@ -706,6 +721,22 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 "breathing_told INTEGER NOT NULL, machine_told INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS cpap_events (evening INTEGER NOT NULL, machine INTEGER NOT NULL, place INTEGER NOT NULL, kind TEXT NOT NULL, " +
                 "start INTEGER, end_ts INTEGER, seconds INTEGER, PRIMARY KEY (evening, machine, place))",
+        )
+
+        /**
+         * Schema 20: what only the CPAP itself tells, and myAir doesn't. `cpap_days` has a row for each night that the CPAP told, with what it
+         * added up of it (CpapDetail). `read_to` is the last time the mask came off, by the CPAP's clock, once the logs of that night were read
+         * too, and `ahead` by how many seconds that clock was ahead of the phone's, where somebody knows. `cpap_minutes` has the night minute by
+         * minute, and `cpap_settings` each change of how the CPAP was set, by when it began to hold.
+         */
+        private val CPAP_OWN_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS cpap_days (evening INTEGER PRIMARY KEY, read_to INTEGER, ahead INTEGER, obstructive REAL, central REAL, " +
+                "unclassified REAL, arousals REAL, cheyne_stokes REAL, " +
+                listOf("leak", "mask", "inspiratory", "expiratory", "breaths", "volume", "ventilation").joinToString { "${it}_median REAL, ${it}_95 REAL, ${it}_max REAL" } + ")",
+            "CREATE TABLE IF NOT EXISTS cpap_minutes (evening INTEGER NOT NULL, ts INTEGER NOT NULL, pressure REAL, expiratory REAL, leak REAL, " +
+                "breaths REAL, ventilation REAL, PRIMARY KEY (evening, ts)) WITHOUT ROWID",
+            "CREATE TABLE IF NOT EXISTS cpap_settings (applied INTEGER PRIMARY KEY, mode TEXT, least REAL, greatest REAL, first REAL, relief REAL, " +
+                "relief_in_ramp INTEGER, ramp INTEGER, ramp_by_itself INTEGER, mask TEXT, climate_by_itself INTEGER, humidity INTEGER, tube REAL)",
         )
 
         /**
@@ -752,7 +783,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
@@ -760,3 +791,29 @@ class HealthStore internal constructor(internal val context: Context, internal v
         }
     }
 }
+
+/**
+ * All that [work] writes is kept, or nothing. When the phone is full SQLite undoes it by itself, and then says that there is nothing to undo:
+ * what counts is why.
+ */
+internal inline fun SQLiteDatabase.inOne(listener: SQLiteTransactionListener? = null, work: (SQLiteDatabase) -> Unit) {
+    var why: Throwable? = null
+    beginTransactionWithListener(listener)
+    try {
+        work(this)
+        setTransactionSuccessful()
+    } catch (e: Throwable) {
+        why = e
+        throw e
+    } finally {
+        try {
+            endTransaction()
+        } catch (e: SQLiteException) {
+            if (why == null) throw e
+        }
+    }
+}
+
+/** Whether it is the phone that couldn't write, for want of room or because it lets nobody. Then nothing is wrong with what was to be written. */
+internal val SQLiteException.isOfThePhone: Boolean
+    get() = this is SQLiteFullException || this is SQLiteDiskIOException || this is SQLiteCantOpenDatabaseException || this is SQLiteReadOnlyDatabaseException

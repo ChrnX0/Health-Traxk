@@ -1,6 +1,6 @@
 # Motor de descobertas
 
-Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é **Histórico > Descobertas**. Cada função devolve o número, a margem (cerca de 95%) e quantas noites usou. Com pouca noite ela devolve nulo ou "não sei", em vez de um número fraco.
+Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é **Histórico > Descobertas**. A de `HeartMovers` tem a sua: **Histórico > O que mexe com o seu coração**. Cada função devolve o número, a margem (cerca de 95%) e quantas noites usou. Com pouca noite ela devolve nulo ou "não sei", em vez de um número fraco.
 
 | O que responde | Função | Mínimo |
 | --- | --- | --- |
@@ -14,7 +14,9 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 | O que é muito e o que é pouco de algo que sempre existe, como os passos | `Habits.thirds` | 9 dias do mesmo tipo, a no máximo 42 dias |
 | O que mudou nas últimas 4 semanas, contra as 4 anteriores | `Habits.lately` | 10 noites em cada período |
 | O que mudou de um mês para outro | `Habits.between` | 10 noites em cada mês |
+| O que mudou nas últimas 4 semanas em qualquer número de um dia: passos, estresse, pressão, o que vem de outro app | `DayNumbers.lately` | 10 dias com o número em cada período |
 | O que vem junto com acordar com disposição, contra acordar com cansaço | `Habits.byOutcome` | 5 noites com disposição e 4 com cansaço, do mesmo tipo de dia e a no máximo 42 dias umas das outras |
+| O que acelera ou acalma o coração durante o dia: uma reunião, uma pessoa, um app, um lugar, uma música | `HeartMovers.of` | 5 dias com a coisa, cada um contra pelo menos 5 dias sem ela, do mesmo tipo e a no máximo 42 dias |
 
 ## Como alimentar
 
@@ -94,7 +96,7 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 - **Cada noite com o hábito é comparada só com noites sem ele do mesmo tipo de dia, a até 42 dias dela (`Habits.REACH_DAYS`).** Quem bebe mais antes das folgas dorme mais nessas noites por causa da folga. E o que mudou em meses não pode ir para a conta de um hábito novo.
 - **São dez medidas:** tempo de sono, profundo, REM, tempo acordado, hora de dormir, repouso, VFC, oxigênio, a nota da noite e a energia da manhã. O profundo e o REM são comparados com o que é comum numa noite daquele tamanho. As 4 semanas têm mais uma: a quantos minutos da hora habitual cada noite começou.
 - **Uma diferença só é dita quando dá para notar (15 minutos de sono, 2 bpm, 4 ms: `Measure.noticeable`) e quando o acaso raramente a traria.** Um cartão com quatro hábitos faz 40 comparações, e o acaso sozinho aprovaria duas. Por isso elas são julgadas juntas, para que no máximo cerca de uma em cada vinte das que aparecem seja acaso (Benjamini e Hochberg, 1995, J R Stat Soc B 57:289). O resto vai para uma de duas frases: **Sem diferença que dê para notar**, quando a margem inteira é pequena, ou **Ainda não dá para saber**.
-- **Um hábito que muda a noite inteira não afrouxa a conta dos outros (`Habits.limits`).** Com todos os números num monte só, cada diferença certa facilitava a próxima: ao lado de um hábito que mudava quatro medidas, 6,5% dos cartões apontavam algo falso em outro. Agora cada hábito é julgado primeiro inteiro (Simes, 1986, Biometrika 73:751) e só depois nos seus números, com tanto mais rigor quanto menos hábitos se destacam ([Benjamini e Bogomolov, 2014](https://doi.org/10.1111/rssb.12028)): são 4,3%. O hábito certo continua sendo dito em 67,9% dos cartões.
+- **Um hábito que muda a noite inteira não afrouxa a conta dos outros (`TwoGroups.limits`).** Com todos os números num monte só, cada diferença certa facilitava a próxima: ao lado de um hábito que mudava quatro medidas, 6,5% dos cartões apontavam algo falso em outro. Agora cada hábito é julgado primeiro inteiro (Simes, 1986, Biometrika 73:751) e só depois nos seus números, com tanto mais rigor quanto menos hábitos se destacam ([Benjamini e Bogomolov, 2014](https://doi.org/10.1111/rssb.12028)): são 4,3%. O hábito certo continua sendo dito em 67,9% dos cartões.
 - **Cada lado tem a sua própria variação (`Welch`).** As noites com o hábito podem variar mais que as outras. Com uma variação só para os dois lados, a margem deixava o zero de fora em 13% a 15% das vezes em que nada havia, em vez de 5%.
 - **Uma noite puxa a seguinte, e a conta sabe quanto (`Measure.carry`).** Noites seguidas que se parecem dizem menos que noites soltas. Medido em 3.081 noites de 46 pessoas do [LifeSnaps](https://doi.org/10.5281/zenodo.6832242) (CC BY 4.0, Fitbit Sense): a noite seguinte fica com 0,48 do que afastou o repouso do normal, 0,42 da VFC, 0,32 da hora de dormir, 0,30 do oxigênio, 0,23 do tempo acordado, 0,11 do tempo de sono e nada do profundo e do REM. A conta usa valores perto desses, ou o da própria pessoa quando ele é maior. Ninguém mediu isso na nota e na energia: elas ficam com 0,3.
 
@@ -119,7 +121,7 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 
 - **O preço:** 45 minutos a menos por noite são ditos em 53,9% das vezes, e 30 em 18,1%; 3 bpm a mais, em 27,3%; a VFC um quinto menor, em 31,3%; meio ponto a mais na nota da noite, em 5,4%. Nas outras vezes o cartão diz que **as noites variam demais para saber**. Em quem tem noites que se puxam mais que as reais (0,6 em tudo), ele aponta algo falso em 11,5% das vezes.
 - **Nenhum dos dois diz a causa.** Quem bebe também dorme mais tarde. O que anda junto com o hábito aparece embaixo (`Found.others`), e para o que dá para sortear o cartão leva ao **Teste em mim**.
-- **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC da noite e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso. A WHOOP compara também o que vê sozinha, como as horas de dormir e de acordar e os treinos, segundo o [Gadgets & Wearables](https://gadgetsandwearables.com/2023/09/12/whoop-automated-impacts/), que também não diz como.
+- **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC noturna e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso. A WHOOP compara também o que vê sozinha, como as horas de dormir e de acordar e os treinos, segundo o [Gadgets & Wearables](https://gadgetsandwearables.com/2023/09/12/whoop-automated-impacts/), que também não diz como.
 
 ### Um mês contra outro
 
@@ -140,6 +142,18 @@ Medido com o código do app em 600 pessoas inventadas por caso, com noites que s
 - **"Muito" e "pouco" são contados com os dias dos dois meses juntos.** Pelos dias em volta de cada noite, como em **Comparar noites com e sem**, os passos de um mês mais ativo seriam comuns nele mesmo, e o cartão não diria que eles também mudaram.
 
 A folha **Rotina para dormir**, que abre em **Hoje**, comparava do mesmo jeito a hora de dormir dos últimos 7 dias com a dos 7 anteriores. Agora ela traz o que a **Comparação de 4 semanas** diz da hora de dormir e do quanto essa hora varia.
+
+### As 4 semanas de qualquer número de um dia
+
+A aba **Saúde** compara as últimas 4 semanas com as 4 anteriores em até 52 números do catálogo (`HealthNumbers`), mais os tipos novos que a Conexão Saúde trouxer. Os da noite usam a **Comparação de 4 semanas**, para que a aba e o Sono digam o mesmo. Os outros usam `DayNumbers.lately`, que é a mesma conta (`TwoGroups`): folga só contra folga, cada número só contra os da mesma fonte, cada lado com a sua variação e sem os dias marcados. O que soma o dia inteiro só conta o de hoje depois da meia-noite.
+
+- **Cada número tem a menor diferença que vale uma frase (`NumberKind.noticeable`):** 1.000 passos, 10 minutos ativos, 5 mmHg na pressão máxima, 3 pontos de estresse. São escolhas do app. Num número que ninguém olhou de perto, como um tipo novo, ela é um quarto do quanto os dias dele variam, e no mínimo 1% dele.
+- **Um dia puxa o seguinte menos do que uma noite, e a conta sabe quanto (`NumberKind.carry`).** Medido em 4.397 dias de 58 pessoas do [LifeSnaps](https://doi.org/10.5281/zenodo.6832242) (CC BY 4.0, Fitbit Sense), contra os dias do mesmo tipo da própria pessoa a até 42 dias dali, com o fim de semana como folga. O dia seguinte fica com 0,12 do que afastou os passos e a distância do normal, 0,06 dos minutos ativos, 0,34 das calorias, 0,27 do pulso médio do dia, 0,32 do estresse, 0,23 da respiração e 0,22 da temperatura da noite. A conta usa valores perto desses, ou o da própria pessoa quando ele é maior. Onde ninguém mediu, como na água e na glicose, vale 0,3.
+- **Os números são julgados primeiro por área do corpo, e só depois um a um.** A página fala área por área, e o Movimento, com muitos números que andam juntos, não pode decidir o que se diz da Respiração. Em oito semanas reais em ordem sorteada, em que nada mudou de verdade, 5,9% das páginas dizem algo falso (5,3% com todos os números num monte só), e 0,7% dos números. São 3.420 páginas com até 16 números cada. Em troca, uma mudança que existe numa área de poucos números aparece mais: 5 pontos de estresse são ditos em 24,4% das vezes, contra 14,5%.
+- **Os números entram como são.** Passos e minutos têm dias muito acima dos outros, e a raiz quadrada ou o logaritmo os aproximam. Nenhum dos dois ajudou: 3.000 passos a mais eram ditos em 28,6% das vezes com o número puro, 27,4% com a raiz e 23,4% com o logaritmo.
+- **O preço é não ver mudanças que existem.** De 8 semanas reais em ordem sorteada, com uma mudança posta nas 4 últimas: 3.000 passos a mais por dia são ditos em 24,5% das vezes, e 1.500 em 3,9%; 1 respiração a mais por minuto, em 61,6%; 0,5 °C a mais na pele, em 45,9%; 20 minutos ativos a mais, em 8,6%. Em 0,4% das vezes ou menos a frase vai para o lado errado. Nas outras a página diz que os dias variam demais para saber, e não que nada mudou.
+- **Nas semanas como elas vieram,** ela diz que algo mudou em 19 de 97 páginas (3,8% de 1.110 números). Quantas dessas mudanças existiram, não dá para saber.
+- **O que se mede de vez em quando tem conta própria.** O peso e a gordura vêm da balança (`ScaleTrend`, com o que a água do corpo e o aparelho podem mudar sozinhos), e a pressão de 7 dias, de `HomePressure`. O VO₂ máximo não é comparado: a página só diz onde ele cai para a idade. De avisos e sintomas ela conta os dias.
 
 ## O que se diz de uma manhã
 
@@ -168,7 +182,7 @@ Tudo fica num lugar só, o `SleepDiaryStore` (`sleep_diary.json`, vai no backup)
 | Dia com mais passos | o terço com mais passos | o terço com menos | o terço do meio e os dias com menos de 10 horas de pulseira fora do sono |
 | Dia com mais estresse medido | o terço com mais, contra o comum das mesmas horas | o terço com menos | o terço do meio e os dias com menos de 6 horas medidas |
 | Foi dormir mais tarde | o terço que começou mais tarde | o terço que começou mais cedo | o terço do meio |
-| CPAP por 4 horas ou mais | 4 horas ou mais de uso | menos de 4 horas; sem uso nenhum, só entre duas noites com uso e depois de lido o myAir inteiro | as noites antes da primeira com uso, as depois da última e as que a pessoa excluiu |
+| CPAP por 4 horas ou mais | 4 horas ou mais de uso | menos de 4 horas; sem uso nenhum, só entre duas noites com uso e onde tudo foi lido: a conta inteira do myAir, ou os dias de que a própria máquina falou | as noites antes da primeira com uso, as depois da última e as que a pessoa excluiu |
 
 - **Passos, estresse e hora de dormir sempre existem, e por isso os dias são divididos em três (`Habits.thirds`).** São os dias do mesmo tipo, a até 42 dias, e pelo menos 9 deles. O terço de cima é comparado com o de baixo. O do meio se parece demais com os outros dois, e deixá-lo de fora diz mais do que cortar os dias ao meio ([Gelman, 2015](https://statmodeling.stat.columbia.edu/2015/11/24/beyond-the-median-split-splitting-a-predictor-into-3-parts/)).
 - **Por que 4 horas depois do treino.** Em 4.084.354 noites de 14.689 pessoas, treinos que acabaram 4 horas ou mais antes do sono não vieram com mudança nenhuma nele ([Leota e outros, 2025](https://doi.org/10.1038/s41467-025-58271-x), pelo PubMed). A conta vai até a hora em que a pessoa costuma dormir, e não até a hora em que dormiu naquele dia: um treino que atrasa a noite não pode deixar de ser tarde por causa disso.
@@ -184,7 +198,7 @@ Medido nas mesmas 3.081 noites reais, com os treinos, os cochilos, os passos e a
 | Os dias de outra pessoa, ao lado da hora de dormir da própria | algo falso em 4,4% de 2.042 |
 
 - **O que apareceu nos dias da própria pessoa.** Quem foi dormir mais tarde dormiu menos (25 das 46 pessoas), ficou menos tempo acordado durante a noite (11) e teve a VFC menor (4). Depois de um dia com mais passos, apareceu repouso mais alto em 3 pessoas, VFC menor em 2, sono profundo maior em 2 e hora de dormir mais tarde em 2. Do treino tarde não apareceu nada: só 11 pessoas tinham noites para comparar.
-- **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o myAir os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
+- **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o aparelho da ResMed os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
 
 ## O aviso de esforço, conferido em noites reais
 
@@ -211,7 +225,7 @@ Medido nas mesmas 3.081 noites reais, com os treinos, os cochilos, os passos e a
 
 ## A pontuação de recuperação, conferida em manhãs reais
 
-A pontuação (`Readiness.score`) junta até quatro partes: a VFC da noite (peso 40), as horas de sono (25), a frequência em repouso (15) e o treino recente (20). As três primeiras dizem a que distância do seu normal a noite ficou: no meio dele valem 75, e cada desvio tira ou dá 25. Os pesos são escolha do app. Em dezembro de 2026 ela rodou, com o código do app, em 2.047 manhãs de 69 pessoas com um Fitbit Sense ([LifeSnaps](https://doi.org/10.5281/zenodo.6832242), CC BY 4.0), que também diziam como se sentiam. Contam as 21 que, até 6 horas depois de acordar, disseram às vezes cansaço (87 manhãs) e às vezes disposição (234). A pergunta: de duas manhãs da mesma pessoa, uma de cada, em quantos pares a com disposição teve o número melhor. Por acaso, seria em 50%.
+A pontuação (`Readiness.score`) junta até quatro partes: a VFC noturna (peso 40), as horas de sono (25), a frequência em repouso (15) e o treino recente (20). As três primeiras dizem a que distância do seu normal a noite ficou: no meio dele valem 75, e cada desvio tira ou dá 25. Os pesos são escolha do app. Em dezembro de 2026 ela rodou, com o código do app, em 2.047 manhãs de 69 pessoas com um Fitbit Sense ([LifeSnaps](https://doi.org/10.5281/zenodo.6832242), CC BY 4.0), que também diziam como se sentiam. Contam as 21 que, até 6 horas depois de acordar, disseram às vezes cansaço (87 manhãs) e às vezes disposição (234). A pergunta: de duas manhãs da mesma pessoa, uma de cada, em quantos pares a com disposição teve o número melhor. Por acaso, seria em 50%.
 
 | O número da manhã | Acerta | Margem |
 | --- | --- | --- |
@@ -247,6 +261,61 @@ Medido com o código do app, com as partes de 1.922 manhãs de 31 pessoas do Lif
 - **O preço é esperar.** Quem dá quase todo o peso ao treino recente só costuma receber a proposta com 56 respostas ou mais, porque essa parte muda devagar e fica em 100 em três de cada quatro manhãs.
 - **O que não foi conferido:** a Band 10, e uma pessoa que responda de verdade a essa pergunta.
 
+## O que mexe com o seu coração
+
+`HeartMovers.of` responde se o coração costuma bater mais rápido ou mais devagar durante uma reunião, com uma pessoa, depois das mensagens de alguém, num app, num lugar ou com um artista. Cada momento é comparado com **os mesmos minutos de outros dias**, do mesmo tipo (trabalho ou folga), a no máximo 42 dias dele, sem aquela coisa e sem os dias marcados. Os momentos de um dia contam como um só.
+
+A conta foi escolhida em dezembro de 2026 em 2.960 dias de 47 pessoas com um Fitbit Sense, que lê o pulso a cada minuto ([LifeSnaps](https://doi.org/10.5281/zenodo.6832242), CC BY 4.0). Ali foram sorteadas coisas que não significam nada, com horas e durações parecidas com as de reuniões, lugares, apps, chamadas e mensagens. Comparar com os minutos logo antes, como faz o [Body Lab](https://mibandnotify.com/features/body-lab/) do Notify, põe na conta da reunião o que a hora já faria sozinha. Quantas vezes a margem de 95% deixou o zero de fora, nas mesmas cerca de 800 coisas de cada tipo, quando o certo é até 5%:
+
+| Coisa sorteada | Contra os 15 minutos antes | Contra a mesma hora de outros dias |
+| --- | --- | --- |
+| Reunião da semana | 9,4% | 4,3% |
+| Lugar | 9,0% | 3,1% |
+| App na tela | 6,3% | 2,1% |
+| Chamada | 4,2% | 3,0% |
+| Mensagem | 4,0% | 4,6% |
+
+Os números do primeiro jeito também se espalham de 1,3 a 1,8 vez mais, e por isso achariam menos.
+
+- **Sem o que os passos somam (`PulseWithoutSteps`).** Anda-se até a reunião, e isso não é a reunião. A conta aprende com os minutos da própria pessoa quanto os passos somam na hora e nos minutos seguintes, com duas memórias, de 2 e de 45 minutos. Naqueles dias, 10 passos por minuto somavam 3,0 bpm na hora (2,0 a 3,8, sem os 10% de cada ponta) e, se mantidos, até outros 3,1 (1,1 a 4,6). Com poucos dias, o costume de todos pesa como 3 dias dela: o erro cai de 2,2 para 1,3 bpm com 3 dias, de 1,4 para 1,1 com 7 e de 1,0 para 0,6 com 14. Os minutos em que os passos somam 8 bpm ou mais, o sono, os treinos e a hora depois deles não contam.
+- **Por que não contar só os minutos parados.** Só um terço do tempo acordado está a mais de 12 minutos do último passo. Assim, 46% dos trechos de 20 minutos teriam um valor; tirando o que os passos somam, são 92%.
+- **A hora anterior entra na conta.** Uma gripe ou uma noite ruim acelera o dia inteiro. O que já estava diferente na hora anterior é descontado: 85% logo depois dela, e cada vez menos, até um terço depois de duas horas e meia. Um momento sorteado de 60 minutos fica a 6,7 bpm (o desvio) da mesma hora dos outros dias, e a 4,9 com o desconto; um de 20 minutos, a 7,9 e 5,4; um de 3 horas, a 5,9 e 5,0. **O preço:** o que já sobe nessa hora por causa do que vem aí sai da conta também.
+- **Contra o acaso.** Uma página tem muitas coisas, e algumas pareceriam mexer com o coração por sorte. Vale o mesmo limite dos hábitos e dos números de um dia (`TwoGroups.limits`), primeiro para cada grupo inteiro e depois para cada coisa dele. E só se diz uma diferença a partir de 3 bpm, a que também se usa em estudos do dia a dia para o batimento a mais que vem com emoções ([Verkuil e outros, 2016](https://doi.org/10.1007/s12160-016-9795-7), pelo PubMed). **Quase sem diferença** é quando a margem inteira cabe em 3 bpm. O resto é **Ainda não dá para dizer**.
+
+Medida com o código do app nos dias daquelas 47 pessoas, também com leituras mais raras, tiradas das mesmas: a pulseira pode medir a cada 1, 10 ou 30 minutos. São 1.290 páginas de coisas sorteadas, com 26 coisas cada uma em média, e 5.160 efeitos postos nos batimentos de propósito.
+
+| O pulso é lido a cada | 1 min | 5 min | 10 min | 30 min |
+| --- | --- | --- | --- | --- |
+| Páginas que disseram algo falso | 3,7% | 3,2% | 4,3% | 4,5% |
+| Acha 5 bpm com 10 a 14 dias | 35% | 31% | 27% | 14% |
+| Acha 5 bpm com 21 a 30 dias | 73% | 65% | 59% | 35% |
+| Acha 10 bpm com 5 ou 6 dias | 24% | 23% | 22% | 15% |
+| Acha 10 bpm com 10 a 14 dias | 88% | 85% | 79% | 62% |
+| Margem com 10 a 14 dias, para cada lado | 3,4 bpm | 3,6 bpm | 3,9 bpm | 4,8 bpm |
+
+- **O que ela acha tem o tamanho certo.** O efeito achado foi, no meio, de 0,99 a 1,01 do que foi posto, a margem o continha em 94,7% a 96,1% das vezes, e nenhum saiu com o sinal trocado.
+- **Cada leitura vale só para o momento em que foi feita.** Com uma leitura a cada 30 minutos, cada uma valia no começo para os minutos em volta, dentro e fora da reunião: o efeito saía com 0,67 do tamanho, e a margem só o continha em 78,8% das vezes. A página avisa quem mede a cada 10 minutos ou mais.
+- **Um efeito conhecido, que ninguém pôs ali.** Entre 60 e 120 minutos depois de um treino forte (média de 120 bpm ou mais; 12 pessoas, 168 dias), a conta acha 2,5 bpm a mais (0,1 a 4,8). Entre 120 e 180, 0,4 (−0,5 a 1,3). Na hora de 120 a 60 minutos antes do treino, −0,4 (−1,2 a 0,4).
+- **O que as pessoas disseram sentir mexeu pouco.** Em 5.029 respostas de hora em hora, a tensão veio com 0,3 bpm a mais (−0,3 a 0,8; 23 pessoas) e a calma, com 0,3 a menos (−0,8 a 0,2; 27 pessoas). Por isso **Quase sem diferença** e **Ainda não dá para dizer** serão comuns.
+- **Costuma vir junto.** Uma reunião traz pessoas, um lugar e um café. A página de uma coisa lista o que está em pelo menos metade dos momentos dela e, nas mesmas horas dos outros dias, em 50 pontos a menos. O escritório, que está lá também nos outros dias, não explica nada. E só entra o que pode ser o motivo: o que mexe para o mesmo lado ou ainda não tem resposta.
+- **Conferida por uma segunda conta.** Outro programa, escrito à parte em Python, deu os mesmos dias e a mesma diferença em 600 coisas, a menos de um milionésimo de bpm. A margem, que nele vem da curva de Student do SciPy e no app da aproximação de Wallace, ficou a até 0,1 bpm com 5 e 6 dias e a 0,001 a partir de 15.
+
+### O que conta como um momento
+
+| Tipo | De onde vem | Desde quando | O que conta |
+| --- | --- | --- | --- |
+| Reunião, e cada pessoa convidada | Agenda do Android | Um ano para trás | O que tem hora e dura até 8 horas. Com mais de 10 convidados, só a reunião. Um número ou uma data no fim do título não separa duas (“Aula 3” e “Aula 4”) |
+| Chamada | Registro de chamadas do Android; as de apps, pelo aviso da chamada em curso | Um ano para trás; as de apps, desde a instalação | As atendidas, até 5 minutos depois |
+| Mensagem de uma pessoa ou de um grupo | Notificações de conversas | Desde a instalação | 20 minutos a partir dela |
+| Artista | O que toca no celular | Desde a instalação | A partir de 3 minutos; uma pausa de até 5 não separa. Vídeos e podcasts contam |
+| App na tela | Acesso ao uso, do Android | Os poucos dias que o Android guarda, e daí em diante | A partir de 5 minutos seguidos; olhar outra coisa por até 1 minuto não separa. Um app que não está mais no celular sai da lista |
+| Lugar | Localização do celular, a cada 10 minutos, pelas redes | Desde que é ligado | Paradas de 20 minutos ou mais. Casa é onde o celular dorme em pelo menos 3 noites, e não é um lugar da lista: é com o que se compara |
+
+- **O nome é o que junta.** Maiúsculas, sinais invisíveis e o tipo do traço não separam duas pessoas; um número de telefone é o mesmo com qualquer traço. Quem aparece com um nome na agenda e com outro no WhatsApp são duas coisas.
+- **O que é deixado de fora sai inteiro.** Uma reunião deixada de fora conta como se não estivesse na agenda, também para as pessoas dela.
+- **O que é guardado, e onde.** A agenda e o registro de chamadas são lidos, e não copiados. O resto fica em `moments.db`: quem escreveu e quando, o artista e a hora, o app e o tempo, os lugares. Nunca o texto, a música nem o caminho entre dois lugares. O que a pessoa decide fica à parte, em `moment_choices.json`: os nomes dos lugares, o que deixou de fora e quando apagou tudo. Num celular sem espaço uma anotação se perde, e uma decisão espera até caber. Esses arquivos não vão para o backup do app nem do Android, para exportações, para registros de diagnóstico nem para a IA. Se o primeiro se estragar, o Android começa outro vazio, e as decisões continuam. Tudo se apaga na própria página, e só um período, em **Gerenciar e apagar dados**.
+- **Cada fonte pode ser desligada, e tudo pode ser apagado, na própria página.** Lugares começam desligados e pedem a localização exata o tempo todo, porque a aproximada só diz a região, de [cerca de 3 km²](https://developer.android.com/develop/sensors-and-location/location/permissions). As outras cinco começam ligadas e só leem depois que o Android permite cada uma. Antes de distribuir o app, todas devem começar desligadas.
+
 ## O que foi medido em simulação
 
 Noites inventadas, sem nada para achar. A meta era ficar em silêncio em pelo menos 95% das vezes; os testes repetem essa conta.
@@ -263,8 +332,11 @@ O silêncio tem preço, e a tela deve dizer isso:
 - A constância vem de um [estudo com grupos](https://doi.org/10.1093/sleep/zsad253). Não prometa anos de vida.
 - A sentinela não diz a causa: doença, álcool, calor e treino pesado se parecem.
 - A assinatura mostra o que anda junto, não o que causou. Só o teste em mim, por ter sorteio, chega perto disso.
+- O que mexe com o coração também só mostra o que anda junto. A reunião vem com as pessoas, a sala e o café dela, e a página não diz qual deles foi.
 
 ## Ainda não verificado
 
-- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas, do pulso de um dia, da sentinela e da pontuação de recuperação rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. **Comparar com outro mês** usa a conta das 4 semanas, que nas noites reais foi medida com 28 noites contra 28; com meses, só em pessoas inventadas. **Acordou com disposição** e a pontuação de recuperação rodaram também com o que aquelas pessoas disseram ao acordar, mas poucas disseram o bastante: 9 e 21. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
+- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas (das noites e dos números de um dia), do pulso de um dia, da sentinela e da pontuação de recuperação rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos, e a pressão, a glicose e o que se come e bebe da aba Saúde; as outras, só em pessoas inventadas. **Comparar com outro mês** usa a conta das 4 semanas, que nas noites reais foi medida com 28 noites contra 28; com meses, só em pessoas inventadas. **Acordou com disposição** e a pontuação de recuperação rodaram também com o que aquelas pessoas disseram ao acordar, mas poucas disseram o bastante: 9 e 21. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
+- `HeartMovers` rodou no pulso de outro aparelho, com as leituras mais raras tiradas das de cada minuto. Falta a Band 10, com a agenda e as conversas de verdade, e o que só um celular da Samsung mostra: a lista está nas pendências do [guia de retomada](handoff-codex.md).
 - A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.
+- A VFC já sai sem o erro da própria pulseira ([spec-hrv-vo2-load.md](protocol/spec-hrv-vo2-load.md) §8.3). Isso foi conferido em noites públicas, com o erro somado por cima, e em pessoas acordadas com um relógio no pulso e uma cinta no peito. Nunca numa Band 10 ao lado de um eletrocardiograma. Os resultados desta página em pessoas reais não mudaram: a VFC delas é a que o Fitbit deu.

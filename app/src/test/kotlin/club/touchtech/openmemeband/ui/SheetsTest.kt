@@ -1,17 +1,24 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.READ_CALENDAR
+import android.Manifest.permission.READ_CALL_LOG
+import android.app.AppOpsManager
 import android.graphics.Bitmap
+import android.os.Process
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.MomentSource
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -23,7 +30,9 @@ import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalTime
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /**
  * What opens from the bottom begins and ends in one way. Each sheet had an order and a width of its own for its title, its texts and its buttons, and nothing
@@ -35,8 +44,6 @@ abstract class Sheets : WholeTexts() {
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
     private val SemanticsNode.right get() = boundsInRoot.right / dp
-
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
 
     private fun Bitmap.at(x: Float, y: Float) = getPixel(x.toInt().coerceIn(0, width - 1), y.toInt().coerceIn(0, height - 1))
 
@@ -93,18 +100,19 @@ abstract class Sheets : WholeTexts() {
         return listOfNotNull(head) + astray + crowded + loose + short + listOfNotNull(under)
     }
 
-    private fun sheet(where: String, labels: Array<out String>, foot: List<String>, start: () -> Unit) {
+    private fun sheet(where: String, labels: Array<out String>, foot: List<String>, once: String? = null, start: () -> Unit) {
         start()
         settle(300)
         labels.forEach(::tap)
         settle(600)
+        if (once != null) assertTrue("no '$once' on $where: ${texts()}", await { inFront().any { once in words(it) } })
         wrong += look(foot).map { "$where > ${labels.joinToString(" > ")}: $it" }
         tap("Alça do painel")
         settle(600)
     }
 
-    /** Looks at the sheet that [labels] open on [route], pressed one after the other. */
-    protected fun sheet(route: Route, vararg labels: String, foot: List<String> = emptyList()) = sheet("$route", labels, foot) { go(route) }.also { back() }
+    /** Looks at the sheet that [labels] open on [route], pressed one after the other: [once] it says so, where it takes a while to get there. */
+    protected fun sheet(route: Route, vararg labels: String, foot: List<String> = emptyList(), once: String? = null) = sheet("$route", labels, foot, once) { go(route) }.also { back() }
 
     protected fun sheet(tab: Tab, vararg labels: String, foot: List<String> = emptyList()) = sheet("$tab", labels, foot) { go(tab) }
 
@@ -204,7 +212,30 @@ class BandSheetsTest : Sheets() {
         sheet(SettingsPage.PROFILE, "Editar perfil e metas", foot = listOf("Salvar", "Cancelar"))
         sheet(SettingsPage.SENSOR_PROFILES, "Ver mudanças", foot = listOf("Enviar à pulseira", "Cancelar"))
         sheet(SettingsPage.SYNC_INTEGRATIONS, "Webhook HTTPS", foot = listOf("Salvar e ativar", "Cancelar"))
-        sheet(Route.Cpap, "Entrar na conta do myAir", foot = listOf("Entrar", "Cancelar"))
+        sheet(Route.Cpap, "Entrar no myAir", foot = listOf("Entrar", "Cancelar"))
+        sheet(Route.Cpap, "Parear com este celular", foot = listOf("Procurar", "Cancelar"))
+        assertAlike()
+    }
+
+    /** Each source of what moves the heart waits for something else, and the page asks for the first that Android holds back. */
+    @Test
+    fun `the sheets that ask Android for something are alike`() {
+        used()
+        LivedDays(app).allowed()
+        app.features.update { it.copy(moments = MomentSource.entries.toSet()) }
+        fun asks(with: String) = sheet(Route.HeartMovers, "Permitir", foot = listOf(with, "Agora não"))
+        val place = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+        for ((held, with) in listOf(arrayOf(READ_CALENDAR) to "Permitir", arrayOf(READ_CALL_LOG) to "Permitir", place to "Permitir", arrayOf(ACCESS_BACKGROUND_LOCATION) to "Permitir o tempo todo")) {
+            shadowOf(app).denyPermissions(*held)
+            asks(with)
+            shadowOf(app).grantPermissions(*held)
+        }
+        app.letReadNotifications(false)
+        asks("Abrir configurações")
+        app.letReadNotifications()
+        shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED)
+        asks("Abrir configurações")
         assertAlike()
     }
 }

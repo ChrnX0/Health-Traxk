@@ -26,4 +26,20 @@ class ConnectionHistoryStoreTest {
         ConnectionHistoryStore.record(context, connected = true, note = "ready")
         assertEquals(7, Regex("\"ts\"").findAll(file.readText()).count())
     }
+
+    @Test
+    fun `only the newest are kept, and none older than asked`() {
+        repeat(130) { ConnectionHistoryStore.record(context, connected = it % 2 == 0, note = "$it") }
+        assertEquals((129 downTo 10).map(Int::toString), ConnectionHistoryStore.list(context).map { it.note })
+
+        val file = File(context.filesDir, "connection_history.json")
+        file.writeText("""[{"ts":300,"connected":true},{"ts":200,"connected":false},{"ts":100,"connected":true}]""")
+        ConnectionHistoryStore.prune(context, oldest = 200)
+        assertEquals(listOf(300L, 200L), ConnectionHistoryStore.list(context).map { it.timestampMillis })
+        val written = file.readText()
+        ConnectionHistoryStore.prune(context, oldest = 200)
+        assertEquals(written, file.readText())
+        ConnectionHistoryStore.clear(context)
+        assertEquals(emptyList<Any>(), ConnectionHistoryStore.list(context))
+    }
 }

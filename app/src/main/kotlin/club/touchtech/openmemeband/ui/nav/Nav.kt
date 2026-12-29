@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.overview.HealthArea as Area
 import club.touchtech.openmemeband.ui.control.WristMenu
@@ -120,6 +121,17 @@ sealed interface Route : Serializable {
     /** The VO₂ max of the workouts, how it stands for the person's age, and the estimate at rest. */
     data object Vo2Max : Route
 
+    /** The tests of the body that need nothing but the phone and the band, and how the last ones went. */
+    data object HomeTests : Route
+
+    /** Standing on one leg: how it went so far. */
+    data object BalanceTest : Route
+    data object BalanceTry : Route
+
+    /** The walk of six minutes: how it went so far, and the one that is about to begin or under way. */
+    data object WalkTest : Route
+    data object WalkRun : Route
+
     /** The training of each week: of the one [sport], by its name in `Sports`, or of all. */
     data class TrainingWeeks(val sport: String? = null) : Route
 
@@ -127,6 +139,14 @@ sealed interface Route : Serializable {
     data class TrainingMonths(val sport: String? = null, val day: LocalDate? = null) : Route
     data object Symptoms : Route
     data object Discoveries : Route
+
+    /** What the pulse goes along with: people, events, apps, places, music. */
+    data object HeartMovers : Route
+
+    data object HeartMoversAll : Route
+
+    /** One of them. */
+    data class HeartMover(val kind: LifeThing.Kind, val key: String) : Route
     data object RibbonField : Route
     data object Explorer : Route
     data object Breathing : Route
@@ -149,6 +169,7 @@ sealed interface Route : Serializable {
     data object Navigation : Route
     data object QrCodes : Route
     data object TraxkBand : Route
+    data object TvRemote : Route
     data object DisplayLock : Route
     data object BandLayout : Route
     data object BandWidgets : Route
@@ -251,6 +272,13 @@ class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
         val top = stack.lastOrNull()
         val same = (route is Route.Sleep && top is Route.Sleep) || (route is Route.MetricDetail && top is Route.MetricDetail && top.metric == route.metric)
         if (same) stack[stack.lastIndex] = route else push(route)
+    }
+
+    /** The page [done], while it is on top, is left for [route], and Back doesn't bring it up again. */
+    fun giveWay(done: Route, route: Route) {
+        if (top != done) return
+        back()
+        push(route)
     }
 
     /** Returns false when there was nothing to pop (the system should handle Back). */

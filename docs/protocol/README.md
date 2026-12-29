@@ -23,6 +23,8 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [weather-providers.md](weather-providers.md): what the band needs from a weather provider, and which providers OpenMemeBand uses.
 - [spec-calendar-contacts.md](spec-calendar-contacts.md): calendar events, whose number calls, and favourite contacts, which a Band 10 has no use for.
 - [spec-camera-remote.md](spec-camera-remote.md): the button of the band's Camera app, a Bluetooth HID remote that presses the phone's volume key. A Band 10 has it with no setting, and needs the phone to take it. Read in the band's program and in the source of Android 17, unconfirmed on hardware. Also the setting that another band may have for it (2/7, 2/8).
+- [spec-android-tv-remote.md](spec-android-tv-remote.md): how the phone pairs with a TV that has Google TV or Android TV and sends it keys, for the band app TV. From a program that commands real TVs, unconfirmed on a real TV with this app.
+- [spec-wrist-remote-motion.md](spec-wrist-remote-motion.md): the remote control and the raw motion inside two of the band's sports (8/53, 8/83, 8/84), why the app leaves them alone, and the accelerometer that a quick app reads without a workout. Read in the band's program, unconfirmed on our hardware.
 - [spec-phone-use.md](spec-phone-use.md): whether the phone is in use at bedtime (23/17–23/22), read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-widgets.md](spec-widgets.md): the widgets beside the watch face (2/83–2/85), read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-screenshots.md](spec-screenshots.md): screenshots taken on the band (2/108), from the official app. The Band 10 has none.
@@ -53,6 +55,10 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-usage-record.md](spec-usage-record.md): what the band writes down of its own use (2/80): screen, wrist, charges. Read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-sos-todo-cycle.md](spec-sos-todo-cycle.md): emergency SOS contacts, to-dos and cycle tracking.
 - [spec-worldclock-reminders.md](spec-worldclock-reminders.md): world clocks, reminders and the 17/21 request.
+
+## Other devices
+
+- [spec-airsense-bluetooth.md](spec-airsense-bluetooth.md): how the phone pairs with a ResMed AirSense 11 and reads the nights that the CPAP keeps in its own memory. From four open projects, one of them with real pages, unconfirmed on a real machine with this app.
 
 ## Your own data
 

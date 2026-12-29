@@ -54,10 +54,12 @@ internal fun PersonalPatternsCard(day: DayExtras) {
     }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(note, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+            Text(note, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        }
         TextButton(onClick = { expanded = true }, Modifier.inLine()) { Text(stringResource(R.string.traxk_pattern_evidence)) }
     }
     if (expanded) {
@@ -88,7 +90,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
                 }
                 row {
                     FigureRow(
-                        stringResource(R.string.sleep_hrv),
+                        stringResource(R.string.trends_hrv_title),
                         usualHrv?.let {
                             stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.typical.nights))
                         } ?: unknown,

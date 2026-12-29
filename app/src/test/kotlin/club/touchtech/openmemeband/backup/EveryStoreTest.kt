@@ -22,6 +22,7 @@ class EveryStoreTest {
         "shared_prefs/last_live_workout.xml" to "diagnostics",
         "shared_prefs/after_workout.xml" to "diagnostics",
         "shared_prefs/phone_workout_reports.xml" to "diagnostics",
+        "shared_prefs/home_walk.xml" to "diagnostics",
         "shared_prefs/calls.xml" to "a call under way",
         "shared_prefs/damaged_history.xml" to "how the history's file on this phone is laid out, and what became of a damaged one",
         "shared_prefs/find_phone.xml" to "the phone rings to be found",
@@ -41,13 +42,17 @@ class EveryStoreTest {
         "shared_prefs/assistant_vault.xml" to "a secret",
         "shared_prefs/myair_vault.xml" to "the e-mail and the password of a myAir account, sealed by this phone",
         "shared_prefs/myair.xml" to "whose account it is, and when it was last read from this phone",
+        "shared_prefs/airsense_vault.xml" to "the key that the AirSense knows this phone by, sealed by it",
+        "shared_prefs/airsense.xml" to "which AirSense this phone is paired with, and how far it was read",
         "shared_prefs/omron_vault.xml" to "the keys that the scale and the blood pressure monitor know this phone by, sealed by it",
         "shared_prefs/omron.xml" to "which scale and monitor this phone is paired with, and whose measurements it takes",
+        "shared_prefs/omron_notice.xml" to "what this phone has told about them",
         "shared_prefs/drive_backup.xml" to "secrets",
         "shared_prefs/sync_integrations.xml" to "a sealed address, and a switch for an app of this phone",
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",
         "shared_prefs/favourite_contacts.xml" to "which bands have them, to send them again",
         "files/shared_access.json" to "keys that apps of this phone hold",
+        "files/tvs.json" to "the TVs that let this phone in, and the secret they know it by, sealed by this phone",
         "files/permission_history.json" to "about this phone",
         "files/connection_history.json" to "about this phone",
         "files/phone_alarm.json" to "about this phone",
@@ -55,6 +60,8 @@ class EveryStoreTest {
         "files/assistant_log.json" to "what was sent to the assistant",
         "files/logs/app.log" to "diagnostics",
         "files/recordings" to "up to 1.2 MB a night: who wants one exports it",
+        "databases/moments.db" to "who wrote, who called, what played and where the phone was: it never leaves this phone",
+        "files/moment_choices.json" to "what the person calls those places, and who is to be left out of it",
     )
 
     /** Every name found in the code, as a path under the app's data folder, with the file that has it. */
@@ -104,7 +111,8 @@ class EveryStoreTest {
             Regex("ShownOnBands\\(context, (\"[^\"]+\")") to "shared_prefs/%s.xml",
             Regex("(?:JsonFile|BandStateLog)\\((\"[^\"]+\"|\\w+)\\)") to "files/%s",
             Regex("File\\((?:context\\.)?filesDir, (\"[^\"]+\"|\\w+)\\)") to "files/%s",
-            Regex("preferencesDataStore\\(name = (\"[^\"]+\")\\)") to "files/datastore/%s.preferences_pb",
+            // Never the library's own preferencesDataStore: on a full phone each change would go back by itself.
+            Regex("by keptSettings\\((\"[^\"]+\")\\)") to "files/datastore/%s.preferences_pb",
             Regex("SQLiteOpenHelper\\(context, (\"[^\"]+\")") to "databases/%s",
         )
 
@@ -135,6 +143,7 @@ class EveryStoreTest {
             "files/weekly_exercise.json",
             "files/competed_lifts.json",
             "files/wellbeing.json",
+            "files/home_tests.json",
             "files/guidance.json",
             "files/readiness_feedback.json",
             "files/wrist_questions.json",

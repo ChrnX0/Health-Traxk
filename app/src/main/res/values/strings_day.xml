@@ -57,17 +57,11 @@
     <string name="day_stage_rem">REM sleep</string>
     <string name="day_stage_light">Light sleep</string>
     <string name="day_stage_awake">Time awake</string>
-    <string name="day_metric_sleep">Sleep</string>
-    <string name="day_metric_resting">Resting heart rate</string>
-    <string name="day_metric_hrv">Heart rate variability</string>
-    <string name="day_metric_breathing">Breathing asleep</string>
-    <string name="day_metric_oxygen">Oxygen asleep</string>
     <string name="day_section">Your day</string>
     <string name="day_now">now</string>
     <string name="day_now_pulse">now, %1$d\u00A0bpm</string>
     <string name="day_label_asleep">Asleep</string>
     <string name="day_label_awake">Awake</string>
-    <string name="day_label_pulse">High heart rate</string>
     <string name="day_meeting">Event</string>
     <string name="day_planned">%1$s planned</string>
     <string name="day_bedtime">usual bedtime</string>

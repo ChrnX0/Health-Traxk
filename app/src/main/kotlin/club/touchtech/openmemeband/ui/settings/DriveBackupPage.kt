@@ -80,8 +80,8 @@ internal fun DriveBackupPage() {
                 } else {
                     R.string.traxk_drive_archive_corrupt
                 }
-            } catch (_: Exception) {
-                message = R.string.traxk_drive_issue_connection
+            } catch (failure: Exception) {
+                message = DriveBackup.issueOf(failure).text
             } finally {
                 working = false
             }
@@ -200,6 +200,7 @@ internal fun DriveBackupPage() {
                         is AppBackup.RestoreResult.Staged -> staged = checked.summary
                         AppBackup.RestoreResult.TooNew -> message = R.string.restore_too_new
                         AppBackup.RestoreResult.NotABackup -> message = R.string.restore_not_a_backup
+                        AppBackup.RestoreResult.NoRoom -> message = R.string.no_room_to_restore
                     }
                 }
             }

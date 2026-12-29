@@ -70,7 +70,7 @@ class UnderStrainTest : InTheMorning() {
         go(Route.Discoveries)
         explain("Noites em que o corpo estava sob esforço")
         assertSees("Sem aviso não quer dizer que está tudo bem")
-        assertLines("${name(5)}, a noite de mais esforço:\nVFC: 20 ms (normal 50)\nRespiração: 19,0 por minuto (normal 14,1)")
+        assertLines("${name(5)}, a noite de mais esforço:\nVFC noturna: 20 ms (normal 50)\nRespiração no sono: 19,0 por minuto (normal 14,1)")
     }
 
     @Test
@@ -80,7 +80,7 @@ class UnderStrainTest : InTheMorning() {
         nights(40, mapOf(0L to (20.0 to 19.0)), late = 0L)
         SentinelMorning.setEnabled(app, true)
         SentinelMorning.check(app, store)
-        val words = "VFC: 20 ms (normal 50)\nRespiração: 19,0 por minuto (normal 14,1)\nSono: 4h 30m (normal 8h 00m)"
+        val words = "VFC noturna: 20 ms (normal 50)\nRespiração no sono: 19,0 por minuto (normal 14,1)\nSono: 4h 30m (normal 8h 00m)"
         assertEquals("$words\nVá no seu ritmo hoje.", told(41380))
         go(Route.Discoveries)
         assertLines(words)

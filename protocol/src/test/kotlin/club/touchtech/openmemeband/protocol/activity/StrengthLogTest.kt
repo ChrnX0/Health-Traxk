@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.activity
 
 import club.touchtech.openmemeband.protocol.activity.StrengthLog.Entry
 import club.touchtech.openmemeband.protocol.activity.StrengthLog.Exercise
+import club.touchtech.openmemeband.protocol.activity.StrengthLog.Recorded
 import club.touchtech.openmemeband.protocol.activity.StrengthLog.Session
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -329,5 +330,298 @@ class StrengthLogTest {
         val further = StrengthLog.shift(both, 4000, -1000, all = true, from = 5000)
         assertEquals(4000, further.start, "a session begins with its first set at the latest")
         assertEquals(listOf(true, true), listOf(4500L, 4000L).map(further::isOf))
+    }
+
+    // --- written down once the session was over ---
+
+    private fun later(at: Long, reps: Int = 8, kg: Double? = 60.0) = Entry(reps, kg, at, later = true)
+
+    @Test
+    fun `a set written down once its session was over stands after the others, and no rest is told of it`() {
+        val yesterday = session(20_000, 20_060, 20_200)
+        val more = StrengthLog.addLater(yesterday, "Row", Entry(10, 40.0, 99_000))
+        assertEquals(yesterday.exercises + Exercise("Row", listOf(later(20_201, 10, 40.0))), more.exercises)
+        assertEquals(mapOf(20_200L to 140), StrengthLog.rests(more), "nobody knows when it was done")
+        val squat = StrengthLog.addLater(more, "squat", Entry(8, 60.0, 99_000))
+        assertEquals(listOf(20_060L, 20_200L, 20_202L), squat.exercises.first { it.name == "Squat" }.sets.map { it.at })
+        assertEquals(listOf(20_000L, 20_202L), listOf(squat.start, squat.end), "the session doesn't last until it was written down")
+        assertEquals(listOf(true, false), listOf(squat.closed, yesterday.closed))
+    }
+
+    @Test
+    fun `a whole session written down afterwards stands in the middle of its workout, in the order in which it was written`() {
+        val begun = StrengthLog.addLater(session(20_000), "Squat", Entry(8, 60.0, 99_000), around = 21_800, count = 3)
+        val whole = StrengthLog.addLater(StrengthLog.addLater(begun, "Row", Entry(10, 40.0, 99_000), around = 21_800, count = 2), "Squat", Entry(12, 50.0, 99_000), around = 21_800)
+        assertEquals(
+            listOf(Exercise("Squat", listOf(later(21_800), later(21_801), later(21_802), later(21_805, 12, 50.0))), Exercise("Row", listOf(later(21_803, 10, 40.0), later(21_804, 10, 40.0)))),
+            whole.exercises,
+        )
+        assertEquals(emptyMap(), StrengthLog.rests(whole))
+        assertEquals(false, whole.estimated, "which workout it was is known")
+        assertEquals(listOf(8, 8, 8, 12), StrengthLog.previous(listOf(whole), "squat", 90_000)?.sets?.map { it.reps })
+    }
+
+    @Test
+    fun `sets written down in one go are taken back together, and nothing else is`() {
+        val before = StrengthLog.addLater(session(20_000, 20_060), "Row", Entry(10, 40.0, 0))
+        fun StrengthLog.Session.times() = exercises.flatMap { it.sets }.map { it.at }
+        val more = StrengthLog.addLater(before, "Row", Entry(10, 40.0, 0), count = 3)
+        assertEquals(5, more.setCount)
+        assertEquals(before, StrengthLog.without(more, more.times() - before.times().toSet()))
+        assertEquals(session(20_000), StrengthLog.without(before, before.times()), "an exercise left with none goes too")
+        assertEquals(before, StrengthLog.without(before, listOf(99_000)), "it is gone already")
+    }
+
+    @Test
+    fun `nothing is under way after a set written down once it was over`() {
+        val closed = StrengthLog.addLater(session(20_000, 20_060), "Squat", Entry(8, 60.0, 20_900))
+        assertNull(StrengthLog.underWay(listOf(closed), 20_900))
+        val again = StrengthLog.add(closed, "Squat", Entry(8, 60.0, 21_000))
+        assertEquals(again, StrengthLog.underWay(listOf(again), 21_000), "until another one is done")
+        assertEquals(emptyMap(), StrengthLog.rests(again).filterKeys { it != 21_000L })
+    }
+
+    @Test
+    fun `a set in between that has no time says nothing of the rest around it`() {
+        val timed = session(20_000, 20_060, 20_200)
+        val one = StrengthLog.join(timed, StrengthLog.addLater(session(20_050), "Row", Entry(10, 40.0, 0), around = 20_100))
+        assertEquals(3, one.setCount)
+        assertEquals(mapOf(20_200L to 140), StrengthLog.rests(one))
+    }
+
+    @Test
+    fun `what the wrist noted isn't put among sets written down by hand afterwards`() {
+        val byHand = StrengthLog.addLater(session(20_000), "Squat", Entry(8, 60.0, 0), around = 21_800, count = 3)
+        assertEquals(session(20_300), StrengthLog.ofWrist(listOf(byHand), 20_300, 20_300), "they may be the same ones")
+        val forgotten = StrengthLog.addLater(session(20_000, 20_060), "Squat", Entry(8, 60.0, 0))
+        assertEquals(forgotten.copy(starts = listOf(20_300)), StrengthLog.ofWrist(listOf(forgotten), 20_300, 20_300), "one more at the end changes nothing")
+        assertEquals(session(20_300).copy(starts = listOf(20_100)), StrengthLog.ofWrist(listOf(session(20_300).copy(starts = listOf(20_100))), 20_100, 20_400), "nor in one with no set yet")
+    }
+
+    @Test
+    fun `a session is over once the workout in which its last set was done is`() {
+        val s = session(20_000, 20_060, 20_600)
+        fun over(after: Long, vararg recorded: Recorded, training: Boolean = false) = StrengthLog.isOver(s, s.start, 20_600 + after, recorded.toList(), training)
+        assertEquals(false, over(119 * minutes), "with no workout recorded nobody can tell before two hours went by")
+        assertEquals(true, over(120 * minutes))
+        val workout = Recorded(19_990, 20_650)
+        assertEquals(listOf(false, true), listOf(over(170, workout), over(171, workout)), "the last set is noted up to two minutes after the end")
+        assertEquals(false, over(300, workout, training = true), "another one was begun since")
+        assertEquals(true, over(120 * minutes, workout, training = true), "but not of this session")
+        assertEquals(listOf(true, false), listOf(over(300, Recorded(19_990, 20_480)), over(300, Recorded(19_990, 20_479))), "whoever noted sets after the end went on")
+        assertEquals(false, over(300, Recorded(18_000, 20_030)), "the way to the gym")
+        assertEquals(true, StrengthLog.isOver(StrengthLog.addLater(s, "Squat", Entry(8, 60.0, 0)), s.start, 20_601), "it was said")
+        val guessed = s.copy(exercises = listOf(Exercise("Squat", listOf(Entry(8, 60.0, 20_600, estimated = true)))))
+        assertEquals(listOf(false, true), listOf(300L, 120 * minutes).map { StrengthLog.isOver(guessed, s.start, 20_600 + it, listOf(workout)) }, "a guess can't be held against a workout")
+    }
+
+    @Test
+    fun `the first set after a run isn't one of that run, though sets may be noted in any workout`() {
+        val s = session(20_600, 20_600)
+        fun over(now: Long, run: Recorded) = StrengthLog.isOver(s, s.start, now, listOf(run))
+        assertEquals(false, over(20_900, Recorded(19_000, 20_590, sets = false)), "what began as it ended goes on")
+        val free = Recorded(20_000, 20_650, sets = false)
+        assertEquals(listOf(false, true), listOf(20_650L, 20_651L).map { over(it, free) }, "one recorded as something else ends with that")
+    }
+
+    @Test
+    fun `with no set yet, a session is over when it stands in a workout that has ended`() {
+        fun over(session: Session?, start: Long, now: Long, training: Boolean = false) = StrengthLog.isOver(session, start, now, listOf(Recorded(20_000, 21_000)), training)
+        assertEquals(listOf(true, true), listOf(20_000L, 20_500L).map { over(null, it, 21_060) }, "opened to write that one down, or left open in it")
+        assertEquals(true, over(null, 20_000, 30_000, training = true), "also while another one goes on")
+        assertEquals(false, over(null, 21_010, 21_060), "a new one, begun right after it")
+        assertEquals(false, over(null, 21_010, 90_000), "a page that was only left open says nothing of yesterday")
+        val noted = session(30_000).copy(note = "Ombro doeu")
+        assertEquals(listOf(false, true), listOf(119, 120).map { over(noted, 30_000, 30_000 + it * minutes) }, "one that is kept for its note was then")
+        assertEquals(true, over(session(20_000), 20_000, 21_060), "one whose only set was taken out")
+    }
+
+    @Test
+    fun `whoever says that they go on is believed, until another workout ends, a set is written down later or two hours went by`() {
+        val ended = Recorded(20_000, 21_000)
+        fun over(session: Session?, said: Long? = 21_010, now: Long = 21_300, recorded: Recorded = ended) = StrengthLog.isOver(session, 20_500, now, listOf(recorded), goesOn = said)
+        assertEquals(listOf(true, false), listOf(null, 21_010L).map { over(null, it) }, "with no set yet")
+        val next = session(20_500, 21_050)
+        assertEquals(listOf(true, false), listOf(null, 21_010L).map { over(next, it) }, "nor is the next set one of the workout that had ended")
+        val mistaken = StrengthLog.addLater(session(20_500, 20_600), "Squat", Entry(8, 60.0, 0))
+        assertEquals(listOf(true, false), listOf(null, 21_010L).map { over(mistaken, it) }, "one written down before that was a mistake")
+        assertEquals(true, over(StrengthLog.addLater(next, "Squat", Entry(8, 60.0, 0))), "one since is what holds")
+        assertEquals(true, over(next, recorded = Recorded(21_030, 21_100)))
+        assertEquals(true, over(next, now = 21_050 + 120 * minutes))
+    }
+
+    @Test
+    fun `only whoever may be training still can say so`() {
+        val ended = Recorded(20_000, 21_000)
+        fun may(session: Session?, start: Long, now: Long = 21_300) = StrengthLog.mayGoOn(session, start, now, listOf(ended))
+        val noted = session(20_000, 20_060, 20_600)
+        assertEquals(true, may(noted, 20_000), "sets were noted as they were done, in a session that began with the workout, as that of the wrist does")
+        assertEquals(listOf(true, false), listOf(119, 120).map { may(noted, 20_000, 20_600 + it * minutes) }, "after two hours nobody is any more")
+        assertEquals(listOf(true, false), listOf(119, 120).map { may(null, 20_500, 20_500 + it * minutes) }, "a page left open in it")
+        assertEquals(false, may(null, 20_000), "whoever comes from the workout knows that it is over")
+        assertEquals(false, may(StrengthLog.addLater(session(20_000), "Squat", Entry(8, 60.0, 0), around = 21_000), 20_000), "also once its sets are written down")
+    }
+
+    @Test
+    fun `what is written down once a session was over begins with it, however long ago that was`() {
+        assertEquals(session(20_000), StrengthLog.ofPhone(emptyList(), 20_000, 99_000, alone = true, over = true))
+        assertEquals(session(99_000).copy(starts = listOf(20_000)), StrengthLog.ofPhone(emptyList(), 20_000, 99_000, alone = true), "one that goes on begins now")
+        val going = session(20_000, 20_060, 20_600)
+        assertEquals(going.copy(starts = listOf(20_100)), StrengthLog.ofPhone(listOf(going), 20_100, 21_000, over = true), "the page goes on being about it, though nothing is under way any more")
+    }
+
+    @Test
+    fun `a workout with no set written down is told from the others`() {
+        val first = Recorded(20_000, 22_000)
+        val second = Recorded(23_000, 25_000)
+        fun without(vararg sessions: Session) = StrengthLog.unwritten(sessions.toList(), listOf(first, second))
+        assertEquals(listOf(first, second), without())
+        assertEquals(listOf(second), without(session(20_010, 20_060, 21_900)))
+        assertEquals(listOf(first), without(session(23_010, 23_060)), "one in the other workout is of that one, however near")
+        assertEquals(emptyList(), without(session(20_010, 20_060, 24_000)), "one session may go over both")
+        assertEquals(listOf(listOf(second), emptyList()), listOf(22_120L, 22_121L).map { without(session(it, it)) }, "after two minutes it may be of either")
+        assertEquals(listOf(first), without(session(29_200, 29_200)), "it is less than two hours from the end of one of them only")
+        assertEquals(listOf(first, second), without(session(32_200, 32_200)), "and from none")
+        assertEquals(listOf(second), without(StrengthLog.addLater(session(20_000), "Squat", Entry(8, 60.0, 0), around = 21_000)))
+        assertEquals(listOf(first, second), without(session(20_010).copy(note = "Ombro doeu")), "a note is no set")
+        val guessed = Session("g", 21_000, listOf(Exercise("Squat", listOf(Entry(8, 60.0, 21_000, estimated = true)))))
+        assertEquals(emptyList(), without(guessed), "with a guess for its time it may be of either")
+    }
+
+    @Test
+    fun `nobody is asked for the sets of a run, and those noted in one are of it`() {
+        val run = Recorded(20_000, 22_000, sets = false)
+        val lifted = Recorded(23_000, 25_000)
+        assertEquals(listOf(lifted), StrengthLog.unwritten(emptyList(), listOf(run, lifted)))
+        assertEquals(listOf(lifted), StrengthLog.unwritten(listOf(session(20_010, 20_060)), listOf(run, lifted)), "then they aren't of the other")
+        assertEquals(emptyList(), StrengthLog.unwritten(listOf(session(22_010, 22_010)), listOf(run, lifted)), "just after it they may be")
+    }
+
+    @Test
+    fun `a session that has only a note is the one that the sets of its workout go into`() {
+        val workout = Recorded(20_000, 22_000)
+        val noted = session(20_120).copy(note = "Ombro doeu")
+        assertEquals(noted, StrengthLog.emptyIn(listOf(session(20_010, 20_060), noted), workout))
+        assertNull(StrengthLog.emptyIn(listOf(session(20_010, 20_060), session(19_999).copy(note = "Antes"), session(22_001).copy(note = "Depois")), workout))
+    }
+
+    @Test
+    fun `a set written down later goes along when the clock of the wrist is put right`() {
+        val wrist = session(5000, 5000, 5100, wrist = true)
+        val more = StrengthLog.addLater(wrist, "Row", Entry(8, 40.0, 0))
+        val moved = StrengthLog.shift(more, 4000, -1000, all = true)
+        assertEquals(listOf(4000L, 4100L, 4101L), moved.exercises.flatMap { it.sets }.map { it.at })
+        assertEquals(listOf(true, true, false), moved.exercises.flatMap { it.sets }.map { it.estimated }, "it has no time to be guessed")
+        assertEquals(true, moved.closed)
+        val phone = StrengthLog.addLater(session(4500, 4600), "Curl", Entry(8, 10.0, 0))
+        val both = StrengthLog.shift(StrengthLog.join(phone, session(5000, 5000, 5100, wrist = true, name = "Row")), 4700, -300, all = true, from = 5000)
+        assertEquals(phone.exercises, both.exercises.filter { it.name != "Row" }, "but not from beside a set of the phone")
+    }
+
+    @Test
+    fun `as many sets alike as came in a row the last time are offered at once`() {
+        val last = Session("a", 100, listOf(Exercise("Squat", listOf(warmUp(15, 30.0, 110), warmUp(15, 30.0, 120), Entry(8, 60.0, 130), Entry(8, 60.0, 140), Entry(6, 60.0, 150)))))
+        fun alike(vararg sets: Entry, warmUp: Boolean? = null) = StrengthLog.alike(listOf(last), empty.copy(exercises = listOf(Exercise("Squat", sets.toList()))), " squat", warmUp)
+        val warm = arrayOf(warmUp(15, 30.0, 1001), warmUp(15, 30.0, 1002))
+        assertEquals(2, alike(), "the warm-ups")
+        assertEquals(2, alike(warmUp = false), "or none")
+        assertEquals(1, alike(warm[0]))
+        assertEquals(2, alike(*warm))
+        assertEquals(1, alike(*warm, Entry(8, 60.0, 1003)))
+        assertEquals(1, alike(*warm, Entry(8, 60.0, 1003), Entry(8, 60.0, 1004)), "the last one was another")
+        assertEquals(1, alike(*warm, Entry(8, 62.5, 1003)), "with another load nothing says how many")
+        assertEquals(1, alike(*warm, Entry(8, 60.0, 1003), Entry(8, 60.0, 1004), Entry(8, 60.0, 1005)), "nor when all are done")
+        assertEquals(1, StrengthLog.alike(emptyList(), empty, "Row"))
+    }
+
+    @Test
+    fun `whoever says that they are done ends the session at once`() {
+        val s = session(20_000, 20_060, 20_600)
+        val done = StrengthLog.finish(s, 20_700)
+        fun over(session: Session, training: Boolean = false) = StrengthLog.isOver(session, 20_000, 20_701, training = training)
+        assertEquals(listOf(false, true), listOf(over(s), over(done)))
+        assertEquals(true, over(done, training = true), "a workout that goes on is another one by then")
+        assertEquals(listOf(s, null), listOf(s, done).map { StrengthLog.underWay(listOf(it), 20_701) })
+        assertEquals(true, StrengthLog.mayGoOn(done, 20_000, 20_701, emptyList()), "it may have been a mistake")
+        assertEquals(s, StrengthLog.resume(done))
+        val again = StrengthLog.finish(StrengthLog.resume(done), 20_900)
+        assertEquals(true, StrengthLog.isOver(again, 20_000, 20_901, goesOn = 20_800), "whoever went on after all is done once they say so again")
+    }
+
+    @Test
+    fun `a set done after that goes on with the session`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600), 20_700)
+        val more = StrengthLog.add(done, "Squat", Entry(8, 60.0, 20_900))
+        assertEquals(more, StrengthLog.underWay(listOf(more), 20_901))
+        assertEquals(false, StrengthLog.isOver(more, 20_000, 20_901))
+        val late = StrengthLog.add(done, "Squat", Entry(8, 60.0, 20_650, wrist = true))
+        assertEquals(true, StrengthLog.isOver(late, 20_000, 20_901), "one that was done before it only came late")
+        assertEquals(true, StrengthLog.isOver(StrengthLog.addLater(done, "Squat", Entry(8, 60.0, 0)), 20_000, 20_901), "and one written down later has no time")
+    }
+
+    @Test
+    fun `whoever ends a session isn't put back into the one before it`() {
+        val before = session(20_000, 20_060)
+        val last = session(20_300, 20_360, name = "Row")
+        assertEquals(last, StrengthLog.underWay(listOf(before, last), 20_400))
+        val done = StrengthLog.finish(last, 20_400)
+        assertNull(StrengthLog.underWay(listOf(before, done), 20_401))
+        assertNull(StrengthLog.ofPage(listOf(before, done), 20_401, 20_401), "what is noted next begins one of its own")
+        val more = StrengthLog.add(before, "Squat", Entry(8, 60.0, 20_500))
+        assertEquals(more, StrengthLog.underWay(listOf(more, done), 20_501), "unless somebody goes on with that one")
+    }
+
+    @Test
+    fun `a session ends though its last set stands a second ahead`() {
+        val s = StrengthLog.add(session(20_000, 20_060), "Squat", Entry(6, 60.0, 20_060))
+        assertEquals(true, StrengthLog.isOver(StrengthLog.finish(s, 20_060), 20_000, 20_061), "two that were noted in the same second")
+    }
+
+    @Test
+    fun `a page goes on being of the session that was ended on it`() {
+        val going = session(20_000, 20_060, 20_600)
+        val done = StrengthLog.finish(going, 20_700, start = 20_650)
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 20_650, 20_701), "it was found there as the one under way, and that it isn't any more")
+        assertEquals(listOf(20_650L), StrengthLog.finish(StrengthLog.resume(done), 20_800, start = 20_650).starts)
+        assertEquals(emptyList(), StrengthLog.finish(going, 20_700).starts)
+    }
+
+    @Test
+    fun `a page stays with the session under way that was ended elsewhere since`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600, wrist = true), 20_700)
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 19_900, 20_701), "the wrist had begun it with the page open")
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 20_650, 99_000), "however long ago that was")
+        assertNull(StrengthLog.ofPage(listOf(done), 20_700, 20_701), "it was over when this one was opened")
+        assertNull(StrengthLog.ofPage(listOf(done), 19_900, 20_701, alone = true), "a page of its own was never of that one")
+        val next = session(20_800, 20_860, name = "Row")
+        assertEquals(next, StrengthLog.ofPage(listOf(done, next), 20_650, 20_900), "another one goes on by now")
+        val last = StrengthLog.finish(next, 20_900)
+        assertEquals(last, StrengthLog.ofPage(listOf(last, done), 20_650, 20_901), "and it was of the last one")
+        assertEquals(listOf(20_650L), StrengthLog.ofPhone(listOf(done), 20_650, 20_800, over = true).starts, "what was forgotten goes there")
+    }
+
+    @Test
+    fun `a workout begun on the wrist after a session was ended is another session`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600), 20_700)
+        assertEquals(Session("20800", 20_800, emptyList()), StrengthLog.ofWrist(listOf(done), 20_800, 20_900))
+        assertEquals(listOf(20_010L), StrengthLog.ofWrist(listOf(done), 20_010, 20_900).starts, "one that went on by then is of it, and so are its sets")
+    }
+
+    @Test
+    fun `two sessions joined are over only when both are`() {
+        val first = StrengthLog.finish(session(20_000, 20_060), 20_100)
+        val second = session(20_300, 20_360, name = "Row")
+        fun over(one: Session, other: Session) = StrengthLog.isOver(StrengthLog.join(one, other), 20_000, 20_500)
+        assertEquals(true, over(first, StrengthLog.finish(second, 20_400)))
+        assertEquals(false, over(first, second), "the last one goes on")
+        assertEquals(true, over(session(20_000, 20_060), StrengthLog.finish(second, 20_400)), "nothing came after it")
+    }
+
+    @Test
+    fun `a session that was ended stays so when the clock of the wrist is put right`() {
+        val wrist = StrengthLog.finish(session(5000, 5000, 5100, wrist = true), 5150)
+        assertEquals(true, StrengthLog.isOver(StrengthLog.shift(wrist, 5300, 300, all = true), 5300, 5500))
+        val more = StrengthLog.add(wrist, "Squat", Entry(8, 60.0, 5200, wrist = true))
+        assertEquals(false, StrengthLog.isOver(StrengthLog.shift(more, 5300, 300, all = true), 5300, 5600), "nor does it end one that went on")
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.data.BandRecordings
 import club.touchtech.openmemeband.data.Fields
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer.Problem
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -236,6 +238,18 @@ class NightRecordingsScreenTest : RealRecordings() {
     }
 
     @Test
+    fun `nights that find no room say so`() {
+        kept(ago = 1)
+        kept(ago = 9)
+        open()
+        go(Route.NightRecordings)
+        noRoomFor(File(app.cacheDir, "shared/health-traxk-nights.zip.tmp"))
+        tap("Exportar todas as noites")
+        assertSees("Sem espaço no celular. O arquivo não foi exportado.")
+        assertSees("Liberar espaço")
+    }
+
+    @Test
     fun `while the nights are being packed the page says so, and nobody asks twice`() {
         kept(ago = 1)
         open()
@@ -263,12 +277,12 @@ class NightRecordingsScreenTest : RealRecordings() {
         val old = kept(ago = 60)
         open()
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         tap("Apagar deste celular")
         assertSees("Registros apagados: 1.")
         assertEquals("only the nights of the last 30 days", listOf(old.key), nights())
         tap("Tudo")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         tap("Apagar deste celular")
         assertTrue(await { nights().isEmpty() })
     }

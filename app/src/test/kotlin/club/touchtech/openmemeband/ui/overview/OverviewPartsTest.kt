@@ -89,6 +89,10 @@ class OverviewPartsTest {
         val bedtime = DayPlot.of(number("bedtime", every(0..27) { if (it % 3 == 0) 15.0 else 1_410.0 }), now)
         assertEquals(1_410.0 + 45.0 * 10 / 28, bedtime.average!!, 1e-9)
         assertEquals(setOf(1_410.0, 1_455.0), bedtime.days.values.toSet())
+        // Ten to midnight on most nights and half past on the others: on average past midnight, which the clock tells as a few minutes and the drawing doesn't.
+        val late = number("bedtime", every(0..27) { if (it % 2 == 0 || it == 1) 1_430.0 else 30.0 })
+        assertEquals(1_430.0 + 40.0 * 13 / 28 - 1_440, late.value!!, 1e-9)
+        assertEquals(1_430.0 + 40.0 * 13 / 28, DayPlot.of(late, now).average!!, 1e-9)
         assertNull(DayPlot.of(number("weight", every(0..20) { 80.0 }), now).average)
         assertNull(DayPlot.of(number("symptoms", every(1..5) { 1.0 }), now).average)
         assertNull("one day is its own average", DayPlot.of(number("sleep", mapOf(2 to 400.0, 40 to 420.0)), now).average)
@@ -111,6 +115,10 @@ class OverviewPartsTest {
         val short = DayPlot.of(number("cpap_use", every(0..27) { 130.0 }), now, limit = 240.0)
         assertEquals("bars leave room for it", 240.0, short.high, 0.0)
         assertNull(DayPlot.of(number("cpap_use", every(0..27) { 110.0 }), now, limit = 240.0).limit)
+        val pressure = DayPlot.of(number("systolic", every(0..27) { 118.0 + it % 5 }), now, limit = 130.0)
+        assertEquals(130.0, pressure.limit!!, 0.0)
+        assertTrue(pressure.down(130.0) in 0f..1f)
+        assertNull("a pressure far under it", DayPlot.of(number("systolic", every(0..27) { 95.0 + it % 2 }), now, limit = 130.0).limit)
     }
 
     @Test
@@ -169,6 +177,7 @@ class OverviewPartsTest {
         assertEquals(listOf(1f, 0.5f), way(Standing.Activity(900, 4, Place.MET)))
         assertEquals(listOf(0.375f, 0.5f), way(Standing.Strength(1.5, 4, Place.MISSED)))
         assertEquals(listOf(0.5f, 0.7f), way(Standing.Cpap(15, 30, 0, Place.MISSED)))
+        assertEquals("of the nights there are, not of a month", listOf(0.6f, 0.7f), way(Standing.Cpap(12, 20, 2, Place.UNKNOWN)))
         assertNull(Standing.RestingHr(Estimate(104.0, 102.0, 106.0, 26)).way)
         assertNull(Standing.Oxygen(Estimate(88.0, 87.0, 89.0, 26)).way)
         assertNull("none that counts", pressure(Place.UNKNOWN, emptyList()).way)
@@ -223,7 +232,7 @@ class OverviewPartsTest {
             "cpap_use" to (Route.Cpap to Route.CpapNight(day.minusDays(1))), "cpap_events" to (Route.Cpap to Route.CpapNight(day.minusDays(1))),
             "steps" to month(Metric.STEPS), "distance" to month(Metric.STEPS), "standing" to month(Metric.STEPS), "active_kcal" to month(Metric.CALORIES),
             "active" to (Route.ActiveMinutes() to Route.ActiveMinutes(day)), "movement" to light, "vo2" to same(Route.Vo2Max), "exercise" to same(Route.TrainingWeeks()),
-            "weight" to same(Route.OtherAppMetric("weight")), "body_fat" to same(Route.OtherAppMetric("body_fat")), "bmr" to same(Route.Omron(OmronModel.SCALE)),
+            "weight" to same(Route.OtherAppMetric("weight")), "height" to same(Route.SettingsSub(SettingsPage.PROFILE)), "body_fat" to same(Route.OtherAppMetric("body_fat")), "bmr" to same(Route.Omron(OmronModel.SCALE)),
             "stress" to month(Metric.STRESS), "stress_alerts" to month(Metric.STRESS), "energy" to sleep, "mood" to same(Route.TraxkBand), "symptoms" to same(Route.Symptoms),
             "mindfulness" to same(Route.Breathing), "effort" to none, "readiness" to none, "protein" to none, "carbs" to none,
         )
@@ -244,6 +253,8 @@ class OverviewPartsTest {
         assertEquals("one that was weighed too", Route.OtherAppMetric("weight"), number("weight", mapOf(4 to 80.0, 9 to 81.0)).page())
         assertEquals(Route.OtherAppMetric("weight"), number("weight", mapOf(4 to 80.0), app = "com.watch").page())
         assertEquals("of long ago, too", Route.SettingsSub(SettingsPage.PROFILE), known("weight", 80.0, 1, before = 90).page())
+        assertEquals("nothing here measures a height", Route.SettingsSub(SettingsPage.PROFILE), number("height", mapOf(4 to 178.0, 9 to 177.0)).page())
+        assertEquals(Route.OtherAppMetric("height"), number("height", mapOf(4 to 178.0), source = "com.watch").page())
     }
 
     @Test

@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
@@ -24,6 +26,9 @@ object BundledApps {
     /** Traxk (bandapp/traxk). */
     const val TRAXK_ASSET = "bandapps/omb-traxk.rpk"
 
+    /** TV (bandapp/tv). */
+    const val TV_ASSET = "bandapps/omb-tv.rpk"
+
     private val loaded = java.util.concurrent.ConcurrentHashMap<String, Result<BundledApp?>>()
 
     /** The bundled Navigate, or null when this build has none. Reads the asset once; call off the main thread. */
@@ -34,6 +39,9 @@ object BundledApps {
 
     /** The bundled Traxk app, or null when this build has none. Call off the main thread. */
     fun traxk(context: Context): BundledApp? = get(context, TRAXK_ASSET)
+
+    /** The bundled TV remote, or null when this build has none. Call off the main thread. */
+    fun tv(context: Context): BundledApp? = get(context, TV_ASSET)
 
     private fun get(context: Context, asset: String): BundledApp? =
         loaded.getOrPut(asset) { runCatching { load(context, asset) } }.getOrNull()
@@ -55,9 +63,7 @@ object BundledApps {
 
     /** Copies [app] to the cache, for the install path that reads from a file. */
     fun toCacheFile(context: Context, app: BundledApp): File {
-        val dir = File(context.cacheDir, "bandapps").apply { mkdirs() }
-        val out = File(dir, app.asset.substringAfterLast('/'))
-        context.assets.open(app.asset).use { input -> out.outputStream().use { input.copyTo(it) } }
-        return out
+        val file = File(context.cacheDir, "bandapps/${app.asset.substringAfterLast('/')}").withFolder()
+        return file.orNothing { out -> context.assets.open(app.asset).use { input -> out.outputStream().use { input.copyTo(it) } } }
     }
 }

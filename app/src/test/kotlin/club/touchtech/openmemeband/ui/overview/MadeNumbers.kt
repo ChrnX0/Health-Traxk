@@ -37,8 +37,12 @@ internal fun known(key: String, value: Double, days: Int, source: String? = null
     newest = Newest((today.toEpochDay() - before) * 86_400 + 43_200, today.toEpochDay() - before, value, app),
 )
 
+/** All areas, with what is [known] of them. */
+internal fun joined(vararg known: Known, given: List<Change> = emptyList(), standings: List<Standing> = emptyList(), urgent: List<Urgent> = emptyList()): Overview =
+    Overview.of(today.toEpochDay(), known.toList(), given, standings, urgent)
+
 internal fun area(area: HealthArea, vararg known: Known, given: List<Change> = emptyList(), standings: List<Standing> = emptyList(), urgent: List<Urgent> = emptyList()): AreaView =
-    Overview.of(today.toEpochDay(), known.toList(), given, standings, urgent).areas.single { it.area == area }
+    joined(*known, given = given, standings = standings, urgent = urgent).areas.single { it.area == area }
 
 /** [days] days of three readings in the morning and three in the evening, each [systolic] over [diastolic]. */
 internal fun readings(days: Int, systolic: Double, diastolic: Double) = List(days) { back ->

@@ -210,6 +210,34 @@ class ActivitySyncerTest {
         assertEquals(before, store.changes.value)
     }
 
+    /** One night of which the app tells the variability, and then only what an earlier account made of it. Gives back what was told. */
+    private fun toldBefore(): List<HealthStore.Hrv> {
+        val file = nightFile(1_795_212_600L) { 14.0 }
+        store.putRaw(file)
+        HealthIngest(store).ingest(file)
+        val right = store.hrv(0, Long.MAX_VALUE)
+        assertEquals(1, right.size)
+        store.writableDatabase.execSQL("UPDATE hrv SET rmssd = 36, account = NULL")
+        return right
+    }
+
+    @Test
+    fun `the variability that an earlier account told is worked out again at the start, and the screens hear of it`() = runTest {
+        val right = toldBefore()
+        val before = store.changes.value
+        start()
+        assertEquals(right, store.hrv(0, Long.MAX_VALUE))
+        assertEquals(before + 1, store.changes.value)
+    }
+
+    @Test
+    fun `it is worked out again as well when a history mended later brings it`() = runTest {
+        start()
+        val right = toldBefore()
+        store.damaged.whileMending { runCurrent() }
+        assertEquals(right, store.hrv(0, Long.MAX_VALUE))
+    }
+
     @Test
     fun `a night an earlier version threw out for a nap comes back from its file`() = runTest {
         val night = 1_795_212_600L
@@ -230,7 +258,7 @@ class ActivitySyncerTest {
     fun `the first start of an app with no files tells of nothing new`() = runTest {
         start()
         val before = store.changes.value
-        val once = listOf(syncer.backfillOnce(), syncer.hrvBackfillOnce(), syncer.recoverNightsOnce())
+        val once = listOf(syncer.backfillOnce(), syncer.correctSleepReadingsOnce(), syncer.recoverNightsOnce())
         runCurrent()
         assertTrue(once.all { it.isCompleted })
         assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
@@ -264,6 +292,36 @@ class ActivitySyncerTest {
         advanceTimeBy(60_000)
         assertEquals(1_200, store.samples(run.start).size)
         assertFalse(syncer.status.value.interrupted)
+    }
+
+    /** Twenty minutes on a rock outdoors, for which the phone lends its location. */
+    private val climb = BandWorkout(sport = 1001, 1_795_212_600L, 1_795_213_800L, List(1_200) { 120 + it % 30 }, kcal = 150)
+
+    /** The way of a workout that the band recorded, as the phone wrote it down while it was full. */
+    private fun wayThatWaits(run: BandWorkout) {
+        val history = FullHistory(store).apply { fill() }
+        store.whenRoom { putRoute(0, List(3) { HealthStore.Point(run.start + it, -23.5, -46.6, null, 4.0) }, source = 1) }
+        assertEquals("there was room", 0, store.route(0).size)
+        history.makeRoom()
+    }
+
+    @Test
+    fun `a workout gets the way that waited for room, though its file is here first`() = runTest {
+        earlier = BandFiles.workout(climb)
+        start()
+        wayThatWaits(climb)
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals(3, store.route(climb.start).size)
+    }
+
+    @Test
+    fun `a workout gets the way that waited for room, though its file was already here`() = runTest {
+        BandFiles.workout(climb).forEach(store::putRaw)
+        wayThatWaits(climb)
+        start()
+        advanceTimeBy(1_000)
+        assertEquals(3, store.route(climb.start).size)
     }
 
     @Test
@@ -781,6 +839,9 @@ class ActivitySyncerTest {
         assertEquals(1, said.size)
     }
 
+    /** How many times it was said that something of the history was lost. */
+    private var lost = 0
+
     /** How many minutes there are, and their steps. */
     private fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
 
@@ -791,6 +852,7 @@ class ActivitySyncerTest {
             BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62, light = 40) })
         }
         start()
+        syncer.onLost = { lost++ }
         assertTrue(syncer.sync(background = false))
         runCurrent()
         // The band keeps nothing of what the phone has: a next sync brings none of it.
@@ -810,7 +872,9 @@ class ActivitySyncerTest {
         val told = store.changes.value
         var meanwhile: DamagedHistory.State? = null
         syncer.onLight = { meanwhile = store.damaged.state.value }
+        assertEquals(0, lost)
         runCurrent()
+        assertEquals("whoever else brings nights here has to know", 1, lost)
         assertEquals("for the user it is all one", DamagedHistory.State.MENDING, meanwhile)
         assertEquals(whole, minutes())
         assertTrue("the screens go on without it", store.changes.value > told)
@@ -829,10 +893,12 @@ class ActivitySyncerTest {
         store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE $impossible BEGIN SELECT RAISE(ABORT, 'no room'); END")
         runCurrent()
         assertTrue("it was possible", minutes().first < whole.first)
+        assertEquals("there is no room for the others' either", 0, lost)
         store.writableDatabase.execSQL("DROP TRIGGER no_room")
         assertTrue(syncer.sync(background = false))
         runCurrent()
         assertEquals(whole, minutes())
+        assertEquals(1, lost)
         assertEquals("once is enough", false, store.damaged.reread)
     }
 }

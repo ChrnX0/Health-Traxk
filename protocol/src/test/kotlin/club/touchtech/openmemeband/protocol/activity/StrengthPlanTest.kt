@@ -69,6 +69,15 @@ class StrengthPlanTest {
     }
 
     @Test
+    fun `a session closed by hand is over at once`() {
+        val training = begun(now - 3600, "Supino 8x60", "Remada 8x40")
+        val closed = StrengthLog.addLater(training, "Rosca", StrengthLog.Entry(8, 20.0, now))
+        assertEquals(emptyList(), plan(training).names())
+        assertEquals(listOf("Supino", "Remada", "Rosca"), plan(closed).names())
+        assertEquals(listOf("Supino", "Remada"), plan(StrengthLog.finish(training, now)).names())
+    }
+
+    @Test
     fun `the rest is each exercise's own, or the last one chosen`() {
         val log = arrayOf(ago(3, "Supino 8x60", "Remada 8x40"))
         assertEquals(listOf(90, 90, 90, 90), plan(*log).let { p -> listOf(p.rest, p.warmRest, p.exercises[0].rest, p.exercises[0].warmRest) })

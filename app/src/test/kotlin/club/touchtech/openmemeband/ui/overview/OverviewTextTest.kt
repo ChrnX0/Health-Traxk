@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.Estimate
@@ -18,6 +19,7 @@ import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.NumberKind
+import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Place
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
@@ -129,7 +131,20 @@ class OverviewTextTest : RealApp() {
             listOf("Peso: 1,6 kg a menos em 26 dias", "Passa de 0,9 kg, o quanto a água do corpo pode mudar sozinha.", "1,6 kg a menos em 26 dias. Passa de 0,9 kg, o quanto a água do corpo pode mudar sozinha."),
             saying(Change(HealthNumbers.WEIGHT, null, Answer.LOWER, Estimate(-1.6, -2.5, -0.7, 26), 0.9)),
         )
-        assertEquals("Gordura corporal: 1,5 ponto percentual a mais em 26 dias", saying(Change(HealthNumbers.BODY_FAT, null, Answer.HIGHER, Estimate(1.5, 0.5, 2.5, 26), 1.0)).first())
+        assertEquals(
+            listOf(
+                "Gordura corporal: 1,5 ponto percentual a mais em 26 dias", "Passa de 1 ponto percentual, o quanto uma balança de casa pode errar.",
+                "1,5 ponto percentual a mais em 26 dias. Passa de 1 ponto percentual, o quanto uma balança de casa pode errar.",
+            ),
+            saying(Change(HealthNumbers.BODY_FAT, null, Answer.HIGHER, Estimate(1.5, 0.5, 2.5, 26), 1.0)),
+        )
+        assertEquals(
+            "one that isn't told says what alone could make it",
+            listOf("Uma diferença de até 0,9 kg pode ser só água do corpo.", "Uma diferença de até 1 ponto percentual pode ser só erro da balança."),
+            listOf(
+                Change(HealthNumbers.WEIGHT, null, Answer.UNKNOWN, Estimate(-0.4, -1.3, 0.5, 26), 0.9), Change(HealthNumbers.BODY_FAT, null, Answer.UNKNOWN, Estimate(0.4, -0.6, 1.4, 26), 1.0),
+            ).map { saying(it).last() },
+        )
         assertEquals("Sem diferença que dê para notar.", saying(change("steps", 100.0, -200.0, 400.0, Answer.ALIKE)).last())
         assertEquals("Varia demais para saber se mudou.", saying(change("steps", 900.0, -900.0, 2_700.0, Answer.UNKNOWN)).last())
         dropScreen()
@@ -184,11 +199,11 @@ class OverviewTextTest : RealApp() {
         assertEquals(null, saying(Standing.Cpap(26, 30, 0, Place.MET)).last())
         assertEquals("De 1 noite não há registro. O que foi medido ainda não basta para ter certeza.", saying(Standing.Cpap(20, 30, 1, Place.UNKNOWN)).last())
         assertEquals(
-            listOf("Coração em repouso", "104 bpm", null, "Acima do normal", "Num adulto acordado, o normal vai de 50 a 99 bpm. Se continuar assim, procure um médico."),
+            listOf("Frequência em repouso", "104 bpm", null, "Acima do normal", "Num adulto acordado, o normal vai de 50 a 99 bpm. Se continuar assim, procure um médico."),
             saying(Standing.RestingHr(Estimate(104.0, 102.0, 106.0, 26))),
         )
         assertEquals(
-            listOf("Oxigênio dormindo", "88%", null, "Abaixo do normal", "Pessoas saudáveis têm cerca de 96% dormindo. Confira com um oxímetro de dedo e, se continuar baixo, procure um médico."),
+            listOf("Oxigênio no sangue", "88%", null, "Abaixo do normal", "Pessoas saudáveis têm cerca de 96% dormindo. Confira com um oxímetro de dedo e, se continuar baixo, procure um médico."),
             saying(Standing.Oxygen(Estimate(88.0, 87.0, 89.0, 26))),
         )
     }
@@ -205,24 +220,101 @@ class OverviewTextTest : RealApp() {
         assertEquals(listOf("Febre", "Medida de $`when`: 38,6 °C. " + string(R.string.ov_fever_sub)), saying(Urgent.Fever(at, 38.6, "com.watch")))
         assertEquals(listOf("Glicose muito baixa", "Medida de $`when`: 51 mg/dL. " + string(R.string.ov_glucose_low_sub)), saying(Urgent.Glucose(at, 51.0, low = true, "com.watch")))
         assertEquals(listOf("Glicose muito alta", "Medida de $`when`: 281 mg/dL. " + string(R.string.ov_glucose_high_sub)), saying(Urgent.Glucose(at, 281.0, low = false, "com.watch")))
-        fun night(day: Long, strain: Double) = NightSentinel.Night(
-            day, strain, listOf(NightMetric.RESTING_HR to (71.0 to 55.0), NightMetric.BREATHING to (18.4 to 14.5)).map { (metric, of) -> NightSentinel.Signal(metric, of.first, Estimate(of.second, of.second - 1, of.second + 1, 40), strain) },
-        )
         val last = today.toEpochDay()
         val one = Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last))
         assertEquals(
             "a line for each signal, and none of them ends in a period",
-            listOf("Noite fora do normal", "Repouso: 71 bpm (normal 55)\nRespiração: 18,4 por minuto (normal 14,5)\nVá no seu ritmo hoje"), saying(one),
+            listOf("Noite fora do normal", "Frequência em repouso: 71 bpm (normal 55)\nRespiração no sono: 18,4 por minuto (normal 14,5)\nVá no seu ritmo hoje"), saying(one),
         )
         assertEquals("2 noites incomuns", saying(Urgent.Night(NightSentinel.Alert(listOf(night(last - 1, 2.4), night(last, 2.6)), last))).first())
+    }
+
+    private fun night(day: Long, strain: Double) = NightSentinel.Night(
+        day, strain, listOf(NightMetric.RESTING_HR to (71.0 to 55.0), NightMetric.BREATHING to (18.4 to 14.5)).map { (metric, of) -> NightSentinel.Signal(metric, of.first, Estimate(of.second, of.second - 1, of.second + 1, 40), strain) },
+    )
+
+    @Test
+    fun `the headline names up to three parts that need attention, and says so when none does or it is too soon to tell`() {
+        open("pt-rBR")
+        fun saying(overview: Overview) = told { headline(overview) }.common()
+        val moves = Standing.Activity(96, 4, Place.MISSED)
+        val high = pressure(Place.MISSED, readings(4, 136.0, 86.0))
+        val cpap = Standing.Cpap(17, 30, 2, Place.MISSED)
+        val racing = known("resting_hr", 104.0, 27)
+        assertEquals("Movimento pede atenção", saying(joined(standings = listOf(moves))))
+        assertEquals("Pressão arterial e movimento pedem atenção", saying(joined(standings = listOf(moves, high))))
+        assertEquals("Coração, pressão arterial e movimento pedem atenção", saying(joined(racing, standings = listOf(moves, high))))
+        assertEquals("4 áreas pedem atenção", saying(joined(racing, standings = listOf(moves, high, cpap))))
+
+        val at = today.atTime(0, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+        val last = today.toEpochDay()
+        assertEquals(
+            "what of the area it is, where its name says more than that",
+            listOf("Recuperação pede atenção", "Temperatura corporal pede atenção", "Glicose no sangue pede atenção", "Pressão arterial pede atenção", "Movimento, recuperação e temperatura corporal pedem atenção"),
+            listOf(
+                listOf(Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last))), listOf(Urgent.Fever(at, 38.6, null)), listOf(Urgent.Glucose(at, 51.0, low = true, null)),
+                listOf(Urgent.Pressure(at, 184.0, 96.0, null)),
+            ).map { saying(joined(urgent = it)) } +
+                saying(joined(standings = listOf(moves), urgent = listOf(Urgent.Night(NightSentinel.Alert(listOf(night(last, 3.4)), last)), Urgent.Fever(at, 38.6, null)))),
+        )
+
+        assertEquals("Nada pede atenção", saying(joined(known("resting_hr", 55.0, 20))))
+        assertEquals("Ainda são poucos dias para concluir", saying(joined(known("resting_hr", 55.0, 4))))
+        dropScreen()
+        open("en-rUS")
+        assertEquals("Movement needs attention", saying(joined(standings = listOf(moves))))
+        assertEquals("Heart, blood pressure, and movement need attention", saying(joined(racing, standings = listOf(moves, high))))
+        assertEquals("4 areas need attention", saying(joined(racing, standings = listOf(moves, high, cpap))))
+    }
+
+    @Test
+    fun `under the headline stands of how many parts something is known, and how many changed`() {
+        open("pt-rBR")
+        val steps = known("steps", 8_214.0, 26)
+        val pulse = known("resting_hr", 55.0, 26)
+        val more = change("steps", 2_318.0, 912.0, 3_724.0)
+        val further = change("distance", 1_900.0, 700.0, 3_100.0)
+        val slower = Change(kind("resting_hr"), null, Answer.LOWER, Estimate(-6.0, -8.0, -4.0, 26), 2.0)
+        val same = Change(kind("resting_hr"), null, Answer.ALIKE, Estimate(-1.0, -1.5, 0.5, 26), 2.0)
+        assertEquals(
+            listOf("2 de 11 áreas com dados", "2 de 11 áreas com dados · 1 mudou", "2 de 11 áreas com dados · 2 mudaram"),
+            // Of one part, however many of its numbers changed. One that is as it was didn't.
+            listOf(listOf(same), listOf(same, more, further), listOf(slower, more)).map { given -> told { knownParts(joined(steps, pulse, known("distance", 5_900.0, 26), given = given)) }.common() },
+        )
+        assertEquals("the second change of a part is one of the whole, too", 2, joined(steps, pulse, known("distance", 5_900.0, 26), given = listOf(same, more, further)).changes.count { it.told })
+    }
+
+    @Test
+    fun `what was compared is counted, with what became of those that aren't told`() {
+        open("pt-rBR")
+        fun saying(vararg changes: Change) = told { compared(changes.toList()) }.common()
+        val more = change("steps", 2_318.0, 912.0, 3_724.0)
+        val same = change("stress", 0.2, -0.8, 1.2, Answer.ALIKE)
+        val varies = change("active", 9.0, -9.0, 27.0, Answer.UNKNOWN)
+        assertEquals("Para comparar, cada período precisa de pelo menos 10 dias.", saying())
+        assertEquals("1 número comparado", saying(more))
+        assertEquals("4 números comparados · 2 sem diferença que dê para notar · 1 em que os dias variam demais para saber", saying(more, same, varies, same))
+        assertEquals("Nenhum número mudou com clareza. 2 números comparados · 1 sem diferença que dê para notar · 1 em que os dias variam demais para saber", saying(same, varies))
+    }
+
+    /** What answers at once is never told to be on its way: the note would be gone before anybody had read it. */
+    @Test
+    fun `that the data are being read is told only where it takes a while`() {
+        open("pt-rBR")
+        val began = DelayClock.now()
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { Reading() } }
+        assertSees("Lendo seus dados…")
+        val waited = (DelayClock.now() - began) / 1_000_000
+        assertTrue("told after $waited ms", waited >= 400)
     }
 
     @Test
     fun `a part says at first sight what matters most of it, with the number that this is about`() {
         open("pt-rBR")
         val yesterday = told { dayName(today.minusDays(1), inside = true) }.common()
-        assertEquals("the average of what speaks for it", "14,5 por minuto" to "Frequência respiratória: média de 9 noites", area(HealthArea.BREATHING, known("breathing", 14.5, 9)).said())
-        assertEquals("55 bpm" to "Coração em repouso: média de 9 noites", area(HealthArea.HEART, known("resting_hr", 55.0, 9)).said())
+        assertEquals("the average of what speaks for it", "14,5 por minuto" to "Respiração no sono: média de 9 noites", area(HealthArea.BREATHING, known("breathing", 14.5, 9)).said())
+        assertEquals("55 bpm" to "Frequência em repouso: média de 9 noites", area(HealthArea.HEART, known("resting_hr", 55.0, 9)).said())
+        assertEquals("one alone is no average", "55 bpm" to "Frequência em repouso · $yesterday", area(HealthArea.HEART, known("resting_hr", 55.0, 1)).said())
         assertEquals("the last one of what nobody measures every day", "81,3 kg" to "Peso · $yesterday", area(HealthArea.BODY, known("weight", 81.3, 1)).said())
         assertEquals("44 ml/kg/min" to "VO₂ máximo · $yesterday", area(HealthArea.FITNESS, known("vo2", 44.0, 1)).said())
         assertEquals("44 ml/kg/min" to "VO₂ máximo: bom para sua idade", area(HealthArea.FITNESS, known("vo2", 44.0, 1)).said(Vo2Rating.GOOD))
@@ -248,10 +340,11 @@ class OverviewTextTest : RealApp() {
         assertEquals("136/86 mmHg" to "Média em casa; alta a partir de 130/80", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.MISSED, readings(4, 136.0, 86.0)))).said())
         assertEquals("118/74 mmHg" to "Média em casa; o normal é abaixo de 130/80", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.MET, readings(4, 118.0, 74.0)))).said())
         assertEquals("136/86 mmHg" to "Média em casa; faltam medidas para concluir", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.UNKNOWN, readings(1, 136.0, 86.0)))).said())
+        assertEquals("136/86 mmHg" to "Só uma medida em casa; faltam outras para concluir", area(HealthArea.PRESSURE, standings = listOf(pressure(Place.UNKNOWN, readings(1, 136.0, 86.0).take(1)))).said())
         assertEquals("17 de 30" to "Noites com 4 horas de CPAP; uso regular: 7 em cada 10", area(HealthArea.BREATHING, standings = listOf(Standing.Cpap(17, 30, 2, Place.MISSED))).said())
         assertEquals("7h 21m" to "Média por noite; recomendado: 7 horas ou mais", area(HealthArea.SLEEP, known("sleep", 441.0, 26)).said())
-        assertEquals("104 bpm" to "Coração em repouso; até 99 bpm é normal", area(HealthArea.HEART, known("resting_hr", 104.0, 27)).said())
-        assertEquals("88%" to "Oxigênio dormindo; pessoas saudáveis têm cerca de 96%", area(HealthArea.BREATHING, known("spo2", 88.0, 27)).said())
+        assertEquals("104 bpm" to "Frequência em repouso; até 99 bpm é normal", area(HealthArea.HEART, known("resting_hr", 104.0, 27)).said())
+        assertEquals("88%" to "Oxigênio no sangue; pessoas saudáveis têm cerca de 96% dormindo", area(HealthArea.BREATHING, known("spo2", 88.0, 27)).said())
     }
 
     @Test
@@ -293,18 +386,33 @@ class OverviewTextTest : RealApp() {
         fun of(area: HealthArea, known: Known, period: HomePressure.Period? = null) = area(area, known).numbers.single().let { told { it.origin(period) } }.common()
         val yesterday = told { dayName(today.minusDays(1), inside = true) }.common()
         assertEquals("Pulseira · média de 26 noites", of(HealthArea.SLEEP, known("sleep", 441.0, 26)))
-        assertEquals("Pulseira · média de 1 dia", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 1)))
-        assertEquals("CPAP pelo myAir · média de 20 noites", of(HealthArea.BREATHING, known("cpap_use", 300.0, 20)))
+        assertEquals("one alone is no average", "Pulseira · $yesterday", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 1)))
+        assertEquals("CPAP ResMed · média de 20 noites", of(HealthArea.BREATHING, known("cpap_use", 300.0, 20)))
         assertEquals("Do seu diário · últimas 4 semanas", of(HealthArea.MIND, known("symptoms", 1.0, 2)))
         assertEquals("Do seu diário · média de 5 noites", of(HealthArea.MIND, known("energy", 4.0, 5)))
         assertEquals("Deste app · média de 5 dias", of(HealthArea.MIND, known("mindfulness", 4.0, 5)))
         assertEquals("a weight that was typed", "Do seu perfil · $yesterday", of(HealthArea.BODY, known("weight", 81.3, 1)))
+        assertEquals("Do seu perfil · $yesterday", of(HealthArea.BODY, known("height", 178.0, 1)))
         assertEquals("one of the scale", told { otherAppName("omron:scale") }.common() + " · $yesterday", of(HealthArea.BODY, known("weight", 81.3, 1, app = "omron:scale")))
         assertEquals("com.watch · média de 12 dias", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 12, "com.watch")))
         val readings = readings(4, 118.0, 74.0)
-        assertEquals("omron", told { otherAppName("omron:monitor") }.common() + " · média de 24 medidas em 4 dias", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings, today.minusDays(1))))
+        val omron = told { otherAppName("omron:monitor") }.common()
+        assertEquals("$omron · média de 24 medidas em 4 dias", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings, today.minusDays(1))))
+        assertEquals("$omron · $yesterday", of(HealthArea.PRESSURE, known("systolic", 118.0, 4, app = "omron:monitor"), HomePressure.period(readings.take(1), today.minusDays(1))))
         assertEquals("Pulseira: hoje até agora", told { known("steps", 1_240.0, 1, before = 0).origin() }.common())
         assertEquals("com.watch · " + told { dayName(today.minusDays(75), inside = true) }.common(), told { known("water", 700.0, 1, "com.watch", before = 75).origin() }.common())
+    }
+
+    /** "Band · mon, Dec 21": only the first word of a phrase of ours goes without its capital, and never the name of a day. */
+    @Test
+    fun `in English the day under a figure keeps its capital`() {
+        open("en-rUS")
+        fun of(area: HealthArea, known: Known) = area(area, known).numbers.single().let { told { it.origin() } }.common()
+        val day = told { dayName(today.minusDays(5), inside = true) }.common()
+        assertTrue(day, day.first().isUpperCase())
+        assertEquals("From your profile · $day", of(HealthArea.BODY, known("weight", 81.3, 1, before = 5)))
+        assertEquals("Band · average of 26 nights", of(HealthArea.SLEEP, known("sleep", 441.0, 26)))
+        assertEquals("From your diary · last 4 weeks", of(HealthArea.MIND, known("symptoms", 1.0, 2)))
     }
 
     @Test

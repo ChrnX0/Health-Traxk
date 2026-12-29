@@ -183,10 +183,10 @@ class Vo2ScreenTest : RealApp() {
             listOf("Superior, 53 ou mais", "Excelente, 47 a 52", "Bom, Dentro da sua estimativa, 43 a 46", "Regular, Dentro da sua estimativa, 39 a 42", "Baixo, Dentro da sua estimativa, Até 38"),
             table(),
         )
-        assertEquals("Perfil 45 anos · homem · 178 cm · 78,0 kg", row("Perfil"))
+        assertEquals("Perfil e metas 45 anos · homem · 178 cm · 78,0 kg", row("Perfil e metas"))
         assertEquals("Frequência em repouso 58 bpm", row("Frequência em repouso"))
         assertEquals("Exercício em uma semana comum 20 a 60 minutos por semana · resposta de ontem", row("Exercício em uma semana comum"))
-        tap("Perfil")
+        tap("Perfil e metas")
         assertEquals(Route.SettingsSub(SettingsPage.PROFILE), pages().last())
     }
 

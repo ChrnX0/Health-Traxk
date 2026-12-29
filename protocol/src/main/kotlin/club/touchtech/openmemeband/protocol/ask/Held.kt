@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.ask
 
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.discovery.Luck
 import club.touchtech.openmemeband.protocol.discovery.Scale
 import club.touchtech.openmemeband.protocol.discovery.TwoGroups
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
@@ -67,7 +68,7 @@ internal class Held(private val history: History) {
             val middle = apart.average()
             val spread = maxOf(scale.step, sqrt(apart.sumOf { (it - middle).pow(2) } / (apart.size - 1)))
             val chance = spread * sqrt(TwoGroups.together(counted.associate { (day, _) -> day.day to 1.0 / counted.size }, scale.carry))
-            return TwoGroups.Compared(scale, counted.map { (day, _) -> value(day) }.average(), middle, chance, counted.size - 1.0, counted.size)
+            return TwoGroups.Compared(scale, counted.map { (day, _) -> value(day) }.average(), middle, Luck(chance, counted.size - 1.0), counted.size)
         }
         val lower = if (pairs.all { (day, beside) -> day.lower != null && beside.lower != null }) listOf(compared(HealthNumbers.DIASTOLIC) { it.lower!! }) else emptyList()
         return Beside(one, other, listOf(compared(track.number) { it.value }) + lower)

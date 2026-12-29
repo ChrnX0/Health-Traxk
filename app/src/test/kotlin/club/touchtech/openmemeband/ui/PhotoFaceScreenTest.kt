@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.halves
 import club.touchtech.openmemeband.data.inGallery
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.FileJob
@@ -69,7 +70,7 @@ class PhotoFaceScreenTest : RealApp() {
             band.connect()
             settle(1500)
         }
-        runBlocking { assertEquals(0, made.add(chosen.asList())) }
+        runBlocking { assertEquals(0, made.add(chosen.asList()).pictures) }
         go(Route.PhotoFace)
         assertSees("Prévia da foto 1 de ${chosen.size}")
     }
@@ -148,6 +149,16 @@ class PhotoFaceScreenTest : RealApp() {
         assertColour(Color.GREEN)
     }
 
+    /** It was as large as a button that stands on the page by itself. */
+    @Test
+    fun `the way to the first photos is a button like the others of a card`() {
+        open()
+        go(Route.PhotoFace)
+        assertSees("Escolher fotos")
+        val button = nodes().first { words(it) == "Escolher fotos" }
+        assertEquals(36f, button.size.height / button.layoutInfo.density.density, 0.5f)
+    }
+
     @Test
     fun `with one place left one photo is asked for, and with none left no more`() {
         show(*Array(9) { photo(Color.RED, width = 212, height = 520) })
@@ -164,6 +175,17 @@ class PhotoFaceScreenTest : RealApp() {
         choose("Escolher fotos", photo(Color.RED), inGallery("no photo".toByteArray()), inGallery(ByteArray(0)))
         assertSees("2 fotos ficaram de fora")
         assertSees("1 de 10")
+    }
+
+    @Test
+    fun `a photo that finds no room is told so, with the way to make some`() {
+        open()
+        go(Route.PhotoFace)
+        noRoomFor(File(app.filesDir, "photo-face/next.tmp"))
+        choose("Escolher fotos", photo(Color.RED))
+        assertSees("Sem espaço no celular. 1 foto ficou de fora.")
+        assertSees("Liberar espaço")
+        assertSees("Escolher fotos")
     }
 
     @Test
@@ -252,7 +274,7 @@ class PhotoFaceScreenTest : RealApp() {
         show(photo(Color.BLACK))
         tap("Dados")
         tap("Bateria")
-        tap("Batimentos")
+        tap("Frequência cardíaca")
         assertEquals(setOf(FaceExtra.DATE, FaceExtra.BATTERY, FaceExtra.HEART_RATE), draft.look.extras)
         tap("Data")
         assertEquals(setOf(FaceExtra.BATTERY, FaceExtra.HEART_RATE), draft.look.extras)

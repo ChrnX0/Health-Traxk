@@ -1,9 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
 import club.touchtech.openmemeband.data.whyNotSent
-import club.touchtech.openmemeband.features.TraxkBandApp
-import club.touchtech.openmemeband.features.QrCodes
-import club.touchtech.openmemeband.features.MapsNavigation
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -45,6 +42,7 @@ import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.ui.control.changeTitle
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
@@ -67,6 +65,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -561,25 +560,16 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
 
     fun readAgain() = hub.files.readAgain()
 
-    private val _bundledNav = MutableStateFlow<BundledApp?>(null)
-    private val _bundledQr = MutableStateFlow<BundledApp?>(null)
-    private val _bundledTraxk = MutableStateFlow<BundledApp?>(null)
+    private val _bundled = MutableStateFlow<Map<OurApp, BundledApp>>(emptyMap())
 
-    /** The Navigate .rpk inside this APK; null until read, and in builds without it. */
-    val bundledNav: StateFlow<BundledApp?> = _bundledNav.asStateFlow()
-
-    /** The QR codes .rpk inside this APK; null until read, and in builds without it. */
-    val bundledQr: StateFlow<BundledApp?> = _bundledQr.asStateFlow()
-
-    /** The Traxk .rpk inside this APK; null until read, and in builds without it. */
-    val bundledTraxk: StateFlow<BundledApp?> = _bundledTraxk.asStateFlow()
+    /** The .rpk of each of our apps inside this APK: without those not read yet, and in some builds without any. */
+    internal val bundled: StateFlow<Map<OurApp, BundledApp>> = _bundled.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                _bundledNav.value = BundledApps.nav(application)?.also { keepIcon(it) }
-                _bundledQr.value = BundledApps.qr(application)?.also { keepIcon(it) }
-                _bundledTraxk.value = BundledApps.traxk(application)?.also { keepIcon(it) }
+        viewModelScope.launch(Dispatchers.IO) {
+            for (app in OurApp.entries) app.carried(application)?.let { file ->
+                keepIcon(file)
+                _bundled.update { it + (app to file) }
             }
         }
     }
@@ -611,9 +601,9 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
         if (job.value is FileJob.Working) return
         val context = getApplication<Application>()
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) { runCatching { BundledApps.toCacheFile(context, app) }.getOrNull() }
-            if (file == null) {
-                say(R.string.band_install_failed)
+            val file = withContext(Dispatchers.IO) { runCatching { BundledApps.toCacheFile(context, app) } }.getOrElse {
+                LogBook.w("A band app of ours couldn't be copied", it)
+                say(context.failed(it, R.string.band_install_failed, R.string.no_room_to_install))
                 return@launch
             }
             if (start(from, ourName(app.manifest.packageName) ?: app.manifest.name)) hub.files.installApp(Uri.fromFile(file))
@@ -621,12 +611,8 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
     }
 
     /** What this app calls its own band apps on screen; their files carry an English name. */
-    private fun ourName(packageName: String): String? = when (packageName) {
-        MapsNavigation.NAV_APP -> R.string.band_nav_app_name
-        QrCodes.APP -> R.string.qrc_title
-        TraxkBandApp.APP -> R.string.traxk_band_title
-        else -> null
-    }?.let { getApplication<Application>().getString(it) }
+    private fun ourName(packageName: String): String? =
+        OurApp.entries.firstOrNull { it.packageName == packageName }?.let { getApplication<Application>().getString(it.title) }
 
     fun installFace(uri: Uri, from: Route) {
         if (start(from, displayName(uri))) hub.files.installFace(uri)

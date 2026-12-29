@@ -16,10 +16,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Weather from Open-Meteo. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android 17: moving the data to another phone on the same Wi-Fi. -->
+    <!-- Android 17: moving the data to another phone on the same Wi-Fi, and commanding a TV from the wrist. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- In-app updates from the project's GitHub releases (CI builds only); the system still asks. -->
+    <!-- The TV is reached by the Wi-Fi also when the phone uses a VPN or mobile data for the rest. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Hearing which TVs announce themselves, which Android 14 does by itself. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" android:maxSdkVersion="33" />
+    <!-- The app updating itself out of the project's GitHub releases, on a tap. Android asks once more for each version where it sees fit. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Calls on the band: ringing state, caller number and name, reject from the band. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -121,6 +126,9 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
+    <!-- Which app was in front and when, to hold the pulse against it. Only the person can allow it, on a page of Android's settings. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
 
@@ -131,6 +139,15 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- The phone's voice, which guides whoever walks for six minutes. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- The home screens, which are no app that anybody uses for itself. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 
@@ -201,6 +218,12 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|location" />
 
+        <!-- A walk of six minutes with the phone in a pocket. -->
+        <service
+            android:name=".service.HomeWalkService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <service
             android:name=".service.BandPresenceService"
             android:exported="true"
@@ -231,6 +254,18 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- WorkManager begins with the app's own configuration (OpenMemeBandApp), at its first use. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!-- Only on while the user has given some app a key; every read is checked against it. -->
         <provider
             android:name=".data.SharedDataProvider"
@@ -240,7 +275,7 @@
             tools:ignore="ExportedContentProvider" />
 
         <receiver
-            android:name=".update.InstallResultReceiver"
+            android:name=".update.InstallerReceiver"
             android:exported="false" />
         <receiver
             android:name=".service.WorkoutNotification$Dismissed"
@@ -259,6 +294,9 @@
             android:exported="false" />
         <receiver
             android:name=".features.PressureReminder$Receiver"
+            android:exported="false" />
+        <receiver
+            android:name=".omron.OmronWake"
             android:exported="false" />
 
         <!-- Optional home-screen widgets. Only the system can send the update action. -->

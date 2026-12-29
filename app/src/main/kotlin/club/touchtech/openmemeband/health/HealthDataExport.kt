@@ -63,6 +63,10 @@ object HealthDataExport {
         )
     }
 
+    /** The day that a night of the CPAP began on, beside its number. */
+    private fun evening(@Suppress("unused") store: HealthStore): List<Extra> =
+        listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() })
+
     private val TABLES = listOf(
         Table("summaries", "ts", "tz"),
         Table("minutes", "ts", "tz"),
@@ -81,7 +85,10 @@ object HealthDataExport {
         // Band by band, each by time: to put years of lines in another order, the database would sort them all for each piece it hands over.
         Table("band_usage", "at", null, { listOf(Extra("what") { BandUse.word(it.usageLine()) }) }),
         Table("cpap_nights", "evening", null, day = true),
-        Table("cpap_events", "start", null, { listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() }) }),
+        Table("cpap_events", "start", null, ::evening),
+        Table("cpap_days", "evening", null, day = true),
+        Table("cpap_minutes", "ts", null, ::evening),
+        Table("cpap_settings", "applied", null),
         Table("body_readings", "at", "tz"),
         Table("pressure_readings", "at", "tz"),
     )
@@ -91,7 +98,7 @@ object HealthDataExport {
     /** [counted] is what the band has said of today since the last sync, as the screens have it. */
     suspend fun shareCsv(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it, counted) }
+            RouteExport.sharedFile(context, "health-traxk-health-csv.zip") { writeCsv(store, it, counted) }
         }
         RouteExport.shareFile(context, file, "application/zip")
     }

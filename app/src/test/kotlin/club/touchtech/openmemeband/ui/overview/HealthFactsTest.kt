@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.recorded
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TypedBodyStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.AlertReading
@@ -406,6 +407,22 @@ class HealthFactsTest {
     }
 
     @Test
+    fun `the height of the profile is known, from the day it was last typed`() {
+        TypedBodyStore.typed(context, null, 187, at(5, "09:00"))
+        TypedBodyStore.typed(context, null, 178, at(5, "21:00"))
+        assertEquals("of two in a day the later one", mapOf(5L to 178.0), facts().of("height").byDay())
+        TypedBodyStore.typed(context, null, 179, at(2, "09:00"))
+        assertEquals("a slip put right", mapOf(5L to 178.0, 2L to 179.0), facts().of("height").byDay())
+        assertEquals(179.0, facts().now().area(HealthArea.BODY).numbers.single().value!!, 0.0)
+    }
+
+    @Test
+    fun `a height typed long ago is the last there is`() {
+        TypedBodyStore.typed(context, null, 178, at(90, "09:00"))
+        assertEquals(listOf("height" to 178.0), facts().now().area(HealthArea.BODY).old.map { it.kind.key to it.newest!!.value })
+    }
+
+    @Test
     fun `the pressure is that of its own page`() {
         life.kept(*(1L..9).flatMap { listOf(life.taken(it, "07:10", 134, 84), life.taken(it, "07:12", 136, 86), life.taken(it, "19:10", 130, 80), life.taken(it, "19:12", 132, 82)) }.toTypedArray())
         life.kept(life.taken(3, "10:00", 170, 100).copy(moved = true))
@@ -574,6 +591,8 @@ class HealthFactsTest {
         LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day(9), day(3)))
         assertEquals("days out of the usual", (day(9)..day(3)).toSet(), HealthFacts.read(context, store, null, 190, today, zone).history.unusual)
         assertNotNull(HealthFacts.read(context, store, Weighing(80f, at(0, "07:10")), 190, today, zone).of("weight"))
+        TypedBodyStore.typed(context, null, 178, at(0, "09:00"))
+        assertNotNull(HealthFacts.read(context, store, null, 190, today, zone).of("height"))
         life.others(listOf(life.other("water", 1, 1_500.0)))
         store.notifyCopied()
         assertNotNull("another app's record came", HealthFacts.read(context, store, null, 190, today, zone).of("water", watch))

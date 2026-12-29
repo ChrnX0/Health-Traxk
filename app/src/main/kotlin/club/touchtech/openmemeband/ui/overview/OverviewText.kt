@@ -14,8 +14,10 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
+import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.HealthArea
@@ -23,12 +25,15 @@ import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
+import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Place
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.countedInTenths
+import club.touchtech.openmemeband.ui.health.icon
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
 import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.settings.externalText
@@ -80,17 +85,17 @@ private val LOOKS: Map<String, Look> = mapOf(
     "night_light" to Look(R.string.light_while_asleep, R.drawable.ic_light_mode, OmbColors::energy),
     "bright_light" to Look(R.string.light_level_bright, R.drawable.ic_light_mode, OmbColors::energy),
 
-    "resting_hr" to Look(R.string.ux_vital_resting, R.drawable.ic_favorite, OmbColors::heart),
+    "resting_hr" to Look(NightMetric.RESTING_HR.title, NightMetric.RESTING_HR.icon, OmbColors::heart),
     "night_low" to Look(R.string.low_title, R.drawable.ic_monitor_heart, OmbColors::heart),
-    "hrv" to Look(R.string.hcx_k_hrv, R.drawable.ic_monitor_heart, OmbColors::heart),
+    "hrv" to Look(NightMetric.HRV.title, NightMetric.HRV.icon, OmbColors::heart),
     "heart_rate" to Look(R.string.ov_n_heart_rate, R.drawable.ic_monitor_heart, OmbColors::heart),
     "alerts" to Look(R.string.ov_n_alerts, R.drawable.ic_notifications, OmbColors::heart),
 
     "systolic" to Look(R.string.ov_n_systolic, R.drawable.ic_monitor_heart, OmbColors::heart),
     "diastolic" to Look(R.string.ov_n_diastolic, R.drawable.ic_monitor_heart, OmbColors::heart),
 
-    "spo2" to Look(R.string.hcx_k_spo2, R.drawable.ic_water_drop, OmbColors::water),
-    "breathing" to Look(R.string.hcx_k_breathing, R.drawable.ic_waves, OmbColors::sleep),
+    "spo2" to Look(NightMetric.SPO2.title, NightMetric.SPO2.icon, OmbColors::water),
+    "breathing" to Look(NightMetric.BREATHING.title, NightMetric.BREATHING.icon, OmbColors::sleep),
     "cpap_use" to Look(R.string.ov_n_cpap_use, R.drawable.ic_air, OmbColors::water),
     "cpap_events" to Look(R.string.ov_n_cpap_events, R.drawable.ic_air, OmbColors::water),
     "spo2_alerts" to Look(R.string.ov_n_spo2_alerts, R.drawable.ic_notifications, OmbColors::water),
@@ -183,15 +188,15 @@ internal fun amountText(kind: NumberKind, amount: Double): String {
 @Composable
 internal fun sourceName(kind: NumberKind, source: String?, app: String?): String = when {
     source != null -> otherAppName(source)
-    kind.key in OF_OWN_DEVICES -> if (app == null) stringResource(R.string.traxk_weight_typed) else otherAppName(app)
+    kind.key in OF_BODY -> if (app == null) stringResource(R.string.traxk_weight_typed) else otherAppName(app)
     kind.key in OF_CPAP -> stringResource(R.string.cpap_title)
     kind.key in OF_DIARY -> stringResource(R.string.ov_from_diary)
     kind.key == "mindfulness" -> stringResource(R.string.ov_from_app)
     else -> stringResource(R.string.today_band_button)
 }
 
-/** What the own scale and monitor measure, together with other apps or typed by the person. */
-private val OF_OWN_DEVICES = setOf("weight", "body_fat", "bmr", "systolic", "diastolic")
+/** What the own scale and monitor measure, together with other apps, or the person typed. */
+private val OF_BODY = setOf("weight", "height", "body_fat", "bmr", "systolic", "diastolic")
 private val OF_CPAP = setOf("cpap_use", "cpap_events")
 private val OF_DIARY = setOf("rating", "energy", "symptoms")
 private const val DAY_MINUTES = 24 * 60
@@ -500,17 +505,25 @@ internal fun AreaView.told(vo2: Vo2Rating? = null): Told = when (val first = for
 private fun AreaView.plain(vo2: Vo2Rating?): Told {
     // Of a pressure with too few readings the average says more than the last one, which swings.
     val open = reasons.firstNotNullOfOrNull { (it as? Reason.Limit)?.standing as? Standing.Pressure }
-    if (open != null) return Told(standingValue(open), stringResource(R.string.ov_line_pressure_open))
+    if (open != null) return Told(standingValue(open), stringResource(if (open.period.all?.readings == 1) R.string.ov_line_pressure_one else R.string.ov_line_pressure_open))
     val number = lead ?: return old.firstOrNull()?.told() ?: Told(null, stringResource(R.string.ov_line_nothing))
     val name = numberName(number.kind)
     if (vo2 != null && number.kind == HealthNumbers.VO2) return Told(number.figure(), stringResource(R.string.control_value, name, ratingText(vo2).insideText()))
-    val line = when (number.kind.told) {
-        NumberKind.Told.AVERAGE -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
-        NumberKind.Told.LATEST -> number.newest?.let { stringResource(R.string.today_sub, name, dayName(LocalDate.ofEpochDay(it.day), inside = true)) } ?: name
-        NumberKind.Told.DAYS -> stringResource(R.string.ov_line_days, name)
+    val day = number.day()
+    val line = when {
+        day != null -> stringResource(R.string.today_sub, name, dayName(day, inside = true))
+        number.kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_line_days, name)
+        else -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
     }
     return Told(number.figure(), line)
 }
+
+/** The day that a number is of: the last that was measured or, as one alone is no average, the only one. Null for what is told of several. */
+private fun NumberView.day(period: HomePressure.Period? = null): LocalDate? = when (kind.told) {
+    NumberKind.Told.LATEST -> newest?.day
+    NumberKind.Told.AVERAGE -> if ((period?.all?.readings ?: known) == 1) days.last().day else null
+    NumberKind.Told.DAYS -> null
+}?.let(LocalDate::ofEpochDay)
 
 /** "Bom para sua idade", as the page of the VO₂ max says it. */
 @Composable
@@ -554,14 +567,13 @@ private fun line(standing: Standing): Int = when (standing) {
 @Composable
 internal fun NumberView.origin(period: HomePressure.Period? = null): String {
     val name = sourceName(kind, source, newest?.app)
-    val of = when (kind.told) {
-        NumberKind.Told.AVERAGE -> {
-            stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known))
-        }
-        NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
-        NumberKind.Told.LATEST -> newest?.let { dayName(LocalDate.ofEpochDay(it.day), inside = true) }
+    val day = day(period)
+    val of = when {
+        day != null -> dayName(day, inside = true)
+        kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_period).insideText()
+        else -> stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known)).insideText()
     }
-    return if (of == null) name else stringResource(R.string.today_sub, name, of.insideText())
+    return stringResource(R.string.today_sub, name, of)
 }
 
 /** The same of one that has no day in the four weeks that counts. */
@@ -579,4 +591,51 @@ internal fun ofDay(kind: NumberKind, value: Double, source: String?): String = w
     kind.key == "symptoms" -> counted(R.plurals.count_symptoms, value.roundToInt())
     kind.key == "planned" -> counted(R.plurals.count_workouts, value.roundToInt())
     else -> counted(R.plurals.count_warnings, value.roundToInt())
+}
+
+// ---------------------------------------------------------------- The whole
+
+/** So many parts are named in the headline. More than these are counted. */
+private const val NAMED = 3
+
+/** "Sono e pressão arterial pedem atenção". */
+@Composable
+internal fun headline(overview: Overview): String {
+    if (overview.headline == Overview.Headline.LEARNING) return stringResource(R.string.ov_head_learning)
+    val asking = overview.areas.filter { it.state == AreaView.State.ATTENTION }
+    if (asking.isEmpty()) return stringResource(R.string.ov_head_calm)
+    if (asking.size > NAMED) return pluralStringResource(R.plurals.ov_head_areas, asking.size, asking.size)
+    val names = asking.mapIndexed { i, view -> view.asks().let { if (i > 0) it.insideText() else it } }
+    return pluralStringResource(R.plurals.ov_head_needs, asking.size, listed(names))
+}
+
+/** What of an area needs attention, by a name that can stand beside others in a sentence: those of some areas have an "and" of their own. */
+@Composable
+private fun AreaView.asks(): String = when ((foremost as? Reason.Now)?.urgent) {
+    is Urgent.Night -> stringResource(R.string.readiness_title)
+    is Urgent.Fever -> externalName("body_temp")
+    is Urgent.Glucose -> externalName("glucose")
+    is Urgent.Pressure, null -> stringResource(area.title)
+}
+
+/** "9 de 11 áreas com dados · 2 mudaram". */
+@Composable
+internal fun knownParts(overview: Overview): String {
+    val known = stringResource(R.string.ov_head_known, overview.known.size, overview.areas.size)
+    val changed = overview.areas.count { view -> view.numbers.any { it.change?.told == true } }
+    return if (changed == 0) known else stringResource(R.string.today_sub, known, pluralStringResource(R.plurals.ov_head_changed, changed, changed))
+}
+
+/** How many were compared and what became of those that aren't told of. */
+@Composable
+internal fun compared(changes: List<Change>): String {
+    if (changes.isEmpty()) return stringResource(R.string.traxk_sleep_cmp_need_more, counted(R.plurals.count_days, DayNumbers.MIN_DAYS))
+    val alike = changes.count { it.answer == Habits.Answer.ALIKE }
+    val unknown = changes.count { it.answer == Habits.Answer.UNKNOWN }
+    val counts = listOfNotNull(
+        pluralStringResource(R.plurals.ov_compared, changes.size, changes.size),
+        if (alike > 0) stringResource(R.string.ov_compared_alike, alike) else null,
+        if (unknown > 0) stringResource(R.string.ov_compared_unknown, unknown) else null,
+    ).reduce { one, next -> stringResource(R.string.today_sub, one, next) }
+    return if (changes.any { it.told }) counts else "${stringResource(R.string.ov_changes_none)} $counts"
 }

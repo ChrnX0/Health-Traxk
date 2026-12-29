@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.bluetooth.BluetoothDevice
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
@@ -69,6 +70,19 @@ class OmronInControlTest : RealOmron() {
         assertFalse(row(monitor), "Ativado" in row(monitor))
     }
 
+    /** With the app closed nobody sees a question of Android's, so there it isn't asked, and it goes on only once somebody has read it by hand. */
+    @Test
+    fun `one that was to be read by itself and needs an answer of the person's says so`() {
+        alone(monitor)
+        inReach(monitor).bond = BluetoothDevice.BOND_NONE
+        press(monitor)
+        assertTrue(await { reader(monitor).state.value.trouble == OmronTrouble.ASKS })
+        open()
+        connection()
+        assertRow(monitor, "Leia uma vez para continuar")
+        assertFalse(row(monitor), "Ativado" in row(monitor))
+    }
+
     @Test
     fun `when it only wasn't found there is nothing to do about it here`() {
         paired(scale)
@@ -100,8 +114,8 @@ class OmronInControlTest : RealOmron() {
         open()
         tap("Controle")
         val words = mapOf(
-            scale to listOf("balança", "peso", "gordura corporal", "imc", "hbf-222t", "bioimpedância"),
-            monitor to listOf("pressão", "pressão arterial", "hipertensão", "hem-6232t", "omron", "aparelho de pressão"),
+            scale to listOf("balança", "peso", "gordura corporal", "imc", "hbf-222t", "bioimpedância", "leitura automática", "ler sozinho"),
+            monitor to listOf("pressão", "pressão arterial", "hipertensão", "hem-6232t", "omron", "aparelho de pressão", "leitura automática", "ler sozinho"),
         )
         words.forEach { (device, all) ->
             for (word in all) {

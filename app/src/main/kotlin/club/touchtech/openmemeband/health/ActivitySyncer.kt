@@ -132,6 +132,10 @@ class ActivitySyncer(
     /** Told the number of a band whose file has light or movement. Given by the feature hub, which remembers what each band has shown to work. */
     @Volatile
     var onLight: (band: Int) -> Unit = {}
+
+    /** Told when something of the history was lost with a damaged page, for whoever else brings nights here. */
+    @Volatile
+    var onLost: () -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) { if (readWaiting() > 0) tellOfSaved() }
 
@@ -146,7 +150,7 @@ class ActivitySyncer(
     /** What was on a damaged page of the history may still be in the files that the band sent. */
     private fun readAgain(): Int = synchronized(rereading) {
         if (!store.damaged.reread) return 0
-        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) } }
+        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) }.also { onLost() } }
             .onSuccess { store.damaged.reread = false }
             .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
             .getOrDefault(0)
@@ -163,6 +167,7 @@ class ActivitySyncer(
                     if (read > 0) LogBook.i("Activity: recovered $read saved files")
                     return read
                 }
+                store.owed.makeAll()
                 if (ingest.ingest(waiting.next())) read++
             }
         }
@@ -207,8 +212,13 @@ class ActivitySyncer(
         }
         scope.launch(io) {
             recoverSavedFiles.join()
-            // The history can also be mended with the app going on, days after its start.
-            store.damaged.state.collect { if (readAgain() > 0) tellOfSaved() }
+            // The history can also be mended with the app going on, days after its start, and may then bring nights of an earlier version of the app.
+            store.damaged.state.collect {
+                if (readAgain() > 0) tellOfSaved()
+                runCatching { store.fillHrv() }
+                    .onSuccess { if (it > 0) LogBook.i("Activity: worked out the HRV of $it nights again") }
+                    .onFailure { LogBook.w("Activity: working out the HRV of past nights again failed", it) }
+            }
         }
     }
 
@@ -355,34 +365,20 @@ class ActivitySyncer(
         }
     }
 
-    /**
-     * Once after the schema-3 upgrade: computes nightly HRV from the stored all-day sleep files, so
-     * past nights show it without a sync. Sleep rows are left alone. New files get theirs on ingest.
-     * Version 2 runs it again so overlapping sessions keep the most complete night.
-     */
-    fun hrvBackfillOnce() = scope.launch(io) {
-        val needsHrv = prefs.getInt("hrv_backfill", 0) < HRV_BACKFILL
-        val needsSleepReadings = !prefs.getBoolean("sleep_readings_by_session", false)
-        if (!needsHrv && !needsSleepReadings) return@launch
-        var files = 0
-        var nights = 0
-        val result = runCatching {
-            store.allDaySleepRawFiles().forEach { file ->
-                val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: return@forEach
-                files++
-                if (needsHrv) nights += SleepIngest.hrv(store, file, sessions)
-                if (needsSleepReadings) store.correctSleepReadings(file, sessions)
+    /** Once: gives each of several sleeps in one file the readings that are its own, see [correctSleepReadings]. */
+    fun correctSleepReadingsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("sleep_readings_by_session", false)) return@launch
+        runCatching {
+            store.allDaySleepRawFiles().count { file ->
+                runCatching { SleepParsers.parse(file)?.value }.getOrNull()?.let { store.correctSleepReadings(file, it) } != null
             }
         }
-        result.onFailure { LogBook.w("Activity: HRV backfill failed", it) }
-        if (result.isSuccess) {
-            prefs.edit {
-                if (needsHrv) putInt("hrv_backfill", HRV_BACKFILL)
-                if (needsSleepReadings) putBoolean("sleep_readings_by_session", true)
+            .onSuccess {
+                prefs.edit { putBoolean("sleep_readings_by_session", true) }
+                LogBook.i("Activity: read the sleep readings of $it files again")
+                if (it > 0) store.notifyChanged()
             }
-            LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights")
-            if (files > 0) store.notifyChanged()
-        }
+            .onFailure { LogBook.w("Activity: reading the sleep readings again failed", it) }
     }
 
     /** Once: brings back the nights that a nap or a short piece of sleep had replaced, see [rereadSleepFiles]. */
@@ -650,6 +646,8 @@ class ActivitySyncer(
     /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
     private fun keep(file: ActivityFile, address: String): Boolean = synchronized(ingest) {
         if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
+        // A workout's file takes in the way that the phone recorded, so that has to be there by then.
+        store.owed.makeAll()
         store.putRaw(file)
         // By now the band may be gone and another one here.
         if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
@@ -713,7 +711,6 @@ class ActivitySyncer(
         const val KEY_MISSING = "missing_files"
         const val LOST_AFTER = 3
         const val RECENT_NIGHT_S = 2 * 86_400L
-        const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val LIST_AGAIN_MS = 5_000L
         const val FILE_TIMEOUT_MS = 10_000L

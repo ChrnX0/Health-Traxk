@@ -37,6 +37,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,8 +92,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
+import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -112,6 +115,7 @@ import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
 import club.touchtech.openmemeband.ui.band.TasksScreen
 import club.touchtech.openmemeband.ui.band.TraxkBandScreen
+import club.touchtech.openmemeband.ui.band.TvRemoteScreen
 import club.touchtech.openmemeband.ui.band.WorldClocksScreen
 import club.touchtech.openmemeband.ui.bandsettings.BandLayoutScreen
 import club.touchtech.openmemeband.ui.bandsettings.BandWidgetsScreen
@@ -138,8 +142,16 @@ import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.hometest.BalanceTestScreen
+import club.touchtech.openmemeband.ui.hometest.BalanceTryScreen
+import club.touchtech.openmemeband.ui.hometest.HomeTestsScreen
+import club.touchtech.openmemeband.ui.hometest.WalkRunScreen
+import club.touchtech.openmemeband.ui.hometest.WalkTestScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversAllScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -168,6 +180,7 @@ import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
 import club.touchtech.openmemeband.ui.today.TodayTab
 import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
+import club.touchtech.openmemeband.ui.today.openStorage
 import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
@@ -191,6 +204,9 @@ import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -202,7 +218,7 @@ private data class PushedEntry(val depth: Int, val route: Route) {
     val place get() = "route:$depth:$route"
 
     /** Whether it can begin again with nothing of the person's lost: no exercise under way, nothing half written. */
-    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries
+    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries || route == Route.HeartMovers
 }
 
 private val Tab.place get() = "tab:$name"
@@ -606,10 +622,18 @@ private fun RouteScreen(route: Route) {
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
         Route.Vo2Max -> Vo2Screen()
+        Route.HomeTests -> HomeTestsScreen()
+        Route.BalanceTest -> BalanceTestScreen()
+        Route.BalanceTry -> BalanceTryScreen()
+        Route.WalkTest -> WalkTestScreen()
+        Route.WalkRun -> WalkRunScreen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
+        Route.HeartMovers -> HeartMoversScreen()
+        Route.HeartMoversAll -> HeartMoversAllScreen()
+        is Route.HeartMover -> HeartMoverScreen(route)
         Route.RibbonField -> RibbonFieldScreen()
         Route.Explorer -> ExplorerScreen()
         Route.Breathing -> BreathingScreen()
@@ -628,6 +652,7 @@ private fun RouteScreen(route: Route) {
         Route.Navigation -> NavigationScreen()
         Route.QrCodes -> QrCodesScreen()
         Route.TraxkBand -> TraxkBandScreen()
+        Route.TvRemote -> TvRemoteScreen()
         Route.DisplayLock -> DisplayLockScreen()
         Route.BandLayout -> BandLayoutScreen()
         Route.BandWidgets -> BandWidgetsScreen()
@@ -710,13 +735,33 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
     }
 }
 
+private const val AFTER_THE_PAGE_MS = 500L
+
 /** Brings to the app's messages what the view models have to say, also those of pages already left. */
 @Composable
 private fun SnackbarBridge(messages: AppMessages) {
     val features: FeaturesViewModel = viewModel()
     val health: HealthViewModel = viewModel()
     val resources by rememberUpdatedState(LocalResources.current)
+    val context = LocalContext.current
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    LaunchedEffect(health) { health.messages.collect { messages.show(it, resources) } }
+    LaunchedEffect(Unit) {
+        AppBackup.undone.filterNotNull().collect { why ->
+            messages.show(context.failed(why, R.string.restore_undone, R.string.no_room_to_restore), resources)
+            AppBackup.undone.value = null
+        }
+    }
+    // Only from now on: of what was waiting before, the card on Today tells.
+    LaunchedEffect(Unit) {
+        Unsaved.state.drop(1).collectLatest { state ->
+            val (noRoom) = state ?: return@collectLatest
+            // The page has just said that it is saved, or is about to. This corrects it, so it goes last.
+            delay(AFTER_THE_PAGE_MS)
+            if (noRoom) messages.show(resources.getString(R.string.unsaved_full_message), resources.getString(R.string.unsaved_free), SnackbarDuration.Long, context::openStorage)
+            else messages.show(resources.getString(R.string.unsaved_refused_message))
+        }
+    }
     for (page in messages.pages) key(page) { LaunchedEffect(page) { page.collect { messages.show(it, resources) } } }
 }

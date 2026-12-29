@@ -22,7 +22,6 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -60,12 +59,7 @@ class RestAlertTest : RealUse() {
     private fun assertNoRest() = assertTrue("something would still wake the phone up", await { alarm() == null })
 
     /** The rest goes by with the phone asleep, and its alarm rings. */
-    private fun over() {
-        val alarm = alarm()
-        assertNotNull("nothing wakes the phone up", alarm)
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm!!.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm)
-    }
+    private fun over() = ring(::alarm)
 
     /** The miniapp sends a set as soon as it is noted, or once the phone is near again: one done at [at], in the workout that it began at [began]. */
     private fun setOnWrist(began: Long = start, at: Long = System.currentTimeMillis() / 1000) =
@@ -329,6 +323,68 @@ class RestAlertTest : RealUse() {
         assertNoRest()
         app.sendBroadcast(last)
         assertNothingTold()
+    }
+
+    @Test
+    fun `whoever ends the session is told nothing of its rest, unless that was a mistake`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        val ringing = Intent(shadowOf(alarm()!!.operation).savedIntent)
+        tap("Encerrar")
+        assertNoRest()
+        app.sendBroadcast(ringing)
+        assertNothingTold()
+        tap("Desfazer")
+        assertRests(90)
+        leave()
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+    }
+
+    @Test
+    fun `what was told of a rest goes with the session`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        go(Route.StrengthLog)
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+        tap("Encerrar")
+        assertTakenBack()
+    }
+
+    @Test
+    fun `the rest of the next session goes on, though the one before goes on after all`() {
+        // Not of this very second: on a fast machine the next one would begin in it too, and be this same session.
+        session(start - 60)
+        set("Supino reto")
+        assertRests(90)
+        tap("Encerrar")
+        assertNoRest()
+        go(Route.StrengthSession(System.currentTimeMillis() / 1000))
+        set("Barra fixa")
+        assertRests(90)
+        tap("Desfazer")
+        assertTrue("it is still over", await { StrengthLogStore.sessions(app).none { it.ended } })
+        settle(600)
+        over()
+        assertTold("Barra fixa: 10 × peso do corpo", phone = false)
+    }
+
+    /** Its end took the rest along. */
+    @Test
+    fun `whoever goes on after the workout has ended rests on`() {
+        RestTimesStore.choose(app, "Supino reto", warmUp = false, seconds = 300)
+        app.features.health.store.putStrength(start - 1_330, 1_200)
+        app.putSession(start - 60, "Supino reto" to "8x60")
+        session(start - 60)
+        tap("Anotar mais séries")
+        assertNoRest()
+        tap("Ainda estou treinando")
+        assertTrue("nobody would be told", await { alarm() != null })
+        over()
+        assertTold("Supino reto: 8 × 60 kg", phone = false)
     }
 
     @Test

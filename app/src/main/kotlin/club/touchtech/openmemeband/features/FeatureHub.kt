@@ -8,8 +8,11 @@ import android.media.AudioManager
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.BandManager
+import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
@@ -44,7 +47,6 @@ import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.lastSeen
-import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
@@ -56,6 +58,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
+import club.touchtech.openmemeband.tv.TvFeature
 import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -116,7 +119,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val find = FindAndSilent(context, connection, scope, current)
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val weather = WeatherFeed(context, connection, scope, current, ::update, proved = { settingMemory.proved(BandListKeys.CITIES) })
-    val music = MusicControl(context, connection, current)
+    val moments = MomentNotes(context, scope, store::current)
+    val music = MusicControl(context, connection, moments::onPlayer, current)
     val alarms = BandAlarms(connection, scope)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val daysOff = DaysOffFeed(context, connection, scope, alarms.book, settingMemory)
@@ -137,6 +141,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val photoFaces = PhotoFaces(context, scope)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
+    val tv = TvFeature(context, bandApps, scope, proved = { settingMemory.proved(TvFeature.PROOF) })
 
     /** Puts the face of the person's photos on the wrist. */
     fun installPhotoFace() = files.installMade(PhotoFaces.ID, former = photoFaces::tookThePlaceOf) { step ->
@@ -302,6 +307,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
+            moments.look { shade()?.let { onShade(it) } }
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
             settingsRead()
             runCatching { shade()?.let(calls::onShade) }.onFailure { LogBook.w("The calls of other apps went unseen", it) }
@@ -312,9 +318,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** The app was opened, the only moment a new permission is noticed. */
     fun onAppOpened() {
+        // Room may have been made in the phone's settings a moment ago.
+        scope.launch { Unsaved.tryAgain() }
         health.onAppOpened()
         calendar.onAppOpened()
         contacts.onAppOpened()
+        moments.check()
     }
 
     /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
@@ -408,6 +417,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     fun start() {
+        Unsaved.start(scope)
+        KeptPreferences.start(scope)
         calls.start()
         scope.launch {
             settingsRead()
@@ -420,6 +431,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             TypedBodyStore.begin(context, weight?.let { it.kg to it.at }, s.profile?.heightCm, System.currentTimeMillis() / 1000)
         }
         find.start()
+        moments.start(store.state.map { it.moments })
         music.start()
         ContextCompat.registerReceiver(
             context,
@@ -469,7 +481,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
         health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
-        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
+        health.airSense.onProof = { settingMemory.provedApart(AirSenseReader.PROOF) }
+        health.omron.values.forEach { it.onProof = settingMemory::provedApart }
+        health.omronWatch.values.forEach { it.start() }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
@@ -582,6 +596,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch { health.syncer.completedWithData.collect { usage.onSynced() } }
+        scope.launch { health.syncer.completedWithData.collect { moments.onSynced() } }
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
@@ -639,6 +654,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         schedule.onDisconnected()
         files.onDisconnected()
         bandApps.onDisconnected()
+        tv.wrist.onDisconnected()
         bandSettings.onDisconnected()
         pins.onDisconnected()
         icons.reset()
@@ -730,8 +746,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + pins.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() + moments.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
     companion object {

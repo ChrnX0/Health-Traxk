@@ -33,11 +33,12 @@ internal fun CpapSleepCard(both: CpapWithSleep, proven: Boolean, zone: ZoneId, o
         }
         val told = listOfNotNull(
             both.night.ahi?.let { stringResource(R.string.cpap_events_hour) to oneDecimal(it) },
-            both.night.usageMinutes?.let { stringResource(R.string.cpap_use) to hm(it) },
+            both.useText(),
         )
         // The chart just below has the mask already.
         val figures = told.ifEmpty { listOfNotNull(both.mask.text(zone)?.let { stringResource(R.string.cpap_mask) to it }) }
         if (figures.isNotEmpty()) HeroStats(c.text, *figures.toTypedArray(), container = c.surface)
+        Elsewhere(both)
         CpapHours(both, zone)
     }
     RowGroup { row { NavRow(stringResource(R.string.cpap_see_night), icon = R.drawable.ic_air, iconContainer = c.sleepContainer, iconContent = c.onSleepContainer, onClick = onOpen) } }

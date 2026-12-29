@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What changed and couldn't be written yet, nearly always because the phone is full: the message where it happened, and the card on Today. -->
+<resources>
+    <string name="unsaved_full_message">No space on the phone. What just changed isn\'t saved yet.</string>
+    <string name="unsaved_full">The phone is out of space</string>
+    <string name="unsaved_full_text">What just changed is only in the app\'s memory, and is lost if the app closes. Free up space and it is saved by itself.</string>
+    <string name="unsaved_free">Free up space</string>
+    <string name="unsaved_refused_message">The phone didn\'t let the app save what just changed.</string>
+    <string name="unsaved_refused">The phone didn\'t let the app save</string>
+    <string name="unsaved_refused_text">What just changed is only in the app\'s memory, and is lost if the app closes. The app tries again by itself.</string>
+    <string name="no_room_to_delete">No room on the phone: nothing was deleted.</string>
+</resources>

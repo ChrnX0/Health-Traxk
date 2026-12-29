@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
@@ -38,7 +37,7 @@ internal fun AodCard(aod: AodSettings, onChange: ((AodSettings) -> AodSettings) 
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
-            Text(stringResource(R.string.bandsettings_aod_title), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.onPrimaryContainer)
+            Text(stringResource(R.string.bandsettings_aod_title), style = Omb.text.cardTitle, color = c.onPrimaryContainer)
             Text(stringResource(R.string.bandsettings_aod_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
         val options = listOf(

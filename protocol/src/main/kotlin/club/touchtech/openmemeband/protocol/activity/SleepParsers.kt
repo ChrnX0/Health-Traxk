@@ -41,7 +41,7 @@ public data class SleepSession(
 public class RrIntervals(
     /** When each beat ended (its interval's end), Unix milliseconds. */
     public val timesMs: LongArray,
-    /** Each beat's interval in milliseconds (the band sends 10 ms units). */
+    /** Each beat's interval in milliseconds. The band sends units of 10 ms, and a Band 10 fills them in steps of 40, as it looks at the light 25 times a second. */
     public val intervalsMs: IntArray,
 ) {
     init {
@@ -327,7 +327,7 @@ public object SleepParsers {
 
     /**
      * The RR intervals in an all-day sleep file (spec-hrv-vo2-load.md §2.1), or null for other files.
-     * Each 0x01 packet holds one u8 per beat in 10 ms units; its header time (nanoseconds) marks about
+     * Each 0x01 packet holds one u8 per beat in 10 ms units; its header time marks about
      * where the group starts. Beat times come from a running clock that adds each interval, resynced
      * to the header when the two drift apart by more than [RR_RESYNC_MS], so short header jitter
      * doesn't break up a continuous run of beats. Beats before the first usable header time are dropped.
@@ -366,8 +366,8 @@ public object SleepParsers {
     public const val RR_RESYNC_MS: Long = 30_000
 
     /**
-     * A packet time as Unix ms. The spec says nanoseconds for RR packets; the unit is picked by size
-     * (ns, µs, ms or s since 1970) so another firmware's choice still lands on the right day.
+     * A packet time as Unix ms. A Band 10 writes ms for the beats and s for a sleep and its stages; the unit is
+     * picked by size (ns, µs, ms or s since 1970) so another firmware's choice still lands on the right day.
      */
     internal fun epochMillis(ts: Long): Long? = when {
         ts <= 0 -> null

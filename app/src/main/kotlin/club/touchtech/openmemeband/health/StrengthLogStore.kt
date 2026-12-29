@@ -27,12 +27,13 @@ internal object StrengthLogStore {
                     e.objects("sets") { s ->
                         StrengthLog.Entry(
                             s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"),
-                            s.optBoolean("estimated"), s.optBoolean("warmUp"), s.optBoolean("wrist"),
+                            s.optBoolean("estimated"), s.optBoolean("warmUp"), s.optBoolean("wrist"), s.optBoolean("later"),
                         )
                     },
                 )
             },
             starts = o.optJSONArray("starts")?.let { all -> List(all.length()) { all.getLong(it) } }.orEmpty(),
+            doneAt = if (o.has("doneAt")) o.getLong("doneAt") else null,
         )
     }
 
@@ -93,12 +94,14 @@ internal object StrengthLogStore {
                     if (s.estimated) put("estimated", true)
                     if (s.warmUp) put("warmUp", true)
                     if (s.wrist) put("wrist", true)
+                    if (s.later) put("later", true)
                 }
             }
             JSONObject().put("name", e.name).put("sets", JSONArray(sets))
         }
         val entry = JSONObject().put("id", session.id).put("start", session.start).put("note", session.note).put("exercises", JSONArray(exercises))
         if (session.starts.isNotEmpty()) entry.put("starts", JSONArray(session.starts))
+        entry.putOpt("doneAt", session.doneAt)
         put("sessions", JSONArray(others(session) + entry))
     }
 

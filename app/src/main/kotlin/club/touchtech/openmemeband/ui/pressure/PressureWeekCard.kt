@@ -64,8 +64,8 @@ internal fun WeekOffer(onBegin: () -> Unit) = SettingsCard(stringResource(R.stri
 /** What the card of a week can lead to: its sheet for a change or for [another] one, the page of the monitor, or what becomes of the week. */
 internal class WeekSteps(val change: () -> Unit, val another: () -> Unit, val monitor: () -> Unit, val keep: (Week?) -> Unit)
 
-/** Whether the own monitor can be read, has to be paired first or, where another app brings the readings, isn't needed. */
-internal enum class Monitor { READ, PAIR, NOT_NEEDED }
+/** Whether the own monitor is read by itself, can be read, has to be paired first or, where another app brings the readings, isn't needed. */
+internal enum class Monitor { ALONE, READ, PAIR, NOT_NEEDED }
 
 /** The week under way: what to measure now or next, and what there is of each day. At its end, whether that is enough. */
 @Composable
@@ -92,8 +92,11 @@ internal fun WeekCard(so: WeekSoFar, now: LocalDateTime, monitor: Monitor, notic
             TextWithIcon(R.drawable.ic_error, Omb.colors.textSecondary, stringResource(R.string.rest_tell_band_only), Omb.text.rowSub, Omb.colors.textSecondary)
         }
     }
+    if (monitor == Monitor.ALONE) BodyNote(stringResource(R.string.bp_week_alone))
     Steps {
         when (monitor) {
+            // Still there: a reading by hand is what is left when the monitor didn't call.
+            Monitor.ALONE -> PillButton(stringResource(R.string.bp_week_read), steps.monitor, style = PillStyle.TONAL)
             Monitor.READ -> PillButton(stringResource(R.string.bp_week_read), steps.monitor, icon = R.drawable.ic_sync)
             Monitor.PAIR -> PillButton(stringResource(R.string.bp_week_pair), steps.monitor)
             Monitor.NOT_NEEDED -> {}
@@ -172,7 +175,7 @@ private fun WeekGrid(days: List<PressureWeek.Day>, today: LocalDate?) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(weekdayLetter(day.day), style = Omb.text.meta, color = c.textSecondary)
-                    Text(day.day.dayOfMonth.toString(), style = Omb.text.rowSub.copy(fontWeight = Omb.text.rowTitle.fontWeight), color = c.text)
+                    Text(day.day.dayOfMonth.toString(), style = Omb.text.note, color = c.text)
                     Dots(morning)
                     Dots(evening)
                 }

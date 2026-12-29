@@ -8,11 +8,6 @@
     <string name="disc_dont_know">Ainda não sei</string>
     <string name="disc_dated">%1$s: %2$s</string>
     <string name="disc_amount_span">%1$s\u00A0a\u00A0%2$s</string>
-    <string name="disc_metric_resting">Repouso</string>
-    <string name="disc_metric_hrv">VFC</string>
-    <string name="disc_metric_spo2">SpO₂</string>
-    <string name="disc_metric_breathing">Respiração</string>
-    <string name="disc_metric_sleep">Sono</string>
     <string name="disc_unit_bpm">%1$s\u00A0bpm</string>
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
@@ -61,7 +56,7 @@
     <string name="pulse_still_out">Ficam de fora os treinos, a hora seguinte a cada um e, sem o registro da noite, tudo até o meio-dia. A pulseira só percebe passos: pedalar ou levantar peso sem um treino registrado conta como parado.</string>
     <string name="pulse_usual_behind">A faixa cinza é o seu normal em cada hora, sem os treinos. Cerca de nove em cada dez pontos da linha dos outros dias caem nela.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
-    <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, comparando cada noite só com as anteriores a ela. Contam juntos o coração em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. O sono aparece só para você lembrar da noite. Com doença marcada, o aviso da manhã não vem.</string>
+    <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, comparando cada noite só com as anteriores a ela. Contam juntos a frequência em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. O sono aparece só para você lembrar da noite. Com doença marcada, o aviso da manhã não vem.</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d\u00A0noites anteriores.</string>
     <string name="disc_sentinel_none">Nenhum aviso em %1$s</string>
     <string name="disc_sentinel_count">%1$s, em %2$s</string>
@@ -74,7 +69,7 @@
     <string name="disc_sentinel_mark">Marcar como doença, viagem ou plantão</string>
     <string name="disc_sentinel_all">Mostrar todos os %1$d</string>
     <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (%2$s, margem de %3$d%%\u00A0a\u00A0%4$d%%).</string>
-    <string name="disc_sentinel_limits" formatted="false">Esta conta foi conferida nas noites reais de 33\u00A0pessoas que usavam outro relógio (dados públicos de pesquisa) e avisou de 6\u00A0a\u00A08\u00A0vezes por ano. De doenças simuladas nessas noites, achou 59%\u00A0a\u00A076% das fortes (coração em repouso 9\u00A0bpm mais alto, por três noites) e 33%\u00A0a\u00A047% das moderadas (6\u00A0bpm mais alto). Sem aviso não quer dizer que está tudo bem.</string>
+    <string name="disc_sentinel_limits" formatted="false">Esta conta foi conferida nas noites reais de 33\u00A0pessoas que usavam outro relógio (dados públicos de pesquisa) e avisou de 6\u00A0a\u00A08\u00A0vezes por ano. De doenças simuladas nessas noites, achou 59%\u00A0a\u00A076% das fortes (frequência em repouso 9\u00A0bpm mais alta, por três noites) e 33%\u00A0a\u00A047% das moderadas (6\u00A0bpm mais alta). Sem aviso não quer dizer que está tudo bem.</string>
     <string name="disc_change_title">O dia em que o número mudou</string>
     <string name="disc_change_loading">Procurando mudanças…</string>
     <string name="disc_change_missing">São precisas %1$d\u00A0noites de um mesmo sinal.</string>
@@ -128,7 +123,7 @@
     <string name="disc_trial_pick_factor">O que testar</string>
     <string name="disc_trial_other">Outra coisa</string>
     <string name="disc_trial_own">O que é?</string>
-    <string name="disc_trial_safety">Não use para remédio, álcool nem nada que um médico mandou fazer ou evitar.</string>
+    <string name="disc_trial_safety">Não use para remédio, álcool nem nada que um médico disse para você fazer ou evitar.</string>
     <string name="disc_trial_pick_metric">O que medir</string>
     <string name="disc_trial_pick_run">Noites seguidas de cada lado</string>
     <string name="disc_trial_pick_blocks">Blocos</string>

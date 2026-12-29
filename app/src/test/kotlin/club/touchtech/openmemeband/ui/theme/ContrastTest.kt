@@ -4,6 +4,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
+import club.touchtech.openmemeband.ui.today.StressBand
+import club.touchtech.openmemeband.ui.today.color
+import club.touchtech.openmemeband.ui.today.pulseRange
+import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -49,6 +53,29 @@ class ContrastTest {
                 assertTrue(ratio(ground, back) >= 1.15f, "on $where, dark=${c.isDark}: ${ratio(ground, back)}")
                 assertTrue(ratio(c.text, ground) >= 7f, "its words on $where, dark=${c.isDark}: ${ratio(c.text, ground)}")
             }
+        }
+    }
+
+    /** How far [one] is from [next], out of 3. */
+    private fun apart(one: Color, next: Color) = abs(one.red - next.red) + abs(one.green - next.green) + abs(one.blue - next.blue)
+
+    /** They had colours of their own, which high contrast left as they were. */
+    @Test
+    fun `the levels of stress show on a card, and each beside the next`() {
+        for (c in listOf(LightOmbColors, DarkOmbColors, LightContrastColors, DarkContrastColors)) {
+            val levels = StressBand.entries.map { it to it.color(c) }
+            levels.forEach { (level, color) -> assertTrue(ratio(color, c.surfaceContainer) >= 3f, "$level, dark=${c.isDark}: ${ratio(color, c.surfaceContainer)}") }
+            levels.zipWithNext { (level, one), (next, other) -> assertTrue(apart(one, other) >= 0.4f, "$level beside $next, dark=${c.isDark}: ${apart(one, other)}") }
+        }
+    }
+
+    /** A bar from the lowest to the highest, with two marks drawn on it. */
+    @Test
+    fun `a day's pulse shows on a card, and its average and its rest on it`() {
+        for (c in listOf(LightOmbColors, DarkOmbColors, LightContrastColors, DarkContrastColors)) {
+            val bar = c.pulseRange()
+            assertTrue(ratio(bar, c.surfaceContainer) >= 2f, "the bar, dark=${c.isDark}: ${ratio(bar, c.surfaceContainer)}")
+            for ((name, mark) in mapOf("the average" to c.onRoseContainer, "the rest" to c.primary)) assertTrue(ratio(mark, bar) >= 3f, "$name, dark=${c.isDark}: ${ratio(mark, bar)}")
         }
     }
 

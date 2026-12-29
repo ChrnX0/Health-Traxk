@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +110,7 @@ internal val offTheSheet = LocalSheetTitle provides null
 
 /** What a sheet begins with: its title, which a screen reader can go to, which one it is [about], and right under them the [notes] on what it is for. */
 @Composable
+@NonSkippableComposable
 fun SheetHead(title: String, vararg notes: String?, eyebrow: String? = null, about: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     LocalSheetTitle.current?.let { sheet -> SideEffect { sheet.value = title } }
     if (eyebrow != null) SheetLabel(eyebrow, Omb.colors.primary)
@@ -120,7 +122,7 @@ fun SheetHead(title: String, vararg notes: String?, eyebrow: String? = null, abo
 /** The small capitals over a title. */
 @Composable
 internal fun SheetLabel(text: String, color: Color, modifier: Modifier = Modifier) =
-    WholeText(text.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = color, modifier = modifier)
+    WholeText(text.uppercase(), style = Omb.text.eyebrow, color = color, modifier = modifier)
 
 /**
  * What a sheet ends with: the button for what it was opened, as wide as its cards, and under it the [Ways] out. One that saves or confirms has at least
@@ -182,7 +184,7 @@ fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: (
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             spec.reasons.forEach { reason ->
-                TextWithIcon(R.drawable.ic_check, c.primary, reason, Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text)
+                TextWithIcon(R.drawable.ic_check, c.primary, reason, Omb.text.chip, c.text)
             }
         }
     }

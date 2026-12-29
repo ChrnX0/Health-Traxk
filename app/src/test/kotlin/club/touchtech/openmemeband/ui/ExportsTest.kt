@@ -24,12 +24,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -38,6 +32,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import java.util.zip.ZipFile
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** What leaves the app in a file is what its pages show: the same day, the same night and the same workout. */
 class ExportsTest : InTheMorning() {
@@ -109,6 +110,23 @@ class ExportsTest : InTheMorning() {
         choices.forEach(::tap)
         tap("Revisar relatório")
         return reviewedReport()
+    }
+
+    /** Another app may take its time to read what it was given. */
+    @Test
+    fun `whoever still reads a file goes on with it when the next one is made`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        tap("Exportar em CSV")
+        val first = shared("zip")
+        val before = first.readBytes()
+        first.inputStream().use { reading ->
+            val begun = reading.readNBytes(100)
+            night(0, "23:00" to "07:00")
+            tap("Exportar em CSV")
+            assertFalse("the night isn't in the next one", before.contentEquals(shared("zip").readBytes()))
+            assertArrayEquals(before, begun + reading.readBytes())
+        }
     }
 
     /** "distância" and "calorias" are words of the sentence that says what is in a file. By itself on a button each is a name. */
@@ -336,8 +354,8 @@ class ExportsTest : InTheMorning() {
         store.putMinutes(offset, listOf(MinuteSample(at("08:00", 1), steps = 8_000)))
         open()
         val report = report(
-            "Leituras diárias", "Frequência em repouso", "SpO₂", "Estresse", "Passos",
-            "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Saturação baixa", "Estresse alto", "Ritmo irregular",
+            "Leituras diárias", "Frequência em repouso", "Oxigênio no sangue", "Estresse", "Passos",
+            "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Oxigênio baixo", "Estresse alto", "Ritmo irregular",
         )
         assertFalse(report, "Leituras diárias" in report || "Nada registrado" in report)
         assertFalse(report, "Ocorrências" in report || "ocorrência" in report)
@@ -393,7 +411,7 @@ class ExportsTest : InTheMorning() {
         noRoom()
         open()
         go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
-        tap("Compartilhar registros")
+        tap("Compartilhar relatório")
         assertSees("Não foi possível exportar o arquivo.")
     }
 

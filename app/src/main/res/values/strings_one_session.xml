@@ -5,6 +5,8 @@
     <string name="going_since">Since %1$s</string>
     <string name="going_last">last set at %1$s</string>
     <string name="going_continue">Continue</string>
+    <string name="going_end">End</string>
+    <string name="going_ended">Session ended</string>
     <string name="going_sets">Add sets</string>
     <string name="join_with">Join with the session from %1$s</string>
     <string name="join_q">Join the two sessions?</string>

@@ -75,7 +75,7 @@ class PhoneWorkout(
 
     /** One at a time and in order: nothing may be forgotten before it is in the history. */
     private val writer = io.limitedParallelism(1)
-    private val location = WorkoutGps(context, scope, ::onFix)
+    private val location = WorkoutGps(context, scope, onFix = ::onFix)
     private val pulses = WorkoutPulse(onNeedsPulse)
     private var timer: Job? = null
 
@@ -614,9 +614,12 @@ class PhoneWorkout(
         LogBook.i("Workout: the phone's own is over (${told.news.name})")
         outcome(told)
         scope.launch(writer) {
-            if (totals != null) store.putPhoneWorkout(workout(r, totals)) else store.dropPhoneWorkout(r.start)
-            KeptRecord.forget(context)
-            _state.update { it.copy(told = told) }
+            store.whenRoom {
+                if (totals != null) putPhoneWorkout(workout(r, totals)) else dropPhoneWorkout(r.start)
+                // By now another one may be going on.
+                KeptRecord.forget(context, r.start)
+                _state.update { if (it.live == null) it.copy(told = told) else it }
+            }
         }
     }
 
@@ -655,8 +658,10 @@ class PhoneWorkout(
         val record = r.save()
         val lost = lostAt
         scope.launch(writer) {
-            if (samples.isNotEmpty()) store.putSamples(r.start, samples)
-            if (points.isNotEmpty()) store.putRoute(r.start, points, source = 1)
+            store.whenRoom {
+                if (samples.isNotEmpty()) putSamples(r.start, samples)
+                if (points.isNotEmpty()) putRoute(r.start, points, source = 1)
+            }
             KeptRecord.write(context, record, lost)
         }
     }

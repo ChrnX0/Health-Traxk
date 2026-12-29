@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,6 +35,7 @@ import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.NameWithMark
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -194,7 +193,6 @@ internal fun AnswerText(line: StatusLine, key: String?, vm: FeaturesViewModel) =
  * row also says which group it belongs to, or where it is on the wrist when only the band changes it,
  * and explains itself when the band doesn't offer it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewModel, value: String?, found: Boolean, onOpen: (Opens) -> Unit) {
     val offered = item.visible(f)
@@ -237,9 +235,8 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                NameWithMark(mark = { if (offered && item.testing(f)) TestingSeal() }) {
                     WholeText(stringResource(item.title), style = Omb.text.rowTitle, color = Omb.colors.text)
-                    if (offered && item.testing(f)) TestingSeal()
                 }
                 if (!offered) {
                     WholeText(stringResource(if (wrist != null) R.string.only_band_refused else item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)

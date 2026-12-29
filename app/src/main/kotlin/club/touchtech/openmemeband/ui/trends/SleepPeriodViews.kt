@@ -40,12 +40,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -62,6 +59,8 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.health.icon
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
@@ -126,7 +125,7 @@ internal fun LazyListScope.sleepPeriod(
         ) {
             Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
-                FigureText(avgMin?.let { hm(it) }, Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), on)
+                FigureText(avgMin?.let { hm(it) }, Omb.text.figureHero, on)
                 AveragePlace(usual[NightMetric.SLEEP_MINUTES], avgMin?.toDouble(), style = Omb.text.rowSub, ink = on)
             }
             HeroStats(
@@ -183,7 +182,7 @@ internal fun LazyListScope.sleepPeriod(
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
             val hrv: @Composable (Modifier) -> Unit = { m ->
-                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
+                StatCard(NightMetric.HRV.icon, metricName(NightMetric.HRV), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
                     AveragePlace(usual[NightMetric.HRV], avgHrv)
                 }
             }
@@ -205,8 +204,8 @@ internal fun LazyListScope.sleepPeriod(
                 }
                 if (avgBreathing != null) {
                     StatCard(
-                        R.drawable.ic_self_improvement,
-                        stringResource(R.string.truth_breathing),
+                        NightMetric.BREATHING.icon,
+                        metricName(NightMetric.BREATHING),
                         stringResource(R.string.truth_breathing_value, avgBreathing),
                         Modifier.fillMaxWidth(),
                     ) { AveragePlace(usual[NightMetric.BREATHING], avgBreathing) }
@@ -361,7 +360,7 @@ internal fun NightBars(
                 val strong = d.date == selected
                 Text(
                     label,
-                    style = Omb.text.meta.copy(fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = if (strong) Omb.text.tag else Omb.text.meta,
                     color = if (strong) c.sleep else c.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -394,7 +393,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages, usual: Map<Slee
                 PartLine(stringResource(look.label), look.color, "${hm(min)}\u00A0· ${percents.getValue(stage)}%") { usual[stage]?.let { StagePlace(min, it) } }
             }
         }
-        if (usual.isNotEmpty()) Column {
+        if (usual.isNotEmpty()) {
             Text(stringResource(R.string.stage_average_usual), style = Omb.text.rowSub, color = c.textSecondary)
             Explain(stringResource(R.string.stage_how_length), stringResource(R.string.usual_average_how), stringResource(R.string.stage_how_limits))
         }

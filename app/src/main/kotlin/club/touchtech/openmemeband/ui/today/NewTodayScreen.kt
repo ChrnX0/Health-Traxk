@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -97,6 +98,8 @@ import club.touchtech.openmemeband.ui.ribbon.RibbonLegend
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.update.UpdateCard
+import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -158,8 +161,9 @@ internal fun NewTodayTab(
     val light = lit?.takeIf { it.light != null }
     val read = page != null && extras != null && lit != null
     val filled by remember(data, read) { derivedStateOf { read && data?.value != null } }
+    val newHrvScale by vm.newHrvScale.collectAsStateWithLifecycle()
     // A page over this one, or one that was asked for from outside, is shown at once.
-    FirstFrame.Awaits(ready = filled || navigator.top != null)
+    FirstFrame.Awaits(ready = filled && newHrvScale != null || navigator.top != null)
     ReportDrawnWhen { filled }
     val tiles by remember(data, settings, light != null) {
         derivedStateOf {
@@ -185,15 +189,17 @@ internal fun NewTodayTab(
     }
 
     val modes = modesToday()
-    val damaged = HealthStore.get(context).damaged
-    val mending by damaged.state.collectAsStateWithLifecycle()
+    val mending by HealthStore.get(context).damaged.state.collectAsStateWithLifecycle()
+    val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
+    val tellsOfUpdate by context.updater.showsCard.collectAsStateWithLifecycle()
     TabScreen {
         item(key = "date") {
             DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
-        mending?.let { state ->
-            item(key = "history") { HistoryCard(state, damaged, onBackups = { navigator.push(Route.SettingsSub(SettingsPage.DATA_BACKUPS)) }) }
-        }
+        unsaved?.let { state -> item(key = "unsaved") { UnsavedCard(state) } }
+        mending?.let { state -> item(key = "history") { HistoryCard(state) } }
+        if (tellsOfUpdate) item(key = "update") { UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) } }
+        if (newHrvScale == true) item(key = "hrvScale") { NewHrvScaleCard(onExplain = { sheet = TodaySheet.HRV }, vm::closeNewHrvScale) }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
         if (isToday && modes != null) item(key = "mode") { LifeModeRow(modes) { navigator.push(Route.LifeModes) } }
@@ -566,17 +572,6 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         else -> stoodOut(page.vitals, page.stages)?.first ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
 }
-
-internal val NightMetric.title: Int
-    get() = when (this) {
-        NightMetric.RESTING_HR -> R.string.day_metric_resting
-        NightMetric.HRV -> R.string.day_metric_hrv
-        NightMetric.SPO2 -> R.string.day_metric_oxygen
-        NightMetric.BREATHING -> R.string.day_metric_breathing
-        NightMetric.SLEEP_MINUTES -> R.string.day_metric_sleep
-    }
-
-internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
 
 @Composable
 internal fun RangeBar(value: Double, low: Double, high: Double, color: Color, inside: Boolean = value in low..high) {

@@ -20,7 +20,6 @@ import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 
 /**
  * The day's highest and lowest heart rate, each with what [moment] says of when it was. With [marks], the colour of the
@@ -40,9 +39,9 @@ private fun ExtremeColumn(@StringRes label: Int, extreme: Extreme, mark: Color?,
     Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (mark != null) Canvas(Modifier.size(9.dp)) { drawDayMark(center, mark, c.surfaceContainer, filled) }
-            Text(stringResource(label), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(label), style = Omb.text.note, color = c.textSecondary)
         }
-        Text(stringResource(R.string.today_bpm_value, extreme.value), style = OmbType.figureM, color = c.text)
+        Text(stringResource(R.string.today_bpm_value, extreme.value), style = Omb.text.figureM, color = c.text)
         Text(moment, style = Omb.text.rowSub, color = c.textSecondary)
     }
 }

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.sqlite.SQLiteException
 import android.os.Build
 import club.touchtech.openmemeband.R
 import androidx.health.connect.client.HealthConnectClient
@@ -51,6 +52,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.omron.OmronModel
@@ -362,9 +364,14 @@ class HealthConnectExport internal constructor(
     /** Runs [delete], which deletes here the [kind] of records that began in [time], and has the next export take back what was sent of them, however long that takes. */
     internal fun <T> eraseThere(kind: RecordKind, time: LongRange, delete: () -> T): T {
         erasing = true
+        val asked = Erased(kind, time.first, time.last, if (kind == RecordKind.SLEEP) SLEEP_WRITES else ERASED_WORKOUT_WRITES)
         return try {
-            noteErased { it + Erased(kind, time.first, time.last, if (kind == RecordKind.SLEEP) SLEEP_WRITES else ERASED_WORKOUT_WRITES) }
+            noteErased { it + asked }
             delete()
+        } catch (e: SQLiteException) {
+            // Nothing went here, as on a full phone, so nothing goes there.
+            noteErased { it - asked }
+            throw e
         } finally {
             erasing = false
         }
@@ -562,6 +569,7 @@ class HealthConnectExport internal constructor(
                 return@withLock off
             }
             correctBreathingOnce(writes)
+            correctVariabilityOnce(writes)
             if (before.next == null) {
                 // The plans are among them, and a workout can only point at one that is there.
                 moveHistory(before, before.after(before.from, writeUserNotes(writes, force = true, since = 0L, sure = true, only = before.only)))
@@ -603,6 +611,7 @@ class HealthConnectExport internal constructor(
         val total = linkedMapOf<String, Int>()
         fun count(more: Map<String, Int>) = more.forEach { (kind, count) -> total[kind] = (total[kind] ?: 0) + count }
         correctBreathingOnce(writes)
+        correctVariabilityOnce(writes)
         // Plans first: a workout can only point at one that is there.
         count(writeUserNotes(writes, force, since))
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
@@ -1066,11 +1075,7 @@ class HealthConnectExport internal constructor(
             shownBreathing(from, to).filter { goes(it.start) }.forEach { add("breathing") { it.record(::meta) } }
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
-            // One RMSSD per night, timed at the end of the sleep, which is what the store looks at too. Health Connect takes 1–200 ms.
-            store.hrv(from, to).forEach { h ->
-                if (h.rmssd !in 1.0..200.0) return@forEach
-                add("HRV") { HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")) }
-            }
+            shownVariability(from, to).forEach { add("HRV") { it.record(::meta) } }
         }
         val client = client()
         HealthConnectSize.calls(records).forEach { insert(client, it) }
@@ -1239,6 +1244,44 @@ class HealthConnectExport internal constructor(
             throw failure
         } catch (failure: Exception) {
             LogBook.w("Health Connect: the breathing sent by earlier versions wasn't put right (${failure.javaClass.simpleName})")
+        }
+    }
+
+    /** The variability of the nights the user hasn't hidden, where it is one that Health Connect takes: from 1 to 200 ms. */
+    private fun shownVariability(from: Long, to: Long) = store.hrv(from, to).filter { (it.rmssd ?: 0.0) in 1.0..200.0 }
+
+    /** One RMSSD a night, timed at the end of the sleep, which is what the store looks at too. */
+    private fun HealthStore.Hrv.record(meta: (String) -> Metadata) =
+        HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(end), offset(tz), checkNotNull(rmssd), meta("hrv-$start"))
+
+    /**
+     * Versions before this one left the band's own error in the variability of a night. So once, each of ours there takes the number that is told here
+     * now, however long ago the night, and goes when a night of the band has none any more. What only Health Connect has stays, and what the person
+     * deleted there doesn't come back.
+     */
+    private suspend fun correctVariabilityOnce(writes: Set<String>) {
+        val type = HeartRateVariabilityRmssdRecord::class
+        if (!can(writes, type)) return
+        // A night that still waits is told to nobody. Left out today, it would never go.
+        store.fillHrv()
+        val today = "${access.installation} ${NightlyHrv.ACCOUNT}"
+        if (prefs.getString("variability_corrected", null) == today) return
+        try {
+            val client = client()
+            val version = System.currentTimeMillis()
+            val there = HealthConnectSources.readAll(client, type, 0, version / 1000 + 86_400, context.packageName) { record ->
+                HealthConnectReplaced.start(record, "hrv")?.let { Span(it, record.time.epochSecond) to record.heartRateVariabilityMillis }
+            }
+            val told = shownVariability(0, Long.MAX_VALUE).associateBy { it.start }
+            val wrong = there.mapNotNull { (night, ms) -> told[night.start]?.takeIf { it.rmssd != ms } }
+            HealthConnectSize.calls(wrong.map { h -> h.record { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) } }).forEach { insert(client, it) }
+            val ofTheBand = store.recordedSleeps(0, Long.MAX_VALUE).filter { !it.imported }.map { Span(it.start, it.end) }
+            val gone = there.map { it.first }.filter { night -> night.start !in told && ofTheBand.any { HealthConnectReplaced.sameSleep(it, night) } }
+            if (withdraw(client, type, gone.map { "health-traxk-hrv-${it.start}" }).size == gone.size) prefs.edit().putString("variability_corrected", today).apply()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: the variability sent by earlier versions wasn't put right (${failure.javaClass.simpleName})")
         }
     }
 
