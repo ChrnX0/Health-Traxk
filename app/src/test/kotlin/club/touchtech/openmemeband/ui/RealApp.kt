@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -117,6 +118,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
@@ -867,6 +869,25 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /**
+     * The phone sleeps until the alarm that [next] finds rings. The app may set it once more at any moment, on threads of its own: to Android it is
+     * the same one, to Robolectric another, and the one that a test took hold of before rings no more.
+     */
+    protected fun ring(next: () -> ShadowAlarmManager.ScheduledAlarm?) {
+        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))
+        assertTrue("nothing wakes the phone up", await {
+            val alarm = next() ?: return@await false
+            ShadowSystemClock.simulateDeepSleep(Duration.ofMillis((alarm.triggerAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)))
+            try {
+                alarms.fireAlarm(alarm)
+                true
+            } catch (e: IllegalArgumentException) {
+                if (alarms.scheduledAlarms.any { it === alarm }) throw e
+                false
+            }
+        })
     }
 
     /** Waits until nothing has been asked of the health database for a second: from there on a test can count what is. */
