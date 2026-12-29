@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Estimate
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.discovery.TwoGroups
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -58,4 +59,28 @@ public object FourWeeks {
             there.indices.filter { there[it].day in to - WEEK + 1..to }.map(values::get).takeIf { it.isNotEmpty() }?.average()
         }
     }
+
+    /** The [days] with their numbers as a drawing puts them one over the other: a bedtime past midnight comes after one of the evening, and may be more than a day has. */
+    public fun drawn(kind: NumberKind, days: List<Reading>): List<Reading> {
+        val there = days.filter { it.value.isFinite() }.sortedBy { it.day }
+        return if (kind.ofClock && there.isNotEmpty()) there.zip(TwoGroups.unrolled(there.map { it.value })) { day, value -> day.copy(value = value) } else there
+    }
+
+    /**
+     * From where to where a drawing of [values] goes. It spans [LEAST_SPAN] times the smallest difference worth a word at the least, or what isn't worth one would
+     * look like a mountain. Null without any.
+     */
+    public fun span(kind: NumberKind, values: List<Double>): ClosedFloatingPointRange<Double>? {
+        val low = values.minOrNull() ?: return null
+        val high = values.max()
+        val middle = (low + high) / 2
+        val half = maxOf((high - low) / 2, LEAST_SPAN / 2 * (kind.noticeable ?: (abs(middle) * SHARE)))
+        // A number that is always none has nothing around it.
+        return if (half > 0) middle - half..middle + half else middle - 1..middle + 1
+    }
+
+    private const val LEAST_SPAN = 4.0
+
+    /** Of itself: what counts as worth a word of a number that nobody looked at closer. */
+    private const val SHARE = 0.025
 }

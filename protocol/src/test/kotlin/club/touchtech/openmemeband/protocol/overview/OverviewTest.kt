@@ -294,6 +294,20 @@ class OverviewTest {
     }
 
     @Test
+    fun `an area is told by what decides it, and not by a limit that nobody can tell of yet`() {
+        val numbers = listOf("active", "steps").map { key -> known(key) { 90 } }
+        fun movement(vararg standings: Standing) = Overview.of(today, numbers, standings = standings.toList()).area(HealthArea.MOVEMENT)
+        val short = Standing.Activity(90, 4, Place.MISSED)
+        val met = Standing.Strength(3.0, 4, Place.MET)
+        val untold = movement(met, Standing.Activity(140, 2, Place.UNKNOWN))
+        assertEquals(2, untold.reasons.size)
+        assertEquals(null to "steps", untold.foremost to untold.lead?.kind?.key)
+        assertEquals(Reason.Limit(short) to "active", movement(met, short).foremost to movement(met, short).lead?.kind?.key)
+        val close = Standing.Activity(140, 4, Place.CLOSE)
+        assertEquals(Reason.Limit(close), movement(met, close).foremost)
+    }
+
+    @Test
     fun `days out of the ordinary are in the average, and not in what changed`() {
         val ill = (today - 9..today - 1).toSet()
         val steps = known("steps") { 8_000 + 50 * wobble(it, 20) - if (today - it in ill) 7_000 else 0 }

@@ -75,7 +75,7 @@ public sealed interface Urgent {
     }
 
     public companion object {
-        /** From here on an adult has a fever (https://www.msdmanuals.com/pt/casa/fatos-r%C3%A1pidos-infec%C3%A7%C3%B5es/biologia-das-doen%C3%A7as-infecciosas/febre-em-adultos). */
+        /** From here on it is a fever in the armpit, where most people of Brazil take it (UFRJ, https://ippmg.ufrj.br/wp-content/uploads/2023/02/POP_56_-_Verificacao_da_temperatura_corporea.pdf). */
         public const val FEVER: Double = 37.8
 
         /** Below this a glucose needs sugar at once, and above the other it is far too high whatever was eaten (American Diabetes Association 2026, https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/). */
@@ -170,9 +170,12 @@ public data class AreaView(
         MISSING,
     }
 
-    /** The number to show for the area: the one that the first reason is about or, without any, the one that speaks for it. */
+    /** The reason that tells the area at first sight, where one does: a limit that decides nothing, or that nobody can tell of yet, doesn't. */
+    val foremost: Reason? get() = reasons.firstOrNull { it !is Reason.Limit || it.standing.decides && it.standing.place != Place.UNKNOWN }
+
+    /** The number to show for the area: the one that [foremost] is about or, without any, the one that speaks for it. */
     val lead: NumberView? get() {
-        val key = when (val first = reasons.firstOrNull()) {
+        val key = when (val first = foremost) {
             is Reason.Changed -> first.change.kind.key
             is Reason.Limit -> when (first.standing) {
                 is Standing.Activity, is Standing.Strength -> "active"

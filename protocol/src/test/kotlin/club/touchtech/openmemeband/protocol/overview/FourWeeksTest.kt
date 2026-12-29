@@ -110,4 +110,26 @@ class FourWeeksTest {
         assertEquals(1.0 / 7, FourWeeks.weeks(steps, nights, today).last()!!, 1e-9)
         assertEquals(List(8) { null }, FourWeeks.weeks(sleep, days(56..90) { 1 }, today))
     }
+
+    @Test
+    fun `a drawing puts a bedtime past midnight after one of the evening`() {
+        val bed = HealthNumbers.of("bedtime", HealthArea.SLEEP)
+        val nights = listOf(Reading(today, 20.0), Reading(today - 1, 23 * 60 + 30.0), Reading(today - 2, Double.NaN))
+        val drawn = FourWeeks.drawn(bed, nights)
+        assertEquals(listOf(today - 1, today), drawn.map { it.day }, "the oldest first, and none without a number")
+        assertEquals(50.0, drawn[1].value - drawn[0].value, 1e-9)
+        assertEquals(listOf(5.0, 1_000.0), FourWeeks.drawn(steps, days(0..1) { if (it == 0) 1_000 else 5 }).map { it.value })
+        assertEquals(emptyList(), FourWeeks.drawn(bed, nights.takeLast(1)))
+    }
+
+    @Test
+    fun `a drawing never makes a mountain of what isn't worth a word`() {
+        fun span(kind: NumberKind, vararg values: Number) = FourWeeks.span(kind, values.map { it.toDouble() })
+        assertEquals(5_200.0..9_200.0, span(steps, 7_000, 7_400, 7_100), "four times the thousand steps that are worth a word")
+        assertEquals(2_000.0..12_000.0, span(steps, 12_000, 2_000))
+        // Nobody looked at this one closer: a tenth of itself.
+        assertEquals(190.0..210.0, span(steps.copy(noticeable = null), 199, 201))
+        assertEquals(-1.0..1.0, span(steps.copy(noticeable = null), 0, 0))
+        assertNull(span(steps))
+    }
 }
