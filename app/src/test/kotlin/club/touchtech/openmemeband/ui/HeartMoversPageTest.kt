@@ -168,7 +168,7 @@ class HeartMoversPageTest : RealUse() {
         val open = list("Ainda não dá para dizer")
         assertTrue("$open", "Almoço Compromisso · quase todo dia nessa hora" in open)
         assertTrue("$open", "Dentista Compromisso · 2 de 5 dias" in open)
-        assertTrue("now this way and now the other: $open", open.any { it.startsWith("Bia Quando manda mensagem · ") && "−" in it && "+" in it })
+        assertTrue("now this way and now the other: $open", open.any { it.startsWith("Bia Quando envia mensagem · ") && "−" in it && "+" in it })
 
         tap("Almoço")
         assertExactly("Ainda não dá para dizer Acontece quase todo dia nessa hora, e faltam dias parecidos sem isso para comparar")
@@ -262,7 +262,7 @@ class HeartMoversPageTest : RealUse() {
         assertEquals("Ana Ao telefone · 1 de 5 dias", list("A mesma pessoa").first())
         tap("Ana Ao telefone")
         assertEquals(Route.HeartMover(Kind.CALLED, "ana"), top)
-        assertTrue(list("A mesma pessoa").toString(), list("A mesma pessoa").first().startsWith("Ana Quando manda mensagem · "))
+        assertTrue(list("A mesma pessoa").toString(), list("A mesma pessoa").first().startsWith("Ana Quando envia mensagem · "))
     }
 
     // ------------------------------------------------------------------ Looking for one
@@ -273,7 +273,7 @@ class HeartMoversPageTest : RealUse() {
         fun shown() = LISTS.flatMap(::list).filter { "dias" in it || "quase todo dia" in it }
         val all = shown()
         val of = mapOf(
-            "Compromissos" to Regex("^Compromissos da agenda | Compromisso · "), "Pessoas" to Regex("^(Chamadas|Mensagens recebidas) | (Ao telefone|Quando manda mensagem|Grupo de mensagens|Com você num compromisso) · "),
+            "Compromissos" to Regex("^Compromissos da agenda | Compromisso · "), "Pessoas" to Regex("^(Chamadas|Mensagens recebidas) | (Ao telefone|Quando envia mensagem|Grupo de mensagens|Com você num compromisso) · "),
             "Apps" to Regex(" App · "), "Lugares" to Regex("^Estar fora de casa |^Lugar das | Lugar · "), "Músicas" to Regex("^Ouvir música | Música · "),
         )
         for ((topic, words) in of) {
@@ -502,7 +502,7 @@ class HeartMoversPageTest : RealUse() {
         tap("Deixar de fora")
         assertSees("Deixar $RAFAEL de fora? As mensagens e as chamadas de apps anotadas são apagadas, e nada mais é anotado nem comparado: nem mensagens, nem chamadas, nem compromissos.")
         tap("Deixar de fora")
-        assertGone("$RAFAEL Quando manda mensagem")
+        assertGone("$RAFAEL Quando envia mensagem")
         assertTrue(await { messages() == 0 })
         assertSees("Deixados de fora $RAFAEL")
     }

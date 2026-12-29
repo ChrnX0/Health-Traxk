@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -148,6 +149,16 @@ class HeartMoversTest {
     }
 
     @Test
+    fun `what set the hour before apart and fades as it usually does leaves nothing to tell of the moment`() {
+        val life = MadeUpPulse(84)
+        val begins = life.at(77, "10:00")
+        fun more(minute: Int, beats: Double) = life.raise(listOf(Span(begins + minute * 60L, begins + minute * 60L + 60)), beats)
+        for (minute in -60 until 0) more(minute, 20.0)
+        for (minute in 0 until 120) more(minute, 20 * 0.85 * exp(-(minute + 0.5) / 150))
+        for (end in listOf("10:20", "11:00", "12:00")) assertEquals(0.0, life.of(life.mondays(end = end)).moments.first().by!!, 0.2, "until $end")
+    }
+
+    @Test
     fun `days marked as unusual count neither with nor without it`() {
         val life = MadeUpPulse(84)
         val ill = (0 until 84 step 7).take(6).map(life::date).toSet()
@@ -198,6 +209,18 @@ class HeartMoversTest {
         assertTrue(67.0 in range && range.endInclusive - range.start < 5, "$range")
         assertEquals(Position.ABOVE, told.position)
         assertEquals(Position.WITHIN, life.of(life.mondays()).moments[3].position)
+    }
+
+    @Test
+    fun `a moment is above what is usual only where the two numbers on the page say so`() {
+        // A page shows this range as "65 to 77 bpm", and beside it 64.45 as 64 and 77.55 as 78.
+        fun moment(pulse: Double?, range: ClosedRange<Double>? = 64.4..77.6) = HeartMovers.Moment(Span(0, 600), pulse, 0.0, range, counts = true)
+        assertEquals(65..77, moment(70.0).whole)
+        assertEquals(
+            listOf(Position.BELOW, Position.WITHIN, Position.WITHIN, Position.ABOVE),
+            listOf(64.45, 64.6, 77.4, 77.55).map { moment(it).position },
+        )
+        assertEquals(listOf(null, null), listOf(moment(null), moment(70.0, range = null)).map { it.position })
     }
 
     @Test
@@ -361,6 +384,18 @@ class HeartMoversTest {
     }
 
     @Test
+    fun `short pieces of something else add up, and of a short moment half is enough`() {
+        val life = MadeUpPulse(84)
+        val meetings = life.mondays()
+        // Three looks of two minutes each.
+        val looks = meetings.flatMap { m -> List(3) { Span(m.start + it * 1_200, m.start + it * 1_200 + 120) } }
+        assertEquals(listOf("looks" to 1.0), life.along(mapOf("meeting" to meetings, "looks" to looks), "meeting"))
+        val calls = meetings.map { Span(it.start, it.start + 360) }
+        fun first(minutes: Int) = calls.map { Span(it.start, it.start + minutes * 60) }
+        assertEquals(listOf("half" to 1.0), life.along(mapOf("call" to calls, "half" to first(3), "less" to first(2)), "call"))
+    }
+
+    @Test
     fun `what is there at that hour on the other days too makes no difference between them`() {
         val life = MadeUpPulse(84)
         val meetings = life.mondays()
@@ -381,9 +416,12 @@ class HeartMoversTest {
     fun `only the moments that something is told of say what else was there`() {
         val life = MadeUpPulse(84)
         val meetings = life.mondays()
-        // The band was off in the first ones, which were with somebody else.
+        val things = mapOf("meeting" to meetings, "then" to meetings.take(8), "now" to meetings.drop(8))
+        assertEquals("then", life.along(things, "meeting").single().first)
+        // Those with somebody else were in days marked as unusual, or the band was off in them.
+        assertEquals(listOf("now" to 1.0), life.along(things, "meeting", unusual = (0 until 8).mapTo(HashSet()) { life.date(it * 7) }))
         meetings.take(8).forEach { life.lose(it) }
-        assertEquals(listOf("now" to 1.0), life.along(mapOf("meeting" to meetings, "then" to meetings.take(8), "now" to meetings.drop(8)), "meeting"))
+        assertEquals(listOf("now" to 1.0), life.along(things, "meeting"))
     }
 
     @Test

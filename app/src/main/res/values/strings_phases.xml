@@ -224,6 +224,7 @@
     <string name="traxk_delete_there_off">What this app already sent stays there</string>
     <string name="traxk_delete_both_button">Delete from both</string>
     <string name="traxk_delete_done_count">Records deleted: %1$,d.</string>
+    <string name="traxk_delete_failed">Couldn’t delete. If the phone is out of space, free up some and try again.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Save battery while syncing</string>

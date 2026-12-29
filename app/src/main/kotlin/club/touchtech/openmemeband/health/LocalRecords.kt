@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
@@ -53,15 +54,18 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
 
-    /** Returns how many went. With [there], what was sent of the sleep and of the workouts goes from Health Connect too. */
+    /**
+     * Returns how many went. With [there], what was sent of the sleep and of the workouts goes from Health Connect too. Throws a [SQLiteException] where the
+     * database refuses, as on a phone without room.
+     */
     fun delete(kind: RecordKind, time: RecordTime, there: HealthConnectExport? = null): Int = when (kind) {
         RecordKind.SLEEP -> time.now().let {
             there.also(kind, it) { store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last) }
         }
         RecordKind.WORKOUTS -> time.now().let {
             there.also(kind, it) {
-                FeltEffortStore.deleteRange(context, it.first, it.last)
-                store.deleteWorkoutsRange(it.first, it.last)
+                // First what a full phone may refuse: a workout that stays keeps its rating.
+                store.deleteWorkoutsRange(it.first, it.last).also { _ -> FeltEffortStore.deleteRange(context, it.first, it.last) }
             }
         }
         RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) + TypedBodyStore.deleteRange(context, it.first, it.last) }

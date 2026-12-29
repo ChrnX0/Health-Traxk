@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.discovery.HeartMovers.Course
 import club.touchtech.openmemeband.protocol.discovery.HeartMovers.Found
 import club.touchtech.openmemeband.protocol.discovery.HeartMovers.Moment
 import club.touchtech.openmemeband.protocol.discovery.LifeThing
+import club.touchtech.openmemeband.protocol.discovery.LifeThing.Group
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
 import java.time.LocalDate
 import java.time.LocalTime
@@ -28,8 +29,9 @@ class MoverPartsTest {
         return Moment(Span(start, start + minutes * 60L), 80.0, 5.0, null, counts = true)
     }
 
+    /** All of a kind has no name of its own, as in the app. */
     private fun mover(kind: Kind, name: String, answer: Answer = Answer.HIGHER, by: Estimate? = by(5.0), days: Int = 10, moments: List<Moment> = listOf(moment("10:00", days))) =
-        Mover(LifeThing(kind, name.lowercase()), Found(answer, by, days, 0, moments), name)
+        Mover(LifeThing(kind, name.lowercase()), Found(answer, by, days, 0, moments), name.takeIf { kind.group != Group.GENERAL })
 
     // ------------------------------------------------------------------ Lines
 
@@ -76,6 +78,15 @@ class MoverPartsTest {
         assertEquals(8, told.compared, "two of them were never held against other days")
     }
 
+    @Test
+    fun `there on enough days, and hardly any day without it, isn't too few days`() {
+        fun always(days: Int, alone: Int, by: Estimate? = null) = Found(Answer.UNKNOWN, by, days, alone, emptyList()).nearlyAlways
+        assertTrue(always(days = 0, alone = 9))
+        assertTrue(always(days = 3, alone = 2), "it was there on five days, and two of them have nothing to be held against")
+        assertFalse(always(days = 3, alone = 1), "four days are too few, whatever the others are")
+        assertFalse(always(days = 9, alone = 9, by = by(1.0)), "it was held against others")
+    }
+
     // ------------------------------------------------------------------ When somebody is at a place
 
     private fun hours(vararg stays: Moment) = MoversState.usualHours(stays.toList(), zone)
@@ -112,7 +123,7 @@ class MoverPartsTest {
 
     @Test
     fun `a scale holds all it is for, zero with it, and has no more than five marks`() {
-        for (all in listOf(listOf(by(6.0)), listOf(by(-6.0)), listOf(by(11.0), by(-7.0)), listOf(by(19.0), by(-19.0)), listOf(by(48.0)), listOf(by(0.2)), emptyList())) {
+        for (all in listOf(listOf(by(6.0)), listOf(by(-6.0)), listOf(by(11.0), by(-7.0)), listOf(by(19.0), by(-19.0)), listOf(by(48.0)), listOf(by(-48.0)), listOf(by(0.2)), emptyList())) {
             val beats = Beats.of(all)
             assertTrue(0 in beats.marks, "zero is missing in ${beats.marks} for $all")
             assertTrue(beats.marks.size in 2..5, "${beats.marks} for $all")

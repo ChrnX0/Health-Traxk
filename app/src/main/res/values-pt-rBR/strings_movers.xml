@@ -73,7 +73,7 @@
     <string name="movers_kind_meeting">Compromisso</string>
     <string name="movers_kind_met">Com você num compromisso</string>
     <string name="movers_kind_called">Ao telefone</string>
-    <string name="movers_kind_wrote">Quando manda mensagem</string>
+    <string name="movers_kind_wrote">Quando envia mensagem</string>
     <string name="movers_kind_chat">Grupo de mensagens</string>
     <string name="movers_kind_person">Pessoa</string>
     <string name="movers_kind_app">App</string>

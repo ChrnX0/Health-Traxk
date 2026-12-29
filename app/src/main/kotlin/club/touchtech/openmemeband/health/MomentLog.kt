@@ -218,23 +218,18 @@ class MomentLog internal constructor(private val context: Context) : SQLiteOpenH
     }
 
     /**
-     * Only what began in [time], and the places where the phone was at no other. Returns how much that was, and nothing where a full phone has no room to
-     * delete. Where [time] goes up to [now], what is still to be found on the phone doesn't come back either.
+     * Only what began in [time], and the places where the phone was at no other. Returns how much that was. Where [time] goes up to [now], what is still to
+     * be found on the phone doesn't come back either. Unlike what takes all of it, this throws where a full phone has no room to delete.
      */
     fun erase(now: Long, time: LongRange): Int {
         val gone = count(time)
         val upToNow = now in time
-        try {
-            writableDatabase.together {
-                for ((table, first) in SPANNED + ("fixes" to "at")) this@MomentLog.delete(table, "$first BETWEEN ? AND ?", time.first, time.last)
-                forgetPlaces()
-                if (upToNow) mark(APPS_READ, now)
-            }
-            tidy()
-        } catch (e: SQLiteException) {
-            failed(e)
-            return 0
+        writableDatabase.together {
+            for ((table, first) in SPANNED + ("fixes" to "at")) this@MomentLog.delete(table, "$first BETWEEN ? AND ?", time.first, time.last)
+            forgetPlaces()
+            if (upToNow) mark(APPS_READ, now)
         }
+        tidy()
         choices.edit(context) { if (upToNow) it.put(ERASED, now) }
         return gone
     }

@@ -1033,7 +1033,7 @@ abstract class RealApp {
             send(MotionEvent.ACTION_MOVE, on.y + step * i)
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-        heldCharts()
+        held()
         send(MotionEvent.ACTION_UP, on.y + step * 8)
         ShadowChoreographer.setPaused(false)
         settle(400)

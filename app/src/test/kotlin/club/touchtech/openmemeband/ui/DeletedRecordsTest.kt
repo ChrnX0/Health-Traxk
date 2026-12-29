@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -13,6 +14,7 @@ import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Message
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
@@ -22,6 +24,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -195,6 +198,33 @@ class DeletedRecordsTest : WholeTexts() {
         tap("Apagar deste celular")
         assertSees("Registros apagados: 1.")
         assertTrue(!log.noted().any)
+    }
+
+    /** Whoever has a full phone comes here to make some room, and to delete takes some too. The app closed at this. */
+    @Test
+    fun `where a full phone has no room to delete, all stays as it was and the page says why`() {
+        workout(daysAgo = 1)
+        val done = store.workouts().single().let { Span(it.start, it.end) }
+        FeltEffortStore.rate(app, done, 7)
+        val log = MomentLog.get(app).apply { message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false)) }
+        page()
+        val databases = listOf(store, log).map { it.writableDatabase }
+        databases.forEach { it.execSQL("PRAGMA query_only = true") }
+        try {
+            for (kind in listOf("Treinos", "Pessoas, apps e lugares")) {
+                tap(kind)
+                tap("Apagar os dados escolhidos")
+                tap("Apagar deste celular")
+                assertSees("Não foi possível apagar. Se o celular estiver sem espaço, libere um pouco e tente de novo.")
+                pass(Duration.ofSeconds(12))
+                assertGone("Não foi possível apagar.")
+            }
+        } finally {
+            databases.forEach { it.execSQL("PRAGMA query_only = false") }
+        }
+        assertEquals(listOf(1L), workouts())
+        assertEquals(listOf(done), FeltEffortStore.given(app).map { it.workout })
+        assertEquals(1, log.messages().size)
     }
 
     @Test

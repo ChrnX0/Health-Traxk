@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.MomentLog.LeftOut
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -260,10 +262,10 @@ class MomentLogTest {
     }
 
     @Test
-    fun `nothing is said to be erased where a full phone has no room for it`() {
+    fun `where a full phone has no room to erase a part, whoever asked for it is told, and all is as it was`() {
         log.message("chat", ana)
         nothingChanges(true)
-        assertEquals(0, log.erase(now, 0..now))
+        assertThrows(SQLiteException::class.java) { log.erase(now, 0..now) }
         nothingChanges(false)
         assertEquals(listOf(ana), log.messages())
         assertNull("and so all is still to be noted", log.appsReadUntil())
