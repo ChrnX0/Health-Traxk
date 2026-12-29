@@ -1,6 +1,7 @@
 // What an accelerometer on a wrist reads, made up: sets, rests, walks. The same numbers every time.
 
-function numbers(seed) {
+/** Numbers between 0 and 1, the same ones for the same [seed]. */
+export function numbers(seed) {
   let a = seed * 2654435761
   return () => {
     a = (a + 0x6d2b79f5) | 0
@@ -16,9 +17,9 @@ const smooth = (u) => (1 - Math.cos(Math.PI * Math.min(Math.max(u, 0), 1))) / 2
 /**
  * A wrist with nothing done yet: still(), reps(), about() and walk() add what it does next, off() a time with no reading, and
  * each tells when it began and ended. A reading comes every [every] ms, up to [jitter] ms late, and one g is [unit]. The band is
- * worn turned by [worn] degrees.
+ * worn turned by [worn] degrees, and its readings are [noise] g off.
  */
-export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, seed = 1, start = 1_790_000_000_000 } = {}) {
+export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, noise = 0.015, seed = 1, start = 1_790_000_000_000 } = {}) {
   const random = numbers(seed)
   const parts = []
   let end = start
@@ -31,12 +32,16 @@ export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, seed = 1, st
   }
   const still = (seconds) => add(seconds, () => [0, 0, 0])
 
-  /** [n] repetitions of [seconds] each, the forearm turning by [turn] degrees and rising [high] metres; the last is [slower] times as long as the first. */
-  function reps(n, seconds, { turn = 70, high = 0.3, up = 0.4, slower = 1, uneven = 0.05 } = {}) {
+  /**
+   * [n] repetitions of [seconds] each, the forearm turning by [turn] degrees and rising [high] metres, [up] of the time on the way
+   * there. The last is [slower] times as long as the first. After each the arm waits [hold] seconds, and all the time it leans by
+   * [lean] degrees.
+   */
+  function reps(n, seconds, { turn = 70, high = 0.3, up = 0.4, slower = 1, uneven = 0.05, hold = 0, lean = 0 } = {}) {
     const ends = []
     let t = 0
     for (let i = 0; i < n; i++) {
-      t += seconds * (1 + (slower - 1) * (i / Math.max(n - 1, 1))) * (1 + uneven * (2 * random() - 1))
+      t += seconds * (1 + (slower - 1) * (i / Math.max(n - 1, 1))) * (1 + uneven * (2 * random() - 1)) + hold
       ends.push(t)
     }
     let i = 0
@@ -44,9 +49,9 @@ export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, seed = 1, st
       while (i > 0 && s < ends[i - 1]) i--
       while (i < n - 1 && s >= ends[i]) i++
       const from = i ? ends[i - 1] : 0
-      const u = (s - from) / (ends[i] - from)
+      const u = Math.min((s - from) / (ends[i] - from - hold), 1)
       const at = u < up ? smooth(u / up) : 1 - smooth((u - up) / (1 - up))
-      return [turn * RADIANS * at, 0, high * at]
+      return [turn * RADIANS * at, lean * RADIANS, high * at]
     })
   }
 
@@ -84,8 +89,8 @@ export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, seed = 1, st
 
   /** Everything read so far, in order: {x, y, z, at}. */
   function readings() {
-    const noise = numbers(seed + 1000)
-    const around = () => Math.sqrt(-2 * Math.log(1 - noise())) * Math.cos(2 * Math.PI * noise())
+    const next = numbers(seed + 1000)
+    const around = () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next())
     const all = []
     const c = Math.cos(worn * RADIANS)
     const s = Math.sin(worn * RADIANS)
@@ -98,8 +103,8 @@ export function wrist({ every = 20, jitter = 0, unit = 1, worn = 0, seed = 1, st
         const [turn, lean, h1] = pose(t)
         const [, , h2] = pose(Math.min((to - from) / 1000, t + H))
         const push = 1 + (h0 - 2 * h1 + h2) / (H * H) / 9.81
-        const g = [Math.sin(turn), Math.sin(lean) * Math.cos(turn), Math.cos(lean) * Math.cos(turn)].map((v) => v * push + 0.015 * around())
-        all.push({ x: (c * g[0] - s * g[1]) * unit, y: (s * g[0] + c * g[1]) * unit, z: g[2] * unit, at: at + Math.floor(jitter * noise()) })
+        const g = [Math.sin(turn), Math.sin(lean) * Math.cos(turn), Math.cos(lean) * Math.cos(turn)].map((v) => v * push + noise * around())
+        all.push({ x: (c * g[0] - s * g[1]) * unit, y: (s * g[0] + c * g[1]) * unit, z: g[2] * unit, at: at + Math.floor(jitter * next()) })
       }
     }
     return all

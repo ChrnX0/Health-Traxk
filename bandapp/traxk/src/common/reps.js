@@ -37,7 +37,6 @@ const ENOUGH = 10 // … and for the run to be a set.
 // Going round the ring.
 const STAY = 0.15
 const SKIP = 0.5
-const ENTER = 2
 const WORTH = 3 // What a tenth close to the movement is worth, and
 const WORST = 12 // the most that one far from it costs.
 const SOFT = 0.12 // How far from the movement a reading may be, beside what the movement itself spans.
@@ -52,7 +51,7 @@ const zeros = (n) => {
 }
 
 /** The value in the middle of [d], which it leaves in another order. */
-function middle(d) {
+export function middle(d) {
   const k = d.length >> 1
   let lo = 0
   let hi = d.length - 1
@@ -83,10 +82,10 @@ function middle(d) {
 /**
  * A count for one set. [now] is the clock that says how long work() has been at it.
  *
- * add(x, y, z, at): a reading, in any unit, at the time [at] in ms. work(until): does what waits until [now] says [until], and
- * tells whether something is left. tick(at): the time, for when no reading comes. stop(): none will come for now, and what goes on
- * is over. count(goal): what it counted, or null. failed(): '' or why it counts no further, 'gap' (the readings stopped in the
- * middle of a count) or 'slow'; what was counted before that stays.
+ * add(x, y, z, at): a reading, in any unit, at the time [at] in ms. work(until): does what waits, until [now] says [until].
+ * tick(at): the time, for when no reading comes. stop(): none will come for now, and what goes on is over. count(goal): what it
+ * counted, or null. failed(): '' or why it counts no further, 'gap' (the readings stopped in the middle of a count) or 'slow';
+ * what was counted before that stays.
  */
 export function repCounter({ now = Date.now } = {}) {
   let why = ''
@@ -116,7 +115,7 @@ export function repCounter({ now = Date.now } = {}) {
   const products = zeros(LAGS)
   let paths = [zeros(LAGS), zeros(LAGS), zeros(LAGS), zeros(LAGS), zeros(LAGS)]
   let spare = [zeros(LAGS), zeros(LAGS), zeros(LAGS), zeros(LAGS), zeros(LAGS)]
-  let best = null
+  let best = null // The path that is worth the most now.
 
   let run = null // The movement that the wrist goes round now.
   let low = 0 // No run begins before this tenth: what came before it is counted.
@@ -125,7 +124,6 @@ export function repCounter({ now = Date.now } = {}) {
 
   function forget() {
     n = low = 0
-    best = null
     for (let i = 0; i < SUMS; i++) CX[i] = CY[i] = CZ[i] = CQ[i] = 0
     for (let l = 0; l < LAGS; l++) products[l] = paths[0][l] = 0
   }
@@ -177,9 +175,8 @@ export function repCounter({ now = Date.now } = {}) {
     while (!why && (job || line.length)) {
       if (job) step()
       else take(line.shift())
-      if (now() >= until) break
+      if (now() >= until) return
     }
-    return !why && (job !== null || line.length > 0)
   }
 
   function stop() {
@@ -300,17 +297,15 @@ export function repCounter({ now = Date.now } = {}) {
     const old = paths
     paths = spare
     spare = old
-    if (at >= 0 && (!best || top > best.v || (!run && began2[at] > best.t))) best = { v: top, t, began: began2[at], when: when2[at], size: size2[at] }
+    best = at < 0 ? null : { v: top, began: began2[at], when: when2[at], size: size2[at] }
   }
 
-  /** A run from the two rounds most alike of [b], or null when they are no longer kept. */
+  /** A run from the two rounds most alike of [b]. */
   function begin(b) {
     const P = b.size
-    const oldest = Math.max(0, n - KEEP)
-    if (b.began < oldest || b.when - 2 * P + 1 < oldest) return null
     const K = Math.min(Math.max(Math.round(P / 1.2), 6), 24)
     const r = {
-      P, K, v: b.v, from: Math.max(oldest, low, b.began - 3 * P), set: false, shown: 0, sure: false, since: 0, first: 0, fitted: 0, far: -1, went: 0,
+      P, K, v: b.v, from: Math.max(low, n - KEEP, b.began - 3 * P), set: false, shown: 0, sure: false, since: 0, first: 0, fitted: 0, far: -1, went: 0,
       X: zeros(K), Y: zeros(K), Z: zeros(K), N: 0, V: 0, square: 0, unit: 1,
     }
     for (let k = 0; k < K; k++) {
@@ -401,8 +396,8 @@ export function repCounter({ now = Date.now } = {}) {
         v = c1[k] + SKIP
         w = 2
       }
-      if (ENTER < v) {
-        v = ENTER
+      if (v > 0) {
+        v = 0
         w = 3
       }
       const dx = x - rx[k]
@@ -439,9 +434,13 @@ export function repCounter({ now = Date.now } = {}) {
 
   const turns = (r) => r.a / r.K
 
-  /** Goes back along the way that [r] took, telling [each] the tenth, the place and how it was reached. */
+  /**
+   * Goes back along the way that [r] took, telling [each] the tenth, its place and how many places the wrist had gone through by
+   * then. Sees again since when it goes, and when the first turn began.
+   */
   function retrace(r, each) {
     let k = r.k
+    let gone = r.a
     for (let t = r.t; ; t--) {
       let v = r.back[t - r.from]
       let j = k
@@ -450,8 +449,12 @@ export function repCounter({ now = Date.now } = {}) {
         j -= 12
       }
       const w = ((v % 16777216) >> (2 * j)) & 3
-      each(t, k, w)
-      if (w === 3 || t === r.from) return t
+      each(t, k, gone)
+      // The arm that rests before the first turn may take a place or two, and that is not yet the movement.
+      if (gone > r.K / 8) r.first = t
+      r.since = t
+      if (w === 3) return
+      gone -= w
       k = (k - w + r.K) % r.K
     }
   }
@@ -466,8 +469,7 @@ export function repCounter({ now = Date.now } = {}) {
     const sum = [zeros(K), zeros(K), zeros(K)]
     const many = zeros(K)
     const far = []
-    r.since = retrace(r, (t, k, w) => {
-      if (w) r.first = t
+    retrace(r, (t, k) => {
       const i = t % KEEP
       const dx = X[i] - r.X[k]
       const dy = Y[i] - r.Y[k]
@@ -513,29 +515,26 @@ export function repCounter({ now = Date.now } = {}) {
 
   function decide(t) {
     if (!run) {
-      if (best && best.v >= BEGIN && best.t === t) {
-        const r = begin(best)
-        if (r) goOver(r, 2)
-      }
+      if (best && best.v >= BEGIN) goOver(begin(best), 2)
       return
     }
     const r = run
+    // Learning again may find less of it than before, and that is no standstill.
     if (r.far < 0 || r.a >= r.far + PART * r.K || r.a < r.far - r.K / 2) {
       r.far = r.a
       r.went = r.t
     }
     if (t - r.went >= Math.max(25, 1.2 * r.P)) return end(r)
-    if (best && best.began <= r.t) r.v = Math.max(r.v, best.v)
+    if (best) r.v = Math.max(r.v, best.v)
     if (turns(r) - r.fitted >= RELEARN && learn(r)) goOver(r, 1)
     else show(r)
   }
 
-  /** The number of the run that goes on: once it is a set, and never one less than was on show. */
+  /** The number of the run that goes on, once it is a set. What was on show is never taken back. */
   function show(r) {
     if (!r.set && !isSet(r)) return
     r.set = true
-    const c = Math.floor(turns(r) + ALMOST)
-    if (c > r.shown || c < r.shown - 1) r.shown = c
+    r.shown = Math.max(r.shown, Math.floor(turns(r) + ALMOST))
     // With little of a turn too much or missing, the count closed round.
     const left = turns(r) - r.shown
     r.sure = left > -0.15 && left < 0.3
@@ -544,29 +543,20 @@ export function repCounter({ now = Date.now } = {}) {
   /** The wrist stopped going round [r]. */
   function end(r) {
     run = null
-    best = null
     for (let l = 0; l < LAGS; l++) paths[0][l] = 0
     if (!r.set) return
     low = r.t + 1
-    // The set is the turns that were counted: neither the arm that takes its place before nor the one that puts the weight down.
-    const places = Math.min(r.shown * r.K, r.a)
-    let gone = 0
-    let from = -1
+    // What comes after the last turn that was counted is the arm that puts the weight down.
+    const last = Math.min(r.shown * r.K, r.a)
     let to = r.went
-    if (kept(r)) {
-      r.since = retrace(r, (t, k, w) => {
-        if (gone <= r.a - places) to = t
-        if (from < 0 && gone >= places) from = t
-        if (w < 3) gone += w
-      })
-    }
-    counts.push(told(r, from < 0 ? r.first : from + 1, to, false))
+    if (kept(r)) retrace(r, (t, k, gone) => { if (gone >= last) to = t })
+    counts.push(told(r, to, false))
   }
 
   /** What there is to say of [r], in tenths since 1970. */
-  const told = (r, from, to, going) => ({ n: r.shown, sure: r.sure, going, from: zero + from, to: zero + to + 1, since: zero + r.since, until: zero + r.t + 1, P: r.P, V: r.V, square: r.square, mean: r.mean })
+  const told = (r, to, going) => ({ n: r.shown, sure: r.sure, going, from: zero + r.first, to: zero + to + 1, since: zero + r.since, until: zero + r.t + 1, P: r.P, square: r.square, mean: r.mean })
 
-  const going = () => told(run, run.first, run.went, true)
+  const going = () => told(run, run.went, true)
 
   /** Whether [b] is the movement of [a] going on, after a change in how it is done or after a pause. */
   function goesOn(a, b) {
@@ -574,7 +564,7 @@ export function repCounter({ now = Date.now } = {}) {
     const pause = b.since - a.until
     if (pause <= 30) return true
     const d = a.mean.reduce((s, v, k) => s + (v - b.mean[k]) * (v - b.mean[k]), 0)
-    return pause <= 300 && d <= 0.1 * a.square && Math.max(a.V / b.V, b.V / a.V) <= 2
+    return pause <= 300 && d <= 0.1 * a.square
   }
 
   function count(goal) {

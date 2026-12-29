@@ -1,8 +1,8 @@
 // The count of the repetitions, from what the accelerometer reads: made-up wrists here, the readings of real people in people.test.mjs.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { repCounter } from '../src/common/reps.js'
-import { wrist } from './wrist.mjs'
+import { middle, repCounter } from '../src/common/reps.js'
+import { numbers, wrist } from './wrist.mjs'
 
 /** Gives the counter every reading of [w], with all the time it wants for its work. Calls [each] after each one. */
 function hear(counter, w, goal = 10, each = () => {}) {
@@ -48,6 +48,19 @@ test('the number goes up one at a time while the set goes on, and is there from 
   for (const [n, at] of seen) assert.ok(at < set.to + 3500 && n * 2.3 <= (at - set.from) / 1000 + 1.2, `${n} at ${at - set.from} ms`)
 })
 
+test('while the set goes on, it is known when it began, and before it is closed, when it ended', () => {
+  for (const seconds of [1.4, 2.4, 4]) {
+    const [w, set] = around((w) => w.reps(8, seconds))
+    let last = null
+    hear(repCounter(), w, 8, (c) => {
+      if (!c || !c.going) return
+      within(`${c.n} of ${seconds} s, the beginning`, c.from, set.from, 700)
+      last = c
+    })
+    within(`${seconds} s, the end`, last.to, set.to, 400 * seconds)
+  }
+})
+
 test('the end is told within four seconds, though the arm rests as it does between two repetitions', () => {
   for (const seconds of [1.4, 2, 2.4, 3]) {
     const [w, set] = around((w) => w.reps(8, seconds))
@@ -58,9 +71,15 @@ test('the end is told within four seconds, though the arm rests as it does betwe
 })
 
 test('sets quick and slow, short and long', () => {
-  const kinds = [[4, 4], [5, 3.6], [6, 3], [8, 2.6], [12, 2], [15, 1.7], [20, 1.4], [30, 1.1]]
+  const kinds = [[5, 6], [5, 5.5], [4, 4], [5, 3.6], [6, 3], [8, 2.6], [12, 2], [15, 1.7], [20, 1.4], [30, 1.1]]
   const got = kinds.map(([n, seconds]) => hear(repCounter(), around((w) => w.reps(n, seconds))[0], n)?.n)
   assert.deepEqual(got, kinds.map(([n]) => n))
+})
+
+test('a set with the arm still for three seconds after each repetition is not over before its end', () => {
+  const [w, set] = around((w) => w.reps(8, 2.2, { hold: 3 }))
+  const c = hear(repCounter(), w, 8, (c, at) => assert.ok(!c || c.going || at > set.to - 3000, `over ${set.to - at} ms before its end`))
+  assert.equal(c.n, 8)
 })
 
 test('big movements and small ones', () => {
@@ -91,6 +110,27 @@ test('nothing is counted in an arm that rests, that goes about, or that did only
   assert.equal(hear(repCounter(), around((w) => w.reps(2, 2.4))[0]), null)
 })
 
+test('a tremble is no repetition, however even it is', () => {
+  for (const least of [{ turn: 5, high: 0.02 }, { turn: 6, high: 0 }]) assert.equal(hear(repCounter(), around((w) => w.reps(12, 2, least))[0]), null, JSON.stringify(least))
+})
+
+test('a band that lay still, with all its readings the same, counts afterwards as any other', () => {
+  const w = wrist({ noise: 0 })
+  w.still(60)
+  w.reps(10, 2.4)
+  w.still(8)
+  assert.equal(hear(repCounter(), w).n, 10)
+})
+
+test('a knock in the middle of a set changes nothing', () => {
+  for (const seconds of [1, 2, 3]) {
+    const [w, set] = around((w) => w.reps(8, seconds))
+    const knock = set.from + 4300 * seconds
+    const readings = w.readings().map((r) => (r.at >= knock && r.at < knock + 100 ? { ...r, x: 9 * r.x, y: r.y + 6, z: 9 * r.z } : r))
+    assert.equal(hear(repCounter(), { readings: () => readings }, 8).n, 8, `${seconds} s`)
+  }
+})
+
 test('a set that gets slower to the end', () => {
   for (const slower of [1.5, 2]) assert.equal(hear(repCounter(), around((w) => w.reps(10, 2, { slower }))[0]).n, 10, `${slower} times`)
 })
@@ -101,6 +141,19 @@ test('a set with a pause in it is one set', () => {
     const c = hear(repCounter(), w)
     assert.equal(c.n, 10, `${pause} s`)
     within('from the first repetition to the last', c.to - c.from, (10 * 2.4 + pause) * 1000, 2000)
+  }
+})
+
+test('what came before a pause is counted once', () => {
+  for (const pause of [2.9, 3.1, 3.3]) assert.equal(hear(repCounter(), around((w) => { w.reps(6, 3.6); w.still(pause); w.reps(4, 3.6) }, { seed: 3 })[0]).n, 10, `${pause} s`)
+})
+
+test('a set that goes on in another posture is one set, unless there was a rest between', () => {
+  const [on] = around((w) => { w.reps(6, 2.4); w.reps(6, 2.4, { lean: 60 }) })
+  assert.equal(hear(repCounter(), on, 12).n, 12)
+  for (const rest of [7, 10]) {
+    const [rested] = around((w) => { w.reps(10, 2.4); w.still(rest); w.reps(8, 2.4, { lean: 60 }) })
+    assert.equal(hear(repCounter(), rested).n, 10, `${rest} s`)
   }
 })
 
@@ -138,6 +191,11 @@ test('of a walk and a set, the one nearest to what was to be done', () => {
   w.reps(10, 2.6)
   w.still(8)
   assert.equal(hear(repCounter(), w).n, 10)
+})
+
+test('of two movements that are nearly as far from what was to be done, the first', () => {
+  const [w] = around((w) => { w.reps(8, 3); w.still(10); w.reps(10, 1.5) })
+  assert.equal(hear(repCounter(), w).n, 8)
 })
 
 test('a few movements before the set, too few to be it: the set is on show from its beginning', () => {
@@ -231,6 +289,22 @@ test('told to stop, it closes the count that goes on and can listen again later'
   assert.equal(counter.count(8).n, 8, 'the first is still there for who was to do eight')
 })
 
+test('told to stop at any moment, it can listen again', () => {
+  const w = wrist()
+  w.still(3)
+  w.reps(4, 2.4)
+  const readings = w.readings()
+  const later = wrist({ start: w.now() + 60_000 })
+  later.still(2)
+  for (let n = 150; n <= readings.length; n += 3) {
+    const counter = repCounter()
+    hear(counter, { readings: () => readings.slice(0, n) })
+    counter.stop()
+    hear(counter, later)
+    assert.equal(counter.failed(), '', `after ${n} readings`)
+  }
+})
+
 test('a set that goes on after it was told to stop for a moment is one set', () => {
   const w = wrist()
   w.still(6)
@@ -294,6 +368,18 @@ test('a clock put back in the middle of a set takes nothing away, and the times 
   within('the end', c.to, set.to - 7000, 700)
 })
 
+test('a clock put back and then no reading: the count waits no longer for that', () => {
+  const w = wrist()
+  w.still(5)
+  const set = w.reps(6, 2.4)
+  const counter = repCounter()
+  hear(counter, { readings: () => w.readings().map((r) => (r.at > set.from + 8000 ? { ...r, at: r.at - 7000 } : r)) })
+  counter.tick(set.to - 7000 + 900)
+  assert.equal(counter.count(10).n, 6)
+  counter.tick(set.to - 7000 + 1200)
+  assert.equal(counter.failed(), 'gap')
+})
+
 test('a clock put forward by less than a second, too', () => {
   const w = wrist()
   w.still(5)
@@ -338,9 +424,24 @@ test('the work done bit by bit gives the same count, and no bit goes on past its
     counter.work(until)
     late = Math.max(late, now() - until)
   }
-  while (counter.work(now() + 4));
+  counter.work(Infinity)
   assert.deepEqual(counter.count(17), whole)
   assert.ok(late <= 3, `${late} looks at the clock after its time`)
+})
+
+test('going over a long set again is cut in steps of six tenths at most', () => {
+  let looks = 0
+  const counter = repCounter({ now: () => { looks++; return 0 } })
+  const [w] = around((w) => w.reps(60, 2.3))
+  let most = 0
+  for (const r of w.readings()) {
+    counter.add(r.x, r.y, r.z, r.at)
+    looks = 0
+    counter.work(Infinity)
+    most = Math.max(most, looks)
+  }
+  // The last time that it goes over the set there are at least 56 repetitions of it.
+  assert.ok(most >= 56 * 23 / 6, `the clock was looked at ${most} times`)
 })
 
 test('a band too slow for it gives up instead of counting late', () => {
@@ -358,8 +459,11 @@ test('a band too slow for it gives up instead of counting late', () => {
 })
 
 test('a set of four minutes', () => {
-  const [w] = around((w) => w.reps(100, 2.4))
-  assert.equal(hear(repCounter(), w, 100).n, 100)
+  const [w, set] = around((w) => w.reps(100, 2.4))
+  const c = hear(repCounter(), w, 100)
+  assert.equal(c.n, 100)
+  within('the beginning', c.from, set.from, 700)
+  within('the end', c.to, set.to, 700)
 })
 
 test('after a long time with nothing to count, a set is counted as any other', () => {
@@ -371,4 +475,13 @@ test('after a long time with nothing to count, a set is counted as any other', (
   assert.equal(c.n, 10)
   within('the beginning', c.from, set.from, 700)
   within('the end', c.to, set.to, 700)
+})
+
+test('the value in the middle, of any list', () => {
+  const next = numbers(7)
+  for (let n = 1; n <= 60; n++) {
+    const list = Array.from({ length: n }, () => Math.floor(next() * 12))
+    const sorted = [...list].sort((a, b) => a - b)
+    assert.equal(middle([...list]), (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2, `${list}`)
+  }
 })

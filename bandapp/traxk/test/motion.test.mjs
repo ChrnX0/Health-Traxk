@@ -5,7 +5,7 @@ import { createMotion } from '../src/common/motion.js'
 
 /**
  * A sensor with one place for who listens: a request made while it is taken does nothing, and giving it up takes a moment, which
- * takes a new request with it. It refuses the paces in [refuses]. [pass] lets the time go by.
+ * takes a new request with it. It refuses the paces in [refuses]. [pass] lets the time go by, and [clock] moves what it says.
  */
 function aSensor({ refuses = [], throws = false } = {}) {
   let now = 1_790_000_000_000
@@ -18,6 +18,7 @@ function aSensor({ refuses = [], throws = false } = {}) {
     mute: false,
     now: () => now,
     hears: () => listener !== null,
+    clock(ms) { now += ms },
     subscribeAccelerometer({ interval, callback, fail }) {
       s.asked.push(interval)
       if (throws) throw new Error('no such thing')
@@ -107,6 +108,75 @@ test('readings that stop for a while are waited for, and then asked for again', 
   s.mute = true
   s.pass(3000, motion.tick)
   assert.equal(s.asked.length, 2)
+})
+
+test('readings that stall now and then are asked for again each time', () => {
+  const s = aSensor()
+  const { motion, got } = aMotion(s)
+  motion.start()
+  for (let i = 0; i < 6; i++) {
+    s.mute = false
+    s.pass(1000, motion.tick)
+    s.mute = true
+    s.pass(3000, motion.tick)
+  }
+  assert.deepEqual([s.asked.length, got.ended], [7, 0])
+})
+
+test('each time that the readings are wanted, it asks as many times before it gives up', () => {
+  const s = aSensor()
+  s.mute = true
+  const { motion, got } = aMotion(s)
+  motion.start()
+  s.pass(4000, motion.tick)
+  assert.deepEqual([s.asked.length, got.ended], [2, 0])
+  motion.stop()
+  motion.start()
+  s.pass(4000, motion.tick)
+  assert.deepEqual([s.asked.length, got.ended], [4, 0])
+  s.pass(5000, motion.tick)
+  assert.deepEqual([s.asked.length, got.ended], [5, 1])
+})
+
+test('with the clock put back, silence is still silence', () => {
+  const s = aSensor()
+  const { motion } = aMotion(s)
+  motion.start()
+  s.pass(1000, motion.tick)
+  s.mute = true
+  s.clock(-3600_000)
+  s.pass(500, motion.tick)
+  assert.equal(s.asked.length, 2)
+})
+
+test('a refusal that comes late changes nothing', () => {
+  const s = aSensor()
+  const refusals = []
+  s.subscribeAccelerometer = ({ interval, fail }) => {
+    s.asked.push(interval)
+    refusals.push(fail)
+  }
+  const { motion, got } = aMotion(s)
+  motion.start()
+  motion.stop()
+  refusals.shift()()
+  assert.deepEqual([s.asked, got.ended], [['game'], 0], 'nobody listens any more')
+  motion.start()
+  s.pass(3000, motion.tick)
+  assert.deepEqual(s.asked, ['game', 'game', 'game'])
+  refusals.splice(0).forEach((fail) => fail())
+  assert.deepEqual([s.asked, got.ended], [['game', 'game', 'game', 'ui'], 0], 'the second refusal says no more than the first')
+})
+
+test('a band that fails when it is let go takes nothing down', () => {
+  const s = aSensor()
+  const { motion, got } = aMotion(s)
+  s.unsubscribeAccelerometer = () => { throw new Error('no such thing') }
+  motion.start()
+  s.pass(100)
+  motion.stop()
+  s.pass(100)
+  assert.equal(got.readings.length, 5)
 })
 
 test('a band that refuses fifty readings a second is asked for fewer from then on', () => {

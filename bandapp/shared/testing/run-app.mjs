@@ -8,14 +8,15 @@ import vm from 'node:vm'
 /**
  * The band's side of things that outlive one run of the app. Reading a key in `unreadable` fails, writing it works.
  * `tells` is what it lets a page know of a finger: its touches, its clicks or both. `lookMs` is how long each look at the clock
- * takes, for a band too slow for what the page does.
+ * takes, for a band too slow for what the page does. `aheadMs` is how far its clock is from `now`: the phone sets it whenever it
+ * connects, and the page then finds another hour while no time goes by.
  *
  * `arm(now)` is what the accelerometer reads, null when there is none. The band refuses the paces in `refuses` and tells nothing
  * while `mute`; `asked` has the paces asked for, and `listening` says whether somebody has the only place for who listens.
  */
 export function newBand(now = Date.UTC(2026, 11, 22, 10, 30)) {
   return {
-    now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, screenCalls: 0, sent: [], phone: null, tells: ['touch', 'click'], lookMs: 0,
+    now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, screenCalls: 0, sent: [], phone: null, tells: ['touch', 'click'], lookMs: 0, aheadMs: 0,
     arm: () => ({ x: 0, y: 0, z: 9.8 }), refuses: [], mute: false, asked: [], listening: false,
   }
 }
@@ -83,7 +84,7 @@ export function runApp(file, band) {
   }
 
   const context = vm.createContext({ console })
-  context.bandNow = () => (band.now += band.lookMs)
+  context.bandNow = () => (band.now += band.lookMs) + band.aheadMs
   vm.runInContext(`{
     const Real = Date
     globalThis.Date = class extends Real {

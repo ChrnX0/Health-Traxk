@@ -1737,13 +1737,13 @@ export default {
     this.load = choice.w === null ? t.body : kgText(choice.w, cfg.l)
     this.loadClass = firstFit(this.load, LOAD_ROOM, LOAD_STEPS).name
     this.stepText = t.step + kgText(step, cfg.l)
+    told = counter ? counter.count(choice.r) : null
     this.drawReps()
   },
 
   // A number set by hand stays, and so does that of the plan where the wrist can't know better. What it counted is told beside it.
   drawReps() {
     const t = this.t
-    told = counter ? counter.count(choice.r) : null
     this.reps = choice.ownR ? choice.r : proposal(choice.r, told, missesOf(misses || [], choice.x))
     const likely = told !== null && isLikely(told.n, choice.r)
     this.unit = !likely ? t.reps : told.n === this.reps ? t.counted : t.wristSaid + told.n
@@ -1831,7 +1831,8 @@ export default {
     if (set.u) e.u = 1
     this.deafen()
     const c = counter && counter.count(choice.r)
-    if (c && isLikely(c.n, set.r)) {
+    const likely = c && isLikely(c.n, choice.r)
+    if (likely) {
       e.from = Math.round(c.from / 1000)
       e.to = Math.min(at, Math.round(c.to / 1000))
       e.c = c.n
@@ -1839,13 +1840,12 @@ export default {
     this.note(e)
     past = { counter, misses }
     counter = null
-    if (c && misses && isLikely(c.n, choice.r)) this.saveMisses(withCount(misses, choice.x, c.n, set.r))
+    if (likely && misses) this.saveMisses(withCount(misses, choice.x, c.n, set.r))
     this.nextChoice()
     this.showRest()
   },
 
   saveMisses(list) {
-    if (JSON.stringify(list) === JSON.stringify(misses)) return
     misses = list
     sset(K_WRIST, misses)
   },
@@ -1859,7 +1859,7 @@ export default {
   closeSession() {
     this.moveOn(session)
     session = null
-    rest = past = null
+    rest = null
     restS = 0
     this.hasSession = false
     this.saveSession()
@@ -1898,7 +1898,7 @@ export default {
     if (now < rest.until) {
       if (this.state !== 'rest') return
       this.drawCount(now)
-      if (!listening && rest.until - now <= EARLY_MS) this.listen()
+      if (rest.until - now <= EARLY_MS) this.listen()
       return
     }
     const late = now - rest.until > LATE_MS
@@ -1940,7 +1940,6 @@ export default {
     this.deafen()
     counter = past && past.counter
     if (past && past.misses) this.saveMisses(past.misses)
-    past = null
     this.showSet()
   },
 
@@ -1982,7 +1981,6 @@ export default {
 
   // The band won't be read, or nobody has been there for long. What was counted stays.
   giveUp(now) {
-    if (!listening) return
     this.deafen()
     if (this.state !== 'rest') this.keepOn(false)
     this.look(now)
@@ -1993,12 +1991,12 @@ export default {
     counter.add(x, y, z, now)
     counter.work(now + Math.min(WORK_MS, (now - heardAt) / 2))
     heardAt = now
-    if (Math.abs(now - lookedAt) >= LOOK_MS) this.follow(now)
+    if (now - lookedAt >= LOOK_MS) this.follow(now)
   },
 
   follow(now) {
     if (counter.failed() === 'slow') tired = true
-    if (counter.failed() || (this.state !== 'rest' && Math.abs(now - signAt) > ALONE_MS)) this.giveUp(now)
+    if (counter.failed() || now - signAt > ALONE_MS) this.giveUp(now)
     else this.look(now)
   },
 
@@ -2016,11 +2014,10 @@ export default {
         this.state = 'set'
         if (told && isLikely(told.n, choice.r)) buzz('short')
       }
-    } else if (this.state === 'set' && more && this.trusted() && Math.abs(now - touchedAt) >= PRESS_MS) {
-      turnedAt = now
+    } else if (this.state === 'set' && more && this.trusted() && now - touchedAt >= PRESS_MS) {
       this.state = 'live'
     }
-    if (this.state !== 'rest' && !sameCount(told, before)) this.drawReps()
+    if (!sameCount(told, before)) this.drawReps()
   },
 
   // An exercise that the wrist got wrong each time has its count told, and no more than that.

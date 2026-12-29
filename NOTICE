@@ -65,5 +65,9 @@ androidtvremote2 (messages and pairing  Apache-2.0          material-symbols-Apa
 You Snooze You Win, PhysioNet/CinC      ODC-By-1.0          physionet-challenge-2018-ODC-By-1.0.txt
   Challenge 2018 (its nights trained
   what looks for pauses in breathing)
+Exercise Recognition from Wearable      CDLA-Permissive-2.0 recofit-CDLA-Permissive-2.0.txt
+  Sensors, Microsoft Research (its
+  recordings tuned what counts
+  repetitions; twelve are in its tests)
 Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
                                         License (not free)
