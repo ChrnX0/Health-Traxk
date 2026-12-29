@@ -55,6 +55,8 @@ public class Walk extends Hand {
             + "|preparando|processando|procurando|recebendo|reconectando|relendo|removendo|restaurando|salvando|sincronizando|trazendo|trocando|verificando)\\b.*";
     /** How long the walk waits for it. */
     private static final long BUSY_MS = 20_000;
+    /** What a card says that tells how something with the band ended, and that goes away by itself, as a message does. */
+    private static final String ENDED = "(?iu)(instalação concluída|não foi possível instalar|mostrador definido|installed|couldn.t install|face set)";
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
@@ -93,6 +95,8 @@ public class Walk extends Hand {
         if (ways.isEmpty()) walk();
         else see();
         trees.close();
+        // Pages that close at a press, as a sheet does, have something left after four rounds.
+        unfinished.forEach((page, path) -> say("LEFT with something to press: " + page + " <- " + String.join(" > ", path)));
         try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
             for (String one : pressed) all.println(one);
         }
@@ -296,9 +300,11 @@ public class Walk extends Hand {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
-        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band. A message covers the page.
+        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band.
         still(1, 0);
-        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; (busy() || message()) && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
+        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; busy() && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
+        // A message covers the page, and the card that says how it ended has its place on it: neither is there when the person comes back.
+        for (long late = SystemClock.elapsedRealtime() + MESSAGE_MS; (message() || says(ENDED)) && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
@@ -364,7 +370,11 @@ public class Walk extends Hand {
 
     /** Whether the page says that the app is at something. */
     private boolean busy() {
-        for (String text : seen()) if (text.matches(BUSY)) return true;
+        return says(BUSY);
+    }
+
+    private boolean says(String what) {
+        for (String text : seen()) if (text.matches(what)) return true;
         return false;
     }
 
