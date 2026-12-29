@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -14,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -50,7 +48,6 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
@@ -64,10 +61,10 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.PartLine
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
-import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
@@ -303,9 +300,9 @@ private fun ZonesCard(weeks: List<TrainingWeeks.Week>, running: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             names.indices.filter { ofWeek[it] > 0 || ofAll[it] > 0 }.forEach { i ->
                 if (both) {
-                    ZoneLine(colors[i], stringResource(names[i]), stringResource(R.string.weeks_zones_row, time(week[i]), ofAll[i], weeks.size), ofWeek[i])
+                    ZoneLine(stringResource(names[i]), colors[i], stringResource(R.string.weeks_zones_row, time(week[i]), ofAll[i], weeks.size), ofWeek[i])
                 } else {
-                    ZoneLine(colors[i], stringResource(names[i]), time(all[i]), ofAll[i])
+                    ZoneLine(stringResource(names[i]), colors[i], time(all[i]), ofAll[i])
                 }
             }
         }
@@ -327,24 +324,12 @@ private fun time(seconds: Int): String = if (seconds in 1 until 60) stringResour
 @Composable
 private fun ZoneBar(name: String, said: Boolean, seconds: List<Int>, percents: List<Int>, colors: List<Color>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(name, if (said) Modifier else Modifier.forTheEye(), style = Omb.text.meta, color = Omb.colors.textSecondary)
-    ShareBar(seconds.mapIndexed { i, s -> (if (percents[i] > 0) s.toFloat() else 0f) to colors[i] }, height = 14.dp, gap = 2.dp, roundEach = false)
+    ShareBar(seconds.mapIndexed { i, s -> (if (percents[i] > 0) s.toFloat() else 0f) to colors[i] })
 }
 
 /** "Zone 1", "10 min · 2% over the 12 weeks" and, at the end, "25%". */
 @Composable
-private fun ZoneLine(color: Color, name: String, about: String, percent: Int) =
-    Row(Modifier.fillMaxWidth().saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Swatch(color)
-        TextWithSide(
-            Modifier.weight(1f), below = 0.dp,
-            side = { Text(stringResource(R.string.workouts_zone_percent, percent), style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text) },
-        ) {
-            Column {
-                WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text)
-                WholeText(about, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-        }
-    }
+private fun ZoneLine(name: String, color: Color, about: String, percent: Int) = PartLine(name, color, about, stringResource(R.string.workouts_zone_percent, percent))
 
 /** What the workout [w] brought to its week. */
 @Composable

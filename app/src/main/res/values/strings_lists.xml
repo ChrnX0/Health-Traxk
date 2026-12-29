@@ -11,7 +11,8 @@
     <string name="sos_switch">Emergency SOS</string>
     <string name="sos_switch_sub">Press the band’s button three times to call your emergency contacts. The band must be connected to this phone.</string>
     <string name="sos_contacts">Emergency contacts</string>
-    <string name="sos_no_contacts">No emergency contacts yet. Add up to three people the band should call.</string>
+    <string name="sos_no_contacts">No emergency contacts yet</string>
+    <string name="sos_no_contacts_sub">Add up to three people the band should call.</string>
     <string name="sos_first">Called first\u00A0· %s</string>
     <string name="sos_remove">Remove</string>
     <string name="sos_remove_q">Remove %s from your emergency contacts?</string>

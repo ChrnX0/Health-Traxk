@@ -67,7 +67,8 @@
     <string name="cpap_use_chart">Tempo de uso de cada noite</string>
     <string name="cpap_no_night">sem noite no myAir</string>
     <string name="cpap_nights">Noites</string>
-    <string name="cpap_none">Esta conta do myAir não tem nenhuma noite por enquanto.</string>
+    <string name="cpap_none">Nenhuma noite por enquanto</string>
+    <string name="cpap_none_sub">Esta conta do myAir ainda não tem noites. O app procura as novas quando você o abre e a cada poucas horas.</string>
     <string name="cpap_row">%1$s\u00A0· %2$s por hora</string>
 
     <!-- Uma noite -->

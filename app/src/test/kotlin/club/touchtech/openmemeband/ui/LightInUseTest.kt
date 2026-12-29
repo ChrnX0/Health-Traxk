@@ -86,7 +86,7 @@ class LightInUseTest : RealUse() {
         go(Tab.BAND)
         type("Buscar qualquer ajuste", "claridade")
         assertSees("Luz e movimento")
-        assertSees("Até agora, sua pulseira não ofereceu este ajuste.")
+        assertSees("Até agora, sua pulseira não ofereceu este ajuste")
     }
 
     @Test

@@ -67,7 +67,8 @@
     <string name="cpap_use_chart">Time used each night</string>
     <string name="cpap_no_night">no night on myAir</string>
     <string name="cpap_nights">Nights</string>
-    <string name="cpap_none">This myAir account has no night so far.</string>
+    <string name="cpap_none">No night yet</string>
+    <string name="cpap_none_sub">This myAir account has no nights yet. The app looks for new ones when you open it and every few hours.</string>
     <string name="cpap_row">%1$s\u00A0· %2$s an hour</string>
 
     <!-- One night -->
