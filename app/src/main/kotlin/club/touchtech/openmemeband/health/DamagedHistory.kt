@@ -315,19 +315,6 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
             null
         }
 
-        /** All of it or nothing. A change that found no room was undone by SQLite already, which then says that there is nothing to undo. */
-        private inline fun SQLiteDatabase.inOne(work: () -> Unit) {
-            beginTransaction()
-            try {
-                work()
-                setTransactionSuccessful()
-            } catch (e: Exception) {
-                runCatching { endTransaction() }
-                throw e
-            }
-            endTransaction()
-        }
-
         /** With an answer to damage of its own, which is none: no file is to be touched for it here. */
         private fun open(file: File) =
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS) { }

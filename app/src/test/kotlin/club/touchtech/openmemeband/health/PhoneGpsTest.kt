@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Message
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -711,6 +712,21 @@ class PhoneGpsTest {
         assertEquals(2, gps.state.value.fixes)
         runCurrent()
         assertEquals("its route begins with it", listOf(1_700_000_010L), store.route(0).map { it.time })
+    }
+
+    @Test
+    fun `on a full phone the way waits for room`() = runTest {
+        val gps = gps()
+        begins(gps)
+        fix(1_700_000_000)
+        runCurrent()
+        val history = FullHistory(store).apply { fill() }
+        for (second in 1..3) fix(1_700_000_000L + second)
+        runCurrent()
+        assertEquals(1, store.route(0).size)
+        history.makeRoom()
+        Unsaved.tryAgain()
+        assertEquals(List(4) { 1_700_000_000L + it }, store.route(0).map { it.time })
     }
 
     @Test

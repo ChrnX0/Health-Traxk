@@ -1,12 +1,15 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import club.touchtech.openmemeband.protocol.activity.FeltEffort.Answer
 import club.touchtech.openmemeband.protocol.activity.FeltEffort.Given
 import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.ui.putStrength
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,6 +122,22 @@ class FeltEffortStoreTest {
                 store.close()
             }
             assertEquals("when a workout was, and how it felt, is a trace of it", listOf(old), answers.map { it.workout })
+        }
+    }
+
+    @Test
+    fun `a number stays with a workout that a full phone couldn't erase`() {
+        val store = HealthStore(context)
+        val workout = (System.currentTimeMillis() / 1000 - 86_400).let { Span(it, it + 3_600) }
+        store.putStrength(workout.start, 3_600)
+        FeltEffortStore.rate(context, workout, 7)
+        FullHistory(store).fill()
+        try {
+            assertThrows(SQLiteFullException::class.java) { LocalRecords(context, store).delete(RecordKind.WORKOUTS, RecordTime.LAST_30D) }
+            assertEquals(1, store.workouts().size)
+            assertEquals(listOf(workout), answers.map { it.workout })
+        } finally {
+            store.close()
         }
     }
 }

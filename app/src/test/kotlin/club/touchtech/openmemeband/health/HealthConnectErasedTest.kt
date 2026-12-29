@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
@@ -21,6 +22,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -117,6 +119,24 @@ class HealthConnectErasedTest {
         export.exportAutomatically(hasPending = true)
         assertEquals(ofNight(daysAgo(2)), sleep())
         assertEquals(ofWorkout(daysAgo(3)), workouts())
+    }
+
+    @Test
+    fun `what a full phone couldn't delete here stays there, also what is only there by now`() = runBlocking {
+        val (kept, old) = daysAgo(3) to daysAgo(60)
+        workout(kept)
+        workout(old)
+        sendAll()
+        store.deleteWorkoutsRange(old, old)
+        val history = FullHistory(store).apply { fill() }
+        assertThrows(SQLiteFullException::class.java) { records.delete(RecordKind.WORKOUTS, RecordTime.ALL, export) }
+        history.makeRoom()
+        export.exportAutomatically(hasPending = true)
+        assertEquals(ofWorkout(kept, old), workouts())
+        // Asked again, now that there is room.
+        records.delete(RecordKind.WORKOUTS, RecordTime.ALL, export)
+        export.exportAutomatically(hasPending = true)
+        assertEquals(emptySet<String>(), workouts())
     }
 
     @Test

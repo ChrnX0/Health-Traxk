@@ -321,27 +321,25 @@ fun HealthStore.deleteSpentRawFiles(beforeSeconds: Long): Int =
  * were and this throws. Returns how many files were read.
  */
 fun HealthStore.rebuild(ingest: (ActivityFile) -> Unit): Int {
-    val db = writableDatabase
     var committed = false
     var files = 0
     // SQLiteDatabase rolls back without throwing when a nested transaction failed; the listener tells.
-    db.beginTransactionWithListener(object : SQLiteTransactionListener {
+    val listener = object : SQLiteTransactionListener {
         override fun onBegin() = Unit
         override fun onCommit() { committed = true }
         override fun onRollback() = Unit
-    })
-    try {
+    }
+    writableDatabase.inOne(listener) { db ->
         HealthRebuild.setAside(db)
         // In the order they came: of two records of the same night, or of the day, the later one counts, as when they were synced.
         val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY received_at, ts, detail DESC", null).use { c -> c.map { it.getString(0) } }
         for (key in keys) {
             ingest(rawFile(key) ?: continue)
+            // Of a file that found no room only the log tells. What the next ones write would stay.
+            check(HealthRebuild.isGoingOn(db)) { "A file found no room, so nothing was changed" }
             files++
         }
         HealthRebuild.restore(db)
-        db.setTransactionSuccessful()
-    } finally {
-        db.endTransaction()
     }
     check(committed) { "A file could not be stored, so nothing was changed" }
     return files
