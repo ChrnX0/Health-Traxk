@@ -24,6 +24,8 @@ internal object AskNumbers {
         val clock: Boolean = false,
         /** The unit of a number up to so many, where somebody says none: "mais de 8" of the sleep are hours. */
         val bare: Pair<Measure, Double>? = null,
+        /** Whether somebody who says 80 means neither more nor less: "quando pesei 80 kg". */
+        val exact: Boolean = false,
     ) {
         /** What somebody does by the day, so that "quanto durmo" asks for the average, and not for the last one. */
         val habit: Boolean get() = adds || clock || days == Days.NIGHT
@@ -35,6 +37,7 @@ internal object AskNumbers {
     private fun asleep(unit: Measure?, good: Good) = Kind(Days.ASLEEP, unit, good, adds = false)
     private fun flow(unit: Measure?, good: Good = Good.MORE, bare: Pair<Measure, Double>? = null) = Kind(Days.DAY, unit, good, adds = true, bare = bare)
     private fun state(unit: Measure?, good: Good = Good.NEITHER) = Kind(Days.DAY, unit, good, adds = false)
+    private fun body(unit: Measure?, good: Good = Good.NEITHER) = Kind(Days.DAY, unit, good, adds = false, exact = true)
 
     private val KINDS: Map<String, Kind> = mapOf(
         "sleep" to night(Measure.MINUTES, Good.MORE, adds = true, bare = HOURS),
@@ -92,16 +95,16 @@ internal object AskNumbers {
         "power" to state(null),
         "planned" to flow(Measure.TIMES, Good.NEITHER),
 
-        "weight" to state(Measure.KG),
-        "body_fat" to state(Measure.PERCENT),
-        "visceral" to state(null, Good.LESS),
-        "muscle" to state(Measure.PERCENT, Good.MORE),
-        "lean_mass" to state(Measure.KG, Good.MORE),
-        "bmi" to state(null),
-        "body_water" to state(Measure.KG),
-        "bone_mass" to state(Measure.KG),
-        "bmr" to state(Measure.KCAL),
-        "height" to state(Measure.METERS),
+        "weight" to body(Measure.KG),
+        "body_fat" to body(Measure.PERCENT),
+        "visceral" to body(null, Good.LESS),
+        "muscle" to body(Measure.PERCENT, Good.MORE),
+        "lean_mass" to body(Measure.KG, Good.MORE),
+        "bmi" to body(null),
+        "body_water" to body(Measure.KG),
+        "bone_mass" to body(Measure.KG),
+        "bmr" to body(Measure.KCAL),
+        "height" to body(Measure.METERS),
 
         "readiness" to state(Measure.POINTS, Good.MORE),
         "stress" to state(Measure.POINTS, Good.LESS),

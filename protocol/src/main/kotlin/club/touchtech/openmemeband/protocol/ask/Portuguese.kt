@@ -242,6 +242,17 @@ private fun Lexicon.times() {
     one("[(na|da)] segunda quinzena de @month [@of]") { calendar.month(at(0), values.getOrNull(1) as Int?)?.first?.let { calendar.span(it.plusDays(15), it.plusMonths(1).minusDays(1)) } }
     one("[(no|do|desde o)] (comeco|inicio) (de|do mes de) @month [@of]") { calendar.month(at(0), values.getOrNull(1) as Int?)?.first?.let { calendar.span(it, it.plusDays(9)) } }
     one("[(no|do)] (fim|final) (de|do mes de) @month [@of]") { calendar.month(at(0), values.getOrNull(1) as Int?)?.first?.plusMonths(1)?.let { calendar.span(it.minusDays(10), it.minusDays(1)) } }
+    one("[(no|do)] (comeco|inicio) (do|deste|desse) ano; [(no|do)] (comeco|inicio) do ano") { calendar.part(3, 1) }
+    one("[(no|do)] (comeco|inicio) do ano passado") { calendar.part(3, 1, now.today.year - 1) }
+    one("[(no|do)] meio do ano") { calendar.part(4, 2) }
+    one("[(no|do)] meio do ano passado") { calendar.part(4, 2, now.today.year - 1) }
+    one("[(no|do)] (fim|final) (do|deste|desse) ano") { calendar.part(3, 4) }
+    one("[(no|do)] (fim|final) do ano passado") { calendar.part(3, 4, now.today.year - 1) }
+    one("[(no|nas|do|das|as)] [festas de] (fim|final) de ano; [(nas|das|as)] festas [de fim de ano]") {
+        calendar.holiday(BrazilHoliday.CHRISTMAS_EVE).let { calendar.span(it, it.plusDays(8)) }
+    }
+    one("[(no|do)] meio do mes") { calendar.one(Grain.MONTH).first?.let { if (now.today.dayOfMonth > 10) it else it.minusMonths(1) }?.let { calendar.span(it.plusDays(10), it.plusDays(19)) } }
+    one("[(no|do)] (fim|final) do mes") { calendar.one(Grain.MONTH).first?.let { if (now.today.dayOfMonth > it.lengthOfMonth() - 10) it else it.minusMonths(1) }?.plusMonths(1)?.let { calendar.span(it.minusDays(10), it.minusDays(1)) } }
     one("[(no|do)] (comeco|inicio) do mes") { calendar.one(Grain.MONTH).first?.let { calendar.span(it, it.plusDays(9)) } }
     one("[(no|do)] (fim|final) do mes passado") { calendar.one(Grain.MONTH).first?.let { calendar.span(it.minusDays(10), it.minusDays(1)) } }
 

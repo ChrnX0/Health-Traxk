@@ -91,6 +91,9 @@ public enum class Want {
     /** How much would be enough. */
     NEED,
 
+    /** How much is missing to the goal. */
+    LEFT,
+
     /** Whether it has been changing. */
     TREND,
 

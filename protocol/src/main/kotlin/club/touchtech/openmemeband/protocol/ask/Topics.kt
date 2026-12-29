@@ -239,14 +239,17 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         } ?: return null
         chunk.used = true
         said?.used = true
-        part.filter { it.any(Cue.REACHES) }.forEach { it.used = true }
+        val reaches = part.filter { it.any(Cue.REACHES) }.onEach { it.used = true }.isNotEmpty()
         val more = after?.takeIf { it.any(Cue.OR_MORE, Cue.OR_LESS) }?.also { it.used = true }
         return when {
-            more == null -> limit
+            more == null -> if (said == null && !reaches && key?.let { AskNumbers[it].exact } == true) limit.around() else limit
             Cue.OR_MORE in more -> limit.copy(than = Than.AT_LEAST)
             else -> limit.copy(than = Than.AT_MOST)
         }
     }
+
+    /** As near as the number was said: 80 kilos are from 79.5 to 80.5, and 80.4 from 80.3 to 80.5. */
+    private fun Limit.Value.around(): Limit.Value = (if (value % 1 == 0.0) 0.5 else 0.1).let { copy(than = Than.BETWEEN, value = value - it, to = value + it) }
 
     /** In minutes after midnight. Going to bed at 11 is done in the evening. */
     private fun hour(clock: Sense.Clock): Double = when {

@@ -247,7 +247,7 @@ private fun Lexicon.asking() {
     say(Cue.USUALLY, "normalmente; geralmente; em geral; no geral; tipicamente; habitualmente; usualmente; de costume; costumeiramente; quase sempre; sempre")
     say("{costumar}") { listOf(Cue.USUALLY, Sense.Told(tense)) }
     say(Cue.ENOUGH, "suficiente; suficientes; suficientemente; [(o|a)] (suficiente|bastante|necessario|recomendado|ideal); adequado; adequada; direito; que chega; como deveria; como devia")
-    say(Cue.GOOD, "bem; bom; boa; bons; boas; otimo; otima; otimos; otimas; saudavel; saudaveis; legal; ok; em ordem; em dia; excelente; satisfatorio; satisfatoria; direitinho; melhorzinho; tranquilo; tranquila")
+    say(Cue.GOOD, "controlado; controlada; controlados; controladas; sob controle; equilibrado; equilibrada; bem; bom; boa; bons; boas; otimo; otima; otimos; otimas; saudavel; saudaveis; legal; ok; em ordem; em dia; excelente; satisfatorio; satisfatoria; direitinho; melhorzinho; tranquilo; tranquila")
     say(Cue.BAD, "mal; mau; ruim; ruins; pessimo; pessima; pessimos; pessimas; horrivel; horriveis; terrivel; terriveis; preocupante; fraco; fraca; malzao; mal pra caramba")
     say(Cue.HIGH, "alto; alta; altos; altas; elevado; elevada; elevados; elevadas; acelerado; acelerada; (acima|maior|maiores|mais alto|mais alta|mais|mais rapido|mais rapida|mais acelerado|mais acelerada|mais forte) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
     say(Cue.LOW, "baixo; baixa; baixos; baixas; reduzido; reduzida; baixinho; baixinha; (abaixo|menor|menores|mais baixo|mais baixa|menos|mais devagar|mais lento|mais lenta) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
@@ -291,9 +291,10 @@ private fun Lexicon.comparing() {
     say(Cue.FASTEST, "mais (rapido|rapida|rapidos|rapidas|veloz)")
     say(listOf(Cue.FASTEST, Cue.WHAT), "(a|as|o|os) mais (rapida|rapidas|rapidos|veloz)")
     say(Cue.SLOWEST, "mais (lento|lenta|lentos|lentas|devagar)")
+    say(listOf(Cue.BETTER, Sense.Filler()), "top")
     say(Cue.RECORD, "recorde; recordes; record; records; melhor marca; melhores marcas; marca")
 
-    say(Cue.UP, "subindo; sobe; sobem; subiu; subiram; subido; aumentando; aumenta; aumentam; aumentou; aumentaram; aumentado; crescendo; cresce; cresceu; crescido; elevou; eleva; elevando; disparou; aumentar; subir; crescer; em alta")
+    say(Cue.UP, "subindo; sobe; sobem; subiu; subiram; subido; aumentando; aumenta; aumentam; aumentou; aumentaram; aumentado; crescendo; cresce; cresceu; crescido; elevou; eleva; elevando; acelera; aceleram; acelerou; acelerando; acelerar; dispara; disparou; disparando; aumentar; subir; crescer; em alta")
     say(Cue.DOWN, "caindo; cai; caem; caiu; cairam; caido; diminuindo; diminui; diminuem; diminuiu; diminuiram; diminuido; baixando; baixa; baixam; baixou; baixaram; baixado; reduzindo; reduz; reduziu; reduziram; reduzido; descendo; desce; desceu; despencou; diminuir; cair; baixar; reduzir; em queda; em baixa")
     say(Cue.IMPROVES, "melhorando; melhora; melhoram; melhorou; melhoraram; melhorado; melhorar; melhorei; melhoria; melhorias")
     say(Cue.WORSENS, "piorando; piora; pioram; piorou; pioraram; piorado; piorar; piorei")
@@ -325,6 +326,7 @@ private fun Lexicon.comparing() {
 
     say(Cue.GOAL, "[$MINE] (meta|objetivo|alvo) [(diaria|diario|do dia|semanal)] [(de|do|dos|da|das|para|em)]")
     say(listOf(Cue.GOAL, Cue.GOALS), "[$MINE] (metas|objetivos) [(diarias|diarios|do dia|semanais)] [(de|do|dos|da|das|para|em)]")
+    say(Cue.MISSING, "falta; faltam; faltava; faltavam; faltou; faltando; resta; restam")
     say(Cue.IN_A_ROW, "seguido; seguidos; seguida; seguidas; consecutivo; consecutivos; consecutiva; consecutivas; em sequencia; [(maior|melhor|minha maior|atual)] (sequencia|sequencias) [(de|em|com)]; em seguida; sem (parar|falhar|falha|interrupcao); direto; streak; ofensiva")
     say(Cue.LAST_TIME, "[(a|na|pela|da)] (ultima vez|ultimas vezes) [(que|q|em que|na qual)]; por ultimo")
     say(Cue.FIRST_TIME, "[(a|na|pela|da)] (primeira vez|primeiras vezes) [(que|q|em que|na qual)]; [(a|o|minha|meu)] (primeira|primeiro)")
@@ -396,6 +398,7 @@ private val BEFORE_NOUNS = setOf(
     "primeiro", "maior", "menor", "melhor", "pior", "cada", "qual", "que", "esse", "este", "nesse", "neste", "e", "ou", "apos", "algum", "nenhum", "mesmo",
 )
 private val JUDGES = arrayOf(Cue.GOOD, Cue.BAD, Cue.HIGH, Cue.LOW, Cue.NORMAL, Cue.ENOUGH, Cue.REGULAR)
+private val BEING = setOf("e", "esta", "ta", "estao", "tao", "anda", "andam", "fica", "ficou", "ficam", "estava", "foi", "era", "muito", "mais", "bem", "meio", "pouco", "sempre", "continua", "segue")
 private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "proteinas", "carboidrato", "carboidratos", "carbo")
 
 /** Tells apart the words that are written alike. */
@@ -415,7 +418,15 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word
         val next = chunks.getOrNull(i + 1)?.let { words[it.from].word }
+        val before = chunks.take(i).lastOrNull { !it.filler }
+        val after = chunks.drop(i + 1).firstOrNull { !it.filler }
         when {
+            // "Está baixa" says how it is, "baixa quando durmo" what it does.
+            Cue.LOW in chunk && Cue.DOWN in chunk -> chunk.means(if (last in BEING || after?.any(Cue.IF) != true && after?.the<Sense.Thing>() == null) Cue.LOW else Cue.DOWN)
+            // "O que faz meu sono melhorar".
+            Cue.MAKES in chunk && chunk.filler && before?.any(Cue.WHAT_DOES) == true -> chunk.means(Cue.MAKES)
+            // "Top 10 noites" are the best of them, "top 10 dias com mais passos" those with the most.
+            word == "top" -> chunk.means(if (chunks.any { it != chunk && it.any(Cue.MORE, *Cue.RANKING) }) Sense.Filler() else Cue.BETTER)
             // "Ando dormindo mal" is not about walking.
             word in setOf("ando", "andei", "andava") && next?.endsWith("ndo") == true -> chunk.means(Sense.Filler(if (word == "ando") Tense.PRESENT else Tense.PAST))
             // "Quantas calorias como por dia", but "como estou".

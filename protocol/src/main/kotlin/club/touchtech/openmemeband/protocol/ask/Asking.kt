@@ -103,6 +103,8 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
         private fun whole(): About? = when {
             own.take(Cue.GOAL, Cue.GOALS) != null -> About.Goals
             own.take(Cue.ALL_OF_IT) != null -> About.Everything
+            // "Meus recordes" are kept for the workouts.
+            has(Cue.RECORD) -> About.Workouts()
             // "Como foi o jogo?" is about something that nobody knows here.
             !known -> null
             own.take(Cue.HOW, Cue.CHANGES, Cue.IMPROVES, Cue.WORSENS) != null -> About.Everything
@@ -250,7 +252,14 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
         fun plain(): Question? {
             if (about == null) return null
             if (about == About.Everything) return against() ?: kindsOfDays() ?: ask(Want.HOW).also { use(Cue.CHANGES, Cue.HOW, Cue.BETTER, Cue.WORSE, Cue.IMPROVES, Cue.WORSENS, *JUDGING) }
-            return inARow() ?: longAgo() ?: time() ?: against() ?: lastOne() ?: kindsOfDays() ?: each() ?: lap() ?: superlative() ?: days() ?: change() ?: trend() ?: usual() ?: need() ?: figures() ?: how() ?: bare()
+            return missing() ?: inARow() ?: longAgo() ?: time() ?: against() ?: lastOne() ?: kindsOfDays() ?: each() ?: lap() ?: superlative() ?: days() ?: change() ?: trend() ?: usual() ?: need() ?: figures() ?: how() ?: bare()
+        }
+
+        /** "Quantos passos faltam para a meta?" */
+        private fun missing(): Question? {
+            if (about != About.Goals && !has(Cue.GOAL) || own.take(Cue.MISSING) == null) return null
+            use(Cue.GOAL, Cue.GOALS, Cue.HOW_MUCH, Cue.REACHES)
+            return ask(Want.LEFT)
         }
 
         private fun inARow(): Question? {
@@ -440,7 +449,8 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             val timesOf = own.firstOrNull { it.unit == Measure.TIMES && counted(it) }
             val share = own.take(Cue.SHARE)
             val often = own.take(Cue.HOW_OFTEN)
-            val counts = unit != null || timesOf != null || share != null || often != null
+            val part = (about as? About.Number)?.key in STAGES && unit == null
+            val counts = unit != null || timesOf != null || share != null && !part || often != null
             val limit = limit(words = counts || has(Cue.EVER))
             if (!counts && limit == null) return null
             val grain = unit?.unit?.grain?.takeIf { it != Grain.DAY }
@@ -496,7 +506,10 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             }
             daily?.used = true
             use(Cue.MEDIAN, Cue.SPREAD, Cue.REGULAR, Cue.TOTAL, Cue.AVERAGE, Cue.USUALLY, Cue.MUCH, Cue.LITTLE)
-            return ask(want)
+            val question = ask(want)
+            // "Calorias no total" of one day are also those the body needs at rest.
+            val whole = want == Want.TOTAL && (about as? About.Number)?.key == "active_kcal" && question.span?.let { it.first == it.last } == true
+            return if (whole) question.copy(about = About.Number("total_kcal"), want = Want.AMOUNT) else question
         }
 
         private fun how(): Question? {
@@ -536,6 +549,9 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
 
         /** Wants that one day can answer. */
         val OF_A_DAY = setOf(Want.AMOUNT, Want.HOW, Want.DAYS, Want.CAUSES, Want.AGAINST, Want.CHANGE)
+
+        /** What a night is made of, so that a share of it is told of one night too. */
+        val STAGES = setOf("deep", "rem", "light", "awake")
 
         /** Numbers that are the most or the least of something already. */
         val PEAKS = setOf("hr_max", "hr_min", "night_low")

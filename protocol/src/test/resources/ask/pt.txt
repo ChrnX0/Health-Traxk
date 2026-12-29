@@ -713,3 +713,30 @@ qual meu peso? > quanto perdi este ano? | weight change @2026-01-01..
 qual meu peso? > está caindo? | weight trend
 qual meu peso? > e a capital da França? | no:nothing
 qual meu peso? > obrigado | no:nothing
+
+## Found wrong when 120 new phrasings were tried
+estou dormindo mais que no começo do ano? | sleep against @11-19..12-16 than@2026-01-01..03-31
+quanto engordei no fim do ano passado? | weight change @2025-10-01..2025-12-31
+passos no meio do ano | steps amount @2026-05-01..08-31
+quanto eu pesava no começo do ano? | weight amount @2026-01-01..03-31
+qual a porcentagem de sono profundo? | deep amount
+que porcentagem das noites tive mais de 1 hora de sono profundo? | deep days limit>60
+o que faz meu sono melhorar? | sleep causes
+quando bebo meu coração acelera? | resting_hr groups when=tag:alcohol
+minha pressão está controlada? | pressure how
+quanto falta para minha meta de passos? | steps left
+quantos passos faltam para bater a meta hoje? | steps left @12-16
+quanto falta para bater minhas metas? | goals left
+faltou quanto para a meta de sono ontem? | sleep left @12-16
+quando pesei 80 kg pela última vez? | weight last limit=79.5..80.5
+quando eu pesava 80 kg? | weight days limit=79.5..80.5
+quantos dias pesei mais de 80 kg? | weight days limit>80
+minha prontidão está baixa? | readiness how
+minha saturação está baixa? | spo2 how
+minha VFC baixou? | hrv trend
+minha saturação baixa quando bebo? | spo2 groups when=tag:alcohol
+top 10 dias com mais passos | steps most top=10 by=day
+top 5 noites de sono | sleep best top=5 by=day
+meus recordes | workouts most by=workout
+quantas calorias gastei no total ontem? | total_kcal amount @12-15
+quantas calorias gastei no total este mês? | active_kcal total @12-01..

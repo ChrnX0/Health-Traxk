@@ -87,7 +87,10 @@ internal enum class Cue : Sense {
     GOAL,
 
     /** Beside [GOAL] where it speaks of more than one. */
-    GOALS, REACHES, IN_A_ROW, LAST_TIME, FIRST_TIME, LAST_ONE,
+    GOALS,
+
+    /** "Quanto falta". */
+    MISSING, REACHES, IN_A_ROW, LAST_TIME, FIRST_TIME, LAST_ONE,
 
     NORMAL, USUALLY, ENOUGH, GOOD, BAD, HIGH, LOW, MUCH, LITTLE, LATE, EARLY, REGULAR, NEED, EVER,
 
