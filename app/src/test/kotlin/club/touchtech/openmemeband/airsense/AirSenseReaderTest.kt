@@ -649,7 +649,7 @@ class AirSenseReaderTest {
         start(machine().apply { sleep(last) })
         pair()
         machine.sleep(nextMorning())
-        assertEquals("it was there", listOf(0L), whenUp {})
+        assertEquals("it was there, and may have lacked its end", listOf(0L, 6L), whenUp {})
         assertEquals(2, nights().size)
 
         val after = last.plusDays(2)
@@ -671,6 +671,42 @@ class AirSenseReaderTest {
             delay(10 * 60_000)
             reader.asleep = { true }
         })
+    }
+
+    /** The machine takes about a minute to add the night up, and nothing tells that it hasn't yet. */
+    @Test
+    fun `what it hasn't written down yet when the person wakes up comes a few minutes later`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        assertEquals("there was nothing of it", listOf(0L, 6L), whenUp {
+            delay(60_000)
+            machine.sleep(night)
+        })
+        assertEquals(night to 450, nights().last().let { it.evening to it.usageMinutes })
+
+        began = began.plus(Duration.ofDays(1))
+        val after = night.plusDays(1)
+        machine.sleep(after, LocalTime.of(23, 0) to 240)
+        assertEquals("it had only the part before they got up at three", listOf(0L, 6L), whenUp {
+            delay(60_000)
+            machine.sleep(after, LocalTime.of(23, 0) to 240, LocalTime.of(3, 30) to 180)
+        })
+        assertEquals(after to 420, nights().last().let { it.evening to it.usageMinutes })
+    }
+
+    @Test
+    fun `whoever opens the app and doesn't find last night has it looked for again soon`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        assertTrue("7:00", goes(Duration.ZERO, opened = true))
+        machine.sleep(night)
+        assertFalse("7:04", goes(Duration.ofMinutes(4), opened = true))
+        assertTrue("7:05", goes(Duration.ofMinutes(1), opened = true))
+        assertEquals(night, nights().last().evening)
+        assertFalse("7:34, with last night here", goes(Duration.ofMinutes(29), opened = true))
+        assertTrue("7:35", goes(Duration.ofMinutes(1), opened = true))
     }
 
     @Test

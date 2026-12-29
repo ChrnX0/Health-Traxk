@@ -78,7 +78,10 @@ internal class AirSenseVisit(private val session: AirSenseSession, private val s
         val after = days.maxOfOrNull { it.start }?.let { it / 1000 - AGAIN_S }
         notes.keep({ memory ->
             val oldest = days.minOfOrNull { it.evening.toEpochDay() }
-            memory.copy(from = nights.lastOrNull()?.let { it.start / 1000 } ?: after, left = nights.size, first = listOfNotNull(memory.first, oldest).minOrNull())
+            memory.copy(
+                from = nights.lastOrNull()?.let { it.start / 1000 } ?: after, left = nights.size, first = listOfNotNull(memory.first, oldest).minOrNull(),
+                newest = days.filter { it.minutes > 0 }.maxOfOrNull { it.evening.toEpochDay() } ?: memory.newest,
+            )
         }) { store.putCpapRead(nights.mapNotNull { told(it, readTo = null) }) }
         var done = 0
         var proven = false

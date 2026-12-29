@@ -27,6 +27,8 @@ internal data class AirSenseMemory(
     val from: Long? = null,
     /** The day that the oldest night can have begun on, since 1970: from it on an evening without a night here is one without the CPAP. */
     val first: Long? = null,
+    /** The day that the last night of use that it told of began on, since 1970 too. */
+    val newest: Long? = null,
     /** How many nights it still has more to tell of. */
     val left: Int = 0,
     /** Whether it gave each log that a machine may not have, by its name. One that isn't here was never asked for. */
@@ -39,7 +41,7 @@ internal data class AirSenseMemory(
 
     fun keep(context: Context) {
         val kept = JSONObject().put("product", product).put("version", version).put("trouble", trouble?.name).put("misses", misses).put("tried_at", triedAt).put("read_at", readAt)
-            .put("clock_ahead", clockAhead).put("from", from).put("first", first).put("left", left).put("logs", JSONObject(logs)).put("doubts", doubts)
+            .put("clock_ahead", clockAhead).put("from", from).put("first", first).put("newest", newest).put("left", left).put("logs", JSONObject(logs)).put("doubts", doubts)
         prefs(context).edit { putString(MACHINE, kept.toString()) }
     }
 
@@ -52,7 +54,7 @@ internal data class AirSenseMemory(
         fun of(context: Context): AirSenseMemory? = prefs(context).getString(MACHINE, null)?.let { runCatching { JSONObject(it) }.getOrNull() }?.run {
             AirSenseMemory(
                 product = text("product"), version = text("version"), trouble = AirSenseTrouble.entries.firstOrNull { it.name == text("trouble") }, misses = optInt("misses"),
-                triedAt = long("tried_at"), readAt = long("read_at"), clockAhead = long("clock_ahead")?.toInt(), from = long("from"), first = long("first"), left = optInt("left"),
+                triedAt = long("tried_at"), readAt = long("read_at"), clockAhead = long("clock_ahead")?.toInt(), from = long("from"), first = long("first"), newest = long("newest"), left = optInt("left"),
                 logs = optJSONObject("logs")?.let { logs -> logs.keys().asSequence().associateWith(logs::getBoolean) }.orEmpty(), doubts = text("doubts"),
             )
         }

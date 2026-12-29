@@ -263,9 +263,12 @@ internal class AirSenseReader(
         readIfDue(opened = true)
         for (wait in LOOK_AGAIN_MS) {
             pause(wait)
-            val readAt = synchronized(this) { memory ?: return }.readAt
-            if (asleep() || (readAt ?: 0) >= up) return
-            readIfDue(opened = true)
+            synchronized(this) {
+                val readAt = (memory ?: return).readAt ?: 0
+                if (asleep() || readAt >= up + WRITTEN_S) return
+                // One that ended well as soon as they got up may have come before the machine wrote the night down, or the end of it.
+                if (readAt >= up) look() else readIfDue(opened = true)
+            }
         }
     }
 
@@ -287,17 +290,18 @@ internal class AirSenseReader(
             // A phone that is out all day doesn't look for it every hour.
             memory.misses > 0 -> if (opened) Duration.ofMinutes(if (memory.misses < 3) 5 else 30) else Duration.ofHours(if (memory.misses < 3) memory.misses.toLong() else 6)
             memory.trouble != null || memory.left > 0 -> if (opened) Duration.ofMinutes(5) else Duration.ofHours(1)
-            opened -> Duration.ofMinutes(30)
+            opened -> Duration.ofMinutes(if ((memory.newest ?: 0) < lastNight().toEpochDay()) 5 else 30)
             else -> Duration.ofHours(3)
         }
         return now().epochSecond - (memory.triedAt ?: 0) !in 0 until gap.seconds
     }
 
     /** Whether last night can't change any more: it was read after the noon that ends the day of the machine. */
-    private fun settled(memory: AirSenseMemory): Boolean {
-        val here = now().atZone(ZoneId.systemDefault())
-        return (memory.readAt ?: 0) >= MyAirSyncer.lastNight(here).plusDays(1).atTime(12, 0).atZone(here.zone).toEpochSecond()
-    }
+    private fun settled(memory: AirSenseMemory): Boolean =
+        (memory.readAt ?: 0) >= lastNight().plusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+
+    /** The evening that the last night that is over by now began on. */
+    private fun lastNight(at: Instant = now()): LocalDate = MyAirSyncer.lastNight(at.atZone(ZoneId.systemDefault()))
 
     /** Leaves the reading that is going on, if one is. */
     @Synchronized
@@ -376,10 +380,7 @@ internal class AirSenseReader(
     }
 
     /** Whether it was read to the end since last night was over. */
-    private fun hasLastNight(memory: AirSenseMemory): Boolean {
-        val zone = ZoneId.systemDefault()
-        return memory.readAt?.let { MyAirSyncer.lastNight(Instant.ofEpochSecond(it).atZone(zone)) == MyAirSyncer.lastNight(now().atZone(zone)) } == true
-    }
+    private fun hasLastNight(memory: AirSenseMemory): Boolean = memory.readAt?.let { lastNight(Instant.ofEpochSecond(it)) == lastNight() } == true
 
     /** What the visit of [me] writes down, for the machine that is [paired] and calls itself as it does [near]. */
     private inner class Notes(private val me: Job, private val paired: AirSenseVault.Paired, private val near: AirSenseNear) : AirSenseNotes {
@@ -447,6 +448,9 @@ internal class AirSenseReader(
 
         /** After somebody woke up, one after the other. A while after the last of them it is an ordinary morning. */
         private val LOOK_AGAIN_MS = listOf(6L, 10L, 16L, 30L).map { it * 60_000 }
+
+        /** In seconds: the machine has the night written down, and nobody is in a hurry to know when exactly it had. */
+        private const val WRITTEN_S = 5 * 60L
 
         /** More than a month of nights takes. */
         private const val STEP_MS = 10 * 60_000L
