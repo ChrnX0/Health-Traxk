@@ -58,9 +58,15 @@ internal class LocalRecords(private val context: Context, private val store: Hea
      * Returns how many went. With [there], what was sent of the sleep and of the workouts goes from Health Connect too. Throws a [SQLiteException] where the
      * database refuses, as on a phone without room.
      */
-    fun delete(kind: RecordKind, time: RecordTime, there: HealthConnectExport? = null): Int = when (kind) {
+    fun delete(kind: RecordKind, time: RecordTime, there: HealthConnectExport? = null): Int {
+        // First what waits for room, or some of it would come back later.
+        store.owed.makeAll()
+        return erase(kind, time, there).also { DriveBackup.get(context).onErased() }
+    }
+
+    private fun erase(kind: RecordKind, time: RecordTime, there: HealthConnectExport?): Int = when (kind) {
         RecordKind.SLEEP -> time.now().let {
-            there.also(kind, it) { store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last) }
+            there.also(kind, it) { store.deleteSleepRange(it.first, it.last) + store.deleteCpapRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) }
         }
         RecordKind.WORKOUTS -> time.now().let {
             there.also(kind, it) {
@@ -75,7 +81,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             if (time == RecordTime.ALL) log.noted().all.also { log.erase(now) } else log.erase(now, time.seconds(now))
         }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
-    }.also { DriveBackup.get(context).onErased() }
+    }
 
     private fun HealthConnectExport?.also(kind: RecordKind, time: LongRange, delete: () -> Int) = if (this == null) delete() else eraseThere(kind, time, delete)
 

@@ -3,8 +3,14 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.database.Cursor
 import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
+import android.database.sqlite.SQLiteTransactionListener
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -14,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +61,8 @@ class HealthStore internal constructor(internal val context: Context, internal v
         }
         damaged.opened(open)
     }
+
+    internal val owed = OwedToHistory(this)
 
     private val _changes = MutableStateFlow(0L)
 
@@ -107,7 +116,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     fun snapshotTo(dir: File) {
         val db = writableDatabase
         runCatching { db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
-        dir.mkdirs()
+        Files.createDirectories(dir.toPath())
         db.beginTransaction()
         try {
             val main = File(db.path)
@@ -575,16 +584,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     }
 
     /** Runs [block] in one transaction: all of it is stored, or none. */
-    internal inline fun tx(block: (SQLiteDatabase) -> Unit) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            block(db)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
+    internal inline fun tx(block: (SQLiteDatabase) -> Unit) = writableDatabase.inOne(work = block)
 
     companion object {
         private const val VERSION = 20
@@ -791,3 +791,29 @@ class HealthStore internal constructor(internal val context: Context, internal v
         }
     }
 }
+
+/**
+ * All that [work] writes is kept, or nothing. When the phone is full SQLite undoes it by itself, and then says that there is nothing to undo:
+ * what counts is why.
+ */
+internal inline fun SQLiteDatabase.inOne(listener: SQLiteTransactionListener? = null, work: (SQLiteDatabase) -> Unit) {
+    var why: Throwable? = null
+    beginTransactionWithListener(listener)
+    try {
+        work(this)
+        setTransactionSuccessful()
+    } catch (e: Throwable) {
+        why = e
+        throw e
+    } finally {
+        try {
+            endTransaction()
+        } catch (e: SQLiteException) {
+            if (why == null) throw e
+        }
+    }
+}
+
+/** Whether it is the phone that couldn't write, for want of room or because it lets nobody. Then nothing is wrong with what was to be written. */
+internal val SQLiteException.isOfThePhone: Boolean
+    get() = this is SQLiteFullException || this is SQLiteDiskIOException || this is SQLiteCantOpenDatabaseException || this is SQLiteReadOnlyDatabaseException

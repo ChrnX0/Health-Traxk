@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.AssistantWording
@@ -229,8 +230,8 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                 SleepReportExport.shareWorkspace(context, payload)
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (_: Exception) {
-                error = resources.getString(R.string.traxk_ai_failed)
+            } catch (failure: Exception) {
+                error = resources.getString(if (failure.isNoRoom()) R.string.no_room_to_export else R.string.traxk_export_failed)
             }
         }
     }

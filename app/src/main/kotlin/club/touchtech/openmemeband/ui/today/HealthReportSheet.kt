@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.HealthStore
@@ -104,7 +106,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
     var preview by retain { mutableStateOf<Report?>(null) }
     var preparing by retain { mutableStateOf(false) }
     var sharing by retain { mutableStateOf(false) }
-    var error by retain { mutableStateOf(false) }
+    @StringRes var error by retain { mutableStateOf<Int?>(null) }
     val words = rememberOccurrenceWords()
     // A part with nothing chosen in it would say of every day that nothing was recorded.
     val withReadings = includeReadings && readingFields.isNotEmpty()
@@ -325,21 +327,28 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
             SettingsCard(null) { ReportText(reviewed) }
-            if (error) BodyNote(stringResource(R.string.phase9_report_error), error = true)
+            error?.let { BodyNote(stringResource(it), error = true) }
             val guardExport = rememberSensitiveExport()
             SheetFoot(stringResource(R.string.phase9_report_share), {
                 guardExport {
                     sharing = true
-                    error = false
+                    error = null
                     scope.launch {
-                        try { HealthReportPdf.share(context.applicationContext, reviewed) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
-                        finally { sharing = false }
+                        try {
+                            HealthReportPdf.share(context.applicationContext, reviewed)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = if (failure.isNoRoom()) R.string.no_room_to_export else R.string.phase9_report_error
+                        } finally {
+                            sharing = false
+                        }
                     }
                 }
             }, enabled = !sharing) {
                 WayOut(stringResource(R.string.phase9_report_edit), enabled = !sharing) {
                     preview = null
-                    error = false
+                    error = null
                 }
             }
         }

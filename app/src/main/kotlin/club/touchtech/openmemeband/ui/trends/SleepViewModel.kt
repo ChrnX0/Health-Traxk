@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.usualAverages
+import club.touchtech.openmemeband.health.whenRoom
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.whyNoNight
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
@@ -228,7 +229,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Every screen reads the night again, and it goes to Health Connect again, however long that takes. */
     private fun corrected(session: HealthStore.Sleep) {
-        store.queueDayExport(session.recordedStart)
+        store.whenRoom { queueDayExport(session.recordedStart) }
         store.notifyChanged()
     }
 

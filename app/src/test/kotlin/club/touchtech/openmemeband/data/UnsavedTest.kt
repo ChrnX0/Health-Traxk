@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.data
 
+import android.database.sqlite.SQLiteFullException
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,7 @@ class UnsavedTest {
     fun `the reason may be in the error or in what caused it`() {
         assertTrue(full.isNoRoom())
         assertTrue(IOException("write failed", IllegalStateException("EDQUOT (Disk quota exceeded)")).isNoRoom())
+        assertTrue(IllegalStateException(SQLiteFullException("database or disk is full (code 13 SQLITE_FULL)")).isNoRoom())
         assertFalse(IOException("Unable to rename the new file").isNoRoom())
         assertFalse(IOException().isNoRoom())
     }

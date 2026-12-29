@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui.health
 
 import android.app.Application
 import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -12,16 +14,16 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.DayExtremes
-import club.touchtech.openmemeband.health.Heard
-import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectWorker
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.Heard
 import club.touchtech.openmemeband.health.LocalRecords
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.RecordCount
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
@@ -61,11 +63,14 @@ import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.band.BandMessage
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.settings.healthMetricLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -227,6 +232,11 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** One-shot messages, each delivered once and in order. */
     val toast: Flow<String> = _toast.receiveAsFlow()
 
+    private val _messages = Channel<BandMessage>(Channel.BUFFERED)
+
+    /** The same, of what the user can do something about. */
+    val messages: Flow<BandMessage> = _messages.receiveAsFlow()
+
     init {
         saved.setSavedStateProvider(SHOWN) {
             Bundle().apply {
@@ -304,6 +314,10 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         _toast.trySend(message)
     }
 
+    fun tell(message: BandMessage) {
+        _messages.trySend(message)
+    }
+
     private val _healthConnectEnabled = MutableStateFlow(hub.healthConnect.enabled)
     val healthConnectEnabledFlow: StateFlow<Boolean> = _healthConnectEnabled.asStateFlow()
 
@@ -337,11 +351,18 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     /** Erases what was copied from other apps, only here. */
     fun forgetOthers() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = hub.others.forget()
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
-        }
+        viewModelScope.launch(Dispatchers.IO) { erasing { hub.others.forget() } }
     }
+
+    /** Says how many went. Or that none did: on a full phone SQLite can't delete either, for it first notes how to undo it. */
+    private suspend fun erasing(erase: suspend () -> Int) = tell(
+        try {
+            getApplication<Application>().getString(R.string.traxk_delete_done_count, erase())
+        } catch (e: SQLiteException) {
+            LogBook.w("Nothing could be erased", e)
+            getApplication<Application>().getString(if (e is SQLiteFullException) R.string.no_room_to_delete else R.string.traxk_delete_failed)
+        },
+    )
 
     /** The newest of every kind. Of what adds up, the whole day so far by that app: one of its records alone says nothing. */
     internal suspend fun otherAppsNewest(): Map<String, ExternalRow> = withContext(Dispatchers.IO) {
@@ -388,28 +409,23 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         trimEndpointsMeters: Double = 0.0,
         zones: List<RoutePrivacy.Zone> = emptyList(),
     ) {
+        sharing("Route") { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }
+    }
+
+    /** Hands a file to another app, or says why it couldn't be made. */
+    private fun sharing(what: String, @StringRes usual: Int = R.string.traxk_export_failed, share: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }.onFailure {
-                LogBook.w("Route export failed", it)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
+            runCatching { share() }.onFailure {
+                if (it is CancellationException) throw it
+                LogBook.w("$what export failed", it)
+                tell(getApplication<Application>().failed(it, usual))
             }
         }
     }
 
     internal suspend fun sleepReport(night: SleepDays.Day<HealthStore.Sleep>) = SleepReportExport.report(store, night)
 
-    fun shareSleepPdf(nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) {
-        viewModelScope.launch {
-            try {
-                SleepPdfReport.share(getApplication(), store, nights)
-            } catch (failure: kotlinx.coroutines.CancellationException) {
-                throw failure
-            } catch (failure: Exception) {
-                LogBook.w("Sleep PDF export failed", failure)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareSleepPdf(nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) = sharing("Sleep PDF") { SleepPdfReport.share(getApplication(), store, nights) }
 
     val batteryAdaptiveSync: StateFlow<Boolean> = hub.syncer.batteryAdaptive
 
@@ -448,40 +464,11 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         super.onCleared()
     }
 
-    fun shareCsv() {
-        viewModelScope.launch {
-            runCatching { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }.onFailure {
-                LogBook.w("CSV export failed", it)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareCsv() = sharing("CSV") { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }
 
-    fun shareJson() {
-        viewModelScope.launch {
-            try {
-                HealthDataExport.shareJson(getApplication(), store, hub.counters.state.value)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogBook.w("JSON export failed", error)
-                tell(getApplication<Application>().getString(R.string.traxk_json_failed))
-            }
-        }
-    }
+    fun shareJson() = sharing("JSON", R.string.traxk_json_failed) { HealthDataExport.shareJson(getApplication(), store, hub.counters.state.value) }
 
-    fun shareRawFiles() {
-        viewModelScope.launch {
-            try {
-                RouteExport.shareRawFiles(getApplication(), store)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogBook.w("Raw export failed", error)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareRawFiles() = sharing("Raw") { RouteExport.shareRawFiles(getApplication(), store) }
 
     fun reparse() {
         hub.syncer.reparseAll()
@@ -512,17 +499,8 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** With [there], what was sent of them leaves Health Connect too: at once, or as soon as it can. */
     internal fun deleteRecords(kind: RecordKind, time: RecordTime, there: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            val said = try {
-                val gone = records.delete(kind, time, hub.healthConnect.takeIf { there })
-                if (there) HealthConnectWorker.enqueue(app)
-                app.getString(R.string.traxk_delete_done_count, gone)
-            } catch (e: SQLiteException) {
-                // To delete takes room too, for the database first writes down what changes. And it is with a full phone that one comes here.
-                LogBook.w("Records weren't deleted (${e.javaClass.simpleName})")
-                app.getString(R.string.traxk_delete_failed)
-            }
-            tell(said)
+            erasing { records.delete(kind, time, hub.healthConnect.takeIf { there }) }
+            if (there) HealthConnectWorker.enqueue(getApplication())
         }
     }
 

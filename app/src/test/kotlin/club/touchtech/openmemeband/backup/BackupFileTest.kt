@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.core.content.edit
 import club.touchtech.openmemeband.airsense.AirSenseMemory
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
-import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.JsonFile
@@ -15,7 +15,6 @@ import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.RealApp
 import java.io.File
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,24 +46,30 @@ class BackupFileTest : RealApp() {
     private var unpacked = emptySet<String>()
     private val staging by lazy { File(app.noBackupFilesDir, "restore") }
 
-    /** These [entries] with one file more, that the manifest knows of. */
-    private fun with(entries: Map<String, ByteArray>, name: String, bytes: ByteArray): Map<String, ByteArray> {
-        val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
-        manifest.put("files", manifest.getInt("files") + 1)
-        manifest.getJSONObject("sha256").put(name, BackupEntries.sha256(bytes))
-        return entries + mapOf(name to bytes, MANIFEST to manifest.toString().toByteArray())
-    }
-
     @Test
     fun `one that holds more than this version knows of is from a newer one`() {
         File(app.filesDir, "sport_zones.json").writeText("{}")
         val entries = backUp()
         assertTrue(read(entries) is RestoreResult.Staged)
 
-        assertEquals(RestoreResult.TooNew, read(with(entries, "files/made_later.json", "{}".toByteArray())))
+        assertEquals(RestoreResult.TooNew, read(BackupEntries.with(entries, "files/made_later.json", "{}".toByteArray())))
 
         assertEquals("one of its files is missing", RestoreResult.NotABackup, read(entries - "files/sport_zones.json"))
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
+    }
+
+    /** To be brought back it needs a second file, for all that can still be read. */
+    @Test
+    fun `a damaged one is no less a backup where there is no room to mend it`() {
+        app.features.health.store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, steps = 7) })
+        backUp()
+        BackupEntries.damage(copy)
+        val uri = Uri.fromFile(copy)
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { copy.inputStream() }
+        assertEquals(RestoreResult.NoRoom, AppBackup.stageRestore(app, uri) { 0L })
+        assertFalse("nothing of it stays", staging.exists())
+        assertTrue(AppBackup.stageRestore(app, uri) is RestoreResult.Staged)
+        AppBackup.cancelStaged(app)
     }
 
     @Test
@@ -83,7 +88,7 @@ class BackupFileTest : RealApp() {
         val name = "shared_prefs/star_nudge.xml"
         val entries = backUp()
         assertTrue("nobody keeps it any more", name !in entries)
-        val older = with(entries, name, "<map />".toByteArray())
+        val older = BackupEntries.with(entries, name, "<map />".toByteArray())
 
         val taken = read(older)
         assertTrue("$taken", taken is RestoreResult.Staged)
@@ -143,6 +148,25 @@ class BackupFileTest : RealApp() {
         AppBackup.applyPending(app)
         assertEquals(false, aside.exists())
         assertEquals(null, HealthStore(app).damaged.state.value)
+        assertEquals(false, HealthStore(app).damaged.reread)
+    }
+
+    /** It may be all that there is of those days: the page costs what was on it, and not the rest. */
+    @Test
+    fun `one made of a damaged history gives back all that can be read, and says that something is missing`() {
+        app.features.health.store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, steps = 7) })
+        backUp()
+        val lost = BackupEntries.damage(copy)
+        val read = AppBackup.stageRestore(app, Uri.fromFile(copy))
+        assertTrue("$read", read is RestoreResult.Staged && read.summary.lacks)
+        File(app.noBackupFilesDir, "restore/.ready").writeText("1")
+        AppBackup.applyPending(app)
+        val restored = HealthStore(app)
+        assertEquals(5_000 - lost, restored.counts("minutes").values.sum())
+        assertEquals(DamagedHistory.State.SOME_LOST, restored.damaged.state.value)
+        assertTrue("the band's own files may have it", restored.damaged.reread)
+        assertTrue("the last copy on Drive may be better", restored.damaged.lacking)
+        restored.close()
     }
 
     /** What the CPAP or myAir told since that backup is no longer here, and neither of them tells the same thing twice by itself. */

@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.PhoneMove
 import club.touchtech.openmemeband.data.SharedAccess
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.backup.PhoneTransfer
 import club.touchtech.openmemeband.protocol.backup.TransferCode
@@ -127,6 +128,7 @@ class PhoneMoveViewModel(application: Application) : AndroidViewModel(applicatio
                 is AppBackup.RestoreResult.Staged -> State.Received(result.summary)
                 AppBackup.RestoreResult.NotABackup -> State.Ended(R.string.traxk_move_damaged)
                 AppBackup.RestoreResult.TooNew -> State.Ended(R.string.restore_too_new)
+                AppBackup.RestoreResult.NoRoom -> State.Ended(R.string.no_room_to_restore)
             }
         } catch (e: IOException) {
             LogBook.w("Phone move: not received (${e.javaClass.simpleName})")
@@ -158,7 +160,7 @@ class PhoneMoveViewModel(application: Application) : AndroidViewModel(applicatio
                 throw e
             } catch (e: Exception) {
                 LogBook.w("Phone move failed (${e.javaClass.simpleName})")
-                State.Ended(R.string.traxk_move_failed)
+                State.Ended(if (e.isNoRoom()) R.string.no_room_to_send else R.string.traxk_move_failed)
             }
         }
     }

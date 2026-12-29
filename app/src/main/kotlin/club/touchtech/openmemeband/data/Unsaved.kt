@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.data
 
+import android.database.sqlite.SQLiteFullException
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +63,7 @@ internal object Unsaved {
 
 /** Android gives the reason as text, inside or as the cause: "write failed: ENOSPC (No space left on device)". */
 internal fun Throwable.isNoRoom(): Boolean = generateSequence(this) { it.cause }.any { error ->
-    NO_ROOM.any { it in error.message.orEmpty() }
+    error is SQLiteFullException || NO_ROOM.any { it in error.message.orEmpty() }
 }
 
 private val NO_ROOM = listOf("No space left on device", "ENOSPC", "Disk quota exceeded", "EDQUOT")

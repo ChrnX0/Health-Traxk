@@ -294,6 +294,36 @@ class ActivitySyncerTest {
         assertFalse(syncer.status.value.interrupted)
     }
 
+    /** Twenty minutes on a rock outdoors, for which the phone lends its location. */
+    private val climb = BandWorkout(sport = 1001, 1_795_212_600L, 1_795_213_800L, List(1_200) { 120 + it % 30 }, kcal = 150)
+
+    /** The way of a workout that the band recorded, as the phone wrote it down while it was full. */
+    private fun wayThatWaits(run: BandWorkout) {
+        val history = FullHistory(store).apply { fill() }
+        store.whenRoom { putRoute(0, List(3) { HealthStore.Point(run.start + it, -23.5, -46.6, null, 4.0) }, source = 1) }
+        assertEquals("there was room", 0, store.route(0).size)
+        history.makeRoom()
+    }
+
+    @Test
+    fun `a workout gets the way that waited for room, though its file is here first`() = runTest {
+        earlier = BandFiles.workout(climb)
+        start()
+        wayThatWaits(climb)
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals(3, store.route(climb.start).size)
+    }
+
+    @Test
+    fun `a workout gets the way that waited for room, though its file was already here`() = runTest {
+        BandFiles.workout(climb).forEach(store::putRaw)
+        wayThatWaits(climb)
+        start()
+        advanceTimeBy(1_000)
+        assertEquals(3, store.route(climb.start).size)
+    }
+
     @Test
     fun `a file that an earlier version gave up for want of room is read after all`() = runTest {
         val given = BandFiles.sleep(listOf(BandSleep(1_795_212_600L, listOf(1 to 20, 2 to 30))))

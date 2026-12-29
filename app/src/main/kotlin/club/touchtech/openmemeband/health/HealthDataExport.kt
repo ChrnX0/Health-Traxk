@@ -98,7 +98,7 @@ object HealthDataExport {
     /** [counted] is what the band has said of today since the last sync, as the screens have it. */
     suspend fun shareCsv(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it, counted) }
+            RouteExport.sharedFile(context, "health-traxk-health-csv.zip") { writeCsv(store, it, counted) }
         }
         RouteExport.shareFile(context, file, "application/zip")
     }
