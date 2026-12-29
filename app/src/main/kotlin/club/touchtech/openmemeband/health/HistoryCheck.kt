@@ -12,8 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Looks at every page of the history once a day, with the phone lying idle on its charger. A damaged page may be one that nobody reads for
- * months. Found early, what was on it is still in the last backup and in the files that the band sent.
+ * Looks at every page of the history once a day, with the phone lying idle on its charger, which is when Android itself goes over the apps. A
+ * damaged page may be one that nobody reads for months. Found early, what was on it is still in the last backup and in the files that the band sent.
  */
 class HistoryCheck(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {

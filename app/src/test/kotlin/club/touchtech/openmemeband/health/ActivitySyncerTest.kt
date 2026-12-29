@@ -750,8 +750,11 @@ class ActivitySyncerTest {
         assertEquals(1, said.size)
     }
 
-    @Test
-    fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
+    /** How many minutes there are, and their steps. */
+    private fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
+
+    /** Three days of the band are here, and then a page of their minutes is damaged. Gives back what there was before. */
+    private suspend fun TestScope.damaged(): Pair<Int, Int> {
         val first = 1_795_212_600L
         earlier = List(3) { day ->
             BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62) })
@@ -759,16 +762,34 @@ class ActivitySyncerTest {
         start()
         assertTrue(syncer.sync(background = false))
         runCurrent()
-        fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
         val whole = minutes()
         LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
         assertTrue(runCatching { minutes() }.isFailure)
         assertTrue("nothing was on that page", minutes().first < whole.first)
+        return whole
+    }
+
+    @Test
+    fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
+        val whole = damaged()
         val told = store.changes.value
         runCurrent()
         assertEquals(whole, minutes())
         assertTrue("the screens go on without it", store.changes.value > told)
         assertEquals(DamagedHistory.State.SOME_LOST, store.damaged.state.value)
+        assertEquals("once is enough", false, store.damaged.reread)
+    }
+
+    @Test
+    fun `where that isn't possible yet, the next sync tries again`() = runTest {
+        val whole = damaged()
+        store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE INSERT ON minutes BEGIN SELECT RAISE(ABORT, 'no room'); END")
+        runCurrent()
+        assertTrue("it was possible", minutes().first < whole.first)
+        store.writableDatabase.execSQL("DROP TRIGGER no_room")
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(whole, minutes())
         assertEquals("once is enough", false, store.damaged.reread)
     }
 }

@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.ui
 
-import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.endProcess
 import club.touchtech.openmemeband.health.DamagedHistory
@@ -45,10 +45,12 @@ class DamagedInUseTest : RealUse() {
         assertEquals(whole, minutes())
     }
 
+    /** What the store keeps of a damaged history. All tests share the store, and these stay among the files of the first of them. */
+    private inline fun <reified T> kept(name: String) =
+        DamagedHistory::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store.damaged) as T
+
     private fun told(state: State) {
-        val field = DamagedHistory::class.java.getDeclaredField("_state").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        (field.get(store.damaged) as MutableStateFlow<State?>).value = state
+        kept<MutableStateFlow<State?>>("_state").value = state
         settle(600)
     }
 
@@ -58,7 +60,7 @@ class DamagedInUseTest : RealUse() {
         told(State.MENDING)
         assertSees("Recuperando o seu histórico")
         assertGone("Fechar o aviso sobre o histórico")
-        val prefs = store.context.getSharedPreferences("damaged_history", Context.MODE_PRIVATE)
+        val prefs = kept<SharedPreferences>("prefs")
         prefs.edit().putLong("room", 123_000_000).putInt("tries", 3).commit()
         told(State.NO_ROOM)
         assertSees("O arquivo estava danificado e foi guardado. Libere 123 MB no celular e tente de novo.")
