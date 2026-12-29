@@ -169,7 +169,7 @@ internal fun WalkRunScreen(vm: HomeTestsViewModel = viewModel()) {
                 Modifier.fillMaxWidth(), large = true, enabled = missing == null,
             )
         }
-        if (missing != null) item(key = "missing") { Footnote(missing, Modifier.saidWhenChanged()) }
+        if (missing != null) item(key = "missing") { Footnote(missing, Modifier.onPage().saidWhenChanged()) }
     }
 
     val giveUp = {
