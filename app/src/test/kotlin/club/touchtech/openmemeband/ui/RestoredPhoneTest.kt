@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.health.HealthIngest
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.before18
 import club.touchtech.openmemeband.health.breathing
+import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.nightFile
 import club.touchtech.openmemeband.health.putRaw
 import club.touchtech.openmemeband.ui.nav.Route
@@ -146,7 +147,7 @@ class RestoredPhoneTest : RealUse() {
     }
 
     @Test
-    fun `the nights of an older backup come back with their breathing, not with the number that once passed for it`() {
+    fun `the nights of an older backup come back with their own breathing and variability, not with what once passed for them`() {
         useAtRest()
         val once = app.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
         assertTrue(await { once.getBoolean(WORKED_OUT, false) })
@@ -154,6 +155,9 @@ class RestoredPhoneTest : RealUse() {
         val file = nightFile(start, moves = listOf(3_600)) { 14.0 }
         app.features.health.store.putRaw(file)
         HealthIngest(app.features.health.store).ingest(file)
+        fun variability() = app.features.health.store.hrv(0, Long.MAX_VALUE).map { it.rmssd }
+        val varied = variability()
+        assertEquals(1, varied.size)
         once.edit(commit = true) { remove(WORKED_OUT) }
         backUp()
         fromBefore18()
@@ -164,6 +168,8 @@ class RestoredPhoneTest : RealUse() {
         fun nights() = app.features.health.store.breathing(0, Long.MAX_VALUE)
         val right = await { nights().singleOrNull()?.let { abs(it.rate - 14.0) < 0.3 } == true }
         assertTrue("${nights()}", right)
+        val alike = await { variability() == varied }
+        assertTrue("${variability()}, not $varied", alike)
     }
 
     private companion object {

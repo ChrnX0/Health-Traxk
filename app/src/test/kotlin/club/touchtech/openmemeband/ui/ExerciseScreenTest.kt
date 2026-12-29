@@ -32,7 +32,7 @@ class ExerciseScreenTest : RealApp() {
     }
 
     /** Whether each set of the session took a record. It is told with the set. */
-    private fun tookOne() = texts().filter { SET.containsMatchIn(it) }.map { " recorde: " in it }
+    private fun tookOne() = texts().filter { SET.containsMatchIn(it) }.map { " Recorde: " in it }
 
     @Test
     fun `an exercise tells how it has gone, its records and its sessions`() {
@@ -101,18 +101,34 @@ class ExerciseScreenTest : RealApp() {
     fun `a session tells what there is to beat and the set that beat it`() {
         bench()
         open(height = 6000)
-        go(Route.StrengthSession(noon(10)))
-        assertSees("1. 5 × 72,5 kg")
-        assertSees("recorde: maior carga, 1RM estimado")
-        assertEquals(listOf(true, false), tookOne())
+        go(Route.StrengthSession(System.currentTimeMillis() / 1000))
         type("Exercício", "SUPINO")
-        assertSees("Da última vez: 3 × 70 kg")
+        assertSees("Da última vez: 8 × 60 kg")
         assertSees("Recorde: 5 × 72,5 kg")
         type("Carga em kg", "80")
         tap("Adicionar série")
         assertSees("Recorde: 8 × 80 kg")
+        assertTrue(await { tookOne() == listOf(true) })
+        assertSees("Recorde: maior carga, 1RM estimado, volume em uma série")
+        tap("Evolução e recordes")
+        assertTrue(await { "Maior carga … 8 × 80 kg · antes 72,5 kg 80 kg" in told(KINDS) })
+    }
+
+    @Test
+    fun `a set that was written down later is as good a record as any`() {
+        bench()
+        open(height = 6000)
+        go(Route.StrengthSession(noon(10)))
+        assertSees("1. 5 × 72,5 kg")
+        assertSees("Recorde: maior carga, 1RM estimado")
+        assertEquals(listOf(true, false), tookOne())
+        tap("Anotar mais séries")
+        type("Exercício", "SUPINO")
+        assertSees("Da última vez: 3 × 70 kg")
+        type("Carga em kg", "80")
+        tap("Adicionar série")
         assertTrue(await { tookOne() == listOf(false, false, true) })
-        assertSees("recorde: maior carga, 1RM estimado, volume em uma série")
+        assertSees("3. 8 × 80 kg Recorde: maior carga, 1RM estimado, volume em uma série · anotada depois")
         tap("Evolução e recordes")
         assertTrue(await { "Volume na sessão … antes 960 kg 1.482,5 kg" in told(KINDS) })
     }

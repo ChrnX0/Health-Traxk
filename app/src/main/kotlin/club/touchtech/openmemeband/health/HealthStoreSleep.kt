@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Breathing
+import club.touchtech.openmemeband.health.HealthStore.Companion.HRV_TOLD
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
 import club.touchtech.openmemeband.health.HealthStore.Hrv
 import club.touchtech.openmemeband.health.HealthStore.Motion
@@ -15,6 +16,7 @@ import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.NightPauses
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.PauseNight
 import club.touchtech.openmemeband.protocol.activity.RrIntervals
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
@@ -222,6 +224,12 @@ fun HealthStore.awakeStages(from: Long, to: Long): Map<Long, List<Stage>> = read
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { it.getLong(0) to Stage(it.getLong(1), it.getLong(2), SleepStage.entries[it.getInt(3)]) } }.groupBy({ it.first }, { it.second })
 
+/** Stores the HRV of the [nights] that [file] tells of, in the place of all that an earlier copy of it told. */
+internal fun HealthStore.putHrv(nights: List<Hrv>, file: String) = tx { db ->
+    db.delete("hrv", "file = ?", arrayOf(file))
+    nights.forEach { putHrv(it, file) }
+}
+
 /** Stores a night's HRV, replacing any computed for an overlapping sleep (a re-synced, longer file). */
 fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
     if (deletedSleeps(db).any { it.overlaps(h.start, h.end) }) return@tx
@@ -244,13 +252,14 @@ fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
             put("windows", h.windows)
             put("used", h.used)
             put("file", file)
+            put("account", NightlyHrv.ACCOUNT)
         },
     )
 }
 
-/** Nights whose sleep ended in [from, to), oldest first. */
+/** Nights whose sleep ended in [from, to) and whose HRV has a number, oldest first. */
 fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
-    val rows = recordedHrv(from, to)
+    val rows = recordedHrv(from, to).filter { it.rmssd != null }
     val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
     return rows.filterNot { onlyHidden(hidden, it.start, it.end) }
 }
@@ -259,20 +268,24 @@ fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
 private fun HealthStore.onlyHidden(hidden: List<Sleep>, start: Long, end: Long) =
     hidden.count { it.start < end && it.end > start }.let { it > 0 && it == recordedSleeps(start, end).size }
 
-/** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
+/** The HRV rows left out of [hrv]: the sleep they belong to is hidden, or they have no number. */
 fun HealthStore.hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
 
-private fun HealthStore.recordedHrv(from: Long, to: Long): List<Hrv> = readableDatabase.rawQuery(
-    "SELECT start, end_ts, tz, rmssd, windows, used FROM hrv WHERE end_ts >= ? AND end_ts < ? ORDER BY end_ts",
-    arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { Hrv(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5)) } }
+private fun HealthStore.recordedHrv(from: Long, to: Long): List<Hrv> = hrvRows("end_ts >= ? AND end_ts < ?", from, to)
+
+private fun HealthStore.hrvRows(where: String, vararg times: Long): List<Hrv> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, rmssd, windows, used FROM hrv WHERE $where AND $HRV_TOLD ORDER BY end_ts", times.map { it.toString() }.toTypedArray(),
+).use { c -> c.map { Hrv(it.getLong(0), it.getLong(1), it.getInt(2), if (it.isNull(3)) null else it.getDouble(3), it.getInt(4), it.getInt(5)) } }
+
+/** The HRV row of the night overlapping [start, end) the most, if any. */
+private fun HealthStore.hrvOver(start: Long, end: Long): Hrv? =
+    hrvRows("start < ? AND end_ts > ?", end, start).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
 
 /** The HRV of the night overlapping [start, end) the most, if any. */
-fun HealthStore.hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQuery(
-    "SELECT start, end_ts, rmssd FROM hrv WHERE start < ? AND end_ts > ?",
-    arrayOf(end.toString(), start.toString()),
-).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
-    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
+fun HealthStore.hrvFor(start: Long, end: Long): Double? = hrvOver(start, end)?.rmssd
+
+/** Whether that night has no HRV because the heart varied less than the band can tell. */
+fun HealthStore.hrvTooSteady(start: Long, end: Long): Boolean = hrvOver(start, end)?.let { it.rmssd == null } ?: false
 
 /**
  * Stores in [table] what [figures] puts there for the sleep from [start] to [end]. Of two records of one night the same stays as in the table
@@ -377,7 +390,7 @@ fun HealthStore.breathingStretches(night: Breathing): List<BreathingStretch> = r
     .filterNotNull()
     .flatMap { file -> runCatching { SleepIngest.breathing(file, night.start) }.getOrNull()?.stretches.orEmpty() }
 
-/** The source of the same overlapping HRV record selected by [hrvFor]. */
+/** The source of the same overlapping HRV record selected by [hrvFor], also while that waits for [fillHrv]: its beats are what they were. */
 fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
     "SELECT h.start, h.end_ts, r.bytes, r.band FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
     arrayOf(end.toString(), start.toString()),

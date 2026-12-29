@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -88,7 +87,6 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -169,7 +167,7 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
 private fun stepperBeside(width: Dp): Boolean {
     val needs = GoalKind.entries.map { kind ->
         val words = maxOf(wordWidth(listOf(stringResource(kind.label)), Omb.text.cardTitle), wordWidth(listOf(stringResource(kind.unitLabel)), Omb.text.rowSub))
-        words + STEP_WIDTH * 2 + maxOf(NUMBER_WIDTH, labelWidth(anyDigits(formatInt(kind.max)), stepFigure))
+        words + STEP_WIDTH * 2 + maxOf(NUMBER_WIDTH, labelWidth(anyDigits(formatInt(kind.max)), Omb.text.figureM))
     }
     // The rest is what the row has around them: its sides, the grip, the icon and three gaps.
     return !largeText && needs.max() <= width - 126.dp
@@ -260,7 +258,7 @@ private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifi
                 }
                 Text(
                     number,
-                    style = stepFigure,
+                    style = Omb.text.figureM,
                     color = c.text,
                     textAlign = TextAlign.Center,
                     // A screen reader comes to it between the two buttons, away from its name.
@@ -287,7 +285,6 @@ private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifi
 private const val HOLD_MS = 450L
 private val STEP_WIDTH = 40.dp
 private val NUMBER_WIDTH = 40.dp
-private val stepFigure get() = OmbType.figureM.copy(letterSpacing = 0.sp)
 
 /** A 40×44 stepper button; holding it repeats. */
 @Composable

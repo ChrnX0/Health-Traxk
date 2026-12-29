@@ -630,6 +630,9 @@ abstract class RealApp {
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
 
+    /** How the text of this node is laid out. */
+    protected fun SemanticsNode.laid(): TextLayoutResult = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
+
     /** How [text] is laid out on screen. */
     protected fun laid(text: String): TextLayoutResult {
         assertSees(text)

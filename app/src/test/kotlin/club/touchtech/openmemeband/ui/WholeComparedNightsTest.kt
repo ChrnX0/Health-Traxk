@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits
@@ -262,7 +263,7 @@ class WholeComparedNightsTest : WholeTexts() {
             "sleep", "start" to start, "end_ts" to end, "deep_min" to deep, "light_min" to light, "rem_min" to rem, "awake_min" to awake, "is_nap" to 0, "avg_hr" to heart + 4,
             "avg_spo2" to oxygen,
         )
-        put("hrv", "start" to start, "end_ts" to end, "rmssd" to hrv, "windows" to 90, "used" to 90)
+        put("hrv", "start" to start, "end_ts" to end, "rmssd" to hrv, "windows" to 90, "used" to 90, "account" to NightlyHrv.ACCOUNT)
         put("summaries", "ts" to at(0, day = day), "steps" to 6_300, "resting_hr" to heart, "updated_at" to at(22, day = day))
         SleepDiaryStore.save(app, day.toEpochDay(), SleepDiaryStore.Entry(mark, mark, factors.filterNotNull().map { it.key }.toSet()))
     }

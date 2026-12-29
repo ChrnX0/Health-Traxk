@@ -300,7 +300,7 @@ class HealthStoreCpapTest {
     @Test
     fun `an app from before the CPAP was read by itself keeps the nights of myAir`() {
         store.putCpap(listOf(night))
-        updateFrom(18) { before19() }
+        updateFrom(19) { before20() }
         assertEquals(HealthStore.SCHEMA_VERSION, store.readableDatabase.version)
         assertEquals(listOf(night), all())
         assertEquals(1, store.putCpapRead(listOf(read(ahead = 3))))
@@ -318,8 +318,8 @@ class HealthStoreCpapTest {
     }
 }
 
-/** Takes away what schema 19 added. */
-internal fun SQLiteDatabase.before19() = listOf("cpap_days", "cpap_minutes", "cpap_settings").forEach { execSQL("DROP TABLE $it") }
+/** Takes away what schema 20 added. */
+internal fun SQLiteDatabase.before20() = listOf("cpap_days", "cpap_minutes", "cpap_settings").forEach { execSQL("DROP TABLE $it") }
 
 /** Takes away what schema 16 and the later ones added, as in a database that an earlier version wrote. */
 internal fun SQLiteDatabase.before16() {

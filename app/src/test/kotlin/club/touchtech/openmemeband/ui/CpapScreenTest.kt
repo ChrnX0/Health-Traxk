@@ -123,7 +123,7 @@ class CpapScreenTest : RealCpap() {
         type("Código", "000000")
         tap("Confirmar")
         assertOnSheet("Este código não vale")
-        tap("Mandar outro código")
+        tap("Enviar outro código")
         assertTrue("no other code came", await { myAir.mailed.size == 2 })
         val told = await { inFront().none { "Este código não vale" in words(it) } }
         assertTrue("the new code is called wrong before it is typed", told)

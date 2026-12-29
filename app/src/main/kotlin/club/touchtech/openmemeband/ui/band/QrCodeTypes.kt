@@ -116,7 +116,7 @@ internal fun TypeBadge(type: CodeType, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(type.icon), null, Modifier.size(12.dp), tint = fg)
-        Text(stringResource(type.label), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
+        Text(stringResource(type.label), style = Omb.text.tag, color = fg)
     }
 }
 

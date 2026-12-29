@@ -61,7 +61,7 @@
     <string name="alerts_mute_dnd_missing">Sem acesso ao Não perturbe, o celular passa a vibrar em vez de silenciar</string>
     <string name="alerts_mute_dnd_ok">Acesso ao modo Não perturbe concedido</string>
     <string name="alerts_mute_hint">Permita o acesso ao modo Não perturbe para silenciar o toque.</string>
-    <string name="alerts_no_apps">Nenhum app selecionado</string>
+    <string name="alerts_no_apps">Nenhum app escolhido</string>
     <string name="alerts_on_screen">Na tela da pulseira</string>
     <string name="alerts_perm_app_info">Informações do app</string>
     <string name="alerts_perm_cal_body">Os eventos das próximas duas semanas e seus lembretes são enviados à pulseira.</string>
@@ -113,7 +113,7 @@
     <string name="alerts_picker_recent">Notificaram recentemente</string>
     <string name="alerts_picker_rules">Regras de %1$s</string>
     <string name="alerts_picker_search">Buscar apps</string>
-    <string name="alerts_picker_selected">Selecionado</string>
+    <string name="alerts_picker_selected">Escolhidos</string>
     <string name="alerts_picker_title">Escolher apps</string>
     <string name="alerts_answer_reply">Atender</string>
     <string name="alerts_qr_answer_row">Atende a chamada em vez de enviar uma mensagem. Desative em Atender pela pulseira.</string>
@@ -588,7 +588,7 @@
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
     <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
     <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare só com o seu normal e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
-    <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.</string>
+    <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.\n\nA pulseira guarda os batimentos em passos de 40\u00A0ms, e a luz do sensor também erra um pouco. O app mede esse erro em cada noite e o desconta. Abaixo de 18\u00A0ms o número é menos certo, e quando o coração varia menos do que dá para medir assim, a noite fica sem VFC.</string>
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
@@ -792,7 +792,7 @@
     <string name="settings_perm_open_settings">Abrir configurações</string>
     <string name="settings_perms_access">Acesso às notificações</string>
     <string name="settings_perms_access_why">Mostrar na pulseira as conversas e os alertas dos apps</string>
-    <string name="settings_perms_allow_n">Permitir selecionadas (%1$d)</string>
+    <string name="settings_perms_allow_n">Permitir as escolhidas (%1$d)</string>
     <string name="settings_perms_allowed">Permitida</string>
     <string name="settings_perms_app_info">Informações do app</string>
     <string name="settings_perms_blocked">Bloqueada: o Android não pergunta mais</string>
@@ -840,7 +840,6 @@
         <item quantity="one">%1$d\u00A0cochilo</item>
         <item quantity="other">%1$d\u00A0cochilos</item>
     </plurals>
-    <string name="sleep_no_beats_sub">A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">

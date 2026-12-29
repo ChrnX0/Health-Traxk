@@ -15,6 +15,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,6 +68,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -90,6 +92,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -108,6 +111,7 @@ import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.ofSize
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -268,7 +272,8 @@ fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: 
 
 /**
  * [side] at the right of [texts], or [below] them when a word of theirs, or with [oneLine] a line, would be split to make room for it. A side that
- * [leads], a figure for example, stands at their left, or above them.
+ * [leads], a figure for example, stands at their left, or above them. Without [beside] the last line of the texts stands on the line of the side, as words
+ * beside a figure do.
  */
 @Composable
 fun TextWithSide(
@@ -276,7 +281,7 @@ fun TextWithSide(
     gap: Dp = 12.dp,
     below: Dp = 4.dp,
     oneLine: Boolean = false,
-    beside: Alignment.Vertical = Alignment.CenterVertically,
+    beside: Alignment.Vertical? = Alignment.CenterVertically,
     under: Alignment.Horizontal = Alignment.End,
     leads: Boolean = false,
     side: @Composable () -> Unit,
@@ -292,8 +297,20 @@ fun TextWithSide(
 internal fun TextWithAction(modifier: Modifier = Modifier, action: @Composable () -> Unit, texts: @Composable () -> Unit) =
     TextWithSide(modifier, below = 8.dp, oneLine = largeText, under = Alignment.Start, side = action, texts = texts)
 
+/** The parts of a tile [spacing] apart, and the last one at its foot where the tile beside it is taller. A spacer that pushes it down brings a gap of its own. */
+@Immutable
+internal data class LastAtFoot(override val spacing: Dp) : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { i, size ->
+            outPositions[i] = if (i > 0 && i == sizes.lastIndex) maxOf(top, totalSize - size) else top
+            top += size + spacing.roundToPx()
+        }
+    }
+}
+
 private data class SidePolicy(
-    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical, val under: Alignment.Horizontal, val leads: Boolean,
+    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical?, val under: Alignment.Horizontal, val leads: Boolean,
 ) : MultiContentMeasurePolicy {
     private fun <T> List<List<T>>.parts() = if (leads) this[1].single() to this[0].singleOrNull() else this[0].single() to this[1].singleOrNull()
 
@@ -311,15 +328,20 @@ private data class SidePolicy(
         val taken = if (split) maxOf(text.width, end.width) else text.width + aside
         val width = if (constraints.hasBoundedWidth && !leads) constraints.maxWidth else maxOf(taken, constraints.minWidth)
         val tall = end?.height ?: 0
-        val height = if (split) text.height + below.roundToPx() + tall else maxOf(text.height, tall)
+        // On one line, the one whose line is higher begins further down.
+        val down = if (beside == null && end != null) end[LastBaseline] - text[LastBaseline] else 0
+        val room = maxOf(text.height, tall)
+        val textTop = beside?.align(text.height, room) ?: maxOf(down, 0)
+        val endTop = beside?.align(tall, room) ?: maxOf(-down, 0)
+        val height = if (split) text.height + below.roundToPx() + tall else maxOf(textTop + text.height, endTop + tall)
         return layout(width, height) {
             // A screen reader joins them in the order in which they are placed.
-            if (leads) end?.placeRelative(0, if (split) 0 else beside.align(tall, height))
-            text.placeRelative(if (leads && !split) aside else 0, if (!split) beside.align(text.height, height) else if (leads) height - text.height else 0)
+            if (leads) end?.placeRelative(0, if (split) 0 else endTop)
+            text.placeRelative(if (leads && !split) aside else 0, if (!split) textTop else if (leads) height - text.height else 0)
             when {
                 leads -> Unit
                 split -> end.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall)
-                else -> end?.placeRelative(width - end.width, beside.align(tall, height))
+                else -> end?.placeRelative(width - end.width, endTop)
             }
         }
     }
@@ -976,7 +998,7 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(16.dp), tint = content)
-        Text(text, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = content)
+        Text(text, style = Omb.text.note, color = content)
     }
 }
 
@@ -1061,8 +1083,8 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 // The title says the same number, with what it is of.
                 if (count != null) Text(
                     count, Modifier.forTheEye(),
-                    // The ring keeps its size, so three digits have to fit at any text size.
-                    style = Omb.text.figureS.copy(fontSize = with(LocalDensity.current) { 13.dp.toSp() }),
+                    // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
+                    style = Omb.text.figureS.ofSize(13.dp),
                     color = mark,
                 )
             }
@@ -1227,7 +1249,7 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
             Modifier.inLine().heightIn(min = 36.dp).clip(OmbShapes.button).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.padding(BUTTON_SIDE, BUTTON_OVER),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.note, color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
         if (open) notes.forEach { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
@@ -1237,5 +1259,5 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
 /** Plain secondary text, e.g. a footnote under a group. */
 @Composable
 fun Footnote(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary, modifier = modifier.onPage())
+    Text(text, style = Omb.text.footnote, color = Omb.colors.textSecondary, modifier = modifier.onPage())
 }

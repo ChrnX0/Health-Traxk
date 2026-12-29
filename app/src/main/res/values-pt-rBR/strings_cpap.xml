@@ -20,10 +20,10 @@
     <string name="cpap_entering">Entrando…</string>
     <string name="cpap_code_coming">Pedindo o código ao myAir…</string>
     <string name="cpap_code">Digite o código</string>
-    <string name="cpap_code_sub">O myAir mandou um código para o e-mail da sua conta. Se não chegar em alguns minutos, veja no spam.</string>
+    <string name="cpap_code_sub">O myAir enviou um código para o e-mail da sua conta. Se não chegar em alguns minutos, veja no spam.</string>
     <string name="cpap_confirm">Confirmar</string>
     <string name="cpap_confirming">Confirmando…</string>
-    <string name="cpap_code_another">Mandar outro código</string>
+    <string name="cpap_code_another">Enviar outro código</string>
 
     <!-- O que deu errado, por quê, e o que fazer -->
     <string name="cpap_offline">Sem resposta do myAir</string>
@@ -39,7 +39,7 @@
     <string name="cpap_new_password">O myAir pede uma senha nova</string>
     <string name="cpap_new_password_sub">Crie a senha no app myAir e entre de novo aqui</string>
     <string name="cpap_wants_code">O myAir quer confirmar que é você</string>
-    <string name="cpap_wants_code_sub">Ele manda um código para o e-mail da sua conta. Digite aqui para continuar.</string>
+    <string name="cpap_wants_code_sub">Ele envia um código para o e-mail da sua conta. Digite aqui para continuar.</string>
     <string name="cpap_wrong_code">Este código não vale</string>
     <string name="cpap_wrong_code_sub">Confira os números ou peça outro</string>
     <string name="cpap_unfinished">Falta um passo no app myAir</string>
@@ -56,8 +56,8 @@
     <string name="cpap_get_code">Receber o código</string>
     <string name="cpap_reading">Lendo as noites do myAir</string>
     <string name="cpap_late">A noite passada não está no myAir</string>
-    <string name="cpap_late_sub">Ou o CPAP ainda não mandou, ou não foi usado</string>
-    <string name="cpap_late_sent">Ou o CPAP ainda não mandou, ou não foi usado. Último envio dele: %1$s.</string>
+    <string name="cpap_late_sub">Ou o CPAP ainda não enviou, ou não foi usado</string>
+    <string name="cpap_late_sent">Ou o CPAP ainda não enviou, ou não foi usado. Último envio dele: %1$s.</string>
 
     <!-- As noites -->
     <string name="cpap_use">Tempo de uso</string>

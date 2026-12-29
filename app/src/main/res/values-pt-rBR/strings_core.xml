@@ -2,7 +2,7 @@
     <string name="nav_back">Voltar</string>
     <string name="stored_on_band">Fica na pulseira</string>
     <string name="bn_not_set_up">Pulseira não configurada</string>
-    <string name="bn_not_set_up_sub">Selecione a pulseira e adicione a chave</string>
+    <string name="bn_not_set_up_sub">Escolha a pulseira e adicione a chave</string>
     <string name="bn_set_up">Configurar</string>
     <string name="bn_stopped">Conexão pausada</string>
     <string name="bn_stopped_sub">A sincronização volta ao reconectar</string>
@@ -81,9 +81,9 @@
     <string name="err_rejected">A pulseira recusou a autenticação</string>
     <string name="err_protocol">A pulseira enviou uma resposta inesperada. Consulte o diagnóstico.</string>
     <string name="import_working">Procurando a chave…</string>
-    <string name="import_nothing">Chave não encontrada. Selecione o ZIP gerado pela opção de compartilhar registros no Mi Fitness.</string>
+    <string name="import_nothing">Chave não encontrada. Escolha o ZIP gerado pela opção de compartilhar registros no Mi Fitness.</string>
     <string name="import_choose_title">Vários dispositivos encontrados</string>
-    <string name="import_choose_text">Selecione o dispositivo que você quer usar.</string>
+    <string name="import_choose_text">Escolha o dispositivo que você quer usar.</string>
     <string name="import_error">Não foi possível ler o arquivo. Escolha-o de novo ou gere outro no Mi Fitness.</string>
     <string name="import_unknown_device">Dispositivo desconhecido</string>
     <string name="settings_theme">Aparência</string>
@@ -113,8 +113,8 @@
     <string name="settings_data_section_transfer">Transferência</string>
     <string name="settings_setup_step">Passo %1$d de %2$d</string>
     <string name="settings_setup_choose_title">Escolha sua pulseira</string>
-    <string name="settings_setup_choose_body">Selecione a Xiaomi Smart Band 10 pareada com este celular.</string>
-    <string name="settings_setup_pick_title">Selecionar pulseira</string>
+    <string name="settings_setup_choose_body">Ela aparece entre os dispositivos pareados com este celular.</string>
+    <string name="settings_setup_pick_title">Escolher a pulseira</string>
     <string name="settings_setup_pick_sub">Dispositivos pareados neste celular</string>
     <string name="settings_setup_refresh">Atualizar</string>
     <string name="settings_setup_not_listed">A pulseira não aparece?</string>
@@ -132,7 +132,7 @@
     <string name="settings_setup_find_logs">Buscar no Mi Fitness</string>
     <string name="settings_setup_import_filled">Chave encontrada para %1$s.</string>
     <string name="settings_setup_help_title">Onde encontro a chave?</string>
-    <string name="settings_setup_help_body">No Mi Fitness, abra Perfil\u00A0→ Sobre, toque 10 vezes no logotipo e compartilhe os registros. Selecione o ZIP aqui.</string>
+    <string name="settings_setup_help_body">No Mi Fitness, abra Perfil\u00A0→ Sobre, toque 10 vezes no logotipo e compartilhe os registros. Escolha o ZIP aqui.</string>
     <string name="settings_setup_save">Salvar e conectar</string>
     <string name="settings_setup_connect">Conectar</string>
     <string name="settings_setup_footer">Depois de salvar, apenas os quatro últimos caracteres ficam visíveis.</string>
@@ -147,7 +147,7 @@
     <string name="settings_setup_help_step1_title">1. Exporte os registros do Mi Fitness</string>
     <string name="settings_setup_help_step1_body">Abra Perfil\u00A0→ Sobre, toque 10 vezes no logotipo e use a opção de compartilhar registros para salvar o ZIP</string>
     <string name="settings_setup_help_step2_title">2. Importe o ZIP e feche o Mi Fitness</string>
-    <string name="settings_setup_help_step2_body">Selecione o ZIP aqui. Nas configurações do Android, abra Apps\u00A0→ Mi Fitness e toque em Forçar parada antes de conectar.</string>
+    <string name="settings_setup_help_step2_body">Escolha o ZIP aqui. Nas configurações do Android, abra Apps\u00A0→ Mi Fitness e toque em Forçar parada antes de conectar.</string>
     <string name="settings_setup_help_step3_title">3. Se já tiver a chave, cole manualmente</string>
     <string name="settings_setup_help_step3_body">Use a chave hexadecimal de 32 caracteres da sua pulseira</string>
     <string name="settings_setup_help_got_it">Entendi</string>
@@ -268,7 +268,7 @@
     <string name="h_data_share">Compartilhar arquivos</string>
     <string name="h_data_csv">Exportar em CSV</string>
     <string name="h_import_title">Importar do Mi Fitness</string>
-    <string name="h_import_choose">Selecionar os arquivos</string>
+    <string name="h_import_choose">Escolher os arquivos</string>
     <string name="h_import_hc">Vão sozinhos para a Conexão Saúde só os últimos 30\u00A0dias. Toque abaixo para enviar todo o histórico.</string>
     <string name="h_import_password">Senha</string>
     <string name="chart_next_value">Próximo valor</string>

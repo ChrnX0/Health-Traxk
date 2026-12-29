@@ -19,8 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -52,7 +50,6 @@ import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.HeroStats
 import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.currentZone
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.workouts.oneDecimal
 import java.time.LocalDate
@@ -132,7 +129,7 @@ private fun Hero(both: CpapWithSleep, zone: ZoneId) {
         if (lead != null) Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(lead.first, style = Omb.text.chip, color = on)
             // As close together as the figures of a time are, a comma would lie under both its neighbours.
-            Text(lead.second, style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = if (index == null) (-0.05).em else 0.em), color = on)
+            Text(lead.second, style = Omb.text.figureHero, color = on)
         }
         if (index == null) Text(stringResource(R.string.cpap_no_index), style = Omb.text.body, color = on)
         val rest = listOfNotNull(use, mask).filter { it != lead }
@@ -197,7 +194,7 @@ private fun Score(night: CpapNight, score: Int) = DetailCard {
         if (points != null) Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BothEnds(
                 start = { Text(stringResource(name), style = Omb.text.rowTitle, color = Omb.colors.text) },
-                end = { Text(stringResource(R.string.cpap_points, points, most), style = noteStyle(), color = Omb.colors.textSecondary) },
+                end = { Text(stringResource(R.string.cpap_points, points, most), style = Omb.text.note, color = Omb.colors.textSecondary) },
             )
             Track(points / most.toFloat(), Omb.colors.textSecondary.copy(alpha = 0.12f), Omb.colors.sleep, 10.dp)
         }

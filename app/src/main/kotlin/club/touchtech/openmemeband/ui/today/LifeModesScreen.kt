@@ -19,7 +19,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -289,7 +288,7 @@ private fun DayFields(from: LocalDate, to: LocalDate, firstUntil: LocalDate, las
     val days = listOf(dayName(from), dayName(to))
     // The icon, the space beside it and the sides of a field.
     AdaptiveFields(
-        days, Omb.text.rowTitle.copy(fontSize = 16.sp), gap = 10.dp, inset = 62.dp,
+        days, Omb.text.rowTitle, gap = 10.dp, inset = 62.dp,
         { PickerField(stringResource(R.string.mode_first_day), days[0], R.drawable.ic_calendar_today, { pickingFirst = true }, it) },
         { PickerField(stringResource(R.string.mode_last_day), days[1], R.drawable.ic_calendar_today, { pickingLast = true }, it) },
     )

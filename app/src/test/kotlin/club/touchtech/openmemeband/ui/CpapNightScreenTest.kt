@@ -22,8 +22,8 @@ class CpapNightScreenTest : RealCpap() {
     private val score = "Nota do myAir"
     private val toSleep = "Ver o sono desta noite"
 
-    private fun page(evening: LocalDate = evening(1)) {
-        open(height = 7_000)
+    private fun page(evening: LocalDate = evening(1), fontScale: Float = 1f) {
+        open(height = 7_000, fontScale = fontScale)
         go(Route.CpapNight(evening))
     }
 
@@ -51,6 +51,19 @@ class CpapNightScreenTest : RealCpap() {
         // The mask off from 3:10 to 3:20 is light sleep without it, and the effort of 6:30 isn't one that the CPAP counts.
         assertEquals(listOf("Profundo 1 evento em 1h 30m", "Leve 2 eventos em 5h 00m", "REM 1 evento em 50 min"), under(byStage, 3))
         assertFalse(sees("Fora do sono da pulseira"))
+    }
+
+    /** With large text the events go under the stage, and there they began at its patch of colour. */
+    @Test
+    fun `the events of a stage begin where its name does`() {
+        used(ago = 1)
+        sleptInStages(ago = 1)
+        signedIn()
+        page(fontScale = 2f)
+        assertSees("1 evento em 1h 30m")
+        val (name, events) = listOf("Profundo", "1 evento em 1h 30m").map { text -> parts().last { words(it) == text }.boundsInRoot }
+        assertTrue("$events isn't under $name", events.top >= name.bottom - 1)
+        assertEquals(name.left, events.left, 1f)
     }
 
     @Test
@@ -131,6 +144,9 @@ class CpapNightScreenTest : RealCpap() {
         // The two of 2:10 and 4:05 in that sleep, those of 0:35 and 4:50 outside it. The mask was on for all of it but ten minutes.
         assertEquals(listOf("Leve 2 eventos em 3h 00m", "Fora do sono da pulseira 2 eventos"), under(byStage, 2))
         assertTrue(tips(chart).let { "Hipopneia · 00:35 · 14 s" in it && "Apneia central · 04:05 · 11 s · Leve" in it })
+        // What has no colour in the chart began where the colours do, to the left of the names over it.
+        val (stage, outside) = listOf("Leve", "Fora do sono da pulseira").map { text -> parts().last { words(it) == text }.boundsInRoot.left }
+        assertEquals(stage, outside, 1f)
     }
 
     @Test

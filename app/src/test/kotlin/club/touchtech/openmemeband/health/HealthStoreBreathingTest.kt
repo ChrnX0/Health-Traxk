@@ -58,7 +58,7 @@ class HealthStoreBreathingTest {
 
     @Test
     fun `a night whose beats don't tell the breathing has none, and keeps all the rest`() {
-        sync(nightFile(evening, moves = listOf(3_600)) { 0.0 }, nightFile(evening + day, moves = listOf(3_600)))
+        sync(nightFile(evening, moves = listOf(3_600)) { 6.0 }, nightFile(evening + day, moves = listOf(3_600)))
         assertTrue("${nights()}", nights().isEmpty())
         assertEquals(2, store.motion(0, Long.MAX_VALUE).size)
         assertEquals("a band that keeps no beats has no variability either", listOf(evening), store.hrv(0, Long.MAX_VALUE).map { it.start })
