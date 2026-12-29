@@ -7,6 +7,9 @@
         <item quantity="other">%1$,d\u00A0medidas</item>
     </plurals>
 
+    <!-- A página sem medida nenhuma: de onde elas vêm -->
+    <string name="bp_none_from">Elas vêm do medidor Omron pareado em Controle, ou de outro app pela Conexão Saúde.</string>
+
     <!-- Uma medida tão alta que não espera a média -->
     <string name="bp_alarm">Pressão muito alta</string>
     <string name="bp_alarm_sub">Descanse 30\u00A0minutos num lugar calmo e meça de novo. Se continuar assim, procure um médico nos próximos dias. Com dor no peito, falta de ar, dor de cabeça forte, fraqueza, confusão ou dificuldade para falar ou enxergar, ligue 192 (SAMU) ou vá a um pronto-socorro agora.</string>
@@ -103,11 +106,11 @@
     <string name="bp_week_begin">Começar</string>
     <string name="bp_week_number">Dia\u00A0%1$d\u00A0de\u00A0%2$d</string>
     <string name="bp_week_begins">Começa %1$s</string>
-    <string name="bp_week_now">Agora: meça três vezes.</string>
+    <string name="bp_week_now">Agora: meça três vezes</string>
     <plurals name="bp_week_now_left">
-        <item quantity="one">Agora: falta %1$d\u00A0medida.</item>
-        <item quantity="many">Agora: faltam %1$d\u00A0medidas.</item>
-        <item quantity="other">Agora: faltam %1$d\u00A0medidas.</item>
+        <item quantity="one">Agora: falta %1$d\u00A0medida</item>
+        <item quantity="many">Agora: faltam %1$d\u00A0medidas</item>
+        <item quantity="other">Agora: faltam %1$d\u00A0medidas</item>
     </plurals>
     <string name="bp_week_next">Próximas medidas</string>
     <string name="bp_week_day">%1$s: manhã, %2$d\u00A0de\u00A0%4$d; noite, %3$d\u00A0de\u00A0%4$d</string>

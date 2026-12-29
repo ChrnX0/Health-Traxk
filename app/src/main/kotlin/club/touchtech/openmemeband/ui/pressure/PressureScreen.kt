@@ -146,7 +146,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
         if (pressures == null || looked == null) return@PushedScreen
         if (app == null || mine == null) {
             weekCard()
-            if (week == null) card("none") { SettingsCard(stringResource(R.string.omron_user_none)) {} }
+            if (week == null) card("none") { EmptyCard(stringResource(R.string.omron_user_none), stringResource(R.string.bp_none_from)) }
             offer()
             card("how") { HowToMeasure() }
             return@PushedScreen

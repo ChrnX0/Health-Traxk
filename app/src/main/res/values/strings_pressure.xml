@@ -6,6 +6,9 @@
         <item quantity="other">%1$,d\u00A0measurements</item>
     </plurals>
 
+    <!-- The page without any measurement: where they come from -->
+    <string name="bp_none_from">They come from the Omron monitor paired in Control, or from another app through Health Connect.</string>
+
     <!-- One reading so high that it can't wait for an average -->
     <string name="bp_alarm">Very high blood pressure</string>
     <string name="bp_alarm_sub">Rest for 30\u00A0minutes in a calm place and measure again. If it stays this high, see a doctor within the next few days. With chest pain, shortness of breath, a strong headache, weakness, confusion, or trouble speaking or seeing, call the emergency services or go to an emergency room now.</string>
@@ -98,10 +101,10 @@
     <string name="bp_week_begin">Start</string>
     <string name="bp_week_number">Day\u00A0%1$d\u00A0of\u00A0%2$d</string>
     <string name="bp_week_begins">Starts %1$s</string>
-    <string name="bp_week_now">Now: measure three times.</string>
+    <string name="bp_week_now">Now: measure three times</string>
     <plurals name="bp_week_now_left">
-        <item quantity="one">Now: %1$d\u00A0measurement left.</item>
-        <item quantity="other">Now: %1$d\u00A0measurements left.</item>
+        <item quantity="one">Now: %1$d\u00A0measurement left</item>
+        <item quantity="other">Now: %1$d\u00A0measurements left</item>
     </plurals>
     <string name="bp_week_next">Next measurements</string>
     <string name="bp_week_day">%1$s: morning, %2$d\u00A0of\u00A0%4$d; evening, %3$d\u00A0of\u00A0%4$d</string>

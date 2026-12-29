@@ -40,12 +40,13 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.CardHeader
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.datePattern
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
-import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.weekdayLetter
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -117,9 +118,7 @@ private fun ToMeasure(progress: PressureWeek.Progress, now: LocalDateTime) {
     BothEnds(
         Modifier.saidAsOne(),
         start = { Text(stringResource(R.string.bp_week_next), style = Omb.text.body, color = Omb.colors.text) },
-        end = {
-            Text(stringResource(R.string.today_reading_at, dayName(next.toLocalDate()), next.format(timeFormat())), style = Omb.text.rowTitle, color = Omb.colors.text)
-        },
+        end = { Text(whenText(next.atZone(currentZone()).toEpochSecond()), style = Omb.text.rowTitle, color = Omb.colors.text) },
     )
 }
 

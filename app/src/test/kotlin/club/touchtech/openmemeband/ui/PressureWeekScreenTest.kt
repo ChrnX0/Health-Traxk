@@ -31,7 +31,7 @@ class PressureWeekScreenTest : RealPressure() {
         "O app acompanha e lembra você na hora."
     private val offer = listOf(title, why, "Começar")
     private val before = "Antes, sente-se e descanse 5 minutos. Espere 2 minutos entre uma medida e outra."
-    private val bandOnly = "O celular não mostra as notificações do app: só a pulseira avisa"
+    private val bandOnly = "O celular não mostra as notificações do app: só a pulseira avisa."
 
     @After
     fun rightTime() {
@@ -98,7 +98,8 @@ class PressureWeekScreenTest : RealPressure() {
     @Test
     fun `it is offered before the first reading too`() {
         page()
-        assertEquals(listOf("Nenhuma medida ainda") + offer, between("Nenhuma medida ainda", "Como medir em casa"))
+        val from = "Elas vêm do medidor Omron pareado em Controle, ou de outro app pela Conexão Saúde."
+        assertEquals(listOf("Nenhuma medida ainda", from) + offer, between("Nenhuma medida ainda", "Como medir em casa"))
     }
 
     // --- beginning ---
@@ -114,7 +115,7 @@ class PressureWeekScreenTest : RealPressure() {
         begin()
         assertClosed()
         assertEquals(Week(Plan(LocalDate.now(), 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true), week)
-        assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes.", before, "Parear o medidor"), card())
+        assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes", before, "Parear o medidor"), card())
         assertGone("Nenhuma medida ainda")
         assertGone("Começar")
         assertNull(asked())
@@ -244,12 +245,12 @@ class PressureWeekScreenTest : RealPressure() {
         begun(0)
         page()
         val rest = listOf(before, "Parear o medidor")
-        assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes.") + rest, card())
+        assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes") + rest, card())
         kept(taken(0, "08:50", 126, 78))
-        assertSees("Agora: faltam 2 medidas.")
+        assertSees("Agora: faltam 2 medidas")
         assertGone("meça três vezes")
         kept(taken(0, "08:52", 126, 78))
-        assertSees("Agora: falta 1 medida.")
+        assertSees("Agora: falta 1 medida")
         kept(taken(0, "08:54", 126, 78))
         assertSees("Próximas medidas")
         assertEquals(listOf(title, "Dia 1 de 5", "Próximas medidas", "Hoje, 20:00", "Parear o medidor"), card())
@@ -262,7 +263,7 @@ class PressureWeekScreenTest : RealPressure() {
         page()
         assertEquals(listOf(title, "Dia 1 de 5", "Próximas medidas", "Hoje, 10:00", "Parear o medidor"), card())
         kept(taken(0, "08:50", 126, 78))
-        assertSees("Agora: faltam 2 medidas.")
+        assertSees("Agora: faltam 2 medidas")
     }
 
     @Test
@@ -284,7 +285,7 @@ class PressureWeekScreenTest : RealPressure() {
         begun(0)
         kept(taken(0, "08:50", 126, 78), taken(0, "08:52", 126, 78, moved = true))
         page()
-        assertSees("Agora: faltam 2 medidas.")
+        assertSees("Agora: faltam 2 medidas")
         assertSees("${onStrip(LocalDate.now())}: manhã, 1 de 3; noite, 0 de 3")
     }
 
@@ -296,7 +297,7 @@ class PressureWeekScreenTest : RealPressure() {
         assertSees("Hoje, 20:00")
         ScreenClock.millis = { System.currentTimeMillis() + Duration.ofHours(12).toMillis() }
         pass(Duration.ofMinutes(1))
-        assertSees("Agora: meça três vezes.")
+        assertSees("Agora: meça três vezes")
     }
 
     /** The week is what the page is for while it goes on; only a very high reading comes before it. */

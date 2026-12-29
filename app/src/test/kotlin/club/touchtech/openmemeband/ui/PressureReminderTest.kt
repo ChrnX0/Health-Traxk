@@ -336,7 +336,7 @@ class PressureReminderTest : RealUse() {
         assertSees("Hoje, 07:00")
         theirs("06:40")
         waitFor { app.features.health.readOthers(minGapSeconds = 0) }
-        assertSees("Agora: faltam 2 medidas.")
+        assertSees("Agora: faltam 2 medidas")
     }
 
     @Test
