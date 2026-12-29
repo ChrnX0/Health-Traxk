@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.isOnTheWay
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MapsNavigation
@@ -56,6 +57,7 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.FacesAppsViewModel
 import club.touchtech.openmemeband.ui.band.JobCard
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.band.navUpdateAvailable
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -130,7 +132,7 @@ fun NavigationScreen() {
         item {
             PreviewCard(
                 state = state,
-                connected = link is LinkState.Connected,
+                link = link,
                 autoOpen = s.navAutoOpen,
                 canInstall = shipped != null,
                 busy = working,
@@ -240,7 +242,7 @@ private fun AppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpd
 }
 
 @Composable
-private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
+private fun PreviewCard(state: NavState, link: LinkState, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
     val c = Omb.colors
     TextWithSide(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp), gap = 16.dp, below = 16.dp, leads = true,
@@ -255,16 +257,15 @@ private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, 
             ) {
                 Icon(painterResource(if (ok) R.drawable.ic_check_circle else R.drawable.ic_error), null, Modifier.size(14.dp), tint = c.onMintContainer)
                 Text(
-                    stringResource(
-                        when (state) {
-                            NavState.READY -> R.string.bandsettings_nav_ready
-                            NavState.ACTIVE -> R.string.bandsettings_nav_active
-                            NavState.OFF -> R.string.bandsettings_nav_off
-                            NavState.MISSING -> R.string.bandsettings_nav_missing
-                            NavState.NO_ACCESS -> R.string.bandsettings_nav_no_access
-                            NavState.UNKNOWN -> if (connected) R.string.bandsettings_nav_checking else R.string.bandsettings_nav_unknown
-                        },
-                    ),
+                    when (state) {
+                        NavState.READY -> stringResource(R.string.bandsettings_nav_ready)
+                        NavState.ACTIVE -> stringResource(R.string.bandsettings_nav_active)
+                        NavState.OFF -> stringResource(R.string.bandsettings_nav_off)
+                        NavState.MISSING -> stringResource(R.string.bandsettings_nav_missing)
+                        NavState.NO_ACCESS -> stringResource(R.string.bandsettings_nav_no_access)
+                        NavState.UNKNOWN ->
+                            if (link is LinkState.Connected) stringResource(R.string.bandsettings_nav_checking) else awayText(R.string.bandsettings_nav_unknown)
+                    },
                     style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
                     color = c.onMintContainer,
                 )
@@ -278,7 +279,11 @@ private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, 
                         NavState.OFF -> R.string.bandsettings_nav_body_off
                         NavState.MISSING -> if (canInstall) R.string.bandsettings_nav_body_missing else R.string.bandsettings_nav_body_missing_no_file
                         NavState.NO_ACCESS -> R.string.bandsettings_nav_body_no_access
-                        NavState.UNKNOWN -> if (connected) R.string.bandsettings_nav_body_checking else R.string.bandsettings_nav_body_unknown
+                        NavState.UNKNOWN -> when {
+                            link is LinkState.Connected -> R.string.bandsettings_nav_body_checking
+                            link.isOnTheWay -> R.string.bandsettings_nav_body_connecting
+                            else -> R.string.bandsettings_nav_body_unknown
+                        }
                     },
                 ),
                 style = Omb.text.rowSub.copy(lineHeight = 19.sp),

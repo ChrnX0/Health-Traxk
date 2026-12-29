@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.FieldName
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -105,7 +106,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
                     )
                     if (state.inbox.isNotEmpty()) PillButton(stringResource(R.string.inspector_clear), setup::clearInbox, style = PillStyle.TEXT)
                 }
-                if (notConnected) BodyNote(stringResource(R.string.inspector_not_connected), error = true)
+                if (notConnected && !bandConnected()) BodyNote(awayText(R.string.inspector_not_connected), error = !bandOnTheWay())
             }
         }
         item {
@@ -115,7 +116,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
                 PillButton(stringResource(R.string.settings_probe_display_run), { probing = features.probeDisplay() }, style = PillStyle.TONAL)
                 when (probing) {
                     true -> BodyNote(stringResource(R.string.settings_probe_display_started))
-                    false -> BodyNote(stringResource(R.string.inspector_not_connected), error = true)
+                    false -> if (!bandConnected()) BodyNote(awayText(R.string.inspector_not_connected), error = !bandOnTheWay())
                     null -> Unit
                 }
             }

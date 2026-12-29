@@ -270,7 +270,6 @@
     <string name="phase9_rest_posture">Postura</string>
     <string name="phase9_rest_sitting">Sentado(a)</string>
     <string name="phase9_rest_lying">Deitado(a)</string>
-    <string name="phase9_rest_disconnected">Conecte a pulseira e selecione hoje para começar.</string>
     <string name="phase9_rest_timer">%1$d de 60\u00A0segundos</string>
     <string name="phase9_rest_updates">Segundos com leitura: %1$d</string>
     <string name="phase9_rest_start">Começar</string>
@@ -378,7 +377,7 @@
     <string name="vib_title">Vibração por tipo de aviso</string>
     <string name="vib_row_sub">Em cada tipo de aviso, com ritmos que você cria</string>
     <string name="weather_failed">Não foi possível obter o clima. Verifique a internet e tente de novo.</string>
-    <string name="weather_updated_offline">Clima atualizado aqui. A pulseira está desconectada.</string>
+    <string name="weather_updated_offline">Clima atualizado aqui. Vai para a pulseira quando ela conectar.</string>
     <string name="weather_sent">Clima enviado.</string>
     <string name="vib_intro">Escolha como a pulseira vibra em cada tipo de aviso. A pulseira não tem ajuste por aplicativo.</string>
     <string name="vib_saving">Gravando na pulseira…</string>
@@ -874,6 +873,7 @@
     <string name="traxk_fwmap_row_sub">Recursos e medições, por firmware</string>
     <string name="traxk_fwmap_intro">Registrado a partir de respostas reais, para cada modelo e versão de firmware que este app já conectou.</string>
     <string name="traxk_fwmap_empty">Nada registrado ainda. Conecte a pulseira e aguarde um minuto.</string>
+    <string name="traxk_fwmap_soon">Nada registrado ainda. Aguarde um minuto com a pulseira conectada.</string>
     <string name="traxk_fwmap_yes">Respondeu</string>
     <string name="traxk_fwmap_no">Recusou ou não respondeu</string>
     <string name="traxk_fwmap_never">Não perguntado neste modelo</string>

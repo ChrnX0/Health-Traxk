@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.alerts.TimeFields
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -187,7 +188,7 @@ fun DisplayLockScreen() {
                 ListRow(
                     title = stringResource(R.string.band_shots_fetch),
                     subtitle = when {
-                        !connected -> stringResource(R.string.alerts_state_connect)
+                        !connected -> awayText(R.string.alerts_state_connect)
                         screenshots.saved > 0 -> stringResource(R.string.band_shots_saved, screenshots.saved)
                         screenshots.failed > 0 -> stringResource(R.string.band_shots_failed)
                         screenshots.asked -> stringResource(R.string.band_shots_none)

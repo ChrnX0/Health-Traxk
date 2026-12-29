@@ -120,6 +120,13 @@ internal fun bandConnected(): Boolean {
     return link is LinkState.Connected
 }
 
+/** The app is reaching the band by itself: there is nothing for the person to do but wait. */
+@Composable
+internal fun bandOnTheWay(): Boolean {
+    val link by LocalContext.current.bandManager.link.collectAsStateWithLifecycle()
+    return link.isOnTheWay
+}
+
 @Composable
 internal fun formatDayTime(t: DayTime): String =
     LocalTime.of(t.hour, t.minute).format(timeFormat())

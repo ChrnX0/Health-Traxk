@@ -146,8 +146,6 @@ class PhotoFaceViewModel(application: Application) : BandScreenViewModel(applica
     /** The person saw it right on the band. */
     fun proved() = hub.settingMemory.proved(BandListKeys.PHOTO_FACE)
 
-    fun sayAway() = say(R.string.band_not_connected)
-
     fun sayBusy() = say(R.string.traxk_file_busy)
 
     private companion object {

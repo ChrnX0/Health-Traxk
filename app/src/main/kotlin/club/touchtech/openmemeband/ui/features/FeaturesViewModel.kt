@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.whyNotSent
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandPins
@@ -133,7 +134,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         asked += key
         if (send()) return
         asked -= key
-        say(R.string.band_not_connected)
+        say(connection.state.value.whyNotSent)
     }
 
     private suspend fun answered(answer: SettingAnswer) {
@@ -256,7 +257,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setQuickReplies(replies: List<String>) {
-        if (!hub.calls.setQuickReplies(replies)) say(R.string.band_not_connected)
+        if (!hub.calls.setQuickReplies(replies)) say(connection.state.value.whyNotSent)
     }
 
     fun readQuickReplies() = hub.calls.readQuickReplies()

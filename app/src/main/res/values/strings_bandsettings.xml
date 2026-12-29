@@ -21,6 +21,7 @@
     <string name="bandsettings_nav_body_missing">Navigate isn’t on your band. Install it to see directions there.</string>
     <string name="bandsettings_nav_body_unknown">Connect the band to see whether Navigate is on it.</string>
     <string name="bandsettings_nav_body_checking">Checking whether Navigate is on the band.</string>
+    <string name="bandsettings_nav_body_connecting">Once it connects, the app checks whether Navigate is on the band.</string>
     <string name="bandsettings_nav_body_missing_no_file">Navigate isn’t on your band. This build doesn’t include it; install the omb-nav .rpk from Faces &amp; apps.</string>
     <string name="bandsettings_nav_body_no_access">Allow notification access so the app can read Maps directions.</string>
     <string name="bandsettings_nav_install">Install</string>
