@@ -79,7 +79,8 @@ internal class Bedside(private val app: OpenMemeBandApp) {
         fun kept(name: String) = AirSenseReader::class.java.getDeclaredField(name).apply { isAccessible = true }
         synchronized(reader) {
             val memory = kept("memory").get(reader) as AirSenseMemory
-            kept("memory").set(reader, memory.copy(triedAt = memory.triedAt?.minus(minutes * 60), readAt = memory.readAt?.minus(minutes * 60)))
+            val earlier = memory.copy(triedAt = memory.triedAt?.minus(minutes * 60), readAt = memory.readAt?.minus(minutes * 60)).also { it.keep(app) }
+            kept("memory").set(reader, earlier)
             @Suppress("UNCHECKED_CAST")
             (kept("_state").get(reader) as MutableStateFlow<AirSenseReader.State>).update { it.copy(readAt = it.readAt?.minus(minutes * 60)) }
         }

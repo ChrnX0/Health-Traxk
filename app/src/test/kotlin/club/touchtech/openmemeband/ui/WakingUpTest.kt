@@ -288,6 +288,16 @@ class WakingUpTest : RealUse() {
         assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
     }
 
+    /** Android closes an app that nobody looks at, and starts it again for an alarm or a notification. */
+    @Test
+    fun `last night of the CPAP arrives as soon as the app runs again, although nobody opens it`() {
+        morning()
+        val bedside = withCpap()
+        bedside.goBy(minutes = 181)
+        closedByAndroid { bedside.slept(ago = 0) }
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
+    }
+
     @Test
     fun `the nights of the CPAP that a damaged history lost are read again`() {
         morning()

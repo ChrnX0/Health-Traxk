@@ -321,7 +321,7 @@ class AirSenseReaderTest {
 
     @Test
     fun `the next morning only what is new is asked for`() = runTest {
-        start(machine().apply { sleep(last.minusDays(1)); sleep(last); set(last.minusDays(50)) })
+        start(machine().apply { sleep(last.minusDays(5)); sleep(last); set(last.minusDays(50)) })
         pair()
         val next = nextMorning()
         machine.sleep(next)
@@ -334,8 +334,9 @@ class AirSenseReaderTest {
             ),
             opened(),
         )
-        assertEquals(listOf(last.minusDays(1), last, next), nights().map { it.evening })
+        assertEquals(listOf(last.minusDays(5), last, next), nights().map { it.evening })
         assertEquals(1, reader.state.value.brought)
+        assertEquals("as far back as it ever told of", last.minusDays(5), reader.state.value.toldFrom)
         assertNull(read())
         assertEquals("with nothing new no log of a night", listOf(AirSenseSummary.LOG, "SettingProfilesCollection"), opened().map { it.substringBefore(' ') })
         assertEquals(0, reader.state.value.brought)
@@ -518,6 +519,10 @@ class AirSenseReaderTest {
         machine.clock = { time().minus(Duration.ofHours(3)) }
         assertNull(read())
         assertEquals(1, nights().size)
+        machine.clock = { time().plus(Duration.ofHours(14)) }
+        assertNull("the hour of the place that is furthest ahead", read())
+        machine.clock = { time().plus(Duration.ofHours(16)) }
+        assertEquals("the hour of no place", AirSenseTrouble.CLOCK, read())
     }
 
     @Test
@@ -710,6 +715,16 @@ class AirSenseReaderTest {
     }
 
     @Test
+    fun `a day on which nobody used the machine is not last night`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        machine.sleep(nextMorning(), *emptyArray())
+        assertTrue("7:00", goes(Duration.ZERO, opened = true))
+        assertTrue("7:05", goes(Duration.ofMinutes(5), opened = true))
+        assertEquals(listOf(last), nights().map { it.evening })
+    }
+
+    @Test
     fun `also when the machine was never read to the end`() = runTest {
         start(machine().apply { sleep(last) })
         machine.mishap = { if (it.startsWith("open ")) Mishap.GONE else null }
@@ -800,7 +815,7 @@ class AirSenseReaderTest {
         pair()
         assertFalse("16:30, with nothing left to come", goes(Duration.ofHours(3), opened = true))
         machine.sleep(last.plusDays(1), LocalTime.of(14, 0) to 60)
-        machine.mishap = { if (it == "pieces of ${AirSensePages.EVENTS}") Mishap.GONE_HALFWAY else null }
+        machine.mishap = { if (it == "pieces of ${AirSensePages.EVENTS}") Mishap.GONE else null }
         assertEquals(AirSenseTrouble.LOST, read())
         assertEquals(1, reader.state.value.left)
         machine.mishap = { null }
