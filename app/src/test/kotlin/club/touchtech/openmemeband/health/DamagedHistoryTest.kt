@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.DamagedHistory.State
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -270,6 +271,24 @@ class DamagedHistoryTest {
         assertFalse(store.check())
         assertEquals(before - rows, total(everything()))
         assertTrue(store.check())
+    }
+
+    @Test
+    fun `the daily look finds what nobody has read, and throws the old file away a month later`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        store = again()
+        val now = System.currentTimeMillis()
+        HistoryCheck.look(store, now)
+        assertEquals(before - rows, total(everything()))
+        val old = File(file.path + ".damaged/read-1/health.db")
+        HistoryCheck.look(store, now + TimeUnit.DAYS.toMillis(HistoryCheck.KEPT_DAYS - 1))
+        assertTrue("it may still be read better", old.isFile)
+        HistoryCheck.look(store, now + TimeUnit.DAYS.toMillis(HistoryCheck.KEPT_DAYS + 1))
+        assertFalse(old.exists())
     }
 
     @Test

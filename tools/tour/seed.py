@@ -66,7 +66,8 @@ for i in range(DAYS,-1,-1):
     # An hour with few steps gets no mark. The band also says when the extremes were.
     mask=sum(1<<h for h,n in enumerate(walked) if n>300); when=lambda field,best: best((r[field],r[0]) for r in rows if r[field])[1]
     load=random.randint(60,140) if wo and wo[0]<NOW else random.randint(0,15)
-    vt=random.randint(60,160); 
+    vt=random.randint(60,160)
+    if not sp: continue # the first half hour of today: nothing to sum up yet
     c.execute("insert into summaries(ts,tz,steps,active_kcal,total_kcal,resting_hr,max_hr,min_hr,avg_hr,avg_stress,max_stress,min_stress,standing_mask,max_spo2,min_spo2,avg_spo2,vitality_total,vitality_today,load_day,load_week,recovery_hours,updated_at,load_level,vitality_low,vitality_medium,vitality_high,steps_band,kcal_band,max_hr_ts,min_hr_ts,min_spo2_ts) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       (s,TZ,steps,kc,kc+1650,random.randint(54,60),max(hrs),min(hrs),sum(hrs)//len(hrs),sum(strs)//len(strs),max(strs),min(strs),mask,max(sp),min(sp),sum(sp)//len(sp),vt,vt//6,load,load*4,18,min(NOW,s+86400),2,5,9,4,steps,kc,when(6,max),when(6,min),when(7,min)))
     if wo and wo[0]+wo[1]*60<NOW:

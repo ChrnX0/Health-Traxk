@@ -17,15 +17,18 @@ import kotlinx.coroutines.withContext
  */
 class HistoryCheck(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val store = HealthStore.get(applicationContext)
-        store.check()
-        store.damaged.forget(olderThan = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(KEPT_DAYS))
+        look(HealthStore.get(applicationContext))
         Result.success()
     }
 
     companion object {
         /** How long a damaged file is kept after what could be read in it was saved. */
         const val KEPT_DAYS = 30L
+
+        internal fun look(store: HealthStore, now: Long = System.currentTimeMillis()) {
+            store.check()
+            store.damaged.forget(olderThan = now - TimeUnit.DAYS.toMillis(KEPT_DAYS))
+        }
 
         fun schedule(context: Context) {
             val idle = Constraints.Builder().setRequiresCharging(true).setRequiresDeviceIdle(true).build()
