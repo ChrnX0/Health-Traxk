@@ -1,15 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import android.Manifest
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.location.LocationManager
 import android.os.SystemClock
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -17,20 +8,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -53,13 +40,8 @@ import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.health.HealthViewModel
-import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
 import club.touchtech.openmemeband.ui.settings.bandOnTheWay
-import club.touchtech.openmemeband.ui.settings.hasPermission
-import club.touchtech.openmemeband.ui.settings.openAppDetails
-import club.touchtech.openmemeband.ui.settings.openSafely
-import club.touchtech.openmemeband.ui.settings.rememberSettingsResumeTick
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** The ones done in the water, where the band is out of the phone's reach. */
@@ -157,19 +139,9 @@ internal fun HealthViewModel.forgetFailure() {
 /** Whether the way is recorded, and how well the phone knows where it is. It looks for that while the row is in sight. */
 @Composable
 private fun GpsRow(health: HealthViewModel, sport: Int, place: Place?) {
-    val context = LocalContext.current
-    val tick = rememberSettingsResumeTick()
-    var askedAt by rememberSaveable { mutableLongStateOf(0) }
-    val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
-        // Refused for good before, Android asks nothing and says no at once: only its settings can change that. Touched twice, the
-        // second question comes back at once too, but empty.
-        if (given[Manifest.permission.ACCESS_FINE_LOCATION] == false && SystemClock.elapsedRealtime() - askedAt < NOBODY_ANSWERS_MS) context.openAppDetails()
-    }
-    val exact = remember(tick) { context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) }
-    val rough = remember(tick) { context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val access = rememberPlaceAccess()
     val enabled by health.phoneGpsEnabledFlow.collectAsStateWithLifecycle()
-    val phoneOn = phoneLocationOn()
-    LifecycleStartEffect(sport, enabled, exact) {
+    LifecycleStartEffect(sport, enabled, access.exact) {
         health.phone.look(sport)
         onStopOrDispose { health.phone.look(null) }
     }
@@ -180,39 +152,19 @@ private fun GpsRow(health: HealthViewModel, sport: Int, place: Place?) {
         stringResource(R.string.begin_gps),
         when {
             !enabled -> stringResource(R.string.begin_gps_off)
-            !exact -> stringResource(if (rough) R.string.begin_gps_precise else R.string.begin_gps_permission)
-            !phoneOn -> stringResource(R.string.begin_gps_phone_off)
+            !access.exact -> stringResource(if (access.rough) R.string.begin_gps_precise else R.string.begin_gps_permission)
+            !access.on -> stringResource(R.string.begin_gps_phone_off)
             place?.failed == true -> stringResource(R.string.begin_gps_failed)
             metres == null -> stringResource(R.string.begin_gps_looking)
             else -> stringResource(R.string.begin_gps_ready, metres)
         },
-        checked = enabled && exact,
+        checked = enabled && access.exact,
         icon = R.drawable.ic_gps_fixed,
-        onRowClick = if (enabled && exact && !phoneOn) ({ context.openSafely(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) else null,
+        onRowClick = if (enabled && access.exact && !access.on) access.turnOn else null,
     ) { on ->
         health.setPhoneGps(on)
-        if (on && !exact) {
-            askedAt = SystemClock.elapsedRealtime()
-            asking.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-        }
+        if (on && !access.exact) access.ask()
     }
-}
-
-/** Whether the phone's location is on at all. It can be turned on or off from the shade, with this screen in sight. */
-@Composable
-private fun phoneLocationOn(): Boolean {
-    val context = LocalContext.current
-    return produceState(true, context) {
-        val locations = context.getSystemService(LocationManager::class.java)
-        val changes = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                value = locations.isLocationEnabled
-            }
-        }
-        ContextCompat.registerReceiver(context, changes, IntentFilter(LocationManager.MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
-        value = locations.isLocationEnabled
-        awaitDispose { context.unregisterReceiver(changes) }
-    }.value
 }
 
 /** A phone that knows its place says so every second. */
