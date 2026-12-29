@@ -2,8 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import java.time.LocalTime
@@ -30,7 +30,7 @@ internal object BandSyncPlan {
 
     fun setWakeAt(context: Context, time: LocalTime?) {
         prefs(context).edit().putInt("wake_minute", time?.toSecondOfDay()?.div(60) ?: -1).apply()
-        if (time == null) WorkManager.getInstance(context).cancelUniqueWork(MORNING_WORK)
+        if (time == null) context.plan(MORNING_WORK) { cancelUniqueWork(it) }
         else schedule(context, DailyWork.Change.MOVE)
     }
 

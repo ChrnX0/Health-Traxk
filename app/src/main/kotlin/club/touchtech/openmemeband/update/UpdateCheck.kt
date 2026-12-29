@@ -6,8 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.updater
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -26,15 +26,9 @@ class UpdateCheck(context: Context, parameters: WorkerParameters) : CoroutineWor
         private const val TRIES = 3
 
         fun schedule(context: Context, on: Boolean) {
-            val works = WorkManager.getInstance(context)
-            if (!on) {
-                works.cancelUniqueWork(NAME)
-                return
-            }
             val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-            works.enqueueUniquePeriodicWork(
-                NAME, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<UpdateCheck>(1, TimeUnit.DAYS).setConstraints(online).build(),
-            )
+            val daily = PeriodicWorkRequestBuilder<UpdateCheck>(1, TimeUnit.DAYS).setConstraints(online).build()
+            context.plan(NAME) { if (on) enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, daily) else cancelUniqueWork(it) }
         }
     }
 }

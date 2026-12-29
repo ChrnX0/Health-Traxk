@@ -101,19 +101,21 @@ class FeltEffortQuestionTest : RealUse() {
 
     @Test
     fun `after three left without a number it says that it stops, until one is given`() {
-        val mine = listOf(0, 10, 20, 30).map { done(hours = it) }
+        // No two of one sport: a question goes a moment after its answer is kept, and that of another run from the same day would read just like it.
+        val sports = listOf(RUN to "Corrida ao ar livre", STRENGTH to "Treino de força", RIDE to "Ciclismo ao ar livre", WALK to "Caminhada ao ar livre")
+        val mine = sports.mapIndexed { i, (sport, _) -> done(hours = i * 10, sport = sport) }
         tab()
-        for (left in 1..3) {
-            assertAsks("Corrida ao ar livre")
-            assertFalse("after ${left - 1}", sees("O app não pergunta mais"))
+        sports.take(3).forEachIndexed { i, (_, name) ->
+            assertAsks(name)
+            assertFalse("after $i", sees("O app não pergunta mais"))
             tap("Agora não")
-            assertTrue("$left: ${answers()}", await { answers().size == left })
+            assertTrue("$name: ${answers()}", await { answers().size == i + 1 })
         }
         assertSees("O app não pergunta mais por aqui. Para dar uma nota, abra a página do treino.")
         assertGone(ASK)
         assertEquals(mine.take(3).toSet(), answers().map { it.first }.toSet())
         FeltEffortStore.rate(app, mine.first(), 6)
-        assertAsks("Corrida ao ar livre")
+        assertAsks("Caminhada ao ar livre")
     }
 
     @Test
@@ -182,6 +184,7 @@ class FeltEffortQuestionTest : RealUse() {
     private companion object {
         const val ASK = "Quanto este treino exigiu de você?"
         const val RUN = 1
+        const val WALK = 2
         const val RIDE = 6
         const val STRENGTH = 308
         const val LASTS = 2_700

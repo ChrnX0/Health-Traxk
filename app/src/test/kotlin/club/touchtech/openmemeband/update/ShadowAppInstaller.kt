@@ -13,6 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.shadows.ShadowPackageInstaller
 
 /** Android's installer in a test: it keeps what it is handed, and answers only when the test does. Robolectric's own says at once that all went well. */
@@ -57,6 +58,9 @@ class ShadowAppInstaller : ShadowPackageInstaller() {
 
     companion object {
         fun of(context: Context): ShadowAppInstaller = Shadow.extract(context.packageManager.packageInstaller)
+
+        /** How often the app handed a file over in this test, and went on to wait for what Android says of it. */
+        val waits get() = ShadowLog.getLogs().count { it.msg.startsWith("Update: Android has it") }
     }
 }
 
@@ -75,11 +79,11 @@ class ShadowInstallSession : ShadowPackageInstaller.ShadowSession() {
     public override fun commit(statusReceiver: IntentSender) {
         checkNotNull(handed.file) { "nothing was written, or not to its end" }
         handed.answer = statusReceiver
-        // Android may answer before this is over. Whatever counts on it being over fails each time, and not once in a hundred.
+        // Android may answer before this is over. What counts on it being over fails each time, and not once in a hundred: see [ShadowAppInstaller.waits].
         Thread.sleep(OVER_AFTER_MS)
     }
 
     private companion object {
-        const val OVER_AFTER_MS = 40L
+        const val OVER_AFTER_MS = 200L
     }
 }
