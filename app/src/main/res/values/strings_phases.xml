@@ -1241,8 +1241,12 @@
         <item quantity="other">%1$,d\u00A0daily totals</item>
     </plurals>
     <plurals name="traxk_import_nights">
-        <item quantity="one">%1$,d\u00A0sleep record (%2$,d\u00A0with a score)</item>
-        <item quantity="other">%1$,d\u00A0sleep records (%2$,d\u00A0with a score)</item>
+        <item quantity="one">%1$,d\u00A0sleep record</item>
+        <item quantity="other">%1$,d\u00A0sleep records</item>
+    </plurals>
+    <plurals name="traxk_import_scores">
+        <item quantity="one">%1$,d\u00A0sleep score</item>
+        <item quantity="other">%1$,d\u00A0sleep scores</item>
     </plurals>
     <plurals name="traxk_import_workouts">
         <item quantity="one">%1$,d\u00A0workout</item>

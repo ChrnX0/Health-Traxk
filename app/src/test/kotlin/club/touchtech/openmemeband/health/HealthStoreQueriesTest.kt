@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.PulseFalls
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -26,6 +27,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.DayField
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
@@ -469,7 +471,7 @@ class HealthStoreQueriesTest {
     fun `an import doesn't bring back a workout the user deleted`() {
         store.putWorkout(workout(day), null)
         assertEquals(1, store.deleteWorkoutsRange(day, day + 1))
-        assertTrue(store.readImportAuditSnapshot().toLookup { StoredFields.NONE }.hasOverlappingWorkout(day, day + 60))
+        assertTrue(store.readImportAuditSnapshot().toLookup { StoredFields.NONE }.isDeletedWorkout(day, day + 60))
         var added = true
         store.importBatch { added = it.workout(workout(day)) }
         assertFalse(added)
@@ -691,17 +693,17 @@ class HealthStoreQueriesTest {
         )
         assertTrue(store.minuteFields(emptyList()).isEmpty())
 
-        // One day per field group, each set through the last of its columns.
+        // One day per figure.
         val masks = linkedMapOf(
-            "steps" to MiFitnessImportAudit.SUMMARY_STEPS,
-            "active_kcal" to MiFitnessImportAudit.SUMMARY_KCAL,
-            "max_hr" to MiFitnessImportAudit.SUMMARY_HR,
-            "max_stress" to MiFitnessImportAudit.SUMMARY_STRESS,
-            "max_spo2" to MiFitnessImportAudit.SUMMARY_SPO2,
-            "standing_mask" to MiFitnessImportAudit.SUMMARY_STAND,
-            "load_level" to MiFitnessImportAudit.SUMMARY_LOAD,
-            "vitality_suggest_min" to MiFitnessImportAudit.SUMMARY_VITALITY,
-        )
+            "steps" to DayField.STEPS, "active_kcal" to DayField.KCAL,
+            "resting_hr" to DayField.RESTING_HR, "avg_hr" to DayField.AVG_HR, "min_hr" to DayField.MIN_HR, "max_hr" to DayField.MAX_HR,
+            "avg_stress" to DayField.AVG_STRESS, "min_stress" to DayField.MIN_STRESS, "max_stress" to DayField.MAX_STRESS,
+            "avg_spo2" to DayField.AVG_SPO2, "min_spo2" to DayField.MIN_SPO2, "max_spo2" to DayField.MAX_SPO2, "standing_mask" to DayField.STANDING,
+            "load_day" to DayField.LOAD_DAY, "load_week" to DayField.LOAD_WEEK, "load_level" to DayField.LOAD_LEVEL,
+            "vitality_total" to DayField.VITALITY_TOTAL, "vitality_low" to DayField.VITALITY_LOW, "vitality_medium" to DayField.VITALITY_MEDIUM,
+            "vitality_high" to DayField.VITALITY_HIGH, "vitality_today" to DayField.VITALITY_TODAY,
+            "vitality_suggest_type" to DayField.VITALITY_SUGGESTED_TYPE, "vitality_suggest_min" to DayField.VITALITY_SUGGESTED_MIN,
+        ).mapValues { it.value.bit }
         masks.keys.forEachIndexed { i, c -> store.writableDatabase.execSQL("INSERT INTO summaries (ts, $c) VALUES ($i, 1)") }
         store.putManual(listOf(ManualSample(day, ManualKind.STRESS, 30)))
         store.importBatch { it.vo2(day, 44, null) }
@@ -722,10 +724,13 @@ class HealthStoreQueriesTest {
         assertTrue(found.hasVo2Max(day))
         assertTrue(found.hasOverlappingWorkout(day + 1_799, day + 1_900))
         assertFalse(found.hasOverlappingWorkout(day + 1_800, day + 1_900))
-        assertTrue("the band's night covers it", found.hasCoveredSleep(1_500, 2_500))
-        assertFalse("an import only covers its own times", found.hasCoveredSleep(3_500, 4_500))
-        assertTrue(found.hasCoveredSleep(3_000, 4_000))
-        assertEquals(listOf(true, false, null), listOf(1_000L, 3_000L, 5_000L).map(found::sleepScoreState))
+        assertEquals(
+            mapOf(
+                SleepOverlap.Session(1_000, 2_000, rank = 3, staged = true, pulse = true) to true,
+                SleepOverlap.Session(3_000, 4_000, rank = 0, staged = true, pulse = true, imported = true) to false,
+            ),
+            found.sleeps(),
+        )
     }
 
     // --- the whole store ---
