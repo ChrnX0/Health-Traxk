@@ -74,6 +74,18 @@ class CountOnTheWristTest : WholeTexts() {
         assertTrue(TraxkBandApp.COUNTED in app.features.settingMemory.records.value.proven)
     }
 
+    /** Nobody should have to learn it from sets counted wrong. The numbers are those of docs/contagem-de-repeticoes.md. */
+    @Test
+    fun `the page says how often the count is right, and where it errs`() {
+        traxk()
+        use()
+        go(Route.TraxkBand)
+        tap("Como funciona")
+        assertSees("exata em 64 de cada 100")
+        assertSees("quase sempre conta a menos")
+        assertSees("Com o braço parado")
+    }
+
     @Test
     fun `a Traxk from before the counting is said to need its update`() {
         traxk(version = TraxkBandApp.COUNTS_FROM - 1)

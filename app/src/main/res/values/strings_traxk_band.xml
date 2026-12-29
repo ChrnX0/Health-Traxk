@@ -17,6 +17,9 @@
     <string name="traxk_count_old">The Traxk on your band is from before the counting. Update it at the end of this page.</string>
     <string name="traxk_count_how_live">Open the exercise on the band and do the set. After three or four reps a large number shows up and counts by itself, and it turns green when it reaches those of last time.</string>
     <string name="traxk_count_how_confirm">When you stop, the count becomes the reps proposed. When it is unsure, the number of last time stands, with the wrist’s count written under it. Nothing is noted until you tap Close set.</string>
+    <!-- The numbers of docs/contagem-de-repeticoes.md. -->
+    <string name="traxk_count_how_right">The wrist’s count errs. Measured on 439\u00A0recorded sets of 47\u00A0people who had no part in tuning it, with the sensor on the forearm, it was exact in 64 of every 100 and at most one rep off in 82. In 21\u00A0workouts with a watch on the wrist, it was 76 and 94 of every 100.</string>
+    <string name="traxk_count_how_wrong">When it is further off, it almost always counts too few. It errs more in dips and band pulldowns, and walking or stretching with the set open can also be counted. With the arm still, as on a leg extension machine, there is nothing to count, and the number from last time stays.</string>
     <string name="traxk_count_how_screen">While it counts, the band’s screen stays on, which uses more battery. Two minutes after the last movement or tap it can go off again.</string>
     <string name="traxk_count_how_private">The movement of your arm never leaves the band. What comes to the phone is the count, and when the set began and ended.</string>
     <string name="traxk_count_how_unseen">This was tested with a pretend band and with sets recorded by other people: nobody has seen it on a Band 10 yet. The first set counted on the wrist that gets here takes the “%1$s” mark off this page.</string>

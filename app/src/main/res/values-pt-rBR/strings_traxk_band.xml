@@ -17,6 +17,9 @@
     <string name="traxk_count_old">O Traxk que está na pulseira é de antes da contagem. Atualize-o no fim desta página.</string>
     <string name="traxk_count_how_live">Abra o exercício na pulseira e faça a série. Depois de três ou quatro repetições aparece um número grande que conta sozinho, e ele fica verde quando chega às da última vez.</string>
     <string name="traxk_count_how_confirm">Quando você para, a conta vira a proposta de repetições. Com pouca certeza, vale o número da última vez, com a conta do pulso escrita embaixo. Nada é anotado sem o toque em Fechar série.</string>
+    <!-- Os números de docs/contagem-de-repeticoes.md. -->
+    <string name="traxk_count_how_right">A conta do pulso erra. Medida em 439\u00A0séries de 47\u00A0pessoas que não serviram para ajustá-la, com o sensor no antebraço, ela saiu exata em 64 de cada 100 e com no máximo uma repetição de diferença em 82. Em 21\u00A0treinos com um relógio no pulso, foram 76 e 94 de cada 100.</string>
+    <string name="traxk_count_how_wrong">Quando a diferença é maior, ela quase sempre conta a menos. Erra mais na paralela e na puxada com elástico, e caminhar ou se alongar com a série aberta também pode virar conta. Com o braço parado, como na cadeira extensora, não há o que contar, e vale o número da última vez.</string>
     <string name="traxk_count_how_screen">Enquanto conta, a tela da pulseira fica acesa, o que gasta mais bateria. Dois minutos depois do último movimento ou toque ela pode apagar de novo.</string>
     <string name="traxk_count_how_private">O movimento do braço não sai da pulseira. Para o celular vêm a conta e as horas em que a série começou e acabou.</string>
     <string name="traxk_count_how_unseen">Isto foi testado com uma pulseira de mentira e com séries gravadas de outras pessoas: ninguém ainda viu numa Band 10. A primeira série contada no pulso que chegar aqui tira a marca “%1$s” desta página.</string>

@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui.band
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -29,7 +32,6 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
@@ -113,22 +115,10 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                         mark = if (proven) null else ({ TestingSeal() }),
                     ) { on -> features.update { it.copy(countReps = on) } }
                 }
+                row { Box(Modifier.padding(16.dp, 14.dp)) { HowItCounts(proven) } }
             }
         }
         item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
-        item(key = "count-how") {
-            Explain(
-                *listOfNotNull(
-                    stringResource(R.string.traxk_count_how_live),
-                    stringResource(R.string.traxk_count_how_confirm),
-                    stringResource(R.string.traxk_count_how_screen),
-                    stringResource(R.string.traxk_count_how_private),
-                    stringResource(R.string.traxk_count_how_unseen, stringResource(R.string.control_testing)).takeIf { !proven },
-                ).toTypedArray(),
-                modifier = Modifier.onPage(),
-                label = stringResource(R.string.ux_how_it_works),
-            )
-        }
         item(key = "mood-title") { SectionTitle(stringResource(R.string.traxk_mood_title)) }
         item(key = "moods") {
             if (moods.isEmpty()) {
@@ -173,6 +163,14 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
             onDismiss = { confirmRemove = false },
         )
     }
+}
+
+/** What the count does, how often it is right, and what it costs. [proven] once a set counted on a real band has come. */
+@Composable
+private fun HowItCounts(proven: Boolean) {
+    val notes = listOf(R.string.traxk_count_how_live, R.string.traxk_count_how_confirm, R.string.traxk_count_how_right, R.string.traxk_count_how_wrong, R.string.traxk_count_how_screen, R.string.traxk_count_how_private)
+    val unseen = if (proven) emptyList() else listOf(stringResource(R.string.traxk_count_how_unseen, stringResource(R.string.control_testing)))
+    Explain(*(notes.map { stringResource(it) } + unseen).toTypedArray(), label = stringResource(R.string.ux_how_it_works))
 }
 
 private const val MOODS_SHOWN = 30
