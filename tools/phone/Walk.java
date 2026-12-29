@@ -36,6 +36,8 @@ public class Walk extends Hand {
     private static final String OUT = "(?i)(voltar|back|fechar.*|close.*|alça do painel|drag handle)";
     /** What would leave the pages after it with nothing to show. */
     private static final String ERASES = "(?i).*(apagar|excluir|remover|esquecer|restaurar|desparear|redefinir|sair da conta|erase|delete|remove|forget|restore|unpair|reset|sign out).*";
+    /** What puts a change back to what was there before it. */
+    private static final String UNDOES = "(?i)(desfazer|undo)";
     /** How a group says of itself that what is in it isn't on the page. */
     private static final String FOLDED = "(?i)(fechado|closed)";
     /** What Material calls its own windows, and that doesn't tell one from another. */
@@ -66,6 +68,8 @@ public class Walk extends Hand {
     private List<String> tabs;
     /** The ways to the pages that were asked for, when it isn't to press everything. */
     private List<String> ways;
+    /** What was chosen before all else, by name. It has to be there at the end. */
+    private final Set<String> chosen = new TreeSet<>();
     private long until;
     private boolean kills;
     private PrintWriter trees;
@@ -112,7 +116,9 @@ public class Walk extends Hand {
     /** Presses what is at the end of each of these ways before all else, and not again: a second press may take back what the first one changed. */
     private void choose() throws Exception {
         for (String way : ways("choices")) {
-            if (reach(List.of(way.split("\\s*>\\s*")))) {
+            List<String> path = List.of(way.split("\\s*>\\s*"));
+            chosen.add(row(path.get(path.size() - 1)));
+            if (reach(path)) {
                 say("PRESSED " + way);
                 continue;
             }
@@ -289,10 +295,16 @@ public class Walk extends Hand {
     private AccessibilityNodeInfo next(String here) {
         for (AccessibilityNodeInfo node : pressable()) {
             String what = label(node);
-            if (what.isEmpty() || tabs.contains(what) || what.matches(OUT) || what.matches(ERASES)) continue;
+            if (what.isEmpty() || tabs.contains(what) || what.matches(OUT) || what.matches(ERASES) || takesBack(node)) continue;
             if (pressed.add(here + " > " + kind(what))) return node;
         }
         return null;
+    }
+
+    /** Whether pressing it would leave a choice as it was before: nobody could tell then whether the app kept it. */
+    private boolean takesBack(AccessibilityNodeInfo node) {
+        String what = label(node);
+        return !chosen.isEmpty() && what.matches(UNDOES) || node.isCheckable() && chosen.contains(row(what));
     }
 
     /** How deep the page in front is among the open ones, 0 when it isn't one of them. */
