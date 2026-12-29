@@ -7,10 +7,18 @@ import vm from 'node:vm'
 
 /**
  * The band's side of things that outlive one run of the app. Reading a key in `unreadable` fails, writing it works.
- * `tells` is what it lets a page know of a finger: its touches, its clicks or both.
+ * `tells` is what it lets a page know of a finger: its touches, its clicks or both. `lookMs` is how long each look at the clock
+ * takes, for a band too slow for what the page does. `aheadMs` is how far its clock is from `now`: the phone sets it whenever it
+ * connects, and the page then finds another hour while no time goes by.
+ *
+ * `arm(now)` is what the accelerometer reads, null when there is none. The band refuses the paces in `refuses` and tells nothing
+ * while `mute`; `asked` has the paces asked for, and `listening` says whether somebody has the only place for who listens.
  */
 export function newBand(now = Date.UTC(2026, 11, 22, 10, 30)) {
-  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, screenCalls: 0, sent: [], phone: null, tells: ['touch', 'click'] }
+  return {
+    now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, screenCalls: 0, sent: [], phone: null, tells: ['touch', 'click'], lookMs: 0, aheadMs: 0,
+    arm: () => ({ x: 0, y: 0, z: 9.8 }), refuses: [], mute: false, asked: [], listening: false,
+  }
 }
 
 /**
@@ -26,6 +34,8 @@ export function runApp(file, band) {
     return nextTimer++
   }
   let conn = null
+  let reading = null // The timer of the readings that the page asked for.
+  band.listening = false
   const deliver = (msg) => conn && conn.onmessage && conn.onmessage({ data: JSON.stringify(msg) })
   const modules = {
     interconnect: {
@@ -51,10 +61,30 @@ export function runApp(file, band) {
       }, 20),
       delete: ({ key, success }) => later(() => { delete band.store[key]; success() }, 20),
     },
+    // As others saw in the Band 10's emulator: a request made while the place is taken does nothing, and giving it up takes a
+    // moment, which takes a new request with it.
+    sensor: band.arm && {
+      subscribeAccelerometer: ({ interval, callback, fail }) => {
+        band.asked.push(interval)
+        if (band.refuses.includes(interval)) return void later(() => fail('refused', 200), 20)
+        if (reading !== null) return
+        const every = { game: 20, ui: 60, normal: 200 }[interval]
+        reading = later(() => { if (!band.mute) callback(band.arm(band.now)) }, every, every)
+        band.listening = true
+      },
+      unsubscribeAccelerometer: () => {
+        band.listening = false
+        later(() => {
+          timers.delete(reading)
+          reading = null
+          band.listening = false
+        }, 60)
+      },
+    },
   }
 
   const context = vm.createContext({ console })
-  context.bandNow = () => band.now
+  context.bandNow = () => (band.now += band.lookMs) + band.aheadMs
   vm.runInContext(`{
     const Real = Date
     globalThis.Date = class extends Real {
@@ -126,7 +156,7 @@ export function runApp(file, band) {
       else timers.delete(id)
       t.fn()
     }
-    band.now = end
+    band.now = Math.max(band.now, end)
   }
   /** The smallest things that answer to a tap and say [label], or show the picture [label].png. */
   const named = (label) => flat(tree()).filter((n) => n.click && (said(n) === label || flat([n]).some((x) => String(x.src).endsWith(`/${label}.png`))))

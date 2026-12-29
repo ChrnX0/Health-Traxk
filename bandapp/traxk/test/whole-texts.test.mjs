@@ -21,8 +21,8 @@ const NAMES = [
 const SET_NAMES = NAMES.slice(0, -1)
 
 /** The app as the phone left it: [near], it confirms each note. */
-function start({ l = 'pt', x = [], night = NIGHT, near = true, storage = true } = {}) {
-  const band = { ...newBand(), storageWorks: storage }
+function start({ l = 'pt', x = [], night = NIGHT, near = true, storage = true, ...others } = {}) {
+  const band = { ...newBand(), storageWorks: storage, ...others }
   if (near) band.phone = (msg, reply) => { if (msg.t === 'notes') reply({ t: 'ok', i: msg.e.map((e) => e.i) }) }
   const a = runApp(PAGE, band)
   a.advance(4000)
@@ -110,8 +110,8 @@ test('a set shows its name and its load whole', () => {
 const routine = (x, v = 'a') => ({ t: 'iron', v, k: 0, p: 90, q: [x.map((e, n) => [n, e.s.length])], x })
 
 /** The app with the plan [m] of the phone. */
-function withPlan(l, m) {
-  const a = start({ l })
+function withPlan(l, m, others) {
+  const a = start({ l, ...others })
   a.receive({ t: 'cfg', l, o: -180, h24: true, iv: m.v, in: 1 })
   a.receive(m)
   return a
@@ -145,6 +145,33 @@ test('a set and a warm-up out of so many show whole', () => {
     }
     assert.deepEqual(pages.length, 5)
     return pages
+  })))
+})
+
+test('a set of more than a hundred, counted by the wrist, shows whole', () => {
+  // An arm that goes up and down each second.
+  const arm = (now) => {
+    const turn = 0.6 - 0.6 * Math.cos(2 * Math.PI * now / 1000)
+    return { x: 9.8 * Math.sin(turn), y: 0, z: 9.8 * Math.cos(turn) }
+  }
+  assertWhole(LANGUAGES.flatMap((l) => SET_NAMES.flatMap((n) => {
+    const sets = Array.from({ length: 20 }, () => [200, 997.75])
+    const a = openSet(withPlan(l, routine([{ n, s: sets, u: sets.slice(0, 5) }]), { arm }), n)
+    a.app.turnWarm()
+    a.app.turnWarm()
+    a.advance(105_000)
+    assert.equal(a.app.state, 'live')
+    assert.match(a.text(), l === 'pt' ? / AQUECIMENTO 1 DE 5 10\d de 200 Toque para ajustar$/ : / WARM-UP 1 OF 5 10\d of 200 Tap to change$/)
+    const pages = [['live', unread(a.tree())]]
+    a.app.touchLive()
+    assert.match(a.app.unit, /^(contadas no pulso|counted on the wrist)$/)
+    pages.push(['counted', unread(a.tree())])
+    a.advance(500)
+    a.app.moreReps()
+    assert.match(a.app.unit, /^(o pulso contou|wrist counted) 10\d$/)
+    pages.push(['set by hand', unread(a.tree())])
+    a.stop()
+    return pages.map(([page, bad]) => [`${l} ${n} ${page}`, bad])
   })))
 })
 
