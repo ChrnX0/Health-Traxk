@@ -105,7 +105,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
         card("last") { LastCard(mine, zone) }
         if (mine.alarming) {
             card("alarm") {
-                StatusBanner(Tone.ERROR, Indicator.DOT, stringResource(R.string.bp_alarm), stringResource(R.string.bp_alarm_sub), null, {}, Modifier.saidAsOne())
+                StatusBanner(Tone.ERROR, Indicator.ATTENTION, stringResource(R.string.bp_alarm), stringResource(R.string.bp_alarm_sub), null, {}, Modifier.saidAsOne())
             }
         }
         card("average") { AverageCard(mine.week) { reporting = PressureAsked(app, mine.week.to) } }

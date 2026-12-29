@@ -178,7 +178,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                 Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.roseContainer).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextWithSide(below = 8.dp, leads = true, side = { IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.surface) }) {
+                TextWithSide(below = 8.dp, leads = true, side = { IndicatorDisc(Indicator.LINK_OFF, c.onRoseContainer, c.surface) }) {
                     Column {
                         WholeText(stringResource(errorTitle(current)), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onRoseContainer)
                         attempts.lastTriedAt?.let { at ->

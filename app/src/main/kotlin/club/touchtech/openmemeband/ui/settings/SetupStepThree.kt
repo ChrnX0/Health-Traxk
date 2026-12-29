@@ -257,7 +257,7 @@ private fun ConnectionCheckBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IndicatorDisc(Indicator.DOT, c.onMintContainer, c.surface, 44.dp)
+                IndicatorDisc(Indicator.DONE, c.onMintContainer, c.surface, 44.dp)
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.settings_setup_conn_connected), style = Omb.text.tileLabel, color = c.onMintContainer)
                     Text(
@@ -277,7 +277,7 @@ private fun ConnectionCheckBanner(
         is LinkState.Failed -> when (link.error) {
             LinkError.WRONG_KEY -> StatusBanner(
                 Tone.ERROR,
-                Indicator.DIAMOND,
+                Indicator.KEY,
                 stringResource(R.string.settings_setup_conn_wrong_key),
                 stringResource(R.string.settings_setup_conn_wrong_key_sub),
                 stringResource(R.string.settings_setup_conn_edit_key),
@@ -285,7 +285,7 @@ private fun ConnectionCheckBanner(
             )
             LinkError.NO_PERMISSION -> StatusBanner(
                 Tone.WARN,
-                Indicator.DOT,
+                Indicator.BLUETOOTH,
                 stringResource(R.string.settings_setup_conn_nearby),
                 stringResource(R.string.settings_setup_conn_nearby_sub),
                 stringResource(R.string.band_grant_permission),
@@ -296,7 +296,7 @@ private fun ConnectionCheckBanner(
         }
         LinkState.Idle -> StatusBanner(
             Tone.INFO,
-            Indicator.DOT,
+            Indicator.BAND,
             stringResource(R.string.settings_setup_conn_idle),
             stringResource(R.string.settings_setup_conn_idle_sub),
             stringResource(R.string.conn_connect),
@@ -321,7 +321,7 @@ private fun ConnectingBanner() {
 private fun BluetoothOffBanner(onTurnOn: () -> Unit) {
     StatusBanner(
         Tone.WARN,
-        Indicator.DOT,
+        Indicator.BLUETOOTH,
         stringResource(R.string.settings_setup_conn_bt_off),
         stringResource(R.string.settings_setup_conn_bt_off_sub),
         stringResource(R.string.bn_turn_on),
@@ -335,11 +335,11 @@ private fun OtherErrorBanner(error: LinkError, onEditKey: () -> Unit, onRetry: (
     LinkError.CANT_REACH, LinkError.TIMEOUT, LinkError.DISCONNECTED -> CantReachBanner(onRetry)
     // Without an account there is no key to use yet, so trying again can't help.
     LinkError.NOT_BOUND, LinkError.WRONG_KEY -> StatusBanner(
-        Tone.ERROR, Indicator.DIAMOND, stringResource(errorTitle(error)), stringResource(errorNote(error)),
+        Tone.ERROR, Indicator.KEY, stringResource(errorTitle(error)), stringResource(errorNote(error)),
         stringResource(R.string.settings_setup_conn_edit_key), onEditKey,
     )
     else -> StatusBanner(
-        Tone.ERROR, Indicator.DIAMOND, stringResource(errorTitle(error)), stringResource(errorNote(error)),
+        Tone.ERROR, Indicator.LINK_OFF, stringResource(errorTitle(error)), stringResource(errorNote(error)),
         stringResource(R.string.settings_setup_conn_retry), onRetry,
     )
 }
@@ -348,7 +348,7 @@ private fun OtherErrorBanner(error: LinkError, onEditKey: () -> Unit, onRetry: (
 private fun CantReachBanner(onRetry: () -> Unit) {
     StatusBanner(
         Tone.WARN,
-        Indicator.DOT,
+        Indicator.LINK_OFF,
         stringResource(R.string.settings_setup_conn_cant_reach),
         stringResource(R.string.settings_setup_conn_cant_reach_sub),
         stringResource(R.string.settings_setup_conn_retry),

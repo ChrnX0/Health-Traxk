@@ -93,26 +93,26 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
         when (coming.problem) {
             RecordingSyncer.Problem.NO_SPACE -> card("space") {
                 StatusBanner(
-                    Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.rec_no_space), stringResource(R.string.rec_no_space_sub),
+                    Tone.ERROR, Indicator.ATTENTION, stringResource(R.string.rec_no_space), stringResource(R.string.rec_no_space_sub),
                     stringResource(R.string.traxk_sync_now), onAction = vm::syncNow,
                 )
             }
             RecordingSyncer.Problem.NO_ANSWER -> card("silent") {
-                StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.rec_no_answer), stringResource(R.string.rec_no_answer_sub), null, {})
+                StatusBanner(Tone.WARN, Indicator.BAND, stringResource(R.string.rec_no_answer), stringResource(R.string.rec_no_answer_sub), null, {})
             }
             null -> Unit
         }
         missing.forEach { need ->
             card(need.name) {
                 StatusBanner(
-                    Tone.WARN, Indicator.DOT, stringResource(need.title), stringResource(R.string.rec_needs_sub),
+                    Tone.WARN, Indicator.ATTENTION, stringResource(need.title), stringResource(R.string.rec_needs_sub),
                     stringResource(R.string.settings_perms_open), onAction = { navigator.push(Route.SettingsSub(need.page)) }, under = true,
                 )
             }
         }
         if (late) {
             card("late") {
-                StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.rec_late), stringResource(R.string.rec_late_sub, momentText(since)), null, {})
+                StatusBanner(Tone.WARN, Indicator.CLOCK, stringResource(R.string.rec_late), stringResource(R.string.rec_late_sub, momentText(since)), null, {})
             }
         }
         card("switch") {
