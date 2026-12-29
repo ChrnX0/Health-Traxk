@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
@@ -227,6 +228,7 @@ class ScreenTour {
                 step == "stronger" -> stronger(app)
                 step == "going" -> going(app)
                 step == "hearts" -> hearts(app)
+                step == "unwritten" -> unwritten(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
@@ -398,6 +400,14 @@ class ScreenTour {
         val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
         val noted = app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, null, 135, 118, 122)
         app.putSession(noted, "Supino reto" to "w12x20 8x60 8x60 7x60", "Remada curvada" to "10x50 10x50 9x50", "Rosca direta" to "12x12.5 11x12.5")
+    }
+
+    /** The strength workout of yesterday at noon, of which nobody wrote down a set, and a session of the week before, which has them in rows. */
+    private fun unwritten(app: OpenMemeBandApp) {
+        val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, 129, 135, 118, 122)
+        StrengthLogStore.sessions(app).filter { it.start in noon..noon + 3_600 }.forEach { StrengthLogStore.delete(app, it.id) }
+        app.putSession(noon - 7 * 86_400, "Supino reto" to "w12x20 8x60 8x60 8x60", "Remada curvada" to "10x50 10x50 10x50")
     }
 
     /**
