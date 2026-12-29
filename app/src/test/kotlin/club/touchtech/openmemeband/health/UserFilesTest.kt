@@ -23,6 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -87,6 +88,20 @@ class UserFilesTest {
         assertEquals(listOf(s, s.copy(id = "2")), StrengthLogStore.sessions(context))
         StrengthLogStore.delete(context, "1")
         assertEquals(listOf("2"), StrengthLogStore.sessions(context).map { it.id })
+    }
+
+    @Test
+    fun `a strength session comes back as ended as it was, and one that goes on as it was before`() {
+        val sets = listOf(StrengthLog.Exercise("Row", listOf(StrengthLog.Entry(8, 42.5, 1_010))))
+        val going = StrengthLog.Session("1000", 1_000, sets)
+        val ended = StrengthLog.finish(StrengthLog.Session("9000", 9_000, sets.map { e -> e.copy(sets = e.sets.map { it.copy(at = 9_010) }) }), 9_100)
+        StrengthLogStore.change(context, 1_000) { going }
+        StrengthLogStore.change(context, 9_000) { ended }
+        assertEquals(listOf(going, ended), StrengthLogStore.sessions(context))
+        assertEquals(listOf(false, true), StrengthLogStore.sessions(context).map { it.ended })
+        StrengthLogStore.change(context, 9_000) { StrengthLog.resume(it) }
+        assertEquals("nothing is left of it in the file", listOf(null, null), StrengthLogStore.sessions(context).map { it.doneAt })
+        assertFalse("doneAt" in File(context.filesDir, "strength_log.json").readText())
     }
 
     @Test

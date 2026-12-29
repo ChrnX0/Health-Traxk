@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.features.FaceFile
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.CRC32
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ class BandFaces(private val band: SimulatedBand) {
     private var parts = emptyList<ByteArray>()
 
     /** From which byte each file was asked for, in the order that they were announced. */
-    val starts = mutableListOf<Int>()
+    val starts = CopyOnWriteArrayList<Int>()
 
     /** Called with the number of each part that arrives, before it is taken. */
     @Volatile var atPart: (Int) -> Unit = {}

@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.recordings.nightName
@@ -55,7 +56,6 @@ import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.formatMinutes
-import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.word
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import java.text.NumberFormat
@@ -98,19 +98,6 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
 }
 
 // ------------------------------------------------------------------ Words and numbers
-
-@Composable
-internal fun metricName(metric: NightMetric, inside: Boolean = false): String = LocalResources.current.metricName(metric, inside)
-
-internal fun Resources.metricName(metric: NightMetric, inside: Boolean = false): String = getString(
-    when (metric) {
-        NightMetric.RESTING_HR -> R.string.disc_metric_resting
-        NightMetric.HRV -> R.string.disc_metric_hrv
-        NightMetric.SPO2 -> R.string.disc_metric_spo2
-        NightMetric.BREATHING -> R.string.disc_metric_breathing
-        NightMetric.SLEEP_MINUTES -> R.string.disc_metric_sleep
-    },
-).let { if (inside) it.insideText() else it }
 
 /** A value with its unit. [fine] adds a decimal, for averages and differences. */
 @Composable
@@ -226,7 +213,7 @@ private fun ChangesCard(result: ChangeDay.Result?) = SettingsCard(stringResource
         result == null -> BodyNote(stringResource(R.string.disc_change_loading))
         result.searched.isEmpty() -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_change_missing, ChangeDay.MIN_NIGHTS))
         else -> {
-            val searched = NightMetric.entries.filter { it in result.searched }.map { metricName(it) }.joinToString(", ")
+            val searched = NightMetric.entries.filter { it in result.searched }.map { metricName(it, inside = true) }.joinToString(", ")
             if (result.changes.isEmpty()) Finding(stringResource(R.string.disc_change_none))
             result.changes.sortedByDescending { it.day }.forEach { change ->
                 val causes = change.suspects.map { it.cause }.distinct()

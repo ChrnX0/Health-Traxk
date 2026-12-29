@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
@@ -28,6 +29,7 @@ class BandNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        features.moments.look { onPosted(sbn) }
         runCatching { features.phoneAlarm.onPosted(sbn) }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
         val call = runCatching { features.calls.onPosted(sbn) }.onFailure { LogBook.w("An app's call went unseen", it) }.getOrDefault(false)
         if (call) return
@@ -37,10 +39,18 @@ class BandNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        features.moments.look { onRemoved(sbn) }
         runCatching { features.phoneAlarm.onRemoved(sbn) }.onFailure { LogBook.w("The end of the phone's alarm went unseen", it) }
         runCatching { features.calls.onRemoved(sbn) }.onFailure { LogBook.w("The end of an app's call went unseen", it) }
         runCatching { features.navigation.onRemoved(sbn) }.onFailure { LogBook.w("Navigation end failed", it) }
         runCatching { features.notifications.onRemoved(sbn) }.onFailure { LogBook.w("Dismiss sync failed", it) }
+    }
+
+    /** Whether the phone calls the person's attention to it: a chat put in silence, or one that comes in "do not disturb", is only there to be found. */
+    internal fun alerts(sbn: StatusBarNotification): Boolean {
+        val rank = Ranking()
+        if (currentRanking?.getRanking(sbn.key, rank) != true) return true
+        return rank.importance >= NotificationManager.IMPORTANCE_DEFAULT && rank.matchesInterruptionFilter()
     }
 
     companion object {

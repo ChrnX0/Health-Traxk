@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The name of the page with all of the tests, and of the channel of their notifications. -->
+    <string name="home_tests">Home tests</string>
+    <string name="home_tests_none">No test yet</string>
+    <string name="home_tests_latest">Latest test</string>
+    <string name="home_tests_do">Take the test</string>
+    <string name="home_tests_go_on">Go on with the test</string>
+    <!-- "1.2 s more than in the previous test (Mon Dec 21)" -->
+    <string name="home_tests_more">%1$s more than in the previous test (%2$s)</string>
+    <string name="home_tests_less">%1$s less than in the previous test (%2$s)</string>
+    <string name="home_tests_same">The same as in the previous test (%1$s)</string>
+    <string name="home_tests_results">Your results</string>
+    <string name="home_tests_all">All tests</string>
+    <string name="home_tests_delete">Delete the test</string>
+
+    <!-- Balance on one leg. -->
+    <string name="balance_title">One-leg balance</string>
+    <string name="balance_try">Balance test</string>
+    <string name="balance_none_about">There are 3\u00A0tries with your eyes open and 3 with them closed, of up to 1\u00A0minute each. The phone keeps the time.</string>
+    <string name="balance_profile">With your profile, the app tells how your time compares with people your age.</string>
+    <string name="balance_open">Eyes open</string>
+    <string name="balance_closed">Eyes closed</string>
+    <string name="balance_left">Left leg</string>
+    <string name="balance_right">Right leg</string>
+    <string name="balance_seconds">%1$s\u00A0s</string>
+    <string name="balance_seconds_unit">s</string>
+    <string name="balance_men">men</string>
+    <string name="balance_women">women</string>
+    <!-- The last one is "men" or "women". -->
+    <string name="balance_place">Longer than about %1$d in 100 %2$s your age</string>
+    <!-- "10 to 20" -->
+    <string name="balance_place_range">Longer than %1$s in 100 %2$s your age</string>
+    <string name="balance_place_lowest">More than %1$d in 100 %2$s your age hold it for longer</string>
+    <string name="balance_place_whole">The whole time, which %1$s in 100 %2$s your age can\'t do</string>
+    <!-- "Average at 40 to 49 years: 12.7 s" -->
+    <string name="balance_average">Average at %1$s\u00A0years: %2$s</string>
+    <string name="balance_average_stopped">Average at %1$s\u00A0years: %2$s, in tests that stopped at %3$d\u00A0s</string>
+    <string name="balance_ten_over">Held for 10\u00A0seconds, which %1$d in 100 people your age can\'t do</string>
+    <string name="balance_ten_under">Under 10\u00A0seconds, like %1$d in 100 people your age. It is worth telling a doctor.</string>
+    <string name="balance_by_chance">A difference of up to 24\u00A0seconds may come from chance alone</string>
+    <!-- A time of day. -->
+    <string name="balance_complete">The test is complete. You can take another one from %1$s.</string>
+    <string name="balance_sway">Body sway</string>
+    <string name="balance_sway_value">%1$s\u00A0cm/s²</string>
+    <string name="balance_sway_before">Before: %1$s (%2$s)</string>
+    <string name="balance_sway_about">Measured by the phone against your chest. The less, the steadier.</string>
+    <string name="balance_chart">Balance in each test</string>
+    <!-- Of one test: "Eyes open 41.2 s · closed 12.3 s". -->
+    <string name="balance_both">Eyes open\u00A0%1$s\u00A0· closed\u00A0%2$s</string>
+    <string name="balance_open_only">Eyes open\u00A0%1$s</string>
+    <string name="balance_closed_only">Eyes closed\u00A0%1$s</string>
+    <string name="balance_try_sway">sway\u00A0%1$s</string>
+    <string name="balance_try_delete">Delete the try of %1$s</string>
+    <string name="balance_try_delete_q">Delete the try of %1$s?</string>
+    <string name="balance_delete_q">Delete this test, with all of its tries?</string>
+    <string name="balance_how_what">Standing on one leg asks at once of the legs, the eyes, the inner ear and the brain. The time gets shorter with age, and more so with the eyes closed.</string>
+    <string name="balance_how_tries">There are 3\u00A0tries with open eyes and 3 with closed ones, of up to 60\u00A0seconds, and the best of each counts. It is the test of Springer and others (2007), who took open and closed eyes in turns, with 5\u00A0minutes of rest between the pairs.</string>
+    <string name="balance_how_place">With open eyes, from 45\u00A0to\u00A085\u00A0years, your time is compared with that of people of your sex and age, among 25,470 in Canada (Mayhew and others, 2023). At other ages and with closed eyes, with the average of 549\u00A0people (Springer and others, 2007).</string>
+    <string name="balance_how_ten">In another study, of 1,702\u00A0people from 51\u00A0to\u00A075\u00A0years, those who couldn\'t stand on one leg for 10\u00A0seconds were at a higher risk of dying in the years that followed (Araújo and others, 2022). That shows a link, not a cause.</string>
+    <string name="balance_how_sway">The body sway comes from the phone\'s accelerometer, held against the chest. Measured so, it goes with that of a laboratory\'s force plate (Hsieh and others, 2019). Compare it only with your own: every phone and every grip gives another number.</string>
+    <string name="balance_how_chance">Chance changes the time from one test to the next. In 25\u00A0people from 60\u00A0to\u00A089\u00A0years, only a difference of more than 24\u00A0seconds went beyond it (Goldberg and others, 2011). We found no such number for younger people.</string>
+    <string name="balance_how_limits">It isn\'t a medical exam. Dizziness and falls call for a doctor. Loss of balance that comes on suddenly may be a stroke: call the emergency services.</string>
+
+    <!-- The screen on which the test is made. "Try 1 of 3 · eyes open" -->
+    <string name="balance_try_of">Try %1$d of %2$d\u00A0· %3$s</string>
+    <string name="balance_leg">Leg to stand on</string>
+    <string name="balance_leg_left">Left</string>
+    <string name="balance_leg_right">Right</string>
+    <string name="balance_timer">Who keeps the time</string>
+    <string name="balance_timer_thumb">My thumb</string>
+    <string name="balance_timer_other">Someone else</string>
+    <string name="balance_step_place">Take your shoes off and stand on firm ground, next to a wall or a counter.</string>
+    <string name="balance_step_hold">With one hand, hold the phone against your chest, its screen facing out. Cross your other arm below it.</string>
+    <string name="balance_step_arms">Cross your arms over your chest.</string>
+    <string name="balance_step_look">Look at a spot on the wall, at the height of your eyes.</string>
+    <string name="balance_step_close">Close your eyes before your foot leaves the floor.</string>
+    <!-- "left" or "right" -->
+    <string name="balance_step_touch">Lift your %1$s foot close to the other ankle, without touching it, and put your thumb on the screen at the same moment.</string>
+    <string name="balance_step_tap">Lift your %1$s foot close to the other ankle, without touching it. At the same moment, the other person taps the screen.</string>
+    <string name="balance_foot_left">left</string>
+    <string name="balance_foot_right">right</string>
+    <string name="balance_step_let_go">Keep your thumb on the screen. Let go when the lifted foot touches anything, the standing foot moves or your crossed arm opens.</string>
+    <string name="balance_step_let_go_closed">Keep your thumb on the screen. Let go when your eyes or your crossed arm open, the lifted foot touches anything or the standing foot moves.</string>
+    <string name="balance_step_tap_again">They tap again when the lifted foot touches anything, the standing foot moves or your arms open.</string>
+    <string name="balance_step_tap_again_closed">They tap again when your eyes or your arms open, the lifted foot touches anything or the standing foot moves.</string>
+    <string name="balance_step_whole">After 60\u00A0seconds the phone vibrates and the try ends by itself.</string>
+    <string name="balance_safe">Do it safely</string>
+    <string name="balance_safe_body">If you feel dizzy, leave it for another day. If you often lose your balance, have someone close by.</string>
+    <string name="balance_cover_touch">Put your thumb here as your foot leaves the floor</string>
+    <string name="balance_cover_tap">Tap when the foot leaves the floor</string>
+    <string name="balance_cover_let_go">Let go to stop</string>
+    <string name="balance_cover_tap_again">Tap to stop</string>
+    <string name="balance_too_short">Less than 1\u00A0second doesn\'t count. Try again.</string>
+    <string name="balance_lost">The touch was lost. Try again.</string>
+    <string name="balance_best_so_far">Best so far: %1$s</string>
+    <string name="balance_longest">The longest time there is. This part needs no other try.</string>
+    <string name="balance_rest">Rest as long as you like before the next one.</string>
+    <string name="balance_next_try">Next try</string>
+    <string name="balance_next_closed">Now with closed eyes</string>
+    <string name="balance_see">See the result</string>
+    <string name="balance_try_delete_this">Delete this try</string>
+
+    <!-- Walk of 6 minutes: the results. -->
+    <string name="walk6_title">6-minute walk</string>
+    <string name="walk6_none_about">You walk for 6\u00A0minutes, as far as you can without running. The phone measures the distance by GPS, or you count the lengths of a measured course.</string>
+    <string name="walk6_back">Back to the walk</string>
+    <string name="walk6_profile">With your profile, the app compares your distance with that of people of your sex, age, height and weight.</string>
+    <!-- A distance in metres, already rounded. -->
+    <string name="walk6_metres">%1$,d\u00A0m</string>
+    <string name="walk6_metres_unit">m</string>
+    <!-- Always 2 or more. -->
+    <string name="walk6_longest">The longest of %1$d\u00A0walks</string>
+    <string name="walk6_shorter">In this test another walk counts, a longer one</string>
+    <string name="walk6_percent">%1$d%% of the average of healthy people of your sex, age, height and weight</string>
+    <string name="walk6_percent_short">%1$d%% of the average</string>
+    <!-- "458 to 712" -->
+    <string name="walk6_within">9 in 10 of them walk %1$s\u00A0m</string>
+    <string name="walk6_below">9 in 10 of them walk %1$s\u00A0m. If you walked as fast as you could, it is worth telling a doctor.</string>
+    <string name="walk6_above">9 in 10 of them walk %1$s\u00A0m. The test is for walking only: if you ran part of the way, take another one.</string>
+    <!-- "19 to 79" and "18 to 40" -->
+    <string name="walk6_unlike">There is nobody to compare with: the study measured people of %1$s\u00A0years, with a BMI of %2$s</string>
+    <string name="walk6_by_chance">A difference of up to 97\u00A0m may come from chance alone</string>
+    <string name="walk6_by_gps">Measured by the phone\'s GPS</string>
+    <!-- "30" or "12.5" metres -->
+    <plurals name="walk6_by_course">
+        <item quantity="one">Course of %2$s\u00A0m, walked %1$d\u00A0time</item>
+        <item quantity="other">Course of %2$s\u00A0m, walked %1$d\u00A0times</item>
+    </plurals>
+    <string name="walk6_weak">The signal was weak: take the distance as approximate</string>
+    <string name="walk6_hilly">The way went up or down by more than 20\u00A0m, and that changes the distance. The test asks for flat ground.</string>
+    <string name="walk6_felt_ask">How hard was this walk for you?</string>
+    <string name="walk6_felt_whole">Think of the whole walk, not only of its end.</string>
+    <!-- A time of day. -->
+    <string name="walk6_again_from">It is common to get further the second time. Rest and, from %1$s, take another walk: the longer one counts.</string>
+    <string name="walk6_again_now">It is common to get further the second time. If you can, take another walk now: the longer one counts.</string>
+    <string name="walk6_chart">Distance in each test</string>
+    <string name="walk6_distance">Distance</string>
+    <string name="walk6_usual">9 in 10 people like you</string>
+    <string name="walk6_only_gps">Only the tests measured by the phone\'s GPS</string>
+    <string name="walk6_only_course">Only the tests on the course of %1$s\u00A0m</string>
+    <string name="walk6_went">How the latest test went</string>
+    <!-- The heart rate before and at the end of the walk, and the highest of it. -->
+    <string name="walk6_pulse_before">Before</string>
+    <string name="walk6_pulse_end">At the end</string>
+    <string name="walk6_pulse_highest">Highest</string>
+    <string name="walk6_pulse_drop">Drop in 1\u00A0min</string>
+    <!-- "25 to 59" -->
+    <string name="walk6_rise">It rose by %1$d\u00A0bpm. In half of the healthy people of a study, the rise was of %2$s\u00A0bpm.</string>
+    <string name="walk6_rise_small">It rose by %1$d\u00A0bpm. That is a small rise: in 3 of 4 healthy people of a study, it was of %2$d\u00A0bpm or more. You may have been able to walk faster. Medicines for blood pressure or the heart also hold the heart rate down.</string>
+    <string name="walk6_rise_none">It didn\'t rise. In 3 of 4 healthy people of a study, the rise was of %1$d\u00A0bpm or more. You may have been able to walk faster. Medicines for blood pressure or the heart also hold the heart rate down.</string>
+    <string name="walk6_minutes">Metres in each minute</string>
+    <string name="walk6_minute">Minute %1$d</string>
+    <string name="walk6_rests">Rests</string>
+    <string name="walk6_rests_none">None</string>
+    <!-- "1 min 35 s in all" -->
+    <string name="walk6_rests_long">%1$s in all</string>
+    <string name="walk6_all">All walks</string>
+    <string name="walk6_delete">Delete the walk</string>
+    <string name="walk6_delete_q">Delete this walk?</string>
+    <string name="walk6_how_what">It is how far you get in 6\u00A0minutes, walking as fast as you can without running. Doctors use this test with people who have a chronic lung disease, and studies have done it with healthy people. The rules are those of the European and American societies of lung medicine (Holland and others, 2014).</string>
+    <string name="walk6_how_compare">The comparison comes from 617\u00A0healthy Brazilians from 19\u00A0to\u00A079\u00A0years, in a corridor of 30\u00A0m (Britto and others, 2013), and goes by your weight on the day of the walk. In another study, of 36\u00A0people with chronic pain, the distance measured by phone outdoors was on average 13\u00A0m above that of the corridor (Simmich and others, 2024).</string>
+    <string name="walk6_how_second">People tend to get further when they take the test for the second time. So the rule is to walk twice, with 30\u00A0minutes of rest in between, and to keep the longer walk. The app joins those that begin less than 3\u00A0hours apart.</string>
+    <string name="walk6_how_chance">Chance changes the distance from one test to the next. In 53\u00A0healthy adults who measured themselves by phone, only a difference of more than 97\u00A0m went beyond it (Mazéas and others, 2023). In people with a chronic lung disease, 30\u00A0m already matter to doctors (Holland and others, 2014).</string>
+    <string name="walk6_how_measured">Every second the satellites tell your speed, and the sum is the distance. In a study, 9 in 10 of such readings were within 0.1\u00A0m/s of the true speed (Townshend and others, 2008). Buildings, trees and tight curves get in the way: walk the same open, flat path each time. No place is stored. On a measured course, what counts are the whole lengths and the part of the last one that fitted into the time.</string>
+    <string name="walk6_how_pulse">The heart rate comes from the band, every few seconds. “About” means that there was no reading right at that moment. For the drop, stand without walking for the minute after the end.</string>
+    <string name="walk6_how_limits">It isn\'t a medical exam. With chest pain, breathlessness that won\'t pass, dizziness or cold sweat, stop and call the emergency services.</string>
+
+    <!-- Walk of 6 minutes: the screen on which it is prepared and followed. -->
+    <string name="walk6_try">Walking test</string>
+    <string name="walk6_measure">How to measure the distance</string>
+    <string name="walk6_measure_course">Measured course</string>
+    <string name="walk6_signal">GPS signal</string>
+    <string name="walk6_signal_weak">Accurate to %1$d\u00A0m. It has to get to 15\u00A0m: wait in an open place.</string>
+    <string name="walk6_turn_on">Turn on</string>
+    <string name="walk6_alone">Without the band, the app measures only the distance</string>
+    <string name="walk6_course_length">Length of the course, in metres</string>
+    <string name="walk6_course_hint">The test asks for 30\u00A0m or more: on a shorter one, the turns cut the distance</string>
+    <string name="walk6_course_bad">The course has to be 10\u00A0to\u00A0400\u00A0m long.</string>
+    <string name="walk6_pressure">Blood pressure too high for this test</string>
+    <!-- "152/104 mmHg" and "today, 08:12" -->
+    <string name="walk6_pressure_sub">%1$s, measured %2$s. The test asks for up to 180/100\u00A0mmHg at rest. Rest and measure again.</string>
+    <string name="walk6_workout">End the workout first</string>
+    <string name="walk6_workout_sub">This test asks for 15\u00A0minutes of rest.</string>
+    <string name="walk6_unmeasured_gps">The satellite signal failed during the walk. Try a more open place, or count the lengths of a measured course.</string>
+    <string name="walk6_unmeasured_course">No tap was counted. Tap the screen each time you reach one of the ends.</string>
+    <!-- Why it can't begin yet, under the button. -->
+    <string name="walk6_first_pressure">Measure your blood pressure again before you start.</string>
+    <string name="walk6_first_workout">End the workout and rest before you start.</string>
+    <string name="walk6_first_pulse">Your heart is at %1$d\u00A0bpm. Rest until it is at 120 or less.</string>
+    <string name="walk6_first_allow">Allow the location for the phone to measure the distance.</string>
+    <string name="walk6_first_turn_on">Turn the location on for the phone to measure the distance.</string>
+    <string name="walk6_first_again">Try again, or count the lengths of a measured course.</string>
+    <string name="walk6_first_signal">Wait until the GPS is accurate to 15\u00A0m.</string>
+    <string name="walk6_first_length">Type the length of the course.</string>
+    <!-- Notes with a button of their own. -->
+    <string name="walk6_hint_volume">The media volume is at zero, and you wouldn\'t hear the signals.</string>
+    <string name="walk6_hint_volume_do">Set the volume</string>
+    <string name="walk6_hint_voice">This phone has no English voice. A long beep means start, the short ones tell how many minutes are left, and three long ones mean stop.</string>
+    <string name="walk6_hint_voice_do">Download the voice</string>
+    <string name="walk6_hint_saver">Battery saver turns the GPS off when the screen goes dark.</string>
+    <string name="walk6_hint_course">No good signal here? You can also count the lengths of a measured course.</string>
+    <string name="walk6_hint_course_do">Measure this way</string>
+    <!-- What to do, step by step. -->
+    <string name="walk6_step_rest">Rest for 15\u00A0minutes first, and do no hard exercise in the 2\u00A0hours before.</string>
+    <string name="walk6_step_path">Choose a flat, straight and open path, with no streets to cross.</string>
+    <string name="walk6_step_pocket">Tap “Start” and put the phone in your pocket. The screen turns itself off.</string>
+    <string name="walk6_step_pocket_dark">Tap “Start”, turn the screen off and put the phone in your pocket.</string>
+    <!-- "Start walking" -->
+    <string name="walk6_step_go">When you hear “%1$s”, walk as far as you can in 6\u00A0minutes, without running.</string>
+    <string name="walk6_step_go_beep">When you hear the long beep, walk as far as you can in 6\u00A0minutes, without running.</string>
+    <string name="walk6_step_tired">If you get tired, slow down or stop. The clock goes on: walk again as soon as you can.</string>
+    <string name="walk6_step_stand">At the end, stand still for 1\u00A0minute. That is when the app measures how much your heart slows down.</string>
+    <string name="walk6_step_ends">Mark both ends of the course, on flat and straight ground. A treadmill won\'t do.</string>
+    <string name="walk6_step_start">Stand at one of the ends, with the phone in your hand, and tap “Start”.</string>
+    <string name="walk6_step_tap">Walk back and forth between the ends. Tap the screen each time you reach one of them. Someone else can tap too.</string>
+    <string name="walk6_safe_body">Don\'t take the test with a fever, chest pain or breathlessness at rest. After a heart attack, fainting or thrombosis, during pregnancy or with a heart or lung disease, only with a doctor\'s clearance. Chest pain, dizziness, cold sweat or breathlessness that won\'t pass: stop and call the emergency services.</string>
+    <!-- What is seen while the walk goes on. -->
+    <string name="walk6_cover_pocket">Put the phone in your pocket</string>
+    <string name="walk6_cover_start">Stand at the start of the course</string>
+    <string name="walk6_cover_walk">Walk as far as you can, without running</string>
+    <string name="walk6_cover_tap">Tap the screen at each end</string>
+    <!-- What the tap does, as a screen reader says it: "double-tap to count one length". -->
+    <string name="walk6_cover_tap_does">count one length</string>
+    <string name="walk6_cover_go_on">Walk again as soon as you can</string>
+    <string name="walk6_cover_clock">The clock goes on</string>
+    <string name="walk6_cover_stop">Stop where you are</string>
+    <string name="walk6_cover_heart">The app is measuring how much your heart slows down in 1\u00A0minute</string>
+    <string name="walk6_cover_skip">Skip</string>
+    <string name="walk6_cover_too_soon">Too soon for another length: that tap didn\'t count</string>
+    <!-- Only the word goes under the numbers. -->
+    <plurals name="walk6_lengths">
+        <item quantity="one">%1$d\u00A0length</item>
+        <item quantity="other">%1$d\u00A0lengths</item>
+    </plurals>
+    <string name="walk6_stop_q">Stop the walk? What was measured so far isn\'t kept.</string>
+    <string name="walk6_stop_not">Keep walking</string>
+    <!-- The number of a length: "Length 6". -->
+    <string name="walk6_doubt">Length\u00A0%1$d took much longer than the others</string>
+    <string name="walk6_doubt_ask">Was a tap missed, or did you stop to rest?</string>
+    <string name="walk6_doubt_missed">A tap was missed</string>
+    <string name="walk6_doubt_rested">I stopped to rest</string>
+
+    <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
+    <!-- The language that a voice has to read these in. -->
+    <string name="home_walk_voice_language">en-US</string>
+    <string name="home_walk_say_soon">The walk begins in 10\u00A0seconds. Put your phone away and wait for the signal.</string>
+    <string name="home_walk_say_soon_course">The walk begins in 10\u00A0seconds. Stand at the start of the course.</string>
+    <string name="home_walk_say_go">Start walking.</string>
+    <string name="home_walk_say_five">You are doing well. You have 5\u00A0minutes to go.</string>
+    <string name="home_walk_say_four">Keep up the good work. You have 4\u00A0minutes to go.</string>
+    <string name="home_walk_say_half">You are doing well. You are halfway.</string>
+    <string name="home_walk_say_two">Keep up the good work. You have only 2\u00A0minutes left.</string>
+    <string name="home_walk_say_one">You are doing well. You have only 1\u00A0minute to go.</string>
+    <string name="home_walk_say_go_on">Please resume walking whenever you feel able.</string>
+    <string name="home_walk_say_stop">Please stop where you are.</string>
+    <string name="home_walk_say_stop_stand">Please stop where you are. Stand still for 1\u00A0minute.</string>
+    <string name="home_walk_say_done">Done. You walked %1$d\u00A0metres.</string>
+    <string name="home_walk_say_unmeasured">Done. The satellite signal failed, so the distance could not be measured.</string>
+    <string name="home_walk_say_untapped">Done. No tap was counted, so the distance could not be measured.</string>
+
+    <!-- The walk in Android's notifications, for whoever takes the phone out of the pocket. -->
+    <string name="home_walk_notice_short">Walk</string>
+    <string name="home_walk_notice_ready">Get ready</string>
+    <string name="home_walk_notice_ready_text">Wait for the signal to start walking</string>
+    <string name="home_walk_notice_ready_short">Wait for the signal</string>
+    <string name="home_walk_notice_ready_shortest">Wait</string>
+    <string name="home_walk_notice_still">Stand still</string>
+    <string name="home_walk_notice_still_short">Stand still</string>
+    <!-- Under the time that is left, beside other numbers: at most 10 letters. -->
+    <string name="home_walk_notice_left">left</string>
+    <string name="home_walk_notice_metres">metres</string>
+    <string name="home_walk_notice_metres_none">—\u00A0m</string>
+    <string name="home_walk_notice_done">You walked %1$,d\u00A0metres</string>
+    <string name="home_walk_notice_done_short">%1$,d\u00A0metres</string>
+    <string name="home_walk_notice_done_text">Tap to see how that compares with people like you.</string>
+    <string name="home_walk_notice_unmeasured">Distance not measured</string>
+    <string name="home_walk_notice_unmeasured_short">No distance</string>
+    <string name="home_walk_notice_unmeasured_text">Tap to try again. The satellite signal failed during the walk.</string>
+    <string name="ov_n_balance_open">Balance, eyes open</string>
+    <string name="ov_n_balance_closed">Balance, eyes closed</string>
+</resources>

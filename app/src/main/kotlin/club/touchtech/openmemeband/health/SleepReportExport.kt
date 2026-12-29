@@ -99,8 +99,8 @@ internal object SleepReportExport {
 
     suspend fun shareWorkspace(context: Context, report: String) {
         val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-sono.md").apply {
-                writeText(
+            RouteExport.sharedFile(context, "health-traxk-sono.md") { file ->
+                file.writeText(
                     "# Health-Traxk · relatório de sono\n\n" +
                         "Analise as medições e descreva os limites do registro. Preserve lacunas e diferencie estimativas.\n\n" +
                         "```json\n$report\n```\n",

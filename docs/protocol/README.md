@@ -56,6 +56,10 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-sos-todo-cycle.md](spec-sos-todo-cycle.md): emergency SOS contacts, to-dos and cycle tracking.
 - [spec-worldclock-reminders.md](spec-worldclock-reminders.md): world clocks, reminders and the 17/21 request.
 
+## Other devices
+
+- [spec-airsense-bluetooth.md](spec-airsense-bluetooth.md): how the phone pairs with a ResMed AirSense 11 and reads the nights that the CPAP keeps in its own memory. From four open projects, one of them with real pages, unconfirmed on a real machine with this app.
+
 ## Your own data
 
 - [spec-mi-fitness-export.md](spec-mi-fitness-export.md): the format of the personal-data export you can request for your own Mi Fitness account, for import into OpenMemeBand.

@@ -326,6 +326,68 @@ class RestAlertTest : RealUse() {
     }
 
     @Test
+    fun `whoever ends the session is told nothing of its rest, unless that was a mistake`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        val ringing = Intent(shadowOf(alarm()!!.operation).savedIntent)
+        tap("Encerrar")
+        assertNoRest()
+        app.sendBroadcast(ringing)
+        assertNothingTold()
+        tap("Desfazer")
+        assertRests(90)
+        leave()
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+    }
+
+    @Test
+    fun `what was told of a rest goes with the session`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        go(Route.StrengthLog)
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+        tap("Encerrar")
+        assertTakenBack()
+    }
+
+    @Test
+    fun `the rest of the next session goes on, though the one before goes on after all`() {
+        // Not of this very second: on a fast machine the next one would begin in it too, and be this same session.
+        session(start - 60)
+        set("Supino reto")
+        assertRests(90)
+        tap("Encerrar")
+        assertNoRest()
+        go(Route.StrengthSession(System.currentTimeMillis() / 1000))
+        set("Barra fixa")
+        assertRests(90)
+        tap("Desfazer")
+        assertTrue("it is still over", await { StrengthLogStore.sessions(app).none { it.ended } })
+        settle(600)
+        over()
+        assertTold("Barra fixa: 10 × peso do corpo", phone = false)
+    }
+
+    /** Its end took the rest along. */
+    @Test
+    fun `whoever goes on after the workout has ended rests on`() {
+        RestTimesStore.choose(app, "Supino reto", warmUp = false, seconds = 300)
+        app.features.health.store.putStrength(start - 1_330, 1_200)
+        app.putSession(start - 60, "Supino reto" to "8x60")
+        session(start - 60)
+        tap("Anotar mais séries")
+        assertNoRest()
+        tap("Ainda estou treinando")
+        assertTrue("nobody would be told", await { alarm() != null })
+        over()
+        assertTold("Supino reto: 8 × 60 kg", phone = false)
+    }
+
+    @Test
     fun `where Android doesn't grant exact alarms it is told all the same`() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         try {

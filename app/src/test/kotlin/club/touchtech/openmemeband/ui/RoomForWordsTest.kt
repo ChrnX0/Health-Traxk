@@ -193,7 +193,7 @@ class RoomForWordsTest : RealApp() {
         assertTrue("the disc isn't beside the title", screen().iconBeside(text, wide = 46f).first <= text.boundsInRoot.top + 4)
     }
 
-    /** The heart of "Coração em repouso" stood between the two lines of its name, beside neither. */
+    /** The heart of "Frequência em repouso" stood between the two lines of its name, beside neither. */
     @Test
     fun `the icon of a name stands on the first of its lines`() {
         val name = "Frequência cardíaca média"
@@ -378,6 +378,33 @@ class RoomForWordsTest : RealApp() {
             beside
         }
         assertEquals(listOf(true, false), ways.distinct())
+    }
+
+    /** With large letters "Condicionamento" and its figure have room only one under the other, and the arrow of the row went under both, though it had room beside them. */
+    @Test
+    fun `what stands at the end of a row goes under its words only when the widest of them has no room beside it`() {
+        show(fontScale = 1.5f) {
+            Column {
+                ListRow("Condicionamento", "Bom", mark = { Text("46\u00A0ml") }, markAtEnd = true, trailing = { Text("Ver") })
+                ListRow("Monitoramento", "À noite", mark = { Text("Em\u00A0teste") }, trailing = { Text("Abrir") })
+            }
+        }
+        within(600.dp)
+        val rows = listOf(listOf("Condicionamento", "46 ml", "Ver"), listOf("Monitoramento", "Em teste", "Abrir"))
+        // The figure keeps 12 dp from the title that it shares a line with.
+        val needed = rows.mapIndexed { i, (title, mark, end) -> maxOf(at(title)!!.width + if (i == 0) 12 else 0, at(mark)!!.width) + 12 + at(end)!!.width + 32 }
+        val ways = (400 downTo 180 step 5).map { room ->
+            within(room.dp)
+            assertEquals("in $room dp", emptyList<String>(), badTexts())
+            rows.mapIndexed { i, (title, mark, end) ->
+                val (over, under, last) = Triple(at(title)!!, at(mark)!!, at(end)!!)
+                val beside = last.left >= maxOf(over.right, under.right) && last.top < under.bottom
+                if (abs(room - needed[i]) > 1) assertEquals("$title in $room dp, which needs ${needed[i]}", room > needed[i], beside)
+                beside to (under.top >= over.bottom)
+            }
+        }
+        // All in one line, then the mark under the title and what ends the row still beside both, and then all of them one under the other.
+        for (i in rows.indices) assertEquals(rows[i][0], listOf(true to false, true to true, false to true), ways.map { it[i] }.distinct())
     }
 
     @Test

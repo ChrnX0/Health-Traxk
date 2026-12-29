@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.protocol.features.FaceImage
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoFace
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
+import club.touchtech.openmemeband.ui.noRoom
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -111,7 +112,9 @@ class PhotoFaceViewModel(application: Application) : BandScreenViewModel(applica
                 val room = PhotoFace.MOST - before.size
                 val out = made.add(pictures.take(room))
                 draft.value?.photos?.firstOrNull { it.file !in before }?.let { choose(it.file) }
-                if (out > 0) say(BandMessage(R.plurals.photo_face_left_out, listOf(out), quantity = out))
+                val left = listOf(out.pictures)
+                if (out.noRoom) say(getApplication<Application>().noRoom(R.plurals.no_room_for_photos, left, out.pictures))
+                else if (out.pictures > 0) say(BandMessage(R.plurals.photo_face_left_out, left, quantity = out.pictures))
                 if (pictures.size > room) say(R.string.photo_face_full)
             } finally {
                 _adding.value = false

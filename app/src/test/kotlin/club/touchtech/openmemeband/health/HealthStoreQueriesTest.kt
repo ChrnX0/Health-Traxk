@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.database.AbstractWindowedCursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.ui.settings.reading
 import club.touchtech.openmemeband.ui.today.reportDays
 import club.touchtech.openmemeband.ui.today.ReportReading
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
@@ -23,15 +24,19 @@ import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.DayField
 import java.io.File
 import java.nio.file.Files
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
+import kotlin.math.abs
+import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -66,6 +71,14 @@ class HealthStoreQueriesTest {
     fun close() = store.close()
 
     private val day = 1_795_132_800L
+
+    @Test
+    fun `since when other apps have told of anything`() {
+        assertNull(store.earliestExternal())
+        fun row(id: String, at: Long) = ExternalRow(id, "steps", at, at + 60, null, 10.0, null, null, app = "com.example")
+        store.putExternal(listOf(row("b", day + 500), row("a", day + 100)), 1)
+        assertEquals(day + 100, store.earliestExternal())
+    }
 
     /** A raw file with nothing readable in it: only its ID matters to these queries. */
     private fun raw(ts: Long, type: Int, subtype: Int, detail: Int) =
@@ -155,7 +168,7 @@ class HealthStoreQueriesTest {
         store.putRaw(raw(day, 0, 8, 0))
         val queries = store.asked { assertEquals(mapOf("raw_files" to 1, "sleep" to 0), store.counts("raw_files", "sleep")) }
         assertEquals(listOf("SELECT COUNT(*) FROM raw_files", "SELECT COUNT(*) FROM sleep"), queries)
-        assertEquals(19, store.counts().size)
+        assertEquals(22, store.counts().size)
     }
 
     @Test
@@ -1240,5 +1253,50 @@ class HealthStoreQueriesTest {
         assertEquals(HeartRateRecovery(150, HeartRateRecovery.Drop(15, exact = true), HeartRateRecovery.Drop(30, exact = true)), found.after)
         assertEquals("so it can be held against other workouts", PulseDrop(15, 150, inRests = false), found.drop)
         assertEquals("the workout's own readings stay as they were", 1_801, store.workoutHeartRates(day, end + 200).size)
+    }
+
+    // --- other apps ---
+
+    /** The chart of a kind puts its records together one by one: the database has to come to the same, also where a clock changed or was another place's. */
+    @Test
+    fun `the days of each app are those that the chart of the kind has`() {
+        val random = Random(29)
+        val phones = listOf("America/Sao_Paulo", "Europe/Lisbon", "Australia/Lord_Howe", "Asia/Kathmandu").map(ZoneId::of)
+        val last = LocalDate.of(2026, 11, 2)
+        val first = last.minusDays(40)
+        var changed = 0
+        for (key in listOf("glucose", "steps", "resting_hr", "intensity", "sleep", "food")) for (phone in phones) {
+            val kind = ExternalKinds.byKey(key)!!
+            // All near midnight, where an hour amiss is a day amiss.
+            val rows = List(400) { i ->
+                val start = first.plusDays(random.nextLong(-3, 44)).atStartOfDay(phone).toEpochSecond() + random.nextLong(-14_400, 14_400)
+                fun number() = random.nextDouble(500.0).takeIf { random.nextInt(3) > 0 }
+                ExternalRow(
+                    "$i", key, start, start + random.nextLong(36_000), listOf(null, null, -10_800, 20_700, 50_400, -43_200).random(random),
+                    random.nextDouble(500.0), number(), number(), app = "com.app.${random.nextInt(3)}",
+                )
+            }
+            changed += rows.count { it.tz == null && phone.rules.getOffset(Instant.ofEpochSecond(it.start)) != phone.rules.getOffset(Instant.ofEpochSecond(it.end)) }
+            store.forgetExternal(key)
+            store.putExternal(rows, 1)
+            val told = store.externalDays(kind, first, last, phone).groupBy { it.app }
+            assertEquals(rows.map { it.app }.toSet(), told.keys)
+            for ((app, days) in told) {
+                val readings = rows.filter { it.app == app }.map { it to it.reading(key, phone) }
+                fun chart(second: (ExternalRow) -> Double?) =
+                    ExternalDays.points(readings.map { (row, reading) -> reading.copy(second = second(row)) }, last.toEpochDay(), 41, 1, kind.day).filterNotNull()
+                val with2 = chart { it.value2 }
+                val with3 = chart { it.value3 }
+                val name = "$key of $app in $phone"
+                assertEquals(name, with2.map { it.to }, days.map { it.day })
+                assertEquals(name, days.map { day -> readings.filter { it.second.day == day.day }.maxOf { it.first.start } }, days.map { it.at })
+                days.forEachIndexed { i, day ->
+                    val expected = listOf(with2[i].value, with2[i].second, with3[i].second)
+                    val found = listOf(day.value, day.second, day.third)
+                    assertTrue("$name on ${day.day}: $expected, not $found", expected.zip(found).all { (a, b) -> a == b || a != null && b != null && abs(a - b) < 1e-6 })
+                }
+            }
+        }
+        assertTrue("records while the clock of the phone changed: $changed", changed > 5)
     }
 }

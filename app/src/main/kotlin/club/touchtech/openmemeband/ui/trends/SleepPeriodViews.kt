@@ -59,6 +59,8 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.health.icon
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
@@ -180,7 +182,7 @@ internal fun LazyListScope.sleepPeriod(
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
             val hrv: @Composable (Modifier) -> Unit = { m ->
-                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
+                StatCard(NightMetric.HRV.icon, metricName(NightMetric.HRV), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
                     AveragePlace(usual[NightMetric.HRV], avgHrv)
                 }
             }
@@ -202,8 +204,8 @@ internal fun LazyListScope.sleepPeriod(
                 }
                 if (avgBreathing != null) {
                     StatCard(
-                        R.drawable.ic_self_improvement,
-                        stringResource(R.string.truth_breathing),
+                        NightMetric.BREATHING.icon,
+                        metricName(NightMetric.BREATHING),
                         stringResource(R.string.truth_breathing_value, avgBreathing),
                         Modifier.fillMaxWidth(),
                     ) { AveragePlace(usual[NightMetric.BREATHING], avgBreathing) }

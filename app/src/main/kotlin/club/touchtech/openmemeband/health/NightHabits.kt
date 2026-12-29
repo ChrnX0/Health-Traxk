@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.discovery.Habits
@@ -48,8 +49,16 @@ internal object NightHabits {
     /** The four weeks up to the night that ended on [date] against the four before them, without the nights marked as unusual unless [everyNight] counts. */
     fun lately(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId, everyNight: Boolean): Habits.Found =
         store.kept(listOf("lately", date, everyNight, saysMore(context, zone))) {
-            Habits.lately(read(context, store, date, 2 * Habits.PERIOD_DAYS, zone), date.toEpochDay(), if (everyNight) emptySet() else unusualDays(context))
+            Habits.lately(weeks(context, store, date, zone), date.toEpochDay(), if (everyNight) emptySet() else unusualDays(context))
         }
+
+    /** The nights that [lately] goes by: those of the eight weeks up to the one that ended on [date]. */
+    fun weeks(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): List<Habits.Night> =
+        store.kept(listOf("eight weeks", date, saysMore(context, zone))) { read(context, store, date, 2 * Habits.PERIOD_DAYS, zone) }
+
+    /** The nights of any stretch of time: the [days] up to [date], for who asks about months and years. */
+    fun nights(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> =
+        store.kept(listOf("nights", date, days, saysMore(context, zone))) { read(context, store, date, days, zone) }
 
     /** The month [now], as far as it went, against [before], one of those before it, both without the nights marked as unusual. */
     fun months(context: Context, store: HealthStore, now: YearMonth, before: YearMonth, zone: ZoneId): Habits.Found =
@@ -60,7 +69,8 @@ internal object NightHabits {
         }
 
     /** What can change the answer with nothing new in the store. A mode that is on reaches as far as today. */
-    private fun saysMore(context: Context, zone: ZoneId): List<Any> = listOf(zone, LocalDate.now(zone), UsualChanges.now, MyAirSyncer.readWhole(context))
+    private fun saysMore(context: Context, zone: ZoneId): List<Any?> =
+        listOf(zone, LocalDate.now(zone), UsualChanges.now, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
 
     /** The nights that ended on [date] and the days before it, [days] in all. */
     private fun read(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> {

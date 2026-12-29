@@ -45,10 +45,17 @@ public object WorkoutRecords {
 
     private fun measure(kind: Kind, e: Entry): Int? = when (kind) {
         Kind.DURATION -> e.seconds
+        Kind.DISTANCE -> e.metres
+        Kind.CLIMB -> e.climbed
+    }?.takeIf { possible(kind, it, e.seconds, e.onFoot) }
+
+    /** Whether [value] is worth a place among the records of a workout of so many [seconds]: with more than anyone has ever done, it was measured wrong. */
+    internal fun possible(kind: Kind, value: Int, seconds: Int, onFoot: Boolean): Boolean = kind.told(value) > 0 && when (kind) {
+        Kind.DURATION -> true
         // The seconds are whole ones, so the last of them may not be over.
-        Kind.DISTANCE -> e.metres?.takeIf { it > 0 && e.seconds + 1 > quickest(it.toDouble(), e.onFoot) }
-        Kind.CLIMB -> e.climbed?.takeIf { it <= e.seconds * STEEPEST }
-    }?.takeIf { kind.told(it) > 0 }
+        Kind.DISTANCE -> seconds + 1 > quickest(value.toDouble(), onFoot)
+        Kind.CLIMB -> value <= seconds * STEEPEST
+    }
 
     /** The least seconds that anyone has needed for [metres]: with less, the distance was measured wrong. */
     internal fun quickest(metres: Double, onFoot: Boolean): Double {

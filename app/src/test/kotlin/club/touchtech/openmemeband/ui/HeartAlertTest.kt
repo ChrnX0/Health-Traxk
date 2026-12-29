@@ -101,7 +101,7 @@ class HeartAlertTest : RealApp() {
     fun `so does the limit of blood oxygen`() {
         openPage(SettingsPage.BLOOD_OXYGEN, model = SimulatedBand.ANOTHER)
         assertSees("85%")
-        assertNamed("Alertar sobre saturação baixa", "80%")
+        assertNamed("Alertar sobre oxigênio baixo", "80%")
     }
 
     /** Three changes the band answers "ok" to and doesn't keep, [answerMs] after each message. */
@@ -116,7 +116,7 @@ class HeartAlertTest : RealApp() {
         tap("45 bpm")
         assertTold(KEPT, below = "50 bpm")
         tap("30 min")
-        assertTold(KEPT, below = "30 min", above = "Alertas cardíacos")
+        assertTold(KEPT, below = "30 min", above = "Alertas")
         settle(1_000)
         assertFalse("no message over the options as well", sees("manteve outro valor"))
     }
@@ -138,7 +138,7 @@ class HeartAlertTest : RealApp() {
         tap("Durante o sono")
         assertTold(REFUSED, above = "Intervalo entre medições")
         tap("10 min")
-        assertTold(REFUSED, below = "10 min", above = "Alertar sobre saturação baixa")
+        assertTold(REFUSED, below = "10 min", above = "Alertar sobre oxigênio baixo")
         tap("85%")
         assertTold(REFUSED, below = "85%")
         assertFalse(sees("manteve o valor anterior"))

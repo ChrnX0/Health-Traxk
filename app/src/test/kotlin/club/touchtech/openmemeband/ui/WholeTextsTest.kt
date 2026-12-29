@@ -221,7 +221,7 @@ class WholeTextsTest : WholeTexts() {
 
     /** The words are wider, and the names of the cards end with an arrow. */
     @Test
-    fun `the four tabs are whole in Android's bold letters`() {
+    fun `the tabs are whole in Android's bold letters`() {
         aDay()
         atEach(listOf(Size(1f, bold = true), Size(1.15f, bold = true))) { size ->
             for (tab in Tab.entries) {
@@ -487,7 +487,7 @@ class WholeTextsTest : WholeTexts() {
             )
         }
         atEverySize {
-            listOf(Metric.HEART_RATE to R.string.ux_vital_resting, Metric.SPO2 to R.string.today_during_sleep).flatMap { (metric, name) ->
+            listOf(Metric.HEART_RATE to R.string.trends_resting_hr, Metric.SPO2 to R.string.today_during_sleep).flatMap { (metric, name) ->
                 Period.entries.flatMap { period ->
                     go(Route.MetricDetail(metric, period = period))
                     explain(activity.getString(name), activity.getString(R.string.ux_explain))
@@ -767,7 +767,7 @@ class WholeTextsTest : WholeTexts() {
             tap("Todas")
             tap("Relatório de saúde em PDF")
             listOf("Pressão arterial", "Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
-            assertSees("Saturação baixa")
+            assertSees("Oxigênio baixo")
             assertSees("Se você toma remédio para a pressão, escreva qual e a que horas. O médico precisa saber.")
             assertWhole("the choices of the report")
             tap("Revisar relatório")

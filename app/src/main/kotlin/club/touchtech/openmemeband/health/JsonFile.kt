@@ -108,6 +108,11 @@ internal class JsonFile(private val name: String) : Unsaved.Keeper {
         _changes.value += 1
     }
 
+    /** Takes away a copy that was set aside earlier, where only a part of what the file holds is to go: it may hold that part too. */
+    fun forgetDamaged(context: Context) {
+        File(file(context).path + ".damaged").delete()
+    }
+
     companion object {
         /** Where the list goes in a file that holds nothing else. */
         const val LIST = "list"

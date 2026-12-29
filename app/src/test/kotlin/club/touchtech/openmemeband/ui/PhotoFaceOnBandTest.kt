@@ -33,7 +33,7 @@ class PhotoFaceOnBandTest : RealApp() {
         listOf("photo-face", "face-previews").forEach { File(app.filesDir, it).deleteRecursively() }
     }
 
-    private fun choose(vararg colours: Int) = runBlocking { assertEquals(0, made.add(colours.map { inGallery(halves(it, width = 300, height = 700)) })) }
+    private fun choose(vararg colours: Int) = runBlocking { assertEquals(0, made.add(colours.map { inGallery(halves(it, width = 300, height = 700)) }).pictures) }
 
     private fun use() {
         open()

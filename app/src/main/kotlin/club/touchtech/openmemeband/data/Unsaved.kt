@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.data
 
+import android.database.sqlite.SQLiteFullException
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
@@ -25,14 +26,18 @@ internal object Unsaved {
     /** [noRoom]: the phone is full. Otherwise it refused for another reason, and room wouldn't help. */
     data class State(val noRoom: Boolean)
 
-    private val waiting = MutableStateFlow(emptyMap<Keeper, State>())
+    private val waiting = MutableStateFlow(emptyMap<Keeper, State?>())
 
     /** Null when all is written. */
-    val state: Flow<State?> = waiting.map { all -> all.values.firstOrNull { it.noRoom } ?: all.values.firstOrNull() }.distinctUntilChanged()
+    val state: Flow<State?> = waiting.map { all -> all.values.filterNotNull().let { told -> told.firstOrNull { it.noRoom } ?: told.firstOrNull() } }
+        .distinctUntilChanged()
 
     fun waits(keeper: Keeper, error: IOException) = waits(keeper, error.isNoRoom())
 
     fun waits(keeper: Keeper, noRoom: Boolean) = waiting.update { it + (keeper to State(noRoom)) }
+
+    /** Like [waits], for what isn't the person's: they lose nothing by it, so nobody is told. */
+    fun owes(keeper: Keeper) = waiting.update { it + (keeper to null) }
 
     fun written(keeper: Keeper) = waiting.update { it - keeper }
 
@@ -58,7 +63,7 @@ internal object Unsaved {
 
 /** Android gives the reason as text, inside or as the cause: "write failed: ENOSPC (No space left on device)". */
 internal fun Throwable.isNoRoom(): Boolean = generateSequence(this) { it.cause }.any { error ->
-    NO_ROOM.any { it in error.message.orEmpty() }
+    error is SQLiteFullException || NO_ROOM.any { it in error.message.orEmpty() }
 }
 
 private val NO_ROOM = listOf("No space left on device", "ENOSPC", "Disk quota exceeded", "EDQUOT")

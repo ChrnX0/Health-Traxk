@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the pulse of this person goes along with. Never say that one thing makes the other: only that they come together. -->
+    <string name="movers_title">What moves your heart</string>
+    <string name="movers_loading">Comparing your days…</string>
+
+    <!-- The answer -->
+    <plurals name="movers_faster">
+        <item quantity="one">%1$d\u00A0thing speeds up your heart</item>
+        <item quantity="other">%1$d\u00A0things speed up your heart</item>
+    </plurals>
+    <plurals name="movers_calmer">
+        <item quantity="one">%1$d\u00A0thing calms your heart</item>
+        <item quantity="other">%1$d\u00A0things calm your heart</item>
+    </plurals>
+    <!-- After "3 things speed up your heart and". -->
+    <plurals name="movers_and_calmer">
+        <item quantity="one">%1$d\u00A0calms it</item>
+        <item quantity="other">%1$d\u00A0calm it</item>
+    </plurals>
+    <string name="movers_both">%1$s and %2$s</string>
+    <string name="movers_none_told">No confirmed difference so far</string>
+    <plurals name="movers_compared">
+        <item quantity="one">%1$,d\u00A0thing compared with the same time on other days, leaving out what steps add</item>
+        <item quantity="other">%1$,d\u00A0things compared with the same time on other days, leaving out what steps add</item>
+    </plurals>
+    <string name="movers_none_on">No source is on</string>
+    <string name="movers_none_on_sub">Turn on below what can be compared with your pulse.</string>
+    <string name="movers_no_pulse">No heart rate to compare yet</string>
+    <string name="movers_no_pulse_sub">Wear the band during the day. What goes on in it is already being noted.</string>
+    <string name="movers_open">Can\'t tell yet</string>
+    <string name="movers_need">Each thing needs to happen on 5\u00A0days, and is compared with 5\u00A0other days like them without it.</string>
+    <plurals name="movers_access">
+        <item quantity="one">%1$d\u00A0source still needs access</item>
+        <item quantity="other">%1$d\u00A0sources still need access</item>
+    </plurals>
+
+    <!-- The lists -->
+    <string name="movers_speeds">Speeds it up</string>
+    <string name="movers_calms">Calms it</string>
+    <string name="movers_same">Hardly any difference</string>
+    <string name="movers_scale">Difference in bpm. Zero is your usual at that time, and the bar shows where it should be.</string>
+    <string name="movers_days_of">%1$d\u00A0of\u00A0%2$d\u00A0days</string>
+    <string name="movers_always">there nearly every day at that time</string>
+    <!-- Under a meeting: "Always with Ana, Bia, and 5 more". -->
+    <string name="movers_always_with">Always with %1$s</string>
+    <string name="movers_and_more">%1$d more</string>
+    <string name="movers_seldom">The band reads your pulse every %1$d\u00A0min. With a reading every minute, small differences show up in fewer days, but that uses the most battery.</string>
+    <string name="movers_latest">Latest moments</string>
+    <string name="movers_latest_note">Each one is a single time, and may be chance.</string>
+    <string name="movers_all">All that was compared</string>
+    <string name="movers_all_sub">%1$,d\u00A0with hardly any difference and %2$,d\u00A0still open</string>
+    <string name="movers_search">Search by name</string>
+    <string name="movers_search_none">Nothing found for “%1$s”.</string>
+    <string name="movers_topic_all">All</string>
+    <string name="movers_topic_events">Events</string>
+    <string name="movers_topic_people">People</string>
+    <string name="movers_topic_apps">Apps</string>
+    <string name="movers_topic_places">Places</string>
+    <string name="movers_topic_music">Music</string>
+
+    <!-- What things are called -->
+    <string name="movers_all_meetings">Calendar events</string>
+    <string name="movers_all_calls">Calls</string>
+    <string name="movers_all_messages">Messages received</string>
+    <string name="movers_all_music">Listening to music</string>
+    <string name="movers_all_out">Being away from home</string>
+    <string name="movers_kind_meeting">Event</string>
+    <string name="movers_kind_met">With you at an event</string>
+    <string name="movers_kind_called">On the phone</string>
+    <string name="movers_kind_wrote">When they text you</string>
+    <string name="movers_kind_chat">Group chat</string>
+    <string name="movers_kind_person">Person</string>
+    <string name="movers_kind_app">App</string>
+    <string name="movers_kind_place">Place</string>
+    <string name="movers_kind_artist">Music</string>
+    <string name="movers_place_hours">Place from %1$s to %2$s</string>
+
+    <!-- Where it comes from -->
+    <string name="movers_sources">Where it comes from</string>
+    <string name="movers_source_calendar">Calendar</string>
+    <string name="movers_source_calendar_sub">Events with a set time and who is invited, from the last year</string>
+    <string name="movers_source_calls">Calls</string>
+    <string name="movers_source_calls_sub">From the phone, in the last year, and from apps such as WhatsApp</string>
+    <string name="movers_source_messages">Messages</string>
+    <string name="movers_source_messages_sub">Who wrote and when, without keeping the text</string>
+    <string name="movers_source_music">Music</string>
+    <string name="movers_source_music_sub">The artist and when, from any app</string>
+    <string name="movers_source_apps">Apps on the screen</string>
+    <string name="movers_source_apps_sub">Which app and for how long</string>
+    <string name="movers_source_places">Places</string>
+    <string name="movers_source_places_sub">Where you stay for 20\u00A0minutes or more</string>
+    <string name="movers_missing_calendar">The calendar isn\'t allowed yet.</string>
+    <string name="movers_missing_calls">The call log isn\'t allowed yet.</string>
+    <string name="movers_missing_notices">Notification access isn\'t allowed yet.</string>
+    <string name="movers_missing_apps">Usage access isn\'t allowed yet.</string>
+    <string name="movers_missing_places">Location isn\'t allowed all the time yet.</string>
+    <string name="movers_noted">Noted since %1$s: %2$s</string>
+    <plurals name="movers_noted_messages">
+        <item quantity="one">%1$,d\u00A0message</item>
+        <item quantity="other">%1$,d\u00A0messages</item>
+    </plurals>
+    <plurals name="movers_noted_calls">
+        <item quantity="one">%1$,d\u00A0app call</item>
+        <item quantity="other">%1$,d\u00A0app calls</item>
+    </plurals>
+    <plurals name="movers_noted_music">
+        <item quantity="one">%1$,d\u00A0time with music</item>
+        <item quantity="other">%1$,d\u00A0times with music</item>
+    </plurals>
+    <plurals name="movers_noted_apps">
+        <item quantity="one">%1$,d\u00A0use of apps</item>
+        <item quantity="other">%1$,d\u00A0uses of apps</item>
+    </plurals>
+    <plurals name="movers_noted_places">
+        <item quantity="one">%1$,d\u00A0stay at a place</item>
+        <item quantity="other">%1$,d\u00A0stays at places</item>
+    </plurals>
+    <string name="movers_left_out">Left out</string>
+    <string name="movers_privacy">Names, places and events stay on this phone only. They don\'t go to the internet, to the backup or to the AI.</string>
+    <string name="movers_erase">Delete what was noted</string>
+    <string name="movers_erase_q">Delete the messages, app calls, music, apps and places noted so far? The calendar and the phone\'s calls stay in Android.</string>
+    <!-- In Manage and delete data -->
+    <string name="movers_delete_kind">People, apps and places</string>
+    <string name="movers_delete_warning">These are the messages, app calls, music, apps and places noted on this phone, and it can\'t be undone. The calendar and the phone\'s calls stay in Android.</string>
+
+    <!-- How it works -->
+    <string name="movers_how_compared">Each moment is compared with the same time on the days around it, up to 6\u00A0weeks before or after, without that thing. Days off are compared with days off, and workdays with workdays.</string>
+    <string name="movers_how_steps">What steps and workouts add to the pulse is left out, and so is what was already different in the hour before. Sleep doesn\'t count.</string>
+    <string name="movers_how_counts">A call counts until 5\u00A0minutes after it, and a message for 20\u00A0minutes. An app counts from 5\u00A0minutes on the screen, music from 3\u00A0minutes and a place from 20\u00A0minutes. Videos and podcasts count as music.</string>
+    <string name="movers_how_chance">With so many things compared, some would seem to move your heart by chance. Only what chance would hardly make is told, and only from 3\u00A0bpm on.</string>
+    <string name="movers_how_why">This doesn\'t tell why. The people, the room and the coffee of an event come together.</string>
+    <string name="movers_how_tried">It was tried on real days of 47\u00A0people, with things that mean nothing: of each 100\u00A0pages, 4\u00A0told something false.</string>
+
+    <!-- One of them -->
+    <string name="movers_quicker">Your heart beats %1$s faster</string>
+    <string name="movers_slower">Your heart beats %1$s slower</string>
+    <string name="movers_told_note">Compared with your usual at the same time. Going by %1$s, the difference is likely %2$s.</string>
+    <string name="movers_no_change">Hardly any difference to your pulse</string>
+    <string name="movers_no_change_note">Going by %1$s, the difference is likely %2$s, too little to notice</string>
+    <string name="movers_open_note">Going by %1$s, the difference is likely %2$s, and may be chance. With more days, that range gets narrower.</string>
+    <string name="movers_few_note">It happened on %1$s that can be compared, and %2$d are needed</string>
+    <string name="movers_always_note">It is there nearly every day at that time, and days like those without it are needed to compare</string>
+    <string name="movers_course">Before, during and after</string>
+    <string name="movers_hour_before">1\u00A0h before</string>
+    <string name="movers_during">during</string>
+    <string name="movers_hour_after">1\u00A0h after</string>
+    <string name="movers_part">%1$s\u00A0· %2$s, likely %3$s</string>
+    <string name="movers_part_before">%1$s before</string>
+    <string name="movers_part_during">%1$s after it began</string>
+    <string name="movers_part_after">%1$s after it ended</string>
+    <string name="movers_legend_difference">Difference in bpm</string>
+    <string name="movers_legend_usual">Your usual at that time</string>
+    <string name="movers_legend_margin">Where the difference should be</string>
+    <string name="movers_along">Usually comes with it</string>
+    <string name="movers_along_note">Any of these may be what makes the difference.</string>
+    <string name="movers_person">The same person</string>
+    <string name="movers_times">Each time</string>
+    <string name="movers_name">Name this place</string>
+    <string name="movers_rename">Change the name</string>
+    <string name="movers_name_field">Name of the place</string>
+    <string name="movers_name_example">Office, gym…</string>
+    <string name="movers_map">See on the map</string>
+    <string name="movers_map_sub">Opens in another app, which gets the place without its name</string>
+    <string name="movers_map_none">No maps app installed</string>
+    <string name="movers_leave">Leave out</string>
+    <string name="movers_leave_q">Leave %1$s out? What was noted of it is deleted, and nothing more is noted or compared.</string>
+    <string name="movers_leave_person_q">Leave %1$s out? The messages and app calls noted are deleted, and nothing more is noted or compared: no messages, no calls, no events.</string>
+    <string name="movers_leave_event_q">Leave %1$s out? It isn\'t compared any more. Nothing changes in the calendar.</string>
+    <string name="movers_gone">Nothing is noted of it any more</string>
+    <string name="movers_gone_sub">It was left out or deleted, or is from more than a year ago.</string>
+
+    <!-- What Android has to allow -->
+    <string name="movers_ask_calendar_for">For your events</string>
+    <string name="movers_ask_calendar_title">Allow calendar</string>
+    <string name="movers_ask_calendar_body">Compares your pulse during each event of the last year with the same time on other days.</string>
+    <string name="movers_ask_calendar_why1">Events that repeat, such as a weekly meeting</string>
+    <string name="movers_ask_calendar_why2">The people invited to them</string>
+    <string name="movers_ask_calendar_privacy">Titles and names never leave this phone</string>
+    <string name="movers_ask_calls_for">For your calls</string>
+    <string name="movers_ask_calls_title">Allow call log and contacts</string>
+    <string name="movers_ask_calls_body">Compares your pulse in each call of the last year, and in the 5\u00A0minutes after it, with the same time on other days.</string>
+    <string name="movers_ask_calls_why1">Who you talk to on the phone</string>
+    <string name="movers_ask_calls_why2">Contacts are only for the names</string>
+    <string name="movers_ask_calls_privacy">Names and numbers never leave this phone</string>
+    <string name="movers_ask_notices_for">For messages and music</string>
+    <string name="movers_ask_notices_body">Compares your pulse after each message, and while music plays, with the same time on other days.</string>
+    <string name="movers_ask_notices_why1">Who wrote and when, without the text</string>
+    <string name="movers_ask_notices_why2">The artist and when, from any music app</string>
+    <string name="movers_ask_notices_why3">Calls on WhatsApp and other apps</string>
+    <string name="movers_ask_notices_privacy">Names never leave this phone</string>
+    <string name="movers_ask_apps_for">For the apps on the screen</string>
+    <string name="movers_ask_apps_title">Allow usage access</string>
+    <string name="movers_ask_apps_body">Compares your pulse while each app is on the screen with the same time on other days. It counts from 5\u00A0minutes on.</string>
+    <string name="movers_ask_apps_why1">Only which app and for how long</string>
+    <string name="movers_ask_apps_why2">Nothing of what you see or type in it</string>
+    <string name="movers_ask_apps_privacy">The list of apps never leaves this phone</string>
+    <string name="movers_ask_places_for">For the places</string>
+    <string name="movers_ask_places_title">Allow precise location</string>
+    <string name="movers_ask_places_body">Compares your pulse in each place where you stay for 20\u00A0minutes or more with the same time on other days.</string>
+    <string name="movers_ask_places_why1">The phone looks where it is about every 10\u00A0minutes</string>
+    <string name="movers_ask_places_why2">The precise location tells one building from the next</string>
+    <string name="movers_ask_places_privacy">The places never leave this phone</string>
+    <string name="movers_ask_always_title">Also with the app closed</string>
+    <string name="movers_ask_always_body">You rarely have the app open when you arrive somewhere. On the next screen, pick “Allow all the time”.</string>
+    <string name="movers_ask_always_why1">Without it, hardly any place is noted</string>
+    <string name="movers_ask_always_why2">You can turn it off whenever you want</string>
+
+    <!-- Ways into it: Histórico, the heart's page, Controle -->
+    <string name="movers_row_sub">Events, people, apps, places and music</string>
+    <string name="movers_sources_on">%1$d\u00A0of\u00A0%2$d sources in use</string>
+    <string name="movers_compare_calendar">Compare events with your pulse</string>
+    <string name="movers_compare_calls">Compare calls with your pulse</string>
+    <string name="movers_compare_messages">Compare messages with your pulse</string>
+    <string name="movers_compare_music">Compare music with your pulse</string>
+    <string name="movers_compare_apps">Compare apps with your pulse</string>
+    <string name="movers_compare_places">Compare places with your pulse</string>
+    <string name="control_words_movers">heart pulse beats stress anxiety calm fast racing people meetings places music apps compare</string>
+    <string name="control_words_movers_calendar">calendar meeting appointment agenda heart beats stress</string>
+    <string name="control_words_movers_calls">phone call log contacts whatsapp heart beats stress</string>
+    <string name="control_words_movers_messages">text sms whatsapp telegram chat notification heart beats stress</string>
+    <string name="control_words_movers_music">song artist Spotify calm heart beats</string>
+    <string name="control_words_movers_apps">screen time usage access phone heart beats stress</string>
+    <string name="control_words_movers_places">location gps where work home heart beats stress</string>
+</resources>

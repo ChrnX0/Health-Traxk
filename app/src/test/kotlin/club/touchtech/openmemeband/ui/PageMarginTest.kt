@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.health.WristQuestionStore
@@ -16,9 +17,11 @@ import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.overview.MadeLife
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.monthFormat
@@ -159,14 +162,14 @@ class PageMarginTest : WholeTexts() {
         return ((edge - 2 * text.dp).toInt() downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
     }
 
-    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. In [columns], in pixels, and else on the whole line. */
-    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect> = emptyList(), columns: IntRange? = null): List<Float> {
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may [end] first. A chart or a ring is there also where it is empty. In [columns], in pixels, and else on the whole line. */
+    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect> = emptyList(), columns: IntRange? = null, end: Int = height): List<Float> {
         val box = words.boundsInRoot
         val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
         val line = columns ?: ((32 * words.dp).toInt() until width - (32 * words.dp).toInt())
         fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && (it.bottom <= box.top || it.top >= box.bottom) } || line.any { !near(getPixel(it, y), ground) }
         fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it >= 0 }?.let { it / words.dp }
-        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
+        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until end))
     }
 
     /**
@@ -261,7 +264,7 @@ class PageMarginTest : WholeTexts() {
         // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
         // A row to press is as high as a finger needs it, whatever it says.
         val pictures = parts().filter { inWindow(it) && it.boundsInRoot.height > 40 * it.dp && (SemanticsProperties.ContentDescription in it.config || it.isButton() && it.boundsInRoot.width > page.width / 2) }.map { it.boundsInRoot }
-        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
+        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures, end = (end * words.dp).toInt()).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val tight = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words ->
             page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 10 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
         }
@@ -327,7 +330,7 @@ class PageMarginTest : WholeTexts() {
         lookAt(
             listOf(
                 Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-                Route.StrengthExercise("Supino"), Route.StrengthExercise("Supino reto"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
+                Route.StrengthExercise("Supino"), Route.StrengthExercise("Supino reto"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.HomeTests, Route.BalanceTest, Route.WalkTest, Route.BalanceTry, Route.WalkRun, Route.LightMovement(today),
                 Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
             ),
             "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, "first cards" to 10, before = tabs,
@@ -344,6 +347,18 @@ class PageMarginTest : WholeTexts() {
     fun `so do those of a measurement of a week or a month`() {
         used()
         lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
+    }
+
+    /** Nine weeks of everything: a day has too little in it for these to have their charts, what changed and what is recommended. */
+    @Test
+    fun `so do those of the health as a whole and of its parts`() {
+        atHour(14)
+        daysOff()
+        MadeLife(app.features.health.store).whole()
+        show()
+        go(Tab.HEALTH)
+        assertSees("O que mudou")
+        lookAt(HealthArea.entries.map(Route::HealthArea), "figures" to 25, "text buttons" to 10, "in several lines" to 30, "first cards" to 11, before = astray("the tab"))
     }
 
     /** Hoje as a list, and as it was before the ribbon, can still be chosen. */
@@ -383,7 +398,7 @@ class PageMarginTest : WholeTexts() {
 
     /** From one tab to the next the title jumped up and down: over it stood a line of its own height, the arrows of a day or a round button. */
     @Test
-    fun `the titles of the four tabs stand at one height, and what is on their line too`() {
+    fun `the titles of the tabs stand at one height, and what is on their line too`() {
         used()
         val titles = Tab.entries.associateWith { tab ->
             go(tab)

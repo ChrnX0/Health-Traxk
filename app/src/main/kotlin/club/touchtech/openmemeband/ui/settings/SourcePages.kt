@@ -344,9 +344,9 @@ private fun ComparisonCard(measure: HealthConnectSources.Measure, result: Source
 
 @StringRes
 private fun measureName(measure: HealthConnectSources.Measure): Int = when (measure) {
-    HealthConnectSources.Measure.STEPS -> R.string.traxk_hc_type_steps
-    HealthConnectSources.Measure.HEART_RATE -> R.string.traxk_hc_type_hr
-    HealthConnectSources.Measure.SLEEP -> R.string.traxk_hc_type_sleep
+    HealthConnectSources.Measure.STEPS -> R.string.h_steps
+    HealthConnectSources.Measure.HEART_RATE -> R.string.h_heart_rate
+    HealthConnectSources.Measure.SLEEP -> R.string.h_sleep
 }
 
 @Composable

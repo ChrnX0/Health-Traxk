@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.content.SharedPreferences
+import club.touchtech.openmemeband.airsense.AirSenseMemory
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
@@ -43,6 +44,7 @@ class NightHabitsTest {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         context.deleteDatabase("health.db")
         myAir { clear() }
+        AirSenseMemory.clear(context)
         store = HealthStore(context)
         // Every day is a working one, so that all nights can be held against each other.
         WorkWeekStore.change(context) { emptySet() }
@@ -372,6 +374,26 @@ class NightHabitsTest {
 
     private fun myAir(change: SharedPreferences.Editor.() -> Unit) = context.getSharedPreferences("myair", Context.MODE_PRIVATE).edit().apply(change).commit()
 
+    /** The machine tells of each day that it still has, also of those without use. */
+    @Test
+    fun `a night without the CPAP counts from the oldest day that the machine told of, whatever myAir has`() {
+        for (back in 0L..29) night(back)
+        store.putCpap(((3L..25) - listOf(6L, 10, 20)).map { CpapNight(today.minusDays(it + 1), usageMinutes = 300) })
+        fun without() = habits().getValue(NightHabits.CPAP).without
+        machine(oldest = null)
+        assertEquals("it wasn't asked yet", emptyList<Long>(), without())
+        machine(oldest = 15)
+        assertEquals(days(listOf(6L, 10)), without())
+        machine(oldest = 300)
+        assertEquals("before the first night with it nobody knows", days(listOf(6L, 10, 20)), without())
+        machine(oldest = 15)
+        myAir { putLong("read_day", today.toEpochDay()) }
+        assertEquals("the account has all of it", days(listOf(6L, 10, 20)), without())
+    }
+
+    /** An AirSense 11 is paired, and the oldest day that it told of is the one before the night that ended [oldest] days ago. */
+    private fun machine(oldest: Long?) = AirSenseMemory(first = oldest?.let { today.minusDays(it + 1).toEpochDay() }).keep(context)
+
     @Test
     fun `a nap is no night, and only the nights of the year up to the day asked for count`() {
         for (back in 0L..29) if (back != 12L) night(back)
@@ -563,6 +585,10 @@ class NightHabitsTest {
         assertEquals(emptyList<Long>() to emptyList<String>(), without() to others())
         myAir { remove("older_to") }
         assertEquals(days(1L..27) to listOf(NightHabits.CPAP), without() to others())
+        myAir { clear() }
+        assertEquals(emptyList<Long>() to emptyList<String>(), without() to others())
+        machine(oldest = 90)
+        assertEquals("or all that the machine has", days(1L..27) to listOf(NightHabits.CPAP), without() to others())
     }
 
     private companion object {

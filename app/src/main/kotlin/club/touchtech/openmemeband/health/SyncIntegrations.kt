@@ -7,9 +7,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.data.KeyVault
+import club.touchtech.openmemeband.data.plan
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +47,7 @@ internal class SyncIntegrations(private val context: Context) {
         val target = url.trim().toHttpUrlOrNull()?.takeIf { it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.fragment == null }
             ?: throw IllegalArgumentException("HTTPS endpoint required")
         val protectedUrl = KeyVault.seal(target.toString())
-        WorkManager.getInstance(context).cancelUniqueWork(WORK)
+        context.plan(WORK) { cancelUniqueWork(it) }
         prefs.edit().putString("webhook", protectedUrl).putString("host", target.host)
             .remove("pending").remove("last_delivery").remove("failed").apply()
         state.value = read()
@@ -56,7 +56,7 @@ internal class SyncIntegrations(private val context: Context) {
     @Synchronized
     fun clearWebhook() {
         prefs.edit().remove("webhook").remove("host").remove("pending").remove("last_delivery").remove("failed").apply()
-        WorkManager.getInstance(context).cancelUniqueWork(WORK)
+        context.plan(WORK) { cancelUniqueWork(it) }
         state.value = read()
     }
 
@@ -73,13 +73,8 @@ internal class SyncIntegrations(private val context: Context) {
 
     fun schedule() {
         if (prefs.getLong("pending", 0L) <= 0L) return
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK,
-            ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<SyncWebhookWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build(),
-        )
+        val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        context.plan(WORK) { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SyncWebhookWorker>().setConstraints(online).build()) }
     }
 
     /** Returns false for temporary failures only. The event ID is stable if a delivery is retried. */

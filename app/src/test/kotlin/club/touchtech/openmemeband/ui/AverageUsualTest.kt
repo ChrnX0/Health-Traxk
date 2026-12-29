@@ -91,7 +91,7 @@ class AverageUsualTest : InTheMorning() {
         assertSees("No seu normal em 7 de 7 dias")
         assertWritten("Seu normal")
         assertGone("Média das noites")
-        explain("Coração em repouso")
+        explain("Frequência em repouso")
         assertSees("A faixa de cada dia vem das 6 semanas antes dele")
         assertSees("Ele é mais estreito que o de uma noite só, porque a média muda menos.")
     }
@@ -247,7 +247,7 @@ class AverageUsualTest : InTheMorning() {
         assertWritten("Média das noites: 94%")
         assertEquals("Abaixo do seu normal para uma média: 95% a 97%", placeUnder("Durante o sono"))
         asleep()
-        assertEquals("Abaixo do seu normal para uma média: 95% a 97%", placeUnder("SpO₂ média"))
+        assertEquals("Abaixo do seu normal para uma média: 95% a 97%", placeUnder("Oxigênio médio no sangue"))
         assertEquals("Acima do seu normal para uma média: 13,5 a 14,5 por minuto", placeUnder("Respiração no sono"))
     }
 

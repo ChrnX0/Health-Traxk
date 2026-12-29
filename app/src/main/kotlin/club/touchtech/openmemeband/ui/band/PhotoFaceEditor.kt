@@ -402,7 +402,7 @@ private fun SmallBand(picture: ImageBitmap?, width: Dp = 26.dp) {
 private fun DataPart(look: PhotoFace, vm: PhotoFaceViewModel) = Column {
     listOf(
         FaceExtra.DATE to R.string.photo_face_date, FaceExtra.BATTERY to R.string.traxk_band_state_battery,
-        FaceExtra.STEPS to R.string.h_steps, FaceExtra.HEART_RATE to R.string.photo_face_heart,
+        FaceExtra.STEPS to R.string.h_steps, FaceExtra.HEART_RATE to R.string.h_heart_rate,
     ).forEach { (extra, name) ->
         SwitchListRow(stringResource(name), checked = extra in look.extras) { on -> vm.look { it.copy(extras = if (on) it.extras + extra else it.extras - extra) } }
     }

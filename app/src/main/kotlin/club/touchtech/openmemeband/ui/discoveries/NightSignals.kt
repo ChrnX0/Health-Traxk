@@ -32,13 +32,14 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.health.metricName
+import club.touchtech.openmemeband.ui.health.tint
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.today.startOfRange
-import club.touchtech.openmemeband.ui.today.tint
 import java.time.LocalDate
 
 /** Nights drawn for each signal: the ones its usual range is made of. */
@@ -174,6 +175,8 @@ private fun NightDots(metric: NightMetric, byDay: Map<Long, Double>, apart: Set<
 /** What the screen rests on. Last, because it only matters to whoever doubts a result above. */
 @Composable
 internal fun CoverageNote(report: DiscoveryReport) = SettingsCard(counted(R.plurals.disc_coverage_title, report.nights)) {
-    val parts = NightMetric.entries.filter { (report.coverage[it] ?: 0) > 0 }.map { stringResource(R.string.disc_coverage_part, metricName(it), report.coverage[it] ?: 0) }
+    val parts = NightMetric.entries.filter { (report.coverage[it] ?: 0) > 0 }.mapIndexed { i, metric ->
+        stringResource(R.string.disc_coverage_part, metricName(metric, inside = i > 0), report.coverage[metric] ?: 0)
+    }
     BodyNote(parts.joinToString("\u00A0· "))
 }

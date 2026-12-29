@@ -1,0 +1,73 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.res.Configuration
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.protocol.ask.QuestionReader
+import club.touchtech.openmemeband.protocol.ask.Understood
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.ask.AskHistory
+import club.touchtech.openmemeband.ui.overview.MadeLife
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The page where the history is asked in one's own words. */
+class AskScreenTest : RealApp() {
+    private val store get() = app.features.health.store
+
+    private fun seed() {
+        MadeLife(store).whole()
+        store.notifyChanged()
+    }
+
+    private val answered get() = texts().count { it.startsWith("Entendi:") }
+
+    private fun look(fontScale: Float, width: Int) {
+        seed()
+        open(height = 14_000, fontScale = fontScale, width = width)
+        go(Route.Ask)
+        assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+        tap("quanto dormi essa semana?")
+        assertTrue(texts().toString(), await { answered == 1 })
+        tap("e no mês passado?")
+        assertTrue(texts().toString(), await { answered == 2 })
+        // Every kind of answer that the suggestions and these lead to, on one page.
+        for (question in listOf("como meu peso mudou este ano?", "o que me ajuda a dormir melhor?", "quanto foi minha pressão ontem?", "tenho apneia?", "quantos dias andei mais de 8000 passos este mês?")) {
+            type("A sua pergunta", question)
+            tap("Perguntar")
+            assertTrue("$question in ${texts()}", await { question in texts() })
+        }
+        assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+    }
+
+    @Test
+    fun `a question gets an answer, and the next one leans on it`() = look(1f, 384)
+
+    @Test
+    fun `with the largest text on a narrow screen nothing is cut`() = look(2f, 320)
+
+    @Test
+    fun `every question that the page offers is one that it reads`() {
+        seed()
+        for (language in listOf("en", "pt")) {
+            val context = app.createConfigurationContext(Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) })
+            val history = AskHistory(app, store, null, 190, emptyList(), LocalDate.now(), ZoneId.systemDefault())
+            val reader = QuestionReader(language).knowing(history.names)
+            var before: Understood.Asked? = null
+            listOf(
+                R.string.ask_q_sleep, R.string.ask_next_week, R.string.ask_next_month, R.string.ask_next_year,
+                R.string.ask_q_steps, R.string.ask_q_weight, R.string.ask_q_run, R.string.ask_q_causes,
+            ).forEach { id ->
+                val text = context.getString(id)
+                val read = reader.read(text, history.now, before)
+                assertTrue("$text is refused", read is Understood.Asked)
+                assertEquals(text, emptyList<String>(), read.unknown)
+                before = read as Understood.Asked
+            }
+        }
+    }
+}

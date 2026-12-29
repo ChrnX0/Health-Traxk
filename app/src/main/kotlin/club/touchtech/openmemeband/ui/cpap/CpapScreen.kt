@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.MyAirSyncer
-import club.touchtech.openmemeband.health.MyAirTrouble
+import club.touchtech.openmemeband.health.cpapProofs
 import club.touchtech.openmemeband.protocol.cpap.CpapSummary
 import club.touchtech.openmemeband.protocol.cpap.eventsAnHour
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
@@ -33,26 +33,19 @@ import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.Footnote
-import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.StatusBanner
-import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.TestingSeal
-import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.recordings.nightName
@@ -76,58 +69,78 @@ private const val LAST_NIGHTS = 30
 /** A night of use that fills the chart, when none was longer. */
 private const val FULL_NIGHT_MIN = 8 * 60
 
-/** The account that the nights of the CPAP come from, and those nights. */
+/** The nights of the CPAP, and what they come from: the machine itself, the account that it sends them to, or both. */
 @Composable
 internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
     val navigator = nav
     val state by vm.state.collectAsStateWithLifecycle()
+    val machine by vm.machine.state.collectAsStateWithLifecycle()
     val read by vm.nights.collectAsStateWithLifecycle()
+    val deleted by vm.deleted.collectAsStateWithLifecycle()
     val proven by vm.proven.collectAsStateWithLifecycle()
     val signIn = retain { MyAirSignIn(vm) }
+    val pairing = retain { MachinePairing(vm.machine) }
     var erasing by rememberSaveable { mutableStateOf(false) }
+    var forgetting by rememberSaveable { mutableStateOf(false) }
     val zone = currentZone()
     val now = rememberMillis(60_000L)
     CollectBandMessages(vm.messages)
 
     val nights = read.orEmpty()
     val none = read?.isEmpty() == true
-    val lastNight = MyAirSyncer.lastNight(Instant.ofEpochMilli(now).atZone(zone))
+    val nightOf = { at: Instant -> MyAirSyncer.lastNight(at.atZone(zone)) }
+    val lastNight = nightOf(Instant.ofEpochMilli(now))
     val months = remember(read) { nights.groupBy { YearMonth.from(it.evening.plusDays(1)) } }
+    val off = !machine.paired && !state.signedIn
+    val unproven = cpapProofs(machine.paired, state.signedIn) - proven
 
-    PushedScreen(stringResource(R.string.cpap_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }, gap = 0.dp) {
-        state.trouble?.let { trouble -> card("trouble") { TroubleBanner(trouble, state, signIn, onRetry = { vm.readNow() }) } }
-        if (none && state.running && state.trouble == null) {
-            card("reading") { StatusBanner(Tone.INFO, Indicator.SPINNER, stringResource(R.string.cpap_reading), null, null, {}) }
+    PushedScreen(stringResource(R.string.cpap_title), onBack = { navigator.back() }, actions = { if (unproven.isNotEmpty()) TestingSeal() }, gap = 0.dp) {
+        val newest = nights.firstOrNull()?.evening
+        if (newest != null) card("newest") { Newest(nights.first()) { navigator.push(Route.CpapNight(newest)) } }
+        if (none && (machine.readAt ?: state.readAt) != null) card("none") { NoNights(machine.readAt != null, deleted.isNotEmpty()) }
+        if (!off) card("read") {
+            val missing = lastNight.takeIf { newest != null && newest < it && it !in deleted }
+            CpapReading(machine, state, missing, signIn, onPair = { pairing.open() }, onRead = { vm.readNow() })
         }
-        nights.firstOrNull()?.let { newest ->
-            // Only what was read once that night was over tells that myAir doesn't have it.
-            val looked = state.readAt?.let { MyAirSyncer.lastNight(Instant.ofEpochSecond(it).atZone(zone)) == lastNight } == true
-            if (looked && !state.running && state.trouble == null && newest.evening < lastNight) card("late") { Late(state.machine?.sent) }
-            card("newest") { Newest(newest) { navigator.push(Route.CpapNight(newest.evening)) } }
-            val ending = maxOf(lastNight, newest.evening)
+        if (newest != null) {
+            val ending = maxOf(lastNight, newest)
             val recent = nights.filter { it.evening > ending.minusDays(LAST_NIGHTS.toLong()) }
-            if (recent.isNotEmpty()) card("recent") { LastNights(recent, ending) }
+            if (recent.isNotEmpty()) card("recent") {
+                // Of one that it may not have written down yet it told nothing.
+                val told = machine.readAt?.let { nightOf(Instant.ofEpochSecond(it)) }?.minusDays(if (machine.early) 1 else 0)
+                LastNights(recent, ending) { evening -> evening !in deleted && told != null && evening <= told && machine.toldFrom?.let { evening >= it } == true }
+            }
         }
-        if (state.signedIn) {
-            if (none && !state.running && state.readAt != null) card("none") { EmptyCard(stringResource(R.string.cpap_none), stringResource(R.string.cpap_none_sub)) }
-            card("account") { Account(state, onRead = { vm.readNow() }, onSignOut = { vm.signOut() }) }
-        } else {
-            if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
-            card("risk") { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
-            card("sign-in") { PillButton(stringResource(R.string.cpap_sign_in), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
-            if (nights.isNotEmpty()) card("erase") { LineButton(stringResource(R.string.cpap_erase), { erasing = true }, Modifier.onPage(), erases = true) }
-        }
+        if (off && none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.onPage(), style = Omb.text.body, color = Omb.colors.text) }
+        if (machine.paired) card("machine") { Machine(machine) { forgetting = true } }
+        if (state.signedIn) card("account") { Account(state, beside = machine.paired) { vm.signOut() } }
+        if (!machine.paired) card("pair") { MachineOffer(main = off) { pairing.open() } }
+        if (!state.signedIn) card("sign-in") { if (machine.paired) AccountToo { signIn.open() } else AccountOffer { signIn.open() } }
+        if (off && newest != null) card("erase") { LineButton(stringResource(R.string.cpap_erase), { erasing = true }, Modifier.onPage(), erases = true) }
         card("notes") {
             val notes = listOfNotNull(
-                R.string.cpap_note_password, R.string.cpap_note_reads, R.string.cpap_note_kept, R.string.cpap_note_mean.takeIf { nights.isNotEmpty() },
-                R.string.cpap_note_unseen.takeIf { !proven }, R.string.cpap_note_doctor,
-            )
+                R.string.airsense_note_key.takeIf { machine.paired || off }, R.string.cpap_note_password.takeIf { state.signedIn || off },
+                if (machine.paired) R.string.airsense_note_reads else R.string.cpap_note_reads,
+                R.string.cpap_note_kept, R.string.cpap_note_mean.takeIf { newest != null },
+            ) + unproven.map { unseenNote(it) } + R.string.cpap_note_doctor
             Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works))
         }
         everyNight(months) { navigator.push(Route.CpapNight(it.evening)) }
     }
 
+    if (pairing.open) MachinePairingSheet(pairing)
     if (signIn.step != null) MyAirSheet(signIn)
+    if (forgetting) {
+        ConfirmDialog(
+            question = stringResource(R.string.airsense_forget_question),
+            confirm = stringResource(R.string.omron_forget_do),
+            onConfirm = {
+                forgetting = false
+                vm.forgetMachine()
+            },
+            onDismiss = { forgetting = false },
+        )
+    }
     if (erasing) {
         ConfirmDialog(
             question = stringResource(R.string.cpap_erase_question),
@@ -149,28 +162,13 @@ private fun LazyListScope.everyNight(months: Map<YearMonth, List<CpapSummary>>, 
     }
 }
 
-/** What stands in the way, with the one thing here that can move it on. */
+/** What was read to its end had no night. [own]: what was read is the CPAP itself. Of nights that the person [deleted] nobody says that there were none. */
 @Composable
-private fun TroubleBanner(trouble: MyAirTrouble, state: MyAirSyncer.State, signIn: MyAirSignIn, onRetry: () -> Unit) {
-    val why = trouble.why(state.until)
-    val (action, act) = when {
-        state.running -> null to {}
-        trouble == MyAirTrouble.CODE -> stringResource(R.string.cpap_get_code) to { signIn.openForCode() }
-        trouble.stops -> stringResource(R.string.cpap_enter_again) to { signIn.open(state.email) }
-        else -> stringResource(R.string.band_retry) to onRetry
-    }
-    StatusBanner(
-        Tone.WARN, if (state.running) Indicator.SPINNER else Indicator.ATTENTION, stringResource(trouble.title),
-        if (trouble.stops) why else stringResource(R.string.cpap_by_itself, why.removeSuffix(".")), action, act, under = true,
-    )
-}
-
-/** The CPAP sends a night some time after the mask comes off; [sent] is when it last did, Unix seconds. */
-@Composable
-private fun Late(sent: Long?) {
-    val why = if (sent == null) stringResource(R.string.cpap_late_sub) else stringResource(R.string.cpap_late_sent, momentText(sent * 1000))
-    StatusBanner(Tone.INFO, Indicator.CLOCK, stringResource(R.string.cpap_late), why, null, {})
-}
+private fun NoNights(own: Boolean, deleted: Boolean) = EmptyCard(
+    stringResource(R.string.cpap_none),
+    if (deleted) null else stringResource(if (own) R.string.airsense_none_sub else R.string.cpap_none_sub),
+    stringResource(if (own) R.string.airsense_none_next else R.string.cpap_none_next),
+)
 
 @Composable
 private fun Newest(night: CpapSummary, onOpen: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
@@ -196,9 +194,12 @@ private fun Newest(night: CpapSummary, onOpen: () -> Unit) = Column(verticalArra
     }
 }
 
-/** The [nights] of the last thirty, up to the one that began on the evening [ending]: how much of each the CPAP was used for. */
+/**
+ * The [nights] of the last thirty, up to the one that began on the evening [ending]: how much of each the CPAP was used for. Of the others, those that are
+ * [known] are nights without it, as the CPAP itself told of them; of the rest nothing came, which can be for many reasons.
+ */
 @Composable
-private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
+private fun LastNights(nights: List<CpapSummary>, ending: LocalDate, known: (LocalDate) -> Boolean) = Card {
     val c = Omb.colors
     val date = ShortDate.DAY.format(uiLocale())
     val evenings = (LAST_NIGHTS - 1L downTo 0L).map { ending.minusDays(it) }
@@ -213,6 +214,7 @@ private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
         container = c.surface,
     )
     val name = stringResource(R.string.cpap_use_chart)
+    val unused = stringResource(R.string.cpap_unused)
     val none = stringResource(R.string.cpap_no_night)
     val unread = stringResource(R.string.no_data)
     val most = maxOf(FULL_NIGHT_MIN, used.maxOrNull() ?: 0).toFloat()
@@ -228,31 +230,11 @@ private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
         stub = c.sleep.copy(alpha = 0.18f),
     ) { i ->
         evenings.getOrNull(i)?.let { evening ->
-            val said = if (evening in of) of[evening]?.usageMinutes?.let { hm(it) } ?: unread else none
+            val said = if (evening in of) of[evening]?.usageMinutes?.let { hm(it) } ?: unread else if (known(evening)) unused else none
             stringResource(R.string.today_sub, date.format(evening.plusDays(1)), said)
         }
     }
     LabelsAlong(listOf(evenings.first(), evenings.last()).map { date.format(it.plusDays(1)) }, Omb.text.meta, c.textSecondary)
-}
-
-@Composable
-private fun Account(state: MyAirSyncer.State, onRead: () -> Unit, onSignOut: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-    SectionTitle(stringResource(R.string.cpap_account))
-    RowGroup {
-        row {
-            val read = if (state.running) stringResource(R.string.cpap_reading_now) else state.readAt?.let { stringResource(R.string.cpap_read_at, momentText(it * 1000)) }
-            ListRow(state.email ?: stringResource(R.string.cpap_account), read)
-        }
-        state.machine?.let { machine ->
-            row { ListRow(machine.name ?: stringResource(R.string.cpap_machine), machine.sent?.let { stringResource(R.string.cpap_sent_at, momentText(it * 1000)) }) }
-        }
-    }
-    // Asking the same again gets nowhere until the person has done what the banner says.
-    if (state.trouble?.stops != true) {
-        PillButton(stringResource(R.string.cpap_read_now), onRead, Modifier.fillMaxWidth(), PillStyle.TONAL, enabled = !state.running, icon = R.drawable.ic_sync)
-    }
-    LineButton(stringResource(R.string.cpap_sign_out), onSignOut, Modifier.onPage())
-    Footnote(stringResource(R.string.cpap_sign_out_sub))
 }
 
 @Composable

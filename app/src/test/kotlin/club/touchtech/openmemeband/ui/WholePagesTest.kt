@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.ui
 
 import android.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -105,20 +103,8 @@ class WholePagesTest : WholeTexts() {
         }
     }
 
-    /** For each chart of this page, what makes it tell its next value, as under a finger. */
-    private fun nextValues() = nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }
-
     /** What is wrong with the texts of this page, then with what each of its charts says while a finger is on it: that lies over the chart, and may hide a part of it. */
-    private fun wrong(): List<String> {
-        val bad = badTexts()
-        val unread = unreadTexts()
-        val held = nextValues().flatMap {
-            it.action()
-            settle(240)
-            badTexts() - bad.toSet()
-        }
-        return bad + unread + held.distinct().map { "with a chart held $it" }
-    }
+    private fun wrong(): List<String> = badTexts() + unreadTexts() + heldCharts(ifAny = true)
 
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {
@@ -282,7 +268,7 @@ class WholePagesTest : WholeTexts() {
             assertSees(name(R.string.light_before_sleep))
             val found = still().map { "to choose from: $it" }.toMutableList()
             tap(name(R.string.light_level_bright))
-            tap(field(R.string.ux_explore_second, R.string.disc_metric_sleep))
+            tap(field(R.string.ux_explore_second, R.string.h_sleep))
             tap(name(R.string.light_while_asleep))
             assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_level_bright)))
             tap(name(R.string.ux_explain))

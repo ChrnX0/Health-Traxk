@@ -61,6 +61,7 @@ import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -200,7 +201,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         }
         card("vo2") {
             val latest by vm.latestVo2.collectAsStateWithLifecycle()
-            RowGroup { row { Vo2Row(latest) { n.push(Route.Vo2Max) } } }
+            RowGroup {
+                row { Vo2Row(latest) { n.push(Route.Vo2Max) } }
+                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { n.push(Route.HomeTests) } }
+            }
         }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard(stringResource(R.string.h_no_workouts_title), stringResource(R.string.h_no_workouts_body)) }
         months.forEach { month ->
@@ -217,7 +221,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     }
     rating?.let { (start, end) ->
         val workout = Span(start, end)
-        FeltEffortSheet(null, onDismiss = { rating = null }, about = all?.find { FeltEffort.same(it.span, workout) }) { given ->
+        FeltEffortSheet(null, onDismiss = { rating = null }, about = all?.find { FeltEffort.same(it.span, workout) }?.let { named(it) }) { given ->
             rating = null
             vm.rate(workout, given)
             if (given != null) health.tell(resources.getString(R.string.felt_kept, resources.getString(R.string.felt_of_ten, given)))

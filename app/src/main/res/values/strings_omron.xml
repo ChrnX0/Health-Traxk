@@ -5,8 +5,9 @@
     <string name="omron_monitor">Omron blood pressure monitor</string>
     <string name="omron_row_person">Say which one is you</string>
     <string name="omron_row_again">Pair it again to continue</string>
-    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight</string>
-    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist</string>
+    <string name="omron_row_asks">Read it once to continue</string>
+    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight automatic reading</string>
+    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist automatic reading</string>
 
     <!-- Before pairing -->
     <string name="omron_scale_intro">The app reads weight, fat, muscle and the rest of the body composition straight from the HBF-222T, by Bluetooth. No account, no internet and no other app.</string>
@@ -78,6 +79,8 @@
     <string name="omron_not_kept">The phone couldn’t keep the device’s key</string>
     <string name="omron_not_kept_sub">It is protected by a key of Android’s, and that key failed. The device has to be paired again.</string>
     <string name="omron_not_stored">The measurements couldn’t be stored</string>
+    <string name="omron_asks">Android has to ask you</string>
+    <string name="omron_asks_sub">The phone lost its pairing with the device, and with the app closed nobody would see the question. Tap “Read\u00A0now” and accept when Android asks.</string>
 
     <!-- The page of a paired device -->
     <string name="omron_no_person_sub">The device is paired and keeps each person’s measurements apart. Until you say which one is you, nothing enters the app.</string>
@@ -113,6 +116,35 @@
     <string name="omron_forget_question">Forget this device? To read it again you will have to pair it once more. The measurements that already came stay here.</string>
     <string name="omron_forget_do">Forget</string>
 
+    <!-- Reading it by itself, with nobody opening the app -->
+    <string name="omron_alone">Read automatically after measuring</string>
+    <string name="omron_alone_off">New measurements come in without opening the app</string>
+    <string name="omron_alone_waits">Waiting for the next measurement</string>
+    <string name="omron_alone_again">Waits again at %1$s</string>
+    <string name="omron_alone_reads">Reading now</string>
+    <string name="omron_alone_pair">Stopped until you pair it again</string>
+    <string name="omron_alone_asks">Stopped until you tap “Read\u00A0now”</string>
+    <string name="omron_alone_no_bluetooth">Stopped: Bluetooth is off</string>
+    <string name="omron_alone_not_allowed">Stopped: the app can’t use Bluetooth</string>
+    <string name="omron_alone_tries">Stopped for now. The app tries again by itself.</string>
+    <string name="omron_alone_turn_on">Turn on Bluetooth so the phone can hear the device.</string>
+    <string name="omron_alone_allow">Allow nearby devices so the phone can hear this one.</string>
+    <string name="omron_alone_notices">Allow notifications so the app can tell you if it stops reading by itself.</string>
+    <string name="omron_alone_missed">The last try didn’t work</string>
+    <string name="omron_alone_missed_sub">%1$s. What the device measured is still on it and comes with the next reading.</string>
+    <string name="omron_alone_near">Keep the phone nearby when you measure. It waits in the Bluetooth mode that uses the least battery, and each reading uses a little of the device’s batteries. If a measurement doesn’t come by itself, press the device’s Bluetooth button once.</string>
+
+    <!-- The notice that it is no longer read by itself -->
+    <string name="omron_told_channel">Scale and blood pressure monitor</string>
+    <string name="omron_told_scale">Scale not read</string>
+    <string name="omron_told_monitor">Monitor not read</string>
+    <string name="omron_told_pair">Pair it again on the device’s page for the app to go on reading by itself.</string>
+    <string name="omron_told_not_paired">Android didn’t pair with it.</string>
+    <string name="omron_told_bond_lost">Android keeps a pairing that the device no longer knows.</string>
+    <string name="omron_told_another_key">It is paired with another app, and opens to only one at a time.</string>
+    <string name="omron_told_not_kept">The phone couldn’t keep its key.</string>
+    <string name="omron_told_asks">Tap “Read\u00A0now” on the device’s page and accept when Android asks. The phone lost its pairing with it, and with the app closed nobody would see the question.</string>
+
     <!-- What it measured -->
     <string name="omron_muscle">Skeletal muscle</string>
     <string name="omron_visceral">Visceral fat</string>
@@ -123,8 +155,8 @@
     <string name="omron_send">Send to Health Connect</string>
     <string name="omron_send_missing">Still to allow: %1$s</string>
     <string name="omron_together">All together</string>
-    <string name="omron_why_together">Together are what your own devices measured and what other apps recorded, each measurement only once. None of it enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
-    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_why_together">Together are what your own devices measured and what other apps recorded, each measurement only once. None of it enters the band’s numbers, scores or trends. The Health tab puts everything side by side and says where each number came from. Only the weight goes to the band: the last one measured counts in your profile and on it, until you type another.</string>
+    <string name="omron_why_apart">What your own devices measured stays in its own place here and never enters the band’s numbers, scores or trends. The Health tab puts everything side by side and says where each number came from. Only the weight goes to the band: the last one measured counts in your profile and on it, until you type another.</string>
     <string name="omron_flagged">with a warning from the monitor</string>
     <string name="omron_irregular">The monitor noticed an irregular heartbeat during this measurement. If it happens again, tell your doctor.</string>
     <string name="omron_moved">There was movement during the measurement, which changes the result.</string>
@@ -150,7 +182,9 @@
     <string name="omron_note_scale">The scale keeps the last 30 measurements of each person. A guest’s measurement, or one that shows only the weight, isn’t kept in its memory and so doesn’t come here.</string>
     <string name="omron_note_monitor">The monitor keeps the last 100 measurements of each user. Read it before the oldest ones leave its memory.</string>
     <string name="omron_note_clock">The hour of each measurement is the one on the device’s clock. If that is wrong, the hour here is wrong too.</string>
+    <string name="omron_note_alone">After reading by itself, the app leaves the device alone for a minute, and for longer if it goes on calling with no new measurement, to save its batteries.</string>
     <string name="omron_note_estimates">The scale measures the weight. Fat, muscle and the rest are its own estimates, made with a weak current and with the height, age and sex that you entered on it.</string>
     <string name="omron_note_unseen">The app learned to read this device from open source projects. No real device has shown yet that it reads right: compare the first measurement with the display.</string>
+    <string name="omron_note_alone_unseen">No real device has shown yet that it calls the phone after measuring, nor for how long.</string>
     <string name="omron_note_doctor">The app shows the numbers as the monitor gives them, and makes no diagnosis. Questions are for your doctor.</string>
 </resources>

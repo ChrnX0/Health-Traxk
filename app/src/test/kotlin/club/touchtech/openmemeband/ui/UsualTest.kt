@@ -229,14 +229,14 @@ class UsualTest : InTheMorning() {
         dropScreen()
         open()
         tap("Recuperação")
-        told["the recovery score"] = "${ends(said("Frequência em repouso ", "seu normal"))} and ${ends(said("VFC ", "seu normal"))}"
+        told["the recovery score"] = "${ends(said("Frequência em repouso ", "seu normal"))} and ${ends(said("VFC noturna ", "seu normal"))}"
         go(Route.Discoveries)
-        told["the discoveries"] = "${ends(said("Repouso: ", "seu normal"))} and ${ends(said("VFC: ", "seu normal"))}"
+        told["the discoveries"] = "${ends(said("Frequência em repouso: ", "seu normal"))} and ${ends(said("VFC noturna: ", "seu normal"))}"
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        told["what the app learned"] = "${ends(under("Frequência em repouso normal"))} and ${ends(under("VFC normal da noite"))}"
+        told["what the app learned"] = "${ends(under("Frequência em repouso normal"))} and ${ends(under("VFC noturna normal"))}"
         assertEquals(told.mapValues { "49–55 and 43–60" }, told.toMap())
         go(Route.MetricDetail(Metric.HEART_RATE))
-        assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
+        assertEquals("the page of the pulse", "49–55", ends(said("Frequência em repouso: ", "seu normal")))
         go(Tab.TRENDS)
         assertSees("Seu normal das últimas 6 semanas vai de 43 a 60 ms")
         go(Route.SportZones)
@@ -258,7 +258,7 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         tap("Recuperação")
-        said("VFC ", "seu normal")
+        said("VFC noturna ", "seu normal")
         assertGone("Seu normal vem de só")
     }
 
