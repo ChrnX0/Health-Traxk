@@ -129,4 +129,13 @@ class JsonFileTest {
         put("a", 1)
         assertEquals("a=1", onDisk())
     }
+
+    @Test
+    fun `a file that is only a list keeps it`() {
+        val file = File(context.filesDir, "bare_list.json").apply { writeText("""[{"a":1},{"a":2}]""") }
+        val kept = JsonFile("bare_list.json")
+        assertEquals(listOf(1, 2), kept.read(context).objects(JsonFile.LIST) { it.getInt("a") })
+        kept.edit(context) { it.put("b", 3) }
+        assertEquals("""{"list":[{"a":1},{"a":2}],"b":3}""", file.readText())
+    }
 }

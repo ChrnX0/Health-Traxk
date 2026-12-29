@@ -10,10 +10,11 @@ import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A small JSON file of things the user entered. Writing replaces it whole or not at all, and a file that
+ * A small JSON file of things the user entered, or of notes the app keeps. Writing replaces it whole or not at all, and a file that
  * can't be read is set aside as "[name].damaged" rather than overwritten by the next change. What the phone has no room for stays here, where
  * all who read it find it, until it can be written ([Unsaved]).
  */
@@ -34,7 +35,9 @@ internal class JsonFile(private val name: String) : Unsaved.Keeper {
         unsaved?.let { (its, root) -> if (its == target) return JSONObject(root.toString()) }
         if (!target.isFile && !File(target.path + ".bak").isFile) return JSONObject()
         return try {
-            JSONObject(AtomicFile(target).readFully().decodeToString())
+            val text = AtomicFile(target).readFully().decodeToString()
+            // Some older versions wrote only the list, with nothing around it.
+            if (text.startsWith("[")) JSONObject().put(LIST, JSONArray(text)) else JSONObject(text)
         } catch (e: Exception) {
             // Only the kind of error: the message could quote what the user wrote.
             LogBook.w("$name can't be read (${e.javaClass.simpleName}); set aside")
@@ -103,6 +106,11 @@ internal class JsonFile(private val name: String) : Unsaved.Keeper {
         Unsaved.written(this)
         listOf("", ".bak", ".new", ".damaged").forEach { File(file(context).path + it).delete() }
         _changes.value += 1
+    }
+
+    companion object {
+        /** Where the list goes in a file that holds nothing else. */
+        const val LIST = "list"
     }
 }
 

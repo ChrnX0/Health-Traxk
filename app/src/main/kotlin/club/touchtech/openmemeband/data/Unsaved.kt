@@ -34,7 +34,14 @@ internal object Unsaved {
 
     fun written(keeper: Keeper) = waiting.update { it - keeper }
 
-    suspend fun tryAgain() = waiting.value.keys.forEach { it.write() }
+    /** One that still can't be written doesn't hold the others. */
+    suspend fun tryAgain() = waiting.value.keys.forEach { keeper ->
+        try {
+            keeper.write()
+        } catch (e: IOException) {
+            waits(keeper, e)
+        }
+    }
 
     /** Tries again by itself while something waits: room comes back without a word. */
     fun start(scope: CoroutineScope) = scope.launch {

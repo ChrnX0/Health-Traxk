@@ -1,9 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import android.os.storage.StorageManager
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.ShadowFullDisk
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.settingsFile
+import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.protocol.data.Span
@@ -82,5 +86,31 @@ class FullPhoneTest : RealUse() {
         pass(Duration.ofSeconds(61))
         assertGone("O celular não deixou o app guardar")
         assertEquals(!was, isOn())
+    }
+
+    @Test
+    fun `a band that comes and goes while nothing can be written still hands over what it has`() {
+        val now = System.currentTimeMillis() / 60_000 * 60
+        fun measured(from: Long, to: Long) = (from..to step 60).forEach { band.memory.minutes[it] = BandMinute(steps = 12, heartRate = 71) }
+        fun minutes() = app.features.health.store.counts("minutes").values.sum()
+        // Folders are where the next copies of these go.
+        val inTheWay = listOf("connection_history.json.new", "battery_log.json.new").map { File(app.filesDir, it) }
+        inTheWay.forEach { File(it, "x").mkdirs() }
+        try {
+            measured(now - 7_200, now - 3_600)
+            use()
+            assertTrue("nothing was read after the first connection", await { minutes() > 50 })
+            band.carryAway()
+            assertTrue(await { app.bandManager.link.value !is LinkState.Connected })
+            measured(now - 3_540, now)
+            band.turnOn()
+            connected()
+            assertTrue("nothing was read once it was back", await { minutes() > 110 })
+        } finally {
+            inTheWay.forEach { it.deleteRecursively() }
+        }
+        runBlocking { Unsaved.tryAgain() }
+        assertEquals("what happened meanwhile is told", listOf(true, false, true), ConnectionHistoryStore.list(app).map { it.connected })
+        assertTrue("and written", "\"connected\":false" in File(app.filesDir, "connection_history.json").readText())
     }
 }

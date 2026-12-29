@@ -33,7 +33,12 @@ class ShadowFullDisk {
     private lateinit var file: AtomicFile
 
     @Implementation
-    fun startWrite(): FileOutputStream = if (full) FileOutputStream(FULL) else Shadow.directlyOn(file, AtomicFile::class.java, "startWrite")
+    fun startWrite(): FileOutputStream = try {
+        if (full) FileOutputStream(FULL) else Shadow.directlyOn(file, AtomicFile::class.java, "startWrite")
+    } catch (e: RuntimeException) {
+        // What Android itself throws comes wrapped from there.
+        throw e.cause ?: e
+    }
 
     companion object {
         var full = false
