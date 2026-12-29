@@ -153,7 +153,7 @@ object OmbShapes {
 // ------------------------------------------------------------------ Screens
 
 /**
- * A tab root (Today, Trends, Workouts, Band): a lazy column under the status bar, with the
+ * A tab root (Today, Trends, Health, Workouts, Band): a lazy column under the status bar, with the
  * designs' 16 dp side gutter. The tab's own header is the first item.
  */
 @Composable
@@ -264,9 +264,18 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
 /** [start] and [end] at the two ends of a line; [end] goes under it when large text leaves no room for both. */
 @Composable
 fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(modifier.mayWrap().fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(end = 12.dp)) { start() }
         end()
+    }
+}
+
+/** A [name] and the [mark] beside it, which goes in the next line where there is no room for both. */
+@Composable
+internal fun NameWithMark(mark: (@Composable () -> Unit)?, name: @Composable () -> Unit) {
+    FlowRow(Modifier.mayWrap(), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        name()
+        mark?.invoke()
     }
 }
 
@@ -760,10 +769,7 @@ fun ListRow(
                 when {
                     mark == null -> name()
                     markAtEnd -> BothEnds(start = name, end = mark)
-                    else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        name()
-                        mark()
-                    }
+                    else -> NameWithMark(mark, name)
                 }
                 if (!subtitle.isNullOrEmpty()) WholeLines(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
@@ -1199,7 +1205,6 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
  * A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. It has no [title] where that would be the
  * one of its page again, and no note either where the state row says where the thing is kept.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BandCard(
     title: String?, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
@@ -1211,10 +1216,7 @@ fun BandCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (title == null) note() else TextWithSide(Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start, side = note) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-                mark?.invoke()
-            }
+            NameWithMark(mark) { WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text) }
         }
         content()
     }

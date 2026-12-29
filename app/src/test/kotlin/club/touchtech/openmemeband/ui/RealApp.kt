@@ -762,7 +762,11 @@ abstract class RealApp {
         val c = it.config
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
-    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields() + silentTitles()
+
+    /** Titles that whoever goes from one to the next never gets to: what is marked as one has no words of its own. */
+    private fun silentTitles(): List<String> = nodes().filter { SemanticsProperties.Heading in it.config && words(it).isBlank() && it.size.width > 0 }
+        .map { "a title at ${it.boundsInRoot}, after '${before(it)}'" }
 
     private val screenReader by lazy { shadowOf(app.getSystemService(AccessibilityManager::class.java)) }
 
@@ -1162,10 +1166,14 @@ abstract class RealApp {
     /** For each chart of this page, what makes it tell its next value, as under a finger. */
     protected fun nextValues() = nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }
 
-    /** What is wrong with the texts of this page only while a finger is on one of its charts, and with what the chart says then. Afterwards no finger is on any. */
-    protected fun heldCharts(): List<String> {
-        val bad = badTexts().toSet()
+    /**
+     * What is wrong with the texts of this page only while a finger is on one of its charts, and with what the chart says then. Afterwards no finger is on any.
+     * There has to be a chart, unless only those are asked for that there may be ([ifAny]).
+     */
+    protected fun heldCharts(ifAny: Boolean = false): List<String> {
         val charts = nextValues()
+        if (ifAny && charts.isEmpty()) return emptyList()
+        val bad = badTexts().toSet()
         assertTrue("no chart to hold among ${texts().take(20)}", charts.isNotEmpty())
         val found = charts.flatMap {
             it.action()

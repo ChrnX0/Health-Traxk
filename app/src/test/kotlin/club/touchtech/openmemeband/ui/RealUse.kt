@@ -43,6 +43,8 @@ import java.time.ZoneOffset
 import java.util.SimpleTimeZone
 import java.util.TimeZone
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -130,6 +132,29 @@ abstract class RealUse : RealApp() {
         app.sendOrderedBroadcast(ring, null, done, null, 0, null, null)
         assertTrue("its receiver never ended", await { buzzes.isDone })
         return buzzes.get()
+    }
+
+    /** Free once the other one, who has the database for itself, is told to go. */
+    private var goes = CountDownLatch(0)
+    private var other: Thread? = null
+
+    /** Someone else has the database for so long that nothing can be read, as after an update that changes it. */
+    protected fun busyDatabase() {
+        val database = app.features.health.store.writableDatabase
+        val has = CountDownLatch(1)
+        goes = CountDownLatch(1)
+        other = thread {
+            database.beginTransaction()
+            has.countDown()
+            goes.await()
+            database.endTransaction()
+        }
+        has.await()
+    }
+
+    protected fun freeDatabase() {
+        goes.countDown()
+        other?.join()
     }
 
     /** The GPS finds the phone, [metres] north of the first place, a moment after the last time. */
@@ -283,6 +308,7 @@ abstract class RealUse : RealApp() {
     /** Ends the connection as the switch does: a band still talking would leave the next test's screen blank. */
     @After
     fun turnOff() {
+        freeDatabase()
         runBlocking { app.bandManager.settings.setKeepConnected(false) }
         val ended = await { app.bandManager.link.value is LinkState.Idle || service == null }
         ShadowBandSocket.inReach = null

@@ -123,8 +123,8 @@
     <string name="omron_send">Send to Health Connect</string>
     <string name="omron_send_missing">Still to allow: %1$s</string>
     <string name="omron_together">All together</string>
-    <string name="omron_why_together">Together are what your own devices measured and what other apps recorded, each measurement only once. None of it enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
-    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_why_together">Together are what your own devices measured and what other apps recorded, each measurement only once. None of it enters the band’s numbers, scores or trends. The Health tab puts everything side by side and says where each number came from. Only the weight goes to the band: the last one measured counts in your profile and on it, until you type another.</string>
+    <string name="omron_why_apart">What your own devices measured stays in its own place here and never enters the band’s numbers, scores or trends. The Health tab puts everything side by side and says where each number came from. Only the weight goes to the band: the last one measured counts in your profile and on it, until you type another.</string>
     <string name="omron_flagged">with a warning from the monitor</string>
     <string name="omron_irregular">The monitor noticed an irregular heartbeat during this measurement. If it happens again, tell your doctor.</string>
     <string name="omron_moved">There was movement during the measurement, which changes the result.</string>

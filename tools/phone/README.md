@@ -4,7 +4,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
-- **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
+- **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as cinco abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
 - **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles. Ao mesmo tempo, outra máquina faz isso com uma pulseira de mentira conectada.
 
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `changed-01-before.webp` e `changed-01-after.webp` mostram uma que não voltou como estava, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.

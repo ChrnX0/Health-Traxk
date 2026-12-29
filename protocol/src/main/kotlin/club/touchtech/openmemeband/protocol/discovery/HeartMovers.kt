@@ -23,7 +23,7 @@ import kotlin.math.sqrt
  * come is taken out with it: better to tell too little than what isn't there.
  *
  * The moments of one day are one number, for they go along with each other. What is left can still be luck, and a page holds many things, so all of them are
- * looked at together, those of a kind first as a whole ([Habits.limits]).
+ * looked at together, those of a kind first as a whole ([TwoGroups.limits]).
  *
  * It can't tell what made the difference: a meeting comes with its people, its room and its coffee. [along] says what else was usually there.
  *
@@ -139,7 +139,7 @@ public object HeartMovers {
         val days = Days(pulse, unusual, calendar)
         val compared = things.mapValues { (_, moments) -> days.compare(moments) }
         val groups = things.keys.groupBy(group).values.toList()
-        val limits = Habits.limits(groups.map { keys -> keys.mapNotNull { compared.getValue(it).byLuck } })
+        val limits = TwoGroups.limits(groups.map { keys -> keys.mapNotNull { compared.getValue(it).byLuck } })
         val limitOf = groups.zip(limits).flatMap { (keys, limit) -> keys.map { it to limit } }.toMap()
         return compared.mapValues { (key, by) -> by.told(limitOf.getValue(key)) }
     }

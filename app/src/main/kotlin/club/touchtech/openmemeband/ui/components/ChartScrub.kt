@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -381,16 +382,17 @@ class ChartFocus {
 
     /** How much room its card has above [chart]; null for a chart on no card. */
     internal fun above(layer: Any?, chart: LayoutCoordinates): Int? =
-        under(layer, chart.boundsInRoot().center)?.second?.localPositionOf(chart, Offset.Zero)?.y?.roundToInt()
+        under(layer, chart.boundsInRoot().center)?.second?.localBoundingBoxOf(chart, clipBounds = false)?.top?.roundToInt()
 
     internal fun hold(who: Any, layer: Any?, chart: Rect, bubble: Rect?) {
         val on = under(layer, chart.center)
         card = on?.first
         if (on != null) {
             // Growing keeps a card's middle where it is, so the middle and the laid-out size give
-            // its normal place whatever size it is drawn at just now.
+            // its normal place whatever size it is drawn at just now. The middle is that of its box: of a
+            // card that a list made out of one with another space over it, localToRoot() tells the old one's.
             val size = on.second.size.toSize()
-            val middle = on.second.localToRoot(size.center)
+            val middle = on.second.findRootCoordinates().localBoundingBoxOf(on.second, clipBounds = false).center
             cardAt = Rect(middle - size.center, size)
             cardShown = on.second.boundsInRoot()
         }

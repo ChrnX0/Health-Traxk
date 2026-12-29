@@ -11,6 +11,7 @@ import androidx.core.graphics.Insets
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.LivedDays.Companion.UNNAMED
 import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -35,7 +36,7 @@ class LowWindowsTest : WholeTexts() {
 
     /** One of each way in which a page has its title in place, some with buttons under it. */
     private val pages = listOf(
-        Tab.TRENDS, Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.MetricDetail(Metric.SPO2), Route.ActiveMinutes(), Route.LightMovement(), Route.PhoneAlarm,
+        Tab.TRENDS, Route.HealthArea(HealthArea.RECOVERY), Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.MetricDetail(Metric.SPO2), Route.ActiveMinutes(), Route.LightMovement(), Route.PhoneAlarm,
         Route.AppPicker, Route.AppRules("com.example.chat"),
     )
 
@@ -45,6 +46,8 @@ class LowWindowsTest : WholeTexts() {
     private fun show(page: Any) {
         if (page is Tab) go(page) else go(page as Route)
         await { page is Tab || sees("Voltar") || sees("Fechar") }
+        // Until it has read everything it has little under its title, and nothing that moves.
+        if (page is Route.HealthArea) waitForReaders()
     }
 
     private fun moves(node: SemanticsNode) = SemanticsProperties.VerticalScrollAxisRange in node.config && SemanticsActions.ScrollBy in node.config
@@ -59,8 +62,12 @@ class LowWindowsTest : WholeTexts() {
 
     private fun top() = title().positionInWindow.y / dp
 
-    /** The texts on the screen, each with where it is. */
-    private fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }.map { "${words(it)} at ${it.positionInWindow.y}" }
+    /**
+     * The texts on the screen, each with where it is: by its bounds, for a card in the place of another one that had more space over it, as a list makes
+     * them, may still have the position of that one, a gap further down than it is drawn.
+     */
+    private fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }
+        .map { "${words(it)} at ${it.boundsInWindow.top} to ${it.boundsInWindow.bottom}" }
 
     /** Far enough for any title to be gone. */
     private fun read() = repeat(2) { finger(cards(), -300f) }
@@ -77,7 +84,7 @@ class LowWindowsTest : WholeTexts() {
             Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar,
             Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.StrengthLog, Route.MuscleSets, Route.Symptoms,
             Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
-        ) + CONTROL_PAGES
+        ) + HealthArea.entries.map(Route::HealthArea) + CONTROL_PAGES
         val height = 342 * dp
         val strips = (Tab.entries + routes).mapNotNull { page ->
             show(page)

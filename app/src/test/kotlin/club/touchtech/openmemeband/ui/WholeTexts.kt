@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes

@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,7 +76,7 @@ internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() ->
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (title != null) Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+        if (title != null) Text(title, Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = Omb.colors.text)
         content()
     }
 }

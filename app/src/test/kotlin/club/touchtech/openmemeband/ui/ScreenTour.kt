@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.tv.SimulatedTv
 import club.touchtech.openmemeband.tv.FoundTv
 import club.touchtech.openmemeband.tv.Pairing
@@ -613,6 +614,7 @@ class ScreenTour {
             "Omron" -> Route.Omron(OmronModel.valueOf(arg))
             "HeartMover" -> Route.HeartMover(LifeThing.Kind.valueOf(arg.substringBefore(':')), arg.substringAfter(':'))
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
+            "HealthArea" -> Route.HealthArea(HealthArea.valueOf(arg))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }

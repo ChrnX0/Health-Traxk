@@ -83,6 +83,7 @@ class HealthConnectMirror internal constructor(
                 }
             }
         } finally {
+            if (changed) store.notifyCopied()
             _state.value = _state.value.let {
                 State(if (changed) it.version + 1 else it.version, false, store.lastExternalRead(install)?.times(1000), failed)
             }
@@ -92,6 +93,7 @@ class HealthConnectMirror internal constructor(
     /** Erases the copies, and returns how many records they were. The next read, if there is one, starts over. */
     suspend fun forget(): Int = lock.withLock {
         store.forgetExternals().also {
+            store.notifyCopied()
             _state.value = State(version = _state.value.version + 1)
             DriveBackup.get(context).onErased()
         }

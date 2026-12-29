@@ -104,7 +104,7 @@ class WholePagesTest : WholeTexts() {
     }
 
     /** What is wrong with the texts of this page, then with what each of its charts says while a finger is on it: that lies over the chart, and may hide a part of it. */
-    private fun wrong(): List<String> = badTexts() + unreadTexts() + if (nextValues().isEmpty()) emptyList() else heldCharts()
+    private fun wrong(): List<String> = badTexts() + unreadTexts() + heldCharts(ifAny = true)
 
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {

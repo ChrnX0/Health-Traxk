@@ -384,6 +384,20 @@ class MomentLogTest {
         assertFalse(inFiles())
     }
 
+    /** What somebody calls a place tells where they go. Whom to leave out stays, or they would come back. */
+    @Test
+    fun `erased, the names of the places are in no file either`() {
+        goToWork()
+        goHome()
+        log.namePlace(1, "Casa da Zenaide")
+        log.leaveOut(LeftOut(Group.PLACE, "2", "Oficina"))
+        log.leaveOut(LeftOut(Group.PERSON, "bia", "Bia"))
+        fun written() = File(context.filesDir, "moment_choices.json").readText().let { file -> listOf("Casa da Zenaide", "Oficina", "Bia").filter { it in file } }
+        assertEquals(listOf("Casa da Zenaide", "Oficina", "Bia"), written())
+        log.erase(now)
+        assertEquals(listOf("Bia"), written())
+    }
+
     @Test
     fun `what is a year old goes, and with it the places nobody goes to any more`() {
         log.message("chat", ana)
