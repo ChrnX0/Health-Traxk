@@ -65,7 +65,9 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
             Told(
                 R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_tv,
                 R.string.hc_privacy_here_written, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
-            )
+            ) {
+                BodyNote(stringResource(R.string.hc_privacy_here_update, stringResource(R.string.tab_control), stringResource(R.string.upd_section)))
+            }
         }
         item {
             Told(
@@ -115,7 +117,10 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
 
 @Composable
 @NonSkippableComposable
-private fun Told(@StringRes title: Int, @StringRes vararg notes: Int) = SettingsCard(stringResource(title)) { notes.forEach { BodyNote(stringResource(it)) } }
+private fun Told(@StringRes title: Int, @StringRes vararg notes: Int, more: @Composable () -> Unit = {}) = SettingsCard(stringResource(title)) {
+    notes.forEach { BodyNote(stringResource(it)) }
+    more()
+}
 
 /** One way out of the app, and what goes by it. */
 @Composable
