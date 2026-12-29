@@ -113,6 +113,23 @@ class WholeExercisesTest : WholeTexts() {
     }
 
     @Test
+    fun `how high the heart rate went with each set, in its session and in the workout`() {
+        // Two sessions of one workout: its page opens each of them.
+        val times = app.features.health.store.putLifts(noon(20), 118, 128, 199)
+        app.putSession(times.take(2), LONG to "w200x997.75 10x998.75")
+        app.putSession(times.drop(2), ALONE to "200")
+        atEverySize {
+            go(Route.StrengthSession(times.first()))
+            tap(told(R.string.seth_how))
+            assertSees(told(R.string.seth_how_none))
+            val session = still().map { "session: $it" }
+            go(Route.Workout(noon(20)))
+            assertSees(told(R.string.seth_session_sub))
+            session + still().map { "workout: $it" }
+        }
+    }
+
+    @Test
     fun `the session under way, and another that it can be joined with`() {
         val now = System.currentTimeMillis() / 1000
         app.putSession(now - 5_400, LONG to "w200x997.75 10x998.75")

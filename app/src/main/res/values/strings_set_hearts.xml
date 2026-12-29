@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How high the heart rate went with each set noted: on the page of the session, and on that of the workout recorded at the same time. -->
+<resources>
+    <string name="seth_up_to">up\u00A0to\u00A0%1$d\u00A0bpm</string>
+    <!-- On the workout's page, for each exercise. %1$s: seth_up_to. -->
+    <string name="seth_exercise">Heart rate: %1$s</string>
+    <string name="seth_session">Open the session from %1$s</string>
+    <string name="seth_session_sub">The rest and the heart rate of each set</string>
+    <!-- The foot of the session's page, with one of the next two when no set has a heart rate. -->
+    <string name="seth_correct">Tap a set to correct it.</string>
+    <string name="seth_none_recorded">With a workout recorded at the same time, on the band or by the app, each set shows, once it ends, how high the heart rate went.</string>
+    <string name="seth_none_read">The workout recorded at the same time has no heart rate read near the sets.</string>
+    <string name="seth_how">The heart rate of each set</string>
+    <string name="seth_how_top">It is the highest that the band read from 1\u00A0minute before to 30\u00A0seconds after you noted the set, because on the wrist the rise shows up late. What belongs to the set before or after it is left out.</string>
+    <string name="seth_how_wrist">On the wrist, heart rate is further off in strength training than at rest. In a study of 70\u00A0men, two of four watches read 20 and 26\u00A0bpm below the electrocardiogram right after the sets. This band was not among them. Compare a set with others of yours, and not with someone else’s number.</string>
+    <string name="seth_how_none">A set has no number when it was noted less than 20\u00A0seconds from another, or when the band read less than half of that time.</string>
+</resources>

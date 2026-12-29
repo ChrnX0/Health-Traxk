@@ -225,7 +225,11 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             }
         }
         story?.ribbon?.let { found -> item(key = "ribbon") { WorkoutRibbon(found, story!!, w.seconds()) } }
-        story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) { name -> n.push(Route.StrengthExercise(name)) } } }
+        story?.lifts?.takeIf { it.isNotEmpty() }?.let { found ->
+            item(key = "lifts") {
+                WorkoutLifts(found, displayZone, onSession = { n.push(Route.StrengthSession(it, alone = true)) }) { name -> n.push(Route.StrengthExercise(name)) }
+            }
+        }
         extras?.times?.takeIf { it.isNotEmpty() }?.let { item(key = "times") { BestTimesCard(it) } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
