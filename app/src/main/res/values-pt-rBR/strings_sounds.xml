@@ -10,7 +10,7 @@
     <string name="sounds_stop_short">Parar</string>
     <string name="sounds_over_up">Sua noite foi ouvida</string>
     <string name="sounds_over_early">O app parou de ouvir</string>
-    <string name="sounds_over_long">Passaram 12 horas.</string>
+    <string name="sounds_over_long">Passaram 12\u00A0horas.</string>
     <string name="sounds_over_battery">A bateria chegou a %1$d%%.</string>
     <string name="sounds_over_microphone">O app ficou sem o microfone.</string>
     <string name="sounds_over_cut">O Android fechou o app.</string>
@@ -56,11 +56,10 @@
     <string name="sounds_share">Ronco em %1$d%% do tempo ouvido</string>
     <string name="sounds_cut">A escuta parou antes da hora: %1$s</string>
     <string name="sounds_chart">Hora a hora</string>
-    <string name="sounds_lane_oxygen">Oxigênio</string>
+    <string name="sounds_lane_oxygen">Oxigênio no sangue</string>
     <string name="sounds_lane_pauses">Pausas</string>
     <string name="sounds_lane_mask">Máscara</string>
     <string name="sounds_lane_sleep">Sono</string>
-    <string name="sounds_lane_cpap">CPAP</string>
     <string name="sounds_quiet_slot">nada de especial</string>
     <string name="sounds_unheard">sem escuta</string>
     <string name="sounds_cpap_title">O CPAP estava ligado</string>
@@ -68,18 +67,17 @@
     <string name="sounds_loudest">Sons mais altos</string>
     <string name="sounds_over_quiet">%1$d dB acima do silêncio do quarto</string>
     <string name="sounds_oxygen">Oxigênio: %1$s%% durante o ronco, %2$s%% no resto</string>
-    <string name="sounds_woke">Acordou %1$d vez(es). Logo depois de um som: %2$d.</string>
+    <string name="sounds_woke">Vezes que acordou: %1$d. Logo depois de um som: %2$d.</string>
     <string name="sounds_gone">Esta noite não está mais no celular.</string>
     <string name="sounds_note_study">O acerto foi medido com gravações feitas com microfone de estudo, não com este celular.</string>
     <string name="sounds_note_three">Ronco conta a partir de três roncos próximos. Um ou dois soltos ficam de fora.</string>
     <string name="sounds_note_db">O volume é comparado ao silêncio do quarto, não é uma medida calibrada.</string>
     <string name="sounds_note_doctor">Isto não é um exame e não diz o que você tem. Se o ronco ou a tosse preocupam, leve a um médico.</string>
-    <string name="sounds_sleep_card">Sons desta noite</string>
     <string name="sounds_coughs">Tosses</string>
     <string name="sounds_voices">Vozes</string>
     <string name="sounds_noises">Barulhos</string>
     <string name="sounds_laugh">Risada</string>
     <string name="sounds_note_laugh">Só parte das risadas é notada: cerca de metade no teste com gravações.</string>
-    <string name="hc_privacy_here_sounds">Quando você manda ouvir a noite, o celular anota o tipo do som, a hora e o volume. O áudio não é guardado nem enviado.</string>
+    <string name="hc_privacy_here_sounds">Quando você pede para ouvir a noite, o celular anota o tipo do som, a hora e o volume. O áudio não é guardado nem enviado.</string>
     <string name="hc_privacy_erase_sounds">O que “%1$s” anotou é apagado junto com os registros de sono.</string>
 </resources>

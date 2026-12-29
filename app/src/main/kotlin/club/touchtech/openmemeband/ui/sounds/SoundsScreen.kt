@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ListenedNight
 import club.touchtech.openmemeband.sounds.Hearing
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -116,5 +117,5 @@ private fun NightRow(night: ListenedNight, onClick: () -> Unit) {
     val heard = resources.snoringLength(night.heard) ?: resources.getString(R.string.bed_under_a_minute)
     val said = resources.snoringLength(night.snored)?.let { stringResource(R.string.sounds_row, heard, it, night.coughs.toString()) }
         ?: stringResource(R.string.sounds_row_quiet, heard, night.coughs.toString())
-    ListRow(nightName(evening, morning), said, onClick = onClick)
+    ListRow(nightName(evening, morning), said, onClick = onClick, trailing = { Chevron() })
 }

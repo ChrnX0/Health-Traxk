@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.cpap.LaneNames
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.nav
@@ -129,8 +130,10 @@ private fun Hero(both: SoundsWithSleep) {
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(Omb.colors.sleepContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.sounds_kind_snore), style = Omb.text.chip, color = on)
-        Text(resources.snoringLength(night.snored) ?: stringResource(R.string.sounds_none_snored), style = Omb.text.figureHero, color = on)
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.sounds_kind_snore), style = Omb.text.chip, color = on)
+            Text(resources.snoringLength(night.snored) ?: stringResource(R.string.sounds_none_snored), style = Omb.text.figureHero, color = on)
+        }
         if (night.snored > 0 && night.heard > 0) Text(stringResource(R.string.sounds_share, night.snored * 100 / night.heard), style = Omb.text.body, color = on)
         HeroStats(
             on,

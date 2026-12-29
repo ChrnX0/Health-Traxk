@@ -10,7 +10,7 @@
     <string name="sounds_stop_short">Stop</string>
     <string name="sounds_over_up">Your night was heard</string>
     <string name="sounds_over_early">Stopped listening</string>
-    <string name="sounds_over_long">12 hours went by.</string>
+    <string name="sounds_over_long">12\u00A0hours went by.</string>
     <string name="sounds_over_battery">The battery got down to %1$d%%.</string>
     <string name="sounds_over_microphone">The app was left without the microphone.</string>
     <string name="sounds_over_cut">Android closed the app.</string>
@@ -56,11 +56,10 @@
     <string name="sounds_share">Snoring in %1$d%% of the time heard</string>
     <string name="sounds_cut">Listening stopped early: %1$s</string>
     <string name="sounds_chart">Hour by hour</string>
-    <string name="sounds_lane_oxygen">Oxygen</string>
+    <string name="sounds_lane_oxygen">Blood oxygen</string>
     <string name="sounds_lane_pauses">Pauses</string>
     <string name="sounds_lane_mask">Mask</string>
     <string name="sounds_lane_sleep">Sleep</string>
-    <string name="sounds_lane_cpap">CPAP</string>
     <string name="sounds_quiet_slot">nothing to note</string>
     <string name="sounds_unheard">not heard</string>
     <string name="sounds_cpap_title">The CPAP was on</string>
@@ -68,13 +67,12 @@
     <string name="sounds_loudest">Loudest sounds</string>
     <string name="sounds_over_quiet">%1$d dB above the quiet of the room</string>
     <string name="sounds_oxygen">Oxygen: %1$s%% while snoring, %2$s%% the rest of the time</string>
-    <string name="sounds_woke">Woke up %1$d time(s). Right after a sound: %2$d.</string>
+    <string name="sounds_woke">Wake-ups: %1$d. Right after a sound: %2$d.</string>
     <string name="sounds_gone">This night is no longer on the phone.</string>
     <string name="sounds_note_study">Accuracy was measured on recordings from a study microphone, not from this phone.</string>
     <string name="sounds_note_three">Snoring counts from three snores close together. One or two alone are left out.</string>
     <string name="sounds_note_db">Loudness is compared with the quiet of the room, it is not a calibrated measure.</string>
     <string name="sounds_note_doctor">This is not a test and does not say what you have. If snoring or coughing worries you, see a doctor.</string>
-    <string name="sounds_sleep_card">Sounds of this night</string>
     <string name="sounds_coughs">Coughs</string>
     <string name="sounds_voices">Voices</string>
     <string name="sounds_noises">Noises</string>
