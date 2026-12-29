@@ -138,10 +138,12 @@ class WholeExercisesTest : WholeTexts() {
         atEverySize {
             go(Route.StrengthLog)
             assertSees(told(R.string.going_title))
+            assertSees(told(R.string.going_end))
             val going = still().map { "going on: $it" }
             go(Route.StrengthSession(now - 1_800))
             val join = told(R.string.join_with).substringBefore("%")
             assertSees(join)
+            assertSees(told(R.string.going_end))
             val session = still().map { "session: $it" }
             tap(join)
             assertSees(told(R.string.join_q))
