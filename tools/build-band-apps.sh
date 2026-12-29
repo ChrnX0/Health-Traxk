@@ -8,7 +8,7 @@ mkdir -p "$asset_dir"
 
 node --test "$project_root"/bandapp/shared/test/*.test.mjs >&2
 
-for band_app in nav qr traxk; do
+for band_app in nav qr traxk tv; do
     (
         cd "$project_root/bandapp/$band_app"
         npm ci --ignore-scripts --no-audit --no-fund
