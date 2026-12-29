@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband
 
 import android.app.Application
+import android.app.job.JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY
 import android.app.job.JobScheduler
 import android.content.Context
 import android.content.ContextWrapper
@@ -19,6 +20,7 @@ import androidx.work.WorkInfo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.impl.ExecutionListener
+import androidx.work.impl.StartStopToken
 import androidx.work.impl.WorkManagerImpl
 import androidx.work.impl.model.WorkGenerationalId
 import androidx.work.impl.utils.ForceStopRunnable
@@ -244,6 +246,24 @@ class PlannedWorkTest {
     }
 
     /** WorkManager plans the next round of both after the end of the first, and then calls off the job of the second. */
+    @Test
+    fun `a work that Android stops half-way isn't taken for left behind`() {
+        val rounds = AtomicInteger()
+        val goOn = CountDownLatch(1)
+        Round.during = { rounds.incrementAndGet(); goOn.await() }
+        plans.ask("round") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().build()) }.result.get()
+        await("a round") { rounds.get() == 1 }
+        // It has waited an hour for its network, which goes away in the middle of it.
+        FullPlans(own).sql("UPDATE WorkSpec SET last_enqueue_time = last_enqueue_time - 3600000")
+        val work = own.getWorkInfosForUniqueWork("round").get().single()
+        own.processor.stopForegroundWork(StartStopToken(WorkGenerationalId("${work.id}", work.generation)), STOP_REASON_CONSTRAINT_CONNECTIVITY)
+        await("the next round") { rounds.get() == 2 }
+        val owed = owes()
+        goOn.countDown()
+        awaitTheEnd()
+        assertEquals(listOf(WorkInfo.State.SUCCEEDED) to false, states("round") to owed)
+    }
+
     @Test
     fun `two works that end at the same moment both come again`() {
         val rounds = AtomicInteger()
