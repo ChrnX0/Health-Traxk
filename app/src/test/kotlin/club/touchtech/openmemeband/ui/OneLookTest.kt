@@ -270,6 +270,18 @@ class OneLookTest {
         /** A text and nothing else at the end of a row that has more than one. */
         val FIGURE_AT_END = Regex("""trailing = \(?\{\s*(?:Whole|Figure)?Text\(""")
 
+        /** What of a style belongs to the scale. */
+        val LETTERS = Regex("""\b(?:fontSize|fontWeight|fontFamily|lineHeight|letterSpacing) = |\bTextStyle\(""")
+
+        /** The names of the tabs, which grow less than the rest, a sentence whose words are pressed one by one, and what draws a word smaller where it is too wide. */
+        val OWN_LETTERS = setOf("AppShell.kt", "AutomationsScreen.kt", "RoomForWords.kt")
+
+        val LINE_OF = Regex("""(?<![\w.])(?:Flow)?Row\(|\bTextWithSide\(""")
+        val WRITTEN = Regex("""\b(?:Figure|Whole)?Text\(""")
+
+        val CALL = Regex("""\b[A-Z]\w+\(""")
+        val SPORT = Regex("""\bSports\.of\(|\bsportName\(""")
+
         val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
         val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")
 

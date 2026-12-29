@@ -119,6 +119,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.theme.tight
 import club.touchtech.openmemeband.ui.trends.SealedTitle
+import club.touchtech.openmemeband.ui.workouts.sportIcon
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 import java.time.LocalDate
@@ -1458,7 +1459,7 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
                 val minutes = ((w.durationS ?: (w.end - w.start).toInt()) / 60).coerceAtLeast(1)
                 val sport = Sports.of(w)
                 SourceRow(
-                    R.drawable.ic_directions_run, c.sunContainer, c.onSunContainer,
+                    sportIcon(sport), c.sunContainer, c.onSunContainer,
                     stringResource(sport.nameRes),
                     stringResource(R.string.today_sub, clock.at(w.start), formatMinutes(minutes)),
                     kcal(w),

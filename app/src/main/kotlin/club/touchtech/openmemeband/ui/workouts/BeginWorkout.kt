@@ -103,7 +103,7 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
             row {
                 ListRow(
                     sportName(sport), stringResource(R.string.begin_change_sport), enabled = !waiting, onClick = { picking = true },
-                    leading = SportCodes.byCode(sport)?.let { { IconTile(sportIcon(it)) } },
+                    leading = { IconTile(sportIcon(sport)) },
                     trailing = { Chevron(on = !waiting) },
                 )
             }

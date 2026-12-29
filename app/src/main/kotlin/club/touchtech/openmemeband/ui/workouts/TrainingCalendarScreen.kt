@@ -164,7 +164,7 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
                                 title = sportName(w.sport),
                                 subtitle = listOfNotNull(timeOfDay(w.start), amount(w.seconds / 60, w.distanceM), stringResource(R.string.traxk_plan_unplanned)).joinToString("\u00A0· "),
                                 onClick = { n.push(Route.Workout(w.start)) },
-                                leading = SportCodes.byCode(w.sport)?.let { { IconTile(sportIcon(it)) } },
+                                leading = { IconTile(sportIcon(w.sport)) },
                                 trailing = { Chevron() },
                             )
                         }
@@ -217,8 +217,7 @@ private fun PlannedRow(s: TrainingPlan.Session, w: TrainingPlan.Recorded?, today
         subtitle = listOfNotNull(plan, state, s.note.ifBlank { null }).joinToString("\n").ifEmpty { null },
         onClick = onClick,
         leading = {
-            val icon = if (w != null || s.status == TrainingPlan.Status.DONE) R.drawable.ic_check else SportCodes.byCode(s.sport)?.let { sportIcon(it) }
-            IconTile(icon ?: R.drawable.ic_event_note)
+            IconTile(if (w != null || s.status == TrainingPlan.Status.DONE) R.drawable.ic_check else sportIcon(s.sport))
         },
         trailing = { Chevron() },
     )
@@ -246,7 +245,7 @@ private fun SessionSheet(
     val metres = s.distanceM ?: 0
     OmbSheet(onDismiss) {
         SheetHead(stringResource(if (isNew) R.string.traxk_plan_add else R.string.traxk_plan_edit))
-        PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), SportCodes.byCode(s.sport)?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts, { pickSport = true }, Modifier.fillMaxWidth())
+        PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), sportIcon(s.sport), { pickSport = true }, Modifier.fillMaxWidth())
         AdaptiveCards(
             { PickerField(stringResource(R.string.traxk_plan_date), dayName(startOf(s.day)), R.drawable.ic_calendar_today, { pickDate = true }, it) },
             {
