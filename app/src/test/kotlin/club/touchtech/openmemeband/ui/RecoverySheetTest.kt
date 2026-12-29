@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.LOOKS
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Test
 import java.time.Instant
@@ -12,30 +13,59 @@ import java.time.ZoneId
 
 /** The recovery score opened up: each thing it is made of beside what is usual for it, and what lowered it most. */
 class RecoverySheetTest : InTheMorning() {
-    /** Six weeks of nights, each until 07:00, begun at [bed] so many days ago, with an HRV of 46 to 50 ms and a resting heart rate of 54 to 56. */
-    private fun nights(bed: (back: Long) -> String) {
-        val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+    private val offset get() = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+
+    private fun day(back: Long, resting: Int? = null, load: Int? = null) {
+        val day = LocalDate.now().minusDays(back).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        store.putSummary(DailySummary(day, offset, restingHr = resting, trainingLoadDay = load), day + 80_000)
+    }
+
+    /**
+     * Six weeks of nights, each until 07:00, begun at [bed] so many days ago, with an HRV of 46 to 50 ms and a resting heart rate of 54 to 56.
+     * Last night's are [hrv] and [resting].
+     */
+    private fun nights(hrv: Double = 48.0, resting: Int = 54, bed: (back: Long) -> String = { "23:00" }) {
         for (back in 0L..41L) {
             night(back, bed(back) to "07:00")
-            store.putHrv(HealthStore.Hrv(at(bed(back), back), at("07:00", back), offset, 46.0 + back % 5, 90, 90), "night$back")
-            val day = LocalDate.now().minusDays(back).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
-            store.putSummary(DailySummary(day, offset, restingHr = 54 + (back % 3).toInt()), day + 80_000)
+            store.putHrv(HealthStore.Hrv(at(bed(back), back), at("07:00", back), offset, if (back == 0L) hrv else 46.0 + back % 5, 90, 90), "night$back")
+            day(back, resting = if (back == 0L) resting else 54 + (back % 3).toInt())
         }
     }
 
     @Test
     fun `every part says what was measured beside what is usual for it`() {
         daysOff()
-        nights { "23:00" }
+        nights()
         open()
         tap("Recuperação")
         assertSees("Nada baixou muito a sua pontuação.")
-        assertUnder("VFC da noite", "69 de 100 · 50% da pontuação")
-        assertSees("46 ms · seu normal 45 a 51 ms")
+        assertUnder("VFC da noite", "75 de 100 · 50% da pontuação")
+        assertSees("48 ms · seu normal 44 a 52 ms")
         assertUnder("Horas de sono", "75 de 100 · 31% da pontuação")
-        assertSees("8h 00m · seu normal 7h 40m a 8h 20m")
-        assertUnder("Frequência em repouso", "88 de 100 · 19% da pontuação")
+        assertSees("8h 00m · seu normal 7h 43m a 8h 17m")
+        assertUnder("Frequência em repouso", "100 de 100 · 19% da pontuação")
         assertSees("54 bpm · seu normal 53 a 57 bpm")
+    }
+
+    @Test
+    fun `what lowered the score most is told, each thing in its own words`() {
+        daysOff()
+        nights(hrv = 44.0)
+        open()
+        tap("Recuperação")
+        assertSees("A VFC noturna ficou mais baixa que na maioria das suas noites.")
+        assertSees("44 ms · seu normal 44 a 52 ms")
+        nights(resting = 58)
+        store.notifyChanged()
+        assertSees("A frequência em repouso ficou mais alta que na maioria dos seus dias.")
+        assertSees("58 bpm · seu normal 53 a 57 bpm")
+        nights()
+        // The same training for weeks, and then a week of three times as much.
+        for (back in 1L..56L) day(back, load = if (back <= 7) 150 else 50)
+        store.notifyChanged()
+        assertSees("A carga de treino recente aumentou.")
+        assertUnder("Treino recente", "7 de 100 · 20% da pontuação")
+        assertSees("Forma física na véspera: Carga muito elevada")
     }
 
     @Test
@@ -45,7 +75,7 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         assertSees("Você dormiu menos que na maioria das suas noites.")
-        assertSees("6h 30m · seu normal 7h 40m a 8h 20m")
+        assertSees("6h 30m · seu normal 7h 43m a 8h 17m")
         tap("Alça do painel")
         go(Tab.TRENDS)
         assertSees("Você dormiu menos que na maioria das suas noites.")
@@ -59,7 +89,7 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         assertSees("Você dormiu menos que na maioria das suas folgas.")
-        assertSees("8h 00m · seu normal 8h 40m a 9h 20m nas folgas")
+        assertSees("8h 00m · seu normal 8h 41m a 9h 19m nas folgas")
     }
 
     @Test
@@ -69,6 +99,18 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         assertSees("Você dormiu menos que na maioria dos seus dias de trabalho.")
-        assertSees("6h 00m · seu normal 6h 40m a 7h 20m em dias de trabalho")
+        assertSees("6h 00m · seu normal 6h 43m a 7h 17m em dias de trabalho")
+    }
+
+    @Test
+    fun `the page says what the score got right, what it doesn't follow, and at which answers the app looks`() {
+        daysOff()
+        nights()
+        open()
+        tap("Recuperação")
+        tap("Sobre Recuperação")
+        assertSees("em 2 de cada 3 comparações")
+        assertSees("Ela não acompanhou tensão nem ansiedade.")
+        assertSees("Com ${LOOKS.dropLast(1).joinToString()} e ${LOOKS.last()} respostas suas")
     }
 }

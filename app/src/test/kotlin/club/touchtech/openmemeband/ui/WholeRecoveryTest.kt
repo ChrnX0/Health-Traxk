@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Readiness.Factor
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.Felt
+import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.LOOKS
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Test
 
@@ -23,6 +24,8 @@ class WholeRecoveryTest : WholeTexts() {
         val parts = Factor.entries.map { Readiness.Part(it, if (it == Factor.SLEEP && short) 30 else 75, Readiness.DEFAULT_WEIGHTS.getValue(it)) }
         ReadinessFeedbackStore.setAnswer(app, today.toEpochDay() - back, Readiness.Score(75, Readiness.Level.READY, parts, null), felt(short))
     }
+
+    private fun change(sql: String) = app.features.health.store.writableDatabase.execSQL(sql)
 
     private fun counted(id: Int, vararg more: Any) = activity.resources.getQuantityString(id, 14, 14, *more).replace('\u00a0', ' ')
 
@@ -44,6 +47,25 @@ class WholeRecoveryTest : WholeTexts() {
             assertSees(told(R.string.ready_apply))
             look("with other weights")
             found
+        }
+    }
+
+    /** Two hours less than on the other working days, after a week of much training: every line at its longest. And then how it is all worked out. */
+    @Test
+    fun `what lowered the score, what each part was, and how it is worked out`() {
+        measured()
+        change("UPDATE sleep SET start = start + 7200, light_min = light_min - 120 WHERE end_ts = ${at(6, 16)}")
+        for (back in 21L..56L) put("summaries", "ts" to at(0, day = today.minusDays(back)), "steps" to 6_000, "resting_hr" to 55)
+        change("UPDATE summaries SET load_day = CASE WHEN ts < ${at(0, day = today.minusDays(7))} THEN 50 ELSE 150 END")
+        atEverySize {
+            go(Tab.TODAY)
+            tap(told(R.string.ux_dial_recovery))
+            assertSees(told(R.string.readiness_reason_sleep_work))
+            assertSees(told(R.string.trends_form_overreaching))
+            val sheet = still().map { "the sheet: $it" }
+            tap(activity.getString(R.string.info_about, activity.getString(R.string.readiness_title)))
+            assertSees(LOOKS.last().toString())
+            sheet + still().map { "how it is worked out: $it" }
         }
     }
 }

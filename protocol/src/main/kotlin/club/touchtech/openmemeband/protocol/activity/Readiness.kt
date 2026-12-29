@@ -52,9 +52,9 @@ public object Readiness {
 
     /**
      * One morning's inputs. [hrvMs] is last night's RMSSD and [hrvUsual] what was usual on that morning;
-     * both are needed. [sleepMinutes] is the time asleep of the whole night, naps apart. [formShare] is form ÷ fitness at the end of yesterday, only once
-     * [FitnessFatigue.zone] gives a zone; [recoveryHours] is the band's recovery time still left, used
-     * only without [formShare].
+     * both are needed. [sleepMinutes] is the time asleep of the whole night, naps apart. [formShare] is
+     * form ÷ fitness at the end of yesterday, only once [FitnessFatigue.zone] gives a zone; [recoveryHours]
+     * is the band's recovery time still left, used only without [formShare].
      */
     public data class Inputs(
         val hrvMs: Double?,
