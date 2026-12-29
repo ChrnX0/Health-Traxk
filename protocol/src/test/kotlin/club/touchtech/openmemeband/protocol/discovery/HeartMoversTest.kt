@@ -282,9 +282,14 @@ class HeartMoversTest {
         assertEquals(90, course.minutes)
         assertEquals(6, course.during.size)
         assertEquals(listOf(10, 10, 10, 0, 0, 0), course.during.map { (it!!.value / 10).let(Math::round).toInt() * 10 })
-        // The next one within the hour after it is no part of that hour.
-        val again = life.course(life.mondays() + life.mondays("11:20", "11:50"))
-        assertTrue(again.after.all { it != null })
+    }
+
+    @Test
+    fun `the next one within the hour after it is no part of that hour`() {
+        val life = MadeUpPulse(84)
+        val next = life.mondays("11:20", "11:50")
+        val course = life.raise(next, 20.0).course(life.mondays() + next)
+        (course.before + course.after).forEach { assertEquals(0.0, it!!.value, 0.5) }
     }
 
     @Test
@@ -325,6 +330,17 @@ class HeartMoversTest {
         val told = life.raise(high, 40.0).of(high + mondays, every = 30).moments.filter { it.span in mondays }
         assertEquals(12, told.size)
         told.forEach { assertEquals(0.0, it.by!!, 0.5) }
+    }
+
+    @Test
+    fun `the other days tell how its minutes usually are, wherever in the hour they were read`() {
+        val life = MadeUpPulse(84)
+        // Five minutes on Sundays, and only one in six of the other days off has a reading in those very minutes.
+        val short = (6 until 84 step 7).map { life.span(it, "10:%02d".format(it * 5 % 30), "10:%02d".format(it * 5 % 30 + 5)) }
+        val found = HeartMovers.of(life.pulse(30) { it * 7 }, mapOf(1 to short), emptySet(), life.calendar) { null }.getValue(1)
+        val read = found.moments.filter { it.pulse != null }
+        assertTrue(read.isNotEmpty() && read.size < 12, "${read.size}")
+        read.forEach { assertEquals(0.0, it.by!!, 0.5) }
     }
 
     @Test

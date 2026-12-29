@@ -164,6 +164,16 @@ class PulseWithoutStepsTest {
     }
 
     @Test
+    fun `a workout read every minute, or one reading by hand, doesn't make the whole day so`() {
+        val seldom = (at("09:00") until at("21:00") step 600).map { it to 60 }
+        val readings = seldom.filter { it.first !in at("15:00") until at("18:00") } + (at("15:00") until at("18:00") step 60).map { it to 140 } + (at("10:03") to 66)
+        val told = PulseWithoutSteps.of(HeartRates.of(readings.sortedBy { it.first }), emptyList(), emptyList(), listOf(Span(at("15:00"), at("18:00"))), zone).told()
+        assertEquals(60.0, told["2026-09-14 12:35"])
+        // That of 10:00 to 10:01, that of 10:03 to 10:06, and that of 10:10 from there on.
+        assertEquals(listOf(60.0, 60.0, 66.0, 66.0, 60.0), listOf("10:00", "10:01", "10:02", "10:06", "10:07").map { told["2026-09-14 $it"] })
+    }
+
+    @Test
     fun `what the steps add is taken out of the reading, and not of the minutes it stands for`() {
         val readings = (at("09:00") until at("12:00") step 600).map { it to 80 }
         // Ends right before the reading of 10:10, and one of a few steps is in the middle of what that of 11:00 stands for.

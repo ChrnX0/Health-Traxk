@@ -74,9 +74,10 @@ internal class MadeUpPulse(val days: Int, private val chance: Random? = null, va
 
     private fun minutes(span: Span) = ((span.start - from) / 60).toInt() until ((span.end - from) / 60).toInt()
 
-    /** The band reads it only [every] so many minutes. */
-    fun pulse(every: Int = 1): PulseWithoutSteps = PulseWithoutSteps.of(
-        HeartRates.of(bpm.withIndex().filter { !it.value.isNaN() && it.index % every == 0 }.map { (i, pulse) -> from + i * 60L to pulse.roundToInt() }), steps, emptyList(), workouts, zone,
+    /** The band reads it only [every] so many minutes, and [first] that many minutes into each day. */
+    fun pulse(every: Int = 1, first: (day: Int) -> Int = { 0 }): PulseWithoutSteps = PulseWithoutSteps.of(
+        HeartRates.of(bpm.withIndex().filter { (i, pulse) -> !pulse.isNaN() && i % every == first(i / 1440) % every }.map { (i, pulse) -> from + i * 60L to pulse.roundToInt() }),
+        steps, emptyList(), workouts, zone,
     )
 
     fun of(things: Map<String, List<Span>>, unusual: Set<LocalDate> = emptySet(), every: Int = 1, group: (String) -> Any? = { null }): Map<String, HeartMovers.Found> =

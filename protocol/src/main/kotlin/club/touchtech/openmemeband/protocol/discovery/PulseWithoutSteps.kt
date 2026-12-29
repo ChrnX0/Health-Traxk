@@ -162,7 +162,8 @@ public class PulseWithoutSteps private constructor(
                 if (apart <= 1) continue
                 val of = readIn ?: IntArray(minutes.size) { it }.also { readIn = it }
                 for (at in from until from + DAY_MIN) if (!minutes[at].isNaN()) {
-                    for (i in maxOf(0, at - (apart - 1) / 2)..minOf(minutes.size - 1, at + apart / 2)) if (minutes[i].isNaN()) of[i] = at
+                    // One taken by hand in between has only the minutes that it is the nearest of.
+                    for (i in maxOf(0, at - (apart - 1) / 2)..minOf(minutes.size - 1, at + apart / 2)) if (minutes[i].isNaN() && (of[i] == i || at - i < i - of[i])) of[i] = at
                 }
             }
             return readIn

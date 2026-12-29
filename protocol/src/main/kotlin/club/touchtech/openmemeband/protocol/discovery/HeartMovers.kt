@@ -178,12 +178,12 @@ public object HeartMovers {
         private val sums = DoubleArray(minutes.size + 1)
         private val counts = IntArray(minutes.size + 1)
 
-        /** Of the minutes of a stretch, but for the [left] ones and the [after] minutes that follow them, and for what was read in any of those. */
+        /** Of the minutes of a stretch, but for what was read in the [left] ones or in the [after] minutes that follow them. */
         fun outside(left: List<Stretch>, after: Int): Averages = fill(left, after) { i, _ -> i }
 
         /**
-         * Of what was read in a stretch, each reading by how many minutes it stands for, but for the [left] ones. One of right before a moment stands for its
-         * first minutes too, and tells nothing of it: with a reading every half hour, half of what a message did would be lost in them.
+         * Of what was read in a stretch, each reading by how many minutes it stands for, but for what was read in the [left] ones. One of right before a moment
+         * stands for its first minutes too, and tells nothing of it: with a reading every half hour, half of what a message did would be lost in them.
          */
         fun readIn(left: List<Stretch> = emptyList()): Averages = fill(left, 0) { _, read -> read }
 
@@ -194,8 +194,8 @@ public object HeartMovers {
             counts.fill(0)
             for (i in minutes.indices) {
                 val read = pulse.readIn?.get(i) ?: i
+                if (minutes[i].isNaN() || out[read]) continue
                 val at = place(i, read)
-                if (minutes[i].isNaN() || out[at] || out[read]) continue
                 sums[at + 1] += minutes[i].toDouble()
                 counts[at + 1]++
             }
