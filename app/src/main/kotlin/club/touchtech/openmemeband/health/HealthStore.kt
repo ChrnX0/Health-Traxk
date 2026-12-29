@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,7 +98,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     fun snapshotTo(dir: File) {
         val db = writableDatabase
         runCatching { db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
-        dir.mkdirs()
+        Files.createDirectories(dir.toPath())
         db.beginTransaction()
         try {
             val main = File(db.path)

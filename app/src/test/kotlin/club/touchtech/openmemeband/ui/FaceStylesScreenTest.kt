@@ -313,7 +313,8 @@ class FaceStylesScreenTest : RealApp() {
         tap("Excluir")
         tap("Excluir")
         assertGone("Hands")
-        assertEquals(emptyList<File>(), kept())
+        // The page has the band's new list before the app is done with the face.
+        assertTrue("${kept()}", await { kept().isEmpty() })
     }
 
     // ---------------------------------------------------------------- What it looks like

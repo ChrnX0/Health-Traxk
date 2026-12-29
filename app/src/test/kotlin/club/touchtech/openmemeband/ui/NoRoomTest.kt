@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -53,6 +54,11 @@ class NoRoomTest : InTheMorning() {
             saysNoRoom("Sem espaço no celular. O arquivo não foi exportado.")
         }
         assertEquals(emptyList<String>(), shared.list().orEmpty().toList())
+        // Anything else isn't put down to the room.
+        File(shared, "health-traxk-health-csv.zip/x").mkdirs()
+        tap("Exportar em CSV")
+        assertSees("Não foi possível exportar o arquivo.")
+        assertFalse(sees("Liberar espaço"))
     }
 
     @Test
@@ -172,5 +178,12 @@ class NoRoomTest : InTheMorning() {
             saysNoRoom("Sem espaço no celular. O backup não foi salvo.")
             assertEquals("$row: what is left", List(i + 1) { chosen }, documents.deleted)
         }
+        // A folder of the internet's may let go in the middle of it.
+        shadowOf(app.contentResolver).registerOutputStream(chosen, object : OutputStream() {
+            override fun write(b: Int) = throw IOException("Broken pipe")
+        })
+        choose("Criar backup")
+        assertSees("Não foi possível salvar o backup.")
+        assertEquals(List(3) { chosen }, documents.deleted)
     }
 }
