@@ -312,7 +312,7 @@ private fun unusual(asked: Asked): Report.Part? {
 
 /** [days] in their order, those that follow each other as one. */
 internal fun stretches(days: Collection<Long>): List<LongRange> = buildList {
-    days.sorted().forEach { day -> if (lastOrNull()?.last == day - 1) add(removeLast().first..day) else add(day..day) }
+    days.sorted().forEach { day -> if (lastOrNull()?.last == day - 1) add(removeAt(lastIndex).first..day) else add(day..day) }
 }
 
 /** What stands behind it all, for whoever wants to know, and where what is said of each area comes from. */
