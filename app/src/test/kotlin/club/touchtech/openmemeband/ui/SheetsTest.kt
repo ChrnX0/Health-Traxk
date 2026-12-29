@@ -53,6 +53,7 @@ abstract class Sheets : WholeTexts() {
         val head = when {
             title == null -> "no title over '${words(texts.first())}'"
             title.laid().layoutInput.style.fontSize != 24.sp || title.left != 24f -> "the title '${words(title)}' is of ${title.laid().layoutInput.style.fontSize} at ${title.left} dp"
+            spoken().last() != words(title) -> "a screen reader says '${spoken().last()}' as it opens, and its title is '${words(title)}'"
             else -> null
         }
         val fields = all.filter { SemanticsActions.SetText in it.config }
@@ -112,6 +113,7 @@ abstract class Sheets : WholeTexts() {
         aDay()
         lit()
         app.putSession(at(12, 0), "Supino" to "8x60 5x72.5 12")
+        withScreenReader()
         show()
     }
 }
