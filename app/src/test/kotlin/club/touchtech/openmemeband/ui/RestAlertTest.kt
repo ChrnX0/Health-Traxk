@@ -22,7 +22,6 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -60,12 +59,7 @@ class RestAlertTest : RealUse() {
     private fun assertNoRest() = assertTrue("something would still wake the phone up", await { alarm() == null })
 
     /** The rest goes by with the phone asleep, and its alarm rings. */
-    private fun over() {
-        val alarm = alarm()
-        assertNotNull("nothing wakes the phone up", alarm)
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm!!.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm)
-    }
+    private fun over() = ring(::alarm)
 
     /** The miniapp sends a set as soon as it is noted, or once the phone is near again: one done at [at], in the workout that it began at [began]. */
     private fun setOnWrist(began: Long = start, at: Long = System.currentTimeMillis() / 1000) =
