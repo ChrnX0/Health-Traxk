@@ -60,11 +60,10 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
@@ -77,7 +76,6 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.OnFirstLine
@@ -115,7 +113,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
         item(key = "header") { TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) }
         val s = state
         if (s == null) {
-            item(key = "reading") { Reading() }
+            card("reading") { Reading() }
             return@TabScreen
         }
         val overview = s.overview
@@ -176,7 +174,7 @@ internal fun Reading() {
         delay(SAY_SO_MS)
         late = true
     }
-    if (late) Box(Modifier.padding(top = CARD_GAP)) { SettingsCard(null) { BodyNote(stringResource(R.string.ov_reading)) } }
+    if (late) SettingsCard(null) { BodyNote(stringResource(R.string.ov_reading)) }
 }
 
 // ---------------------------------------------------------------- What can't wait
@@ -354,7 +352,7 @@ private fun LazyListScope.changes(changes: List<Change>, all: Boolean, onAll: (B
         Column(Modifier.onPage(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             WholeLines(compared(changes), Omb.text.rowSub, Omb.colors.textSecondary)
             if (told.size < changes.size) {
-                PillButton(stringResource(if (all) R.string.ov_changes_told else R.string.ov_changes_all), { onAll(!all) }, Modifier.inLine(), PillStyle.TEXT)
+                LineButton(stringResource(if (all) R.string.ov_changes_told else R.string.ov_changes_all), { onAll(!all) })
             }
         }
     }

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import android.content.Intent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.health.connect.client.records.HydrationRecord
@@ -13,6 +14,7 @@ import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.ui.TourHealthConnect
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -119,6 +121,26 @@ class OverviewTabTest : RealOverview() {
         for ((name, area) in listOf("Tempo de sono" to HealthArea.SLEEP, "Pressão em casa" to HealthArea.PRESSURE, "Noites com 4 horas" to HealthArea.BREATHING, "Minutos ativos por semana" to HealthArea.MOVEMENT)) {
             assertOpens(Route.HealthArea(area), name) { tap(name) }
         }
+    }
+
+    /** What it shows is read in one go, and until then it has its title and nothing under it. */
+    @Test
+    fun `it is where it was, after one of its parts and once Android had ended the app`() {
+        life.whole()
+        open(height = 640, width = 384)
+        go(Tab.HEALTH)
+        assertSees("pedem atenção")
+        finger(nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config && it.boundsInWindow.width > 0 }, dy = -400f)
+        settle(600)
+        fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }.map { "${words(it)} at ${it.boundsInWindow}" }
+        val before = shown()
+        assertTrue("$before", before.none { it.startsWith("Saúde geral at") } && before.any { it.startsWith("Tempo de sono") })
+        tap("Tempo de sono")
+        assertEquals(Route.HealthArea(HealthArea.SLEEP), top)
+        back()
+        assertTrue("after its part: ${shown()}, not $before", await { shown() == before })
+        openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
+        assertTrue("opened again: ${shown()}, not $before", await { shown() == before })
     }
 
     @Test

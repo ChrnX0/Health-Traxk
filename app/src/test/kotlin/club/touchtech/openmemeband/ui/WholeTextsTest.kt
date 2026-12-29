@@ -220,7 +220,7 @@ class WholeTextsTest : WholeTexts() {
 
     /** The words are wider, and the names of the cards end with an arrow. */
     @Test
-    fun `the four tabs are whole in Android's bold letters`() {
+    fun `the tabs are whole in Android's bold letters`() {
         aDay()
         atEach(listOf(Size(1f, bold = true), Size(1.15f, bold = true))) { size ->
             for (tab in Tab.entries) {

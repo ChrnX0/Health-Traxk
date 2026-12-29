@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.health.WristQuestionStore
@@ -17,9 +18,11 @@ import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.overview.MadeLife
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.monthFormat
@@ -349,6 +352,18 @@ class PageMarginTest : WholeTexts() {
         lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
     }
 
+    /** Nine weeks of everything: a day has too little in it for these to have their charts, what changed and what is recommended. */
+    @Test
+    fun `so do those of the health as a whole and of its parts`() {
+        atHour(14)
+        daysOff()
+        MadeLife(app.features.health.store).whole()
+        show()
+        go(Tab.HEALTH)
+        assertSees("O que mudou")
+        lookAt(HealthArea.entries.map(Route::HealthArea), "in several lines" to 30, "icons" to 10, "first cards" to 11, before = astray("the tab"))
+    }
+
     /** Hoje as a list, and as it was before the ribbon, can still be chosen. */
     @Test
     fun `so do those of the two other looks of Hoje`() {
@@ -386,7 +401,7 @@ class PageMarginTest : WholeTexts() {
 
     /** From one tab to the next the title jumped up and down: over it stood a line of its own height, the arrows of a day or a round button. */
     @Test
-    fun `the titles of the four tabs stand at one height, and what is on their line too`() {
+    fun `the titles of the tabs stand at one height, and what is on their line too`() {
         used()
         val titles = Tab.entries.associateWith { tab ->
             go(tab)

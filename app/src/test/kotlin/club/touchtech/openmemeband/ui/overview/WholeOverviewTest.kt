@@ -11,10 +11,11 @@ import org.junit.Test
 /** The tab of the health as a whole and the pages of its areas, with every text whole at any letter size and on the narrowest screen. */
 class WholeOverviewTest : WholeTexts() {
     private val life get() = MadeLife(app.features.health.store)
+
     /** What is wrong with the tab, with all that was compared, and then with each of the areas and its explanation. */
     private fun everything(all: String, changed: String, how: String): List<String> {
         val found = mutableListOf<String>()
-        fun look(where: Any) = still().forEach { found += "$where: $it" }
+        fun look(where: Any) = still().let { it + badTips(it) }.forEach { found += "$where: $it" }
         go(Tab.HEALTH)
         assertSees(how)
         tap(all)

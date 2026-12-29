@@ -77,7 +77,7 @@ internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel()
     PushedScreen(stringResource(area.title), onBack = { navigator.back() }, subtitle = stringResource(R.string.ov_period), gap = 0.dp) {
         val s = state
         if (s == null) {
-            item(key = "reading") { Reading() }
+            card("reading") { Reading() }
             return@PushedScreen
         }
         val view = s.overview.areas.first { it.area == area }
