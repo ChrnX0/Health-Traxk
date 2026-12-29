@@ -184,7 +184,9 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                 if (hr.highAlert) {
                     // The value the band has now is always there, even one that is no longer offered.
                     val options = (HeartRateSettings.HIGH_THRESHOLDS + hr.highThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.highThreshold) { bpm -> save { it.copy(highThreshold = bpm) } }
+                    Labelled(stringResource(R.string.set_alert_limit)) {
+                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.highThreshold) { bpm -> save { it.copy(highThreshold = bpm) } }
+                    }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.highAlert to it.highThreshold } }
                 InnerGroup {
@@ -192,7 +194,9 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                 }
                 if (hr.lowAlert) {
                     val options = (HeartRateSettings.LOW_THRESHOLDS + hr.lowThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { bpm -> save { it.copy(lowThreshold = bpm) } }
+                    Labelled(stringResource(R.string.set_alert_limit)) {
+                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { bpm -> save { it.copy(lowThreshold = bpm) } }
+                    }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.lowAlert to it.lowThreshold } }
                 // Shown only on a band that has it.
@@ -205,7 +209,9 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                     }
                     if (workout.enabled) {
                         val options = (WorkoutHeartRateAlert.THRESHOLDS + workout.threshold).distinct().sorted()
-                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, workout.threshold) { bpm -> save { it.copy(threshold = bpm) } }
+                        Labelled(stringResource(R.string.set_alert_limit)) {
+                            ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, workout.threshold) { bpm -> save { it.copy(threshold = bpm) } }
+                        }
                     }
                     AnswerLine(SettingKind.HEART_RATE, features) { WorkoutHeartRateAlert.read(it) }
                 }
@@ -406,7 +412,9 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
                 }
                 if (spo2.lowAlert && spo2.mode != 0) {
                     val options = (SpO2Settings.LOW_THRESHOLDS + spo2.lowThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_percent, it) }, spo2.lowThreshold) { percent -> save { it.copy(lowThreshold = percent) } }
+                    Labelled(stringResource(R.string.set_alert_limit)) {
+                        ChoicePills(options.map { it to stringResource(R.string.set_percent, it) }, spo2.lowThreshold) { percent -> save { it.copy(lowThreshold = percent) } }
+                    }
                 }
                 AnswerLine(SettingKind.SPO2, features) { r -> SpO2Settings.read(r).let { s -> s.lowAlert to s.lowThreshold.takeIf { s.lowAlert } } }
             }

@@ -195,6 +195,7 @@
     <string name="set_hr_high_sub">Quando a frequência em repouso ultrapassar o limite</string>
     <string name="set_hr_workout_sub">Durante um treino, acima deste valor</string>
     <string name="set_hr_low">Alertar sobre frequência baixa</string>
+    <string name="set_alert_limit">Limite</string>
     <string name="set_hr_alerts_stopped">Alertas parados</string>
     <string name="set_hr_alerts_rare">Com medições a cada %1$d\u00A0min, a pulseira não avisa de frequência alta nem baixa</string>
     <string name="set_hr_alerts_unmeasured">Sem medir durante o dia, a pulseira não avisa de frequência alta nem baixa</string>
