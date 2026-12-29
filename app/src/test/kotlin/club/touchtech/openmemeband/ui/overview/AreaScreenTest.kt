@@ -144,7 +144,7 @@ class AreaScreenTest : RealOverview() {
             HealthArea.BREATHING to listOf("Gravação da noite" to Route.NightRecordings),
             HealthArea.MOVEMENT to listOf("Luz e movimento" to Route.LightMovement(), "Comparar fontes" to Route.SettingsSub(SettingsPage.COMPARE_SOURCES)),
             HealthArea.FITNESS to listOf("Recordes" to Route.Records, "Registro de força" to Route.StrengthLog, "Calendário de treino" to Route.TrainingCalendar),
-            HealthArea.BODY to listOf("Perfil" to Route.SettingsSub(SettingsPage.PROFILE)),
+            HealthArea.BODY to listOf("Perfil e metas" to Route.SettingsSub(SettingsPage.PROFILE)),
             HealthArea.RECOVERY to listOf("Respiração guiada" to Route.Breathing),
             HealthArea.METABOLISM to others, HealthArea.FOOD to others,
             HealthArea.MIND to listOf(

@@ -294,8 +294,8 @@ class StringsTest {
             "values" to "SpO₂|\\boxygen asleep|^Oxygen<|\\bresting heart\\b(?! rate)|\\bheart zones|\\bnight HRV|variability of the night|heart-rate variability|" +
                 "^(?:Variability|HRV)<|\\breadiness\\b|\\bbreathing asleep|^Breathing<|^Ascent<",
         )
-        // Under its name, the page of the oxygen says what doctors and other apps call it.
-        val found = found(other).filterNot { "name=\"today_spo2\"" in it }
+        // Under its name, the page of the oxygen says what doctors and other apps call it. An area of the tab Saúde, "Coração", is no measure.
+        val found = found(other).filterNot { "name=\"today_spo2\"" in it || "name=\"ov_area_" in it }
         assertEquals("say \"frequência em repouso\", \"VFC noturna\", \"oxigênio no sangue\" and \"respiração no sono\" in", "", found.joinToString("\n"))
     }
 

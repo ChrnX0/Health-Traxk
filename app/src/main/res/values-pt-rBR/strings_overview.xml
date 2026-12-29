@@ -193,7 +193,7 @@
     <string name="ov_how_drawing">Cada desenho mostra os dias das últimas 8\u00A0semanas. O fundo claro marca as 4\u00A0últimas, e a linha cheia é a média.</string>
     <string name="ov_how_sleep">A Academia Americana de Medicina do Sono recomenda a adultos 7\u00A0horas ou mais de sono por noite (Watson e colegas, 2015).</string>
     <string name="ov_how_resting">Acordado e em repouso, o normal de um adulto é de 50\u00A0a\u00A099\u00A0bpm (Sociedade Brasileira de Cardiologia, 2022). Dormindo o coração bate mais devagar, por isso aqui só vale o limite de cima.</string>
-    <string name="ov_how_oxygen" formatted="false">Em 350\u00A0pessoas saudáveis, o oxigênio dormindo ficou em 96,5% na média (Gries e Brooks, 1996). A pulseira não é um oxímetro médico, por isso o app só avisa quando a média está com certeza abaixo de 90%.</string>
+    <string name="ov_how_oxygen" formatted="false">Em 350\u00A0pessoas saudáveis dormindo, o oxigênio no sangue ficou em 96,5% na média (Gries e Brooks, 1996). A pulseira não é um oxímetro médico, por isso o app só avisa quando a média está com certeza abaixo de 90%.</string>
     <string name="ov_how_cpap">Uso regular, de 4\u00A0horas ou mais em 7\u00A0de cada 10\u00A0noites, é o que o sistema de saúde dos Estados Unidos pede de quem usa CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">Febre aqui é 37,8\u00A0°C ou mais, o limite para a axila.</string>
     <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
