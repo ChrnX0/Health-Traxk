@@ -140,3 +140,19 @@ so-na-pulseira-escuro|tall night band|route:OnlyOnBand
 so-na-pulseira-grande|tall big band|route:OnlyOnBand
 so-na-pulseira-bateria|band|route:OnlyOnBand:BATTERY
 busca-so-na-pulseira|band|tab:BAND>type:Buscar qualquer ajuste=brilho da pulseira
+saude|tall|cpap>omron>tab:HEALTH>wait:2000
+saude-escuro|tall night|cpap>omron>tab:HEALTH>wait:2000
+saude-grande|tall big|cpap>omron>tab:HEALTH>wait:2000
+saude-comparados|tall|cpap>omron>tab:HEALTH>wait:2000>Ver todos os números comparados>Como é calculado
+saude-sono|tall|cpap>omron>route:HealthArea:SLEEP>wait:2000
+saude-coracao|tall night|cpap>omron>route:HealthArea:HEART>wait:2000
+saude-pressao|tall|cpap>omron>route:HealthArea:PRESSURE>wait:2000
+saude-respiracao|tall night|cpap>omron>route:HealthArea:BREATHING>wait:2000
+saude-movimento|tall|cpap>omron>route:HealthArea:MOVEMENT>wait:2000
+saude-condicionamento|tall night|cpap>omron>route:HealthArea:FITNESS>wait:2000
+saude-corpo|tall|cpap>omron>route:HealthArea:BODY>wait:2000
+saude-recuperacao|tall night|cpap>omron>route:HealthArea:RECOVERY>wait:2000
+saude-metabolismo|tall|cpap>omron>route:HealthArea:METABOLISM>wait:2000
+saude-alimentacao|tall night|cpap>omron>route:HealthArea:FOOD>wait:2000
+saude-bem-estar|tall|cpap>omron>route:HealthArea:MIND>wait:2000
+saude-movimento-grande|tall big|route:HealthArea:MOVEMENT>wait:2000>Como é calculado

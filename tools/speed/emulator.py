@@ -19,7 +19,9 @@ APP = "com.healthtraxk.app.debug"
 HOME = f"/data/data/{APP}"
 SCREEN = f"{APP}/club.touchtech.openmemeband.MainActivity"
 TEMPORARY = "/data/local/tmp/speed"
-TABS = ["Hoje", "Histórico", "Treinos", "Controle"]
+TABS = ["Hoje", "Histórico", "Saúde", "Treinos", "Controle"]
+# A version of before the end of 2026 may be one of those compared, and hasn't got these.
+NEW = {"Saúde"}
 # Down the page and up again, as fast as a finger throws it, on a screen of 1080 by 2340. Only down, and a short page stays at its end.
 THROWS = ["input swipe 540 1750 540 650 60", "input swipe 540 650 540 1750 60"] * 6
 # An app that uses less of a processor than this has nothing left to do.
@@ -128,7 +130,7 @@ class Emulator:
                 left, top, right, bottom = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                 if words in TABS and top > 1900:
                     found[words] = f"{(left + right) // 2} {(top + bottom) // 2}"
-            if len(found) == len(TABS):
+            if set(TABS) - set(found) <= NEW:
                 return found
         raise SystemExit(f"only these tabs were found: {found}")
 
@@ -163,7 +165,9 @@ class Emulator:
                 figures[f"opening, {name}"] = statistics.median(opening[what] for opening in openings)
         figures["memory opened MB"] = self.memory()
         places = self.tabs()
-        for tab in TABS[:3]:
+        for tab in TABS[:-1]:
+            if tab not in places:
+                continue
             frames = self.scroll(places[tab])
             figures[f"{tab}, frames"] = len(frames)
             figures[f"{tab}, frames over 8.3 ms"] = sum(frame > 8.3 for frame in frames)

@@ -8,6 +8,12 @@ Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincron
 
 Em **Hoje → Escolher cartões do resumo**, você pode ordenar, ocultar ou voltar a mostrar os cartões principais de sono, coração, SpO₂, estresse e atividade. Isso altera a apresentação do resumo, mantendo os dados no histórico. Os cartões de padrões, recuperação, medições externas e metas permanecem visíveis.
 
+## Saúde geral
+
+A aba **Saúde** junta tudo o que o app sabe de você nas últimas 4 semanas, venha da pulseira, da balança, do medidor de pressão, do CPAP ou de outro app pela Conexão Saúde, em 11 áreas: sono, coração, pressão, respiração, movimento, condicionamento, peso e corpo, estresse e recuperação, glicose e temperatura, água e alimentação, e bem-estar. De cada uma ela diz se pede atenção, se mudou, se está dentro do que se recomenda a todo adulto ou se nada se destaca. **Mudou** só aparece quando a diferença para as 4 semanas anteriores é difícil de explicar pelo acaso, sempre com a margem dela.
+
+O que não pode esperar fica no alto com o que fazer: uma noite fora do seu normal, uma pressão muito alta, febre ou uma glicose muito baixa ou muito alta. O que falta aparece como falta, com o que traz o dado, e um tipo de dado novo entra sozinho. Um toque numa área abre a página dela, com cada número dia a dia, de onde ele veio e as fontes dos limites. Não há uma nota única nem diagnóstico.
+
 ## Sono e orientação
 
 O app compara cada noite com o seu próprio normal: a faixa em que caem cerca de nove em cada dez noites das 6 semanas anteriores. Ela vale para tempo de sono, repouso, VFC, oxigênio e respiração, aparece a partir de 7 noites e é a mesma na Hoje, na tela Sono, na nota de recuperação, nos avisos e na pulseira. Cochilos, noites que o diário marca como atípicas e dias com um modo de vida ligado (doente, viagem ou plantão) ficam de fora. A hora em que você costuma dormir usa os 14 dias anteriores e pelo menos três noites. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API, e é possível ativar uma **notificação matinal opcional** em **Configurações** após sincronizar uma nova noite.

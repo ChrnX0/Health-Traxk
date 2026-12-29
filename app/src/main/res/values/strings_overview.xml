@@ -190,6 +190,6 @@
     <string name="ov_how_cpap">Regular use, 4\u00A0hours or more in 7\u00A0of 10\u00A0nights, is what the health system of the United States asks of those who use a CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">A fever here is 37.8\u00A0°C or more, the limit for the armpit.</string>
     <string name="ov_how_glucose">The limits of the glucose, 54 and 250\u00A0mg/\uFEFFdL, are those of the American Diabetes Association (2026).</string>
-    <string name="ov_how_score">There is no single score for your health: no study shows how much a night weighs beside a blood pressure.</string>
+    <string name="ov_how_score">There is no single score for your health, because a good part would hide one that needs attention.</string>
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
 </resources>

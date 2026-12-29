@@ -88,6 +88,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.insideText
 import kotlinx.coroutines.delay
@@ -378,13 +379,14 @@ private fun ChangeRow(change: Change, last: Boolean, onOpen: () -> Unit) {
     val c = Omb.colors
     val ink = change.kind.ink()
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // As high as a card, so its arrow stands where that of a card does: at the end of the title's line.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(change.kind.icon, c.surface, ink)
             Column(Modifier.weight(1f)) {
                 WholeText(if (change.told) changeText(change) else numberName(change.kind), Omb.text.rowTitle, c.text)
                 WholeLines(if (change.told) listOf(marginText(change)).asNote() else changeSentences(change).asNote(), Omb.text.rowSub, c.textSecondary)
             }
-            Chevron()
+            OnFirstLine(Omb.text.rowTitle) { TileChevron(c.textSecondary) }
         }
         ChangePlot(change, ink)
         if (last) LabelsAlong(listOf(stringResource(R.string.ov_plot_less), stringResource(R.string.ov_plot_more)), Omb.text.meta, c.textSecondary, Modifier.forTheEye())
@@ -398,12 +400,9 @@ private fun LazyListScope.advice(standings: List<Standing>, onOpen: (HealthArea)
     card("advice-title") { SectionTitle(stringResource(R.string.ov_advice)) }
     rowItems(standings, key = { "advice-${it.key}" }, gap = CARD_GAP) { standing ->
         val open = { onOpen(standing.area) }
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp, 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StandingFigure(standing, Modifier.weight(1f))
-            Chevron()
+            OnFirstLine(Omb.text.rowTitle) { TileChevron(Omb.colors.textSecondary) }
         }
     }
 }

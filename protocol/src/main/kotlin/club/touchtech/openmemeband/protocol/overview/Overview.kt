@@ -212,8 +212,8 @@ public data class AreaView(
  * All that is known of a person's health in the four weeks up to today, whoever measured it, by the part of the health it belongs to.
  *
  * It says three things and nothing else: what is published for every adult and surely not there ([HealthLimits]), what is surely no longer as it was in the
- * four weeks before, and what was measured just now and can't wait ([Urgent]). There is no mark for the whole: nobody has shown how a night weighs against
- * a pressure. What nobody measured is missing and never guessed, and none of it is a diagnosis.
+ * four weeks before, and what was measured just now and can't wait ([Urgent]). There is no mark for the whole: a good part would hide one that needs
+ * attention. What nobody measured is missing and never guessed, and none of it is a diagnosis.
  */
 public data class Overview(val today: Long, val areas: List<AreaView>) {
     public enum class Headline {
