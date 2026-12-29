@@ -106,7 +106,8 @@ class EveryStoreTest {
             Regex("ShownOnBands\\(context, (\"[^\"]+\")") to "shared_prefs/%s.xml",
             Regex("(?:JsonFile|BandStateLog)\\((\"[^\"]+\"|\\w+)\\)") to "files/%s",
             Regex("File\\((?:context\\.)?filesDir, (\"[^\"]+\"|\\w+)\\)") to "files/%s",
-            Regex("preferencesDataStore\\(name = (\"[^\"]+\")\\)") to "files/datastore/%s.preferences_pb",
+            // Never the library's own preferencesDataStore: on a full phone each change would go back by itself.
+            Regex("by keptSettings\\((\"[^\"]+\")\\)") to "files/datastore/%s.preferences_pb",
             Regex("SQLiteOpenHelper\\(context, (\"[^\"]+\")") to "databases/%s",
         )
 

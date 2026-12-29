@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.HomePressure
@@ -35,7 +34,6 @@ import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.number
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.trends.axisStyle
 
 private val HEIGHT = 180.dp
 
@@ -54,7 +52,7 @@ internal fun PressureChart(points: List<ExternalDays.Point?>) {
     // How far down the chart a number is, from 0 to 1.
     fun down(v: Double) = ((top + room - v) / (top - bottom + 2 * room)).toFloat()
     val numbers = limits.map { number(it.toDouble(), 0) }
-    val style = axisStyle.copy(fontWeight = FontWeight.Bold)
+    val style = Omb.text.axis
     val gutter = labelWidth(numbers, style) + 6.dp
     val line = lineHeight(style)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

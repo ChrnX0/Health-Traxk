@@ -36,6 +36,8 @@ public class Walk extends Hand {
     private static final String OUT = "(?i)(voltar|back|fechar.*|close.*|alça do painel|drag handle)";
     /** What would leave the pages after it with nothing to show. */
     private static final String ERASES = "(?i).*(apagar|excluir|remover|esquecer|restaurar|desparear|redefinir|sair da conta|erase|delete|remove|forget|restore|unpair|reset|sign out).*";
+    /** What puts a change back to what was there before it. */
+    private static final String UNDOES = "(?i)(desfazer|undo)";
     /** How a group says of itself that what is in it isn't on the page. */
     private static final String FOLDED = "(?i)(fechado|closed)";
     /** What Material calls its own windows, and that doesn't tell one from another. */
@@ -66,6 +68,8 @@ public class Walk extends Hand {
     private List<String> tabs;
     /** The ways to the pages that were asked for, when it isn't to press everything. */
     private List<String> ways;
+    /** What was chosen before all else, by name. It has to be there at the end. */
+    private final Set<String> chosen = new TreeSet<>();
     private long until;
     private boolean kills;
     private PrintWriter trees;
@@ -86,22 +90,41 @@ public class Walk extends Hand {
     @Override
     String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
-        String see = given.getString("see", "").trim();
-        ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
+        ways = ways("see");
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
         long began = SystemClock.elapsedRealtime();
-        trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
+        trees = list("trees.txt");
+        choose();
         if (ways.isEmpty()) walk();
         else see();
         trees.close();
         // Pages that close at a press, as a sheet does, have something left after four rounds.
         unfinished.forEach((page, path) -> say("LEFT with something to press: " + page + " <- " + String.join(" > ", path)));
-        try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
+        try (PrintWriter all = list("pressed.txt")) {
             for (String one : pressed) all.println(one);
         }
         return String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d",
                 pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000);
+    }
+
+    private List<String> ways(String of) {
+        String asked = given.getString(of, "").trim();
+        return asked.isEmpty() ? List.of() : List.of(asked.split("\\s*;\\s*"));
+    }
+
+    /** Presses what is at the end of each of these ways before all else, and not again: a second press may take back what the first one changed. */
+    private void choose() throws Exception {
+        for (String way : ways("choices")) {
+            List<String> path = List.of(way.split("\\s*>\\s*"));
+            chosen.add(row(path.get(path.size() - 1)));
+            if (reach(path)) {
+                say("PRESSED " + way);
+                continue;
+            }
+            lost++;
+            say("NOT PRESSED: " + way);
+        }
     }
 
     private void walk() throws Exception {
@@ -159,6 +182,7 @@ public class Walk extends Hand {
                 unfinished.values().remove(path);
                 return false;
             }
+            pressed.add(name() + " > " + kind(label(node)));
             click(node);
             if (gone(path) || !inApp()) return false;
             if (where() == 0) open.add(name());
@@ -271,10 +295,16 @@ public class Walk extends Hand {
     private AccessibilityNodeInfo next(String here) {
         for (AccessibilityNodeInfo node : pressable()) {
             String what = label(node);
-            if (what.isEmpty() || tabs.contains(what) || what.matches(OUT) || what.matches(ERASES)) continue;
+            if (what.isEmpty() || tabs.contains(what) || what.matches(OUT) || what.matches(ERASES) || takesBack(node)) continue;
             if (pressed.add(here + " > " + kind(what))) return node;
         }
         return null;
+    }
+
+    /** Whether pressing it would leave a choice as it was before: nobody could tell then whether the app kept it. */
+    private boolean takesBack(AccessibilityNodeInfo node) {
+        String what = label(node);
+        return !chosen.isEmpty() && what.matches(UNDOES) || node.isCheckable() && chosen.contains(row(what));
     }
 
     /** How deep the page in front is among the open ones, 0 when it isn't one of them. */
@@ -478,7 +508,7 @@ public class Walk extends Hand {
         Matcher mine = Pattern.compile("Hist +#\\d+: ActivityRecord\\{\\S+ \\S+ " + Pattern.quote(app) + "/.*?(?=Hist +#\\d+: |\\z)", Pattern.DOTALL).matcher(all);
         String record = mine.find() ? mine.group() : "";
         File first = new File(out, "record.txt");
-        if (!first.exists()) try (PrintWriter to = new PrintWriter(first, "UTF-8")) {
+        if (!first.exists()) try (PrintWriter to = list(first.getName())) {
             to.print(record.isEmpty() ? all : record);
         }
         Matcher state = Pattern.compile("\\bstate=(\\w+)").matcher(record);

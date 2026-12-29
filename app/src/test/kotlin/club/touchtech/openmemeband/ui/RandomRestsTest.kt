@@ -240,9 +240,7 @@ class RandomRestsTest : RealUse() {
 
     /** The phone sleeps until then. */
     private fun rings() {
-        val alarm = alarm()!!
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis((alarm.triggerAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)))
-        alarms.fireAlarm(alarm)
+        ring(::alarm)
         // Nobody does anything else before the app has heard it.
         settle(1_000)
     }

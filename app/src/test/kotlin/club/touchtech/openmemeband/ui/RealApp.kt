@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -62,6 +63,7 @@ import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.WholeApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
@@ -91,7 +93,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -119,6 +120,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
@@ -149,7 +151,7 @@ internal fun cover(window: View, bars: Insets, camera: Insets = Insets.NONE, key
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [35], application = OpenMemeBandApp::class)
+@Config(sdk = [35], application = WholeApp::class)
 abstract class RealApp {
     private lateinit var controller: ActivityController<MainActivity>
     protected lateinit var activity: MainActivity
@@ -217,17 +219,6 @@ abstract class RealApp {
         meanwhile()
         controller.start().postCreate(null).resume().visible().topActivityResumed(true)
         settle(1200)
-    }
-
-    /**
-     * On a phone Android starts it before the app. Here nobody does, and whoever asks for it would stop on the spot. What is put off
-     * for later stays in its list: it is one per process, and would run with the first test's app.
-     */
-    @Before
-    fun startWorkManager() {
-        if (!WorkManager.isInitialized()) {
-            WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
-        }
     }
 
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
@@ -640,6 +631,9 @@ abstract class RealApp {
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
 
+    /** How the text of this node is laid out. */
+    protected fun SemanticsNode.laid(): TextLayoutResult = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
+
     /** How [text] is laid out on screen. */
     protected fun laid(text: String): TextLayoutResult {
         assertSees(text)
@@ -872,6 +866,25 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /**
+     * The phone sleeps until the alarm that [next] finds rings. The app may set it once more at any moment, on threads of its own: to Android it is
+     * the same one, to Robolectric another, and the one that a test took hold of before rings no more.
+     */
+    protected fun ring(next: () -> ShadowAlarmManager.ScheduledAlarm?) {
+        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))
+        assertTrue("nothing wakes the phone up", await {
+            val alarm = next() ?: return@await false
+            ShadowSystemClock.simulateDeepSleep(Duration.ofMillis((alarm.triggerAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)))
+            try {
+                alarms.fireAlarm(alarm)
+                true
+            } catch (e: IllegalArgumentException) {
+                if (alarms.scheduledAlarms.any { it === alarm }) throw e
+                false
+            }
+        })
     }
 
     /** Waits until nothing has been asked of the health database for a second: from there on a test can count what is. */

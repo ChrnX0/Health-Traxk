@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -470,7 +469,7 @@ internal fun RestrictedNote(onAppInfo: () -> Unit) {
     ) {
         Text(
             stringResource(R.string.alerts_perm_na_restricted),
-            style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
+            style = Omb.text.note,
             color = c.onSunContainer,
         )
     }

@@ -4,10 +4,12 @@ import android.content.Intent
 import android.content.SharedPreferences
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.endProcess
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.DamagedHistory.State
 import club.touchtech.openmemeband.health.LaidOut
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,6 +54,19 @@ class DamagedInUseTest : RealUse() {
     private fun told(state: State) {
         kept<MutableStateFlow<State?>>("_state").value = state
         settle(600)
+    }
+
+    @Test
+    fun `the older Hoje says it too`() {
+        runBlocking { app.features.update { it.copy(todayClassic = true) } }
+        open()
+        told(State.SOME_LOST)
+        assertSees("O seu histórico foi recuperado")
+        tap("Fechar o aviso sobre o histórico")
+        assertGone("O seu histórico foi recuperado")
+        told(State.ALL_LOST)
+        tap("Ver backups")
+        assertSees("Backup")
     }
 
     @Test

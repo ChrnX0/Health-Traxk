@@ -128,7 +128,7 @@
     <string name="disc_trial_pick_factor">O que testar</string>
     <string name="disc_trial_other">Outra coisa</string>
     <string name="disc_trial_own">O que é?</string>
-    <string name="disc_trial_safety">Não use para remédio, álcool nem nada que um médico mandou fazer ou evitar.</string>
+    <string name="disc_trial_safety">Não use para remédio, álcool nem nada que um médico disse para você fazer ou evitar.</string>
     <string name="disc_trial_pick_metric">O que medir</string>
     <string name="disc_trial_pick_run">Noites seguidas de cada lado</string>
     <string name="disc_trial_pick_blocks">Blocos</string>

@@ -7,6 +7,9 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettings
@@ -14,6 +17,7 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.health.HistoryCheck
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -195,8 +199,22 @@ class BetweenTestsTest : RealApp() {
      */
     @Test
     fun `whoever starts the whole app ends it`() {
-        val config = "application = " + "OpenMemeBandApp::class"
-        val starters = File("src/test/kotlin").walk().filter { it.extension == "kt" && config in it.readText() }.map { it.name }
-        assertEquals(setOf("RealApp.kt", "ScreenTour.kt"), starters.toSet())
+        val sources = File("src/test/kotlin").walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
+        fun with(app: String) = sources.filterValues { "application = $app::class" in it }.keys
+        assertEquals(setOf("RealApp.kt", "ScreenTour.kt"), with("WholeApp"))
+        // What that one puts off for later would run.
+        assertEquals(emptySet<String>(), with("OpenMemeBandApp"))
+    }
+
+    /** Whoever asks for WorkManager first begins it, and that may be the app: what a test put off would run in a later one. */
+    @Test
+    fun `what is put off for later is only listed`() {
+        open()
+        val manager = WorkManager.getInstance(app)
+        val work = OneTimeWorkRequestBuilder<HistoryCheck>().build()
+        manager.enqueue(work).result.get()
+        settle(1_000)
+        assertEquals(WorkInfo.State.ENQUEUED, manager.getWorkInfoById(work.id).get()!!.state)
+        manager.cancelWorkById(work.id).result.get()
     }
 }

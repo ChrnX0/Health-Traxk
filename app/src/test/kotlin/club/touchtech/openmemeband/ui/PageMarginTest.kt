@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.health.OmronOwner
@@ -43,8 +42,6 @@ class PageMarginTest : WholeTexts() {
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
-
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
 
     /** How large its letters are. */
     private val SemanticsNode.letters get() = laid().layoutInput.style.fontSize.value
@@ -266,7 +263,7 @@ class PageMarginTest : WholeTexts() {
         val pictures = parts().filter { inWindow(it) && it.boundsInRoot.height > 40 * it.dp && (SemanticsProperties.ContentDescription in it.config || it.isButton() && it.boundsInRoot.width > page.width / 2) }.map { it.boundsInRoot }
         val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val tight = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words ->
-            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 5 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
+            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 10 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
         }
         val mute = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.mute(it) }.map { "$where: nothing at the end of the card '${words(it)}' says that it opens" }
         // A button with a ground of its own that stands on the page is as wide as the cards over and under it, or two are together. Names to pick from go on in the next line.
@@ -400,6 +397,17 @@ class PageMarginTest : WholeTexts() {
         assertTrue("$titles", titles.values.max() - titles.values.min() < 1)
     }
 
+    /** What the phone or another app writes down has no effect, load or cadence, and an empty line stood in their place. */
+    @Test
+    fun `a workout without figures of its own leaves no hole in its page`() {
+        val start = at(7, 0, today.minusDays(1))
+        app.features.health.store.putDone(start, sport = 308, seconds = 3000)
+        show()
+        go(Route.Workout(start))
+        assertSees("Exportar")
+        assertEquals("", astray("the workout").joinToString("\n"))
+    }
+
     /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */
     @Test
     fun `the texts of a strength session begin where its titles do, also while a rest goes on`() {
@@ -474,7 +482,7 @@ class PageMarginTest : WholeTexts() {
         }
     }
 
-    /** "Selecione a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
+    /** "Escolha a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
     @Test
     fun `with large text, and no band yet, Hoje and its cards have the same margins`() {
         open(height = 3600, fontScale = 1.5f, width = 384)

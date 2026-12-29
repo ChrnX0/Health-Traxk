@@ -1,13 +1,14 @@
 package club.touchtech.openmemeband.backup
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
+import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -16,6 +17,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -46,6 +48,7 @@ internal object PreferencesTransfer {
     )
 
     fun export(context: Context, uri: Uri): Int {
+        runBlocking { Unsaved.tryAgain() }
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
         val files = PATHS.mapNotNull { path ->
             (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
@@ -123,9 +126,7 @@ internal object PreferencesTransfer {
         val staging = staging(context)
         if (!staging.isDirectory) return
         markConfirmed(context)
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-        context.startActivity(Intent.makeRestartActivityTask(launch.component))
-        Runtime.getRuntime().exit(0)
+        context.startOver()
     }
 
     /** Puts confirmed settings in place. Call at startup, before any setting is read. */

@@ -8,7 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
  * each of them ended, both second by second. The rest of the day has one reading a minute, which says nothing of a set.
  */
 internal fun HealthStore.setHearts(session: StrengthLog.Session): Map<Long, Int> {
-    val times = session.exercises.flatMap { it.sets }.filter { !it.estimated }.map { it.at }
+    val times = session.exercises.flatMap { it.sets }.filter { it.timed }.map { it.at }
     if (times.isEmpty()) return emptyMap()
     val from = times.min() - SetHearts.BEFORE_S
     val to = times.max() + SetHearts.AFTER_S + 1

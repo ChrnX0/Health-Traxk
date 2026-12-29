@@ -214,7 +214,7 @@
     <string name="today_sub_calories">gasto ativo</string>
     <string name="today_steps_short">Faltam %1$s para a meta</string>
     <string name="today_peak_at">Pico de %1$s às %2$s</string>
-    <string name="today_peak_hour">Pico de %1$s</string>
+    <string name="today_peak_hour">Pico às %1$s</string>
     <string name="today_workout_hours">Horas com treino</string>
     <string name="today_vitality_week">Vitalidade em 7\u00A0dias</string>
     <string name="today_bpm_now">bpm agora</string>

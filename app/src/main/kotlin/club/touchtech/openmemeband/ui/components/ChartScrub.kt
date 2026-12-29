@@ -66,7 +66,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -545,7 +544,7 @@ private val BUBBLE_PADDING = 5.dp
 /** Between the bubble and the chart under it. */
 private val BUBBLE_GAP = 6.dp
 
-private val bubbleText @Composable get() = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold)
+private val bubbleText @Composable get() = Omb.text.tag
 
 /** How far above its chart the bubble reaches: the room to leave under anything a finger on the chart must not hide. */
 @Composable

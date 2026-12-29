@@ -131,7 +131,7 @@ internal object HealthConnectExtras {
         }
     }
 
-    /** A noted set with its place in its exercise. */
+    /** A noted set with its place in its exercise, which counts those that aren't sent. */
     data class NotedSet(val exercise: String, val index: Int, val set: StrengthLog.Entry)
 
     /** Every set of [sessions], to find those of a workout without going through years of them for each one. */
@@ -141,12 +141,13 @@ internal object HealthConnectExtras {
         /** The sets noted during [w], or just after it was ended on the band, in the order they are written down in, which [noted] counts. Guessed times are left out. */
         fun during(w: HealthStore.Workout): List<NotedSet> {
             val first = byTime.binarySearch { if (it.value.set.at <= w.start) -1 else 1 }.inv()
-            return byTime.subList(first, byTime.size).takeWhile { it.value.set.at <= w.end + SET_SLACK_S }.sortedBy { it.index }.map { it.value }
+            return byTime.subList(first, byTime.size).takeWhile { it.value.set.at <= w.end + StrengthLog.AFTER_END_S }.sortedBy { it.index }.map { it.value }
         }
     }
 
+    /** Those of [session] that can be sent: Health Connect asks when each was done, and of one written down once the session was over nobody knows. */
     fun sets(session: StrengthLog.Session): List<NotedSet> = if (session.estimated) emptyList() else {
-        session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }
+        session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }.filter { it.set.timed }
     }
 
     fun withoutLoads(session: StrengthLog.Session): StrengthLog.Session =
@@ -182,19 +183,29 @@ internal object HealthConnectExtras {
     /** A strength session only the phone knows about: the band wasn't recording. Null with fewer than two timed sets. */
     fun strength(session: StrengthLog.Session, zone: ZoneId, meta: (String) -> Metadata): Made? {
         val sets = sets(session)
-        if (sets.size < 2 || session.end - session.start !in 60..LONGEST_SESSION_S) return null
+        val until = sets.maxOfOrNull { it.set.at } ?: return null
+        if (sets.size < 2 || until - session.start !in 60..LONGEST_SESSION_S) return null
         val type = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
         val id = "strength-${session.start}"
         val start = Instant.ofEpochSecond(session.start)
-        val end = Instant.ofEpochSecond(session.end)
-        val segments = segments(session.start, session.end, type, sets)
-        return Made(id, session.start, noted(sets), session.end) {
+        val end = Instant.ofEpochSecond(until)
+        val segments = segments(session.start, until, type, sets)
+        return Made(id, session.start, noted(sets), until) {
             ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments)
         }
     }
 
-    /** What the user's notes add to a workout, as one number to tell whether they changed. Without a [rating] it is the one of the versions that had none. */
-    fun noted(sets: List<NotedSet>, plan: String? = null, rating: Int? = null): Int = (if (rating == null) listOf(sets, plan) else listOf(sets, plan, rating)).hashCode()
+    /**
+     * What the user's notes add to a workout, as one number to tell whether they changed. Without a [rating] it is the one of the versions that had none.
+     * Each set counts by what is sent of it, written out here, so that what the app learns to keep of a set besides doesn't send years of workouts again.
+     */
+    fun noted(sets: List<NotedSet>, plan: String? = null, rating: Int? = null): Int {
+        val each = sets.map { (exercise, index, set) ->
+            val of = listOf(set.kg, set.at, set.estimated, set.warmUp, set.wrist).fold(set.reps) { all, one -> 31 * all + one.hashCode() }
+            31 * (31 * exercise.hashCode() + index) + of
+        }
+        return (if (rating == null) listOf(each, plan) else listOf(each, plan, rating)).hashCode()
+    }
 
     /**
      * Health Connect's name for an exercise the user typed in Portuguese or English; weight lifting when none fits.
@@ -231,8 +242,6 @@ internal object HealthConnectExtras {
         listOf("kettlebell swing") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_KETTLEBELL_SWING,
     )
 
-    /** The last set is often noted just after the workout was ended on the band. */
-    private const val SET_SLACK_S = 120L
     private const val LONGEST_SET_S = 180L
     private const val LONGEST_SESSION_S = 6 * 3600L
 }

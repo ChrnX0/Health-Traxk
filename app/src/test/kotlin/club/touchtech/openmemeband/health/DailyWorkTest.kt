@@ -1,13 +1,11 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import androidx.work.Configuration
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -25,8 +23,6 @@ class DailyWorkTest {
 
     @Before
     fun start() {
-        val here = Executors.newSingleThreadExecutor()
-        if (!WorkManager.isInitialized()) WorkManager.initialize(context, Configuration.Builder().setExecutor(here).setTaskExecutor(here).build())
         WorkManager.getInstance(context).cancelAllWork().result.get()
     }
 

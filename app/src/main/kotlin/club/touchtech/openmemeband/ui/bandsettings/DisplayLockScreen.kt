@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -249,7 +248,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onMode: (Int) -> Unit, onPick: 
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
-            Text(stringResource(R.string.set_raise_title), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.onPrimaryContainer)
+            Text(stringResource(R.string.set_raise_title), style = Omb.text.cardTitle, color = c.onPrimaryContainer)
             Text(stringResource(R.string.bandsettings_raise_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
         val options = listOf(0 to R.string.set_raise_always, 1 to R.string.set_raise_scheduled, 2 to R.string.set_raise_off)
@@ -281,7 +280,7 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
         }
         if (lock.required) {
             TextWithIcon(
-                R.drawable.ic_credit_card, c.onSunContainer, stringResource(R.string.bandsettings_lock_required), Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), c.onSunContainer,
+                R.drawable.ic_credit_card, c.onSunContainer, stringResource(R.string.bandsettings_lock_required), Omb.text.note, c.onSunContainer,
                 Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.sunContainer).padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }

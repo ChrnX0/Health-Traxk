@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,16 +109,22 @@ class TvPairerTest {
     /** Or whoever shows it would for a moment say of the new one that it is wrong too. */
     @Test
     fun `from the moment a code is typed it is being checked, and the one before it is past`() {
+        // A code that can't be right is refused in no time, before a test could look: here it is checked only when the test says so.
+        val checks = StandardTestDispatcher()
+        val pairer = TvPairer(store, scope, barred = { null }, onPaired = {}, io = checks) { sala.dial }
         pairer.begin(here)
-        reached<Pairing.Code>()
+        checks.scheduler.runCurrent()
+        assertEquals(Pairing.Code(here), pairer.state.value)
         val code = sala.code!!
         val wrong = (if (code[0] == '0') "1" else "0") + code.drop(1)
-        pairer.code(wrong)
-        assertEquals(Pairing.Code(here, checking = true), pairer.state.value)
-        reached<Pairing.Code> { it.wrong && !it.checking }
-        pairer.code(wrong)
-        assertEquals(Pairing.Code(here, checking = true), pairer.state.value)
-        reached<Pairing.Code> { it.wrong && !it.checking }
+        repeat(2) {
+            pairer.code(wrong)
+            assertEquals(Pairing.Code(here, checking = true), pairer.state.value)
+            checks.scheduler.runCurrent()
+            assertEquals(Pairing.Code(here, wrong = true), pairer.state.value)
+        }
+        pairer.stop()
+        checks.scheduler.runCurrent()
     }
 
     @Test

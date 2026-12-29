@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.LineHeightStyle
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -55,8 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.FigureText
@@ -98,9 +96,9 @@ import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.sourceText
 import club.touchtech.openmemeband.ui.settings.weightText
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.bandsettings.DragHandle
@@ -117,6 +115,7 @@ import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
+import club.touchtech.openmemeband.ui.theme.tight
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -157,6 +156,8 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
+    val mending by HealthStore.get(LocalContext.current).damaged.state.collectAsStateWithLifecycle()
+    val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
 
     TabScreen {
         item(key = "header") {
@@ -167,6 +168,8 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                     subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
+                unsaved?.let { UnsavedCard(it) }
+                mending?.let { HistoryCard(it) }
                 TodaySyncCard(
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
@@ -639,8 +642,7 @@ internal fun BandButton(battery: Int?, connected: Boolean, onClick: () -> Unit) 
                 contentAlignment = Alignment.Center,
             ) {
                 // No taller than its digits, for the same reason.
-                val digits = Omb.text.meta.copy(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
-                Text(battery.toString(), Modifier.forTheEye(), style = digits, color = if (connected) c.onPrimary else c.surface)
+                Text(battery.toString(), Modifier.forTheEye(), style = Omb.text.meta.tight(), color = if (connected) c.onPrimary else c.surface)
             }
         }
     }
@@ -689,7 +691,7 @@ private fun WeekStrip(
                 Text(weekdayLetter(sd.date), style = Omb.text.meta, color = if (on) c.onPrimary else c.textSecondary)
                 Text(
                     sd.date.dayOfMonth.toString(),
-                    style = OmbType.chip.copy(fontSize = 17.sp, lineHeight = 20.sp),
+                    style = Omb.text.cardTitle,
                     color = if (on) c.onPrimary else c.text,
                     textAlign = TextAlign.Center,
                 )
@@ -736,7 +738,7 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val room = (maxWidth - 8.dp * (progress.size - 1)) / progress.size - 20.dp
                 val words = progress.flatMap { goalOf(it.goal).split(' ') }
-                if (labelWidth(progress.mapNotNull { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
+                if (labelWidth(progress.mapNotNull { it.figure() }, Omb.text.figureM) <= room && labelWidth(words, Omb.text.meta) <= room) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
                     }
@@ -750,8 +752,6 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
         }
     }
 }
-
-private val goalFigure = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.025).em)
 
 /** A goal's ring over its number and what was asked for, or with [wide] beside them. */
 @Composable
@@ -769,7 +769,7 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
         }
     }
     val texts = @Composable {
-        FigureText(p.figure(), goalFigure, fg, maxLines = 1)
+        FigureText(p.figure(), Omb.text.figureM, fg, maxLines = 1)
         Text(goalOf(p.goal), style = Omb.text.meta, color = fg, textAlign = if (wide) TextAlign.Start else TextAlign.Center)
     }
     val said = "${stringResource(p.goal.kind.label)}: ${p.text()}"

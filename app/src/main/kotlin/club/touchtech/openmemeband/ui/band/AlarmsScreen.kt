@@ -191,12 +191,12 @@ private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(clock.time, style = BandType.alarmTime, color = fg)
-                if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.figureM, color = fg, modifier = Modifier.padding(bottom = 4.dp))
+            Row {
+                Text(clock.time, Modifier.alignByBaseline(), style = Omb.text.figureXL, color = fg)
+                if (clock.amPm != null) Text(" " + clock.amPm, Modifier.alignByBaseline(), style = Omb.text.figureM, color = fg)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                alarmRepeatText(alarm)?.let { Text(it, style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = fg) }
+                alarmRepeatText(alarm)?.let { Text(it, style = Omb.text.note, color = fg) }
                 if (alarm.smart) IconChip(stringResource(R.string.alarms_smart), R.drawable.ic_bedtime, c.surface, c.onPrimaryContainer)
                 if (alarm.repeat == AlarmRepeat.OTHER) IconChip(stringResource(R.string.alarms_other), null, c.sunContainer, c.onSunContainer)
                 // Such an alarm goes by a list of days, and the band has none.
@@ -328,11 +328,9 @@ private fun AlarmEditorSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-                Text(clock.time, style = BandType.editorTime, color = Omb.colors.text, maxLines = 1)
-                if (clock.amPm != null) {
-                    Text(" " + clock.amPm, style = Omb.text.figureM, color = Omb.colors.text, maxLines = 1, modifier = Modifier.padding(bottom = 14.dp))
-                }
+            Row(Modifier.weight(1f)) {
+                Text(clock.time, Modifier.alignByBaseline(), style = Omb.text.figureXXL, color = Omb.colors.text, maxLines = 1)
+                if (clock.amPm != null) Text(" " + clock.amPm, Modifier.alignByBaseline(), style = Omb.text.figureM, color = Omb.colors.text, maxLines = 1)
             }
             Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(22.dp), tint = Omb.colors.primary)
         }
