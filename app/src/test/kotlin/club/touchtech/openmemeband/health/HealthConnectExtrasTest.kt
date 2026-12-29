@@ -5,6 +5,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.workouts.WorkoutsViewModel
 import java.time.Duration
+import java.time.ZoneOffset
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -41,6 +42,38 @@ class HealthConnectExtrasTest {
         assertEquals(emptyList<HealthConnectExtras.NotedSet>(), sets.during(run(1_000, metres = 0).copy(start = start + 5_000, end = start + 6_000)))
         assertEquals(emptyList<HealthConnectExtras.NotedSet>(), HealthConnectExtras.NotedSets(emptyList()).during(run(1_000, metres = 0)))
     }
+
+    @Test
+    fun `a set written down once the workout was over isn't sent, and the others keep their places`() {
+        val session = squats(StrengthLog.Entry(10, 60.0, start + 100), StrengthLog.Entry(10, 60.0, start + 101, later = true), StrengthLog.Entry(10, 60.0, start + 300))
+        val sets = HealthConnectExtras.NotedSets(listOf(session)).during(run(1_000, metres = 0))
+        assertEquals("nobody knows when it was done", listOf(start + 100 to 0, start + 300 to 2), sets.map { it.set.at to it.index })
+    }
+
+    @Test
+    fun `a session that only the phone knows ends with the last set that has a time`() {
+        val timed = arrayOf(StrengthLog.Entry(10, 60.0, start + 100), StrengthLog.Entry(10, 60.0, start + 300))
+        fun sent(vararg sets: StrengthLog.Entry) = HealthConnectExtras.strength(squats(*sets), ZoneOffset.UTC) { error("not to be made") }
+        val without = sent(*timed)!!
+        val more = sent(*timed, *Array(9) { StrengthLog.Entry(8, 60.0, start + 301 + it, later = true) })!!
+        assertEquals(start + 300, more.end)
+        assertEquals("what is there says all of it already", without.hash, more.hash)
+        assertEquals("none of its sets has a time", null, sent(*Array(9) { StrengthLog.Entry(8, 60.0, start + 60L * it, later = true) }))
+    }
+
+    @Test
+    fun `what the sets of a workout were sent as doesn't change with the version of the app`() {
+        val sets = listOf(
+            HealthConnectExtras.NotedSet("Supino", 0, StrengthLog.Entry(12, 20.0, start + 60, warmUp = true)),
+            HealthConnectExtras.NotedSet("Supino", 1, StrengthLog.Entry(8, 62.5, start + 180, wrist = true)),
+            HealthConnectExtras.NotedSet("Barra fixa", 0, StrengthLog.Entry(9, null, start + 400)),
+        )
+        // The numbers of build 100270. With others every workout that has sets would go once more.
+        assertEquals(-362_292_645, HealthConnectExtras.noted(sets))
+        assertEquals(1_760_578_307, HealthConnectExtras.noted(sets, "plan", 7))
+    }
+
+    private fun squats(vararg sets: StrengthLog.Entry) = StrengthLog.Session("1", start, listOf(StrengthLog.Exercise("Agachamento", sets.asList())))
 
     @Test
     fun `exercises are named in both languages, the specific before the general`() {

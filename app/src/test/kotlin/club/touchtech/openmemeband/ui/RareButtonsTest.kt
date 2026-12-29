@@ -361,6 +361,7 @@ class RareButtonsTest : RealApp() {
         workout(now)
         open()
         go(Route.StrengthSession(now))
+        tap(s(R.string.later_more))
         type(s(R.string.traxk_strength_exercise), "Supino")
         assertSees("Da última vez: 8")
         assertSees(s(R.string.traxk_strength_recorded))
