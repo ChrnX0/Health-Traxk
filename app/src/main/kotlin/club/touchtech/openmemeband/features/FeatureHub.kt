@@ -504,7 +504,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { schedule.refresh() }
                 runCatching { bandApps.onReady(); navigation.onBandInReach() }
                 runCatching { files.refresh() }
-                // The camera read goes after the settings reads: the band drops a second System request sent in a burst.
+                // The camera read goes after the settings, which are read one at a time: see there.
                 runCatching {
                     bandSettings.refreshAll {
                         runCatching { camera.onReady() }

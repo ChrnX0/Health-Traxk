@@ -544,9 +544,23 @@ class ActivitySyncerTest {
         link.onSend = {}
         syncer.sync(background = false)
         advanceTimeBy(40_002)
-        assertEquals(listOf("8/1", "8/2"), link.commands)
+        assertEquals("each asked for twice", listOf("8/1", "8/1", "8/2", "8/2"), link.commands)
         assertTrue(syncer.status.value.interrupted)
         assertFalse(syncer.status.value.running)
+    }
+
+    /** Someone who is looking has the band asked as soon as it logs in, when it has much else to say. */
+    @Test
+    fun `a list that doesn't come is asked for once more`() = runTest {
+        today = listOf(file(3_000))
+        earlier = listOf(file(1_000))
+        start()
+        val missed = mutableSetOf("8/1", "8/2")
+        link.onSend = { if (!missed.remove(FakeBandLink.commandOf(it))) answer(it) }
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertEquals("2 of 2 files", syncer.status.value.lastResult)
+        assertEquals(listOf("8/1", "8/1", "8/2", "8/2", "8/3", "8/5", "8/3", "8/5"), link.commands)
     }
 
     @Test
