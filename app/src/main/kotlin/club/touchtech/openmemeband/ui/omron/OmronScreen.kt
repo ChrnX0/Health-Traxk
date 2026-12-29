@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.OwnReading
 import club.touchtech.openmemeband.health.kinds
 import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
@@ -91,6 +92,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
     val read by vm.readings(model).collectAsStateWithLifecycle()
     val byConnect by vm.byOmronConnect(model).collectAsStateWithLifecycle()
     val proven by vm.proven.collectAsStateWithLifecycle()
+    val provenAlone by vm.provenAlone.collectAsStateWithLifecycle()
     val pairing = retain(model) { OmronPairing(reader) }
     var shown by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +104,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
     val none = read?.isEmpty() == true
     val months = remember(read) { readings.groupBy { YearMonth.from(it.reading.at) } }
     val unsent = notAllowed(model)
+    val alone = state.on && PhoneOmronAir.canWait
 
     PushedScreen(stringResource(model.title), onBack = { navigator.back() }, actions = { if (model !in proven) TestingSeal() }, gap = 0.dp) {
         readings.firstOrNull()?.let { newest -> card("newest") { Newest(newest) } }
@@ -109,6 +112,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
             if (state.on || state.trouble != null) {
                 if (none) card("none") { EmptyCard(stringResource(R.string.omron_none), stringResource(R.string.omron_none_sub)) }
                 card("read") { Read(reader, state, onPair = { pairing.open() }) }
+                if (alone) card("alone") { OmronAlone(vm, reader, state) }
             } else {
                 card("person") {
                     StatusBanner(
@@ -128,7 +132,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
             card("pair") { PillButton(stringResource(R.string.omron_pair), { pairing.open() }, Modifier.fillMaxWidth(), large = true) }
             card("other-way") { OtherWay(byConnect) { navigator.push(if (byConnect == null) Route.SettingsSub(SettingsPage.OTHER_APPS) else Route.OtherAppMetric(model.kinds.first())) } }
         }
-        card("notes") { Notes(model, proven = model in proven) }
+        card("notes") { Notes(model, proven = model in proven, alone, provenAlone = model in provenAlone) }
         measured(months, onOpen = { shown = it.id })
     }
 
@@ -278,12 +282,14 @@ private fun OtherWay(last: Long?, onOpen: () -> Unit) = Column(verticalArrangeme
     }
 }
 
+/** How it works. [alone]: the page has the switch that has the device read by itself. */
 @Composable
-private fun Notes(model: OmronModel, proven: Boolean) {
+private fun Notes(model: OmronModel, proven: Boolean, alone: Boolean, provenAlone: Boolean) {
     val notes = listOfNotNull(
         R.string.omron_note_weight.takeIf { model == OmronModel.SCALE },
         R.string.omron_note_reads, R.string.omron_note_kept, model.pick(R.string.omron_note_scale, R.string.omron_note_monitor), R.string.omron_note_clock,
-        R.string.omron_note_unseen.takeIf { !proven }, model.pick(R.string.omron_note_estimates, R.string.omron_note_doctor),
+        R.string.omron_note_alone.takeIf { alone }, R.string.omron_note_unseen.takeIf { !proven }, R.string.omron_note_alone_unseen.takeIf { alone && !provenAlone },
+        model.pick(R.string.omron_note_estimates, R.string.omron_note_doctor),
     )
     Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works), modifier = Modifier.onPage())
 }

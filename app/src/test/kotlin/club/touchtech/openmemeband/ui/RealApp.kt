@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.BaseBundle
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcelable
@@ -90,8 +91,11 @@ import java.net.ProxySelector
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.SimpleTimeZone
+import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
@@ -197,7 +201,8 @@ abstract class RealApp {
         meanwhile: () -> Unit = {},
     ) {
         endScreen()
-        app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
+        // Android 11 and before have no such choice.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-notnight-xhdpi")
         readOnePicture(app.cacheDir)
@@ -224,6 +229,8 @@ abstract class RealApp {
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        // Before Android 13 what only the app itself may send it goes by a permission of its own, which a phone gives it with the installation.
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         leaveNothing()
         // The stores are one per process as well. What they read by themselves, such as a corrected night, the weights of the score or the name of
         // a place, they would look for among the files of the first test.
@@ -870,6 +877,17 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
+    protected fun later(minutes: Int) {
+        TimeZone.setDefault(ahead(minutes * 60))
+    }
+
+    /** A place where it is [seconds] later than here. Asked for one with seconds in its name, the TimeZone of Java 17 gives Greenwich. */
+    protected fun ahead(seconds: Int): TimeZone {
+        val offset = ZoneOffset.ofTotalSeconds(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 + seconds)
+        return SimpleTimeZone(offset.totalSeconds * 1000, "GMT" + offset.id.removePrefix("Z"))
     }
 
     /**

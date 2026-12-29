@@ -285,6 +285,9 @@
         <receiver
             android:name=".features.PressureReminder$Receiver"
             android:exported="false" />
+        <receiver
+            android:name=".omron.OmronWake"
+            android:exported="false" />
 
         <!-- Optional home-screen widgets. Only the system can send the update action. -->
         <receiver

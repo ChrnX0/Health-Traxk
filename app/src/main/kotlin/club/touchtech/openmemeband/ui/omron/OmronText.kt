@@ -114,6 +114,7 @@ internal val OmronTrouble.title: Int
         OmronTrouble.OTHER_MODEL -> R.string.omron_other_model
         OmronTrouble.NOT_KEPT -> R.string.omron_not_kept
         OmronTrouble.NOT_STORED -> R.string.omron_not_stored
+        OmronTrouble.ASKS -> R.string.omron_asks
     }
 
 /** Why, or what the person can do about it. [name] is what the device calls itself, when it is another model. [pairing]: its "P" has to blink. */
@@ -133,4 +134,5 @@ internal fun OmronTrouble.why(model: OmronModel, name: String? = null, pairing: 
     OmronTrouble.OTHER_MODEL -> if (name != null) stringResource(R.string.omron_other_model_named, name, model.code) else stringResource(R.string.omron_other_model_sub, model.code)
     OmronTrouble.NOT_KEPT -> stringResource(R.string.omron_not_kept_sub)
     OmronTrouble.NOT_STORED -> stringResource(R.string.cpap_not_stored_sub)
+    OmronTrouble.ASKS -> stringResource(R.string.omron_asks_sub)
 }

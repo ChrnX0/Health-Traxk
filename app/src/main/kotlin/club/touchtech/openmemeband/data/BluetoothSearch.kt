@@ -81,7 +81,8 @@ internal object BluetoothSearch {
         }
     }
 
-    private fun ready(context: Context) {
+    /** Throws a [NoSearchException] when the phone can't search as things stand. */
+    fun ready(context: Context) {
         if (!isAllowed(context)) throw refused()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && context.getSystemService(LocationManager::class.java)?.isLocationEnabled != true) {
             throw NoSearchException(NoSearch.LOCATION_OFF, "this Android searches only with the location on")

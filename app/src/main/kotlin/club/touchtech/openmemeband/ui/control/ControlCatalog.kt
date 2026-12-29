@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.cpapProofs
 import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
@@ -204,6 +205,7 @@ private fun omronItem(model: OmronModel, @StringRes words: Int) = ControlItem(
         val state = it.omron.getValue(model)
         when {
             state.trouble?.unpaired == true -> stringResource(R.string.omron_row_again)
+            state.trouble == OmronTrouble.ASKS -> stringResource(R.string.omron_row_asks)
             state.paired && state.person == null -> stringResource(R.string.omron_row_person)
             else -> onOff(state.on)
         }
