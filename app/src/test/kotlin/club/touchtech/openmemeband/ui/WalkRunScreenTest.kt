@@ -34,6 +34,8 @@ import club.touchtech.openmemeband.protocol.hometest.WalkRun.Stage
 import club.touchtech.openmemeband.protocol.hometest.Walked
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.update.UpdateHold
+import club.touchtech.openmemeband.update.holdsUpdate
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -505,6 +507,15 @@ class WalkRunScreenTest : RealUse() {
         time(12, speed = 0.0, bpm = 116)
         assertGone("Parar a caminhada?")
         assertSees("Fique em pé, sem andar")
+    }
+
+    @Test
+    fun `an update waits while a walk is under way, which closing the app would lose`() {
+        assertNull(app.features.holdsUpdate())
+        begun(bpm = 84)
+        assertEquals(UpdateHold.WALK, app.features.holdsUpdate())
+        time(362, speed = 1.5, bpm = 118)
+        assertEquals("the minute of standing still is part of it", UpdateHold.WALK, app.features.holdsUpdate())
     }
 
     @Test
