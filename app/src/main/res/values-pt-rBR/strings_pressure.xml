@@ -52,7 +52,7 @@
 
     <!-- Como medir -->
     <string name="bp_how">Como medir em casa</string>
-    <string name="bp_how_days">Por 4\u00A0a\u00A06\u00A0dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 1 ou 2\u00A0minutos entre uma e outra.</string>
+    <string name="bp_how_days">Por 4\u00A0a\u00A06\u00A0dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 2\u00A0minutos entre uma e outra.</string>
     <string name="bp_how_before">Meça antes do café da manhã e antes do jantar, e antes do remédio da pressão, se você toma algum. Depois de comer, espere 2\u00A0horas.</string>
     <string name="bp_how_rest">Nos 30\u00A0minutos antes, não fume, não tome café e não faça exercício. Esvazie a bexiga, sente-se e descanse 5\u00A0minutos.</string>
     <string name="bp_how_sit">Costas apoiadas na cadeira, pernas descruzadas, pés no chão. Não fale enquanto mede, nem entre uma medida e outra.</string>
@@ -80,22 +80,22 @@
     <string name="bp_report_before">O que foi medido antes das %1$s conta no dia anterior.</string>
     <string name="bp_report_limit">Pelas diretrizes brasileiras de 2023 e 2025, a média em casa é alta a partir de 130/80. A de 2023 pede pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite, 15 em 5\u00A0dias ou 18 em 6\u00A0dias. Quem avalia é o médico.</string>
 
-    <!-- A semana de medidas: na hora escolhida o celular e a pulseira pedem o que falta medir de manhã ou à noite -->
+    <!-- A semana de medidas: na hora escolhida o celular e a pulseira pedem o que falta medir de manhã ou à noite. O que fazer vem primeiro: fechada, a notificação tem uma linha só, que a letra grande corta. -->
     <string name="bp_week_remind_channel">Semana de medidas da pressão</string>
     <string name="bp_week_remind_title">Medir a pressão</string>
-    <string name="bp_week_remind_morning">Dia\u00A0%1$d\u00A0de\u00A0%2$d, de manhã: meça três vezes.</string>
-    <string name="bp_week_remind_evening">Dia\u00A0%1$d\u00A0de\u00A0%2$d, à noite: meça três vezes.</string>
+    <string name="bp_week_remind_morning">Meça três vezes. Dia\u00A0%1$d\u00A0de\u00A0%2$d, de manhã.</string>
+    <string name="bp_week_remind_evening">Meça três vezes. Dia\u00A0%1$d\u00A0de\u00A0%2$d, à noite.</string>
     <plurals name="bp_week_remind_morning_left">
-        <item quantity="one">Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã: falta %1$d\u00A0medida.</item>
-        <item quantity="many">Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã: faltam %1$d\u00A0medidas.</item>
-        <item quantity="other">Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã: faltam %1$d\u00A0medidas.</item>
+        <item quantity="one">Falta %1$d\u00A0medida. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
+        <item quantity="many">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
+        <item quantity="other">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
     </plurals>
     <plurals name="bp_week_remind_evening_left">
-        <item quantity="one">Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite: falta %1$d\u00A0medida.</item>
-        <item quantity="many">Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite: faltam %1$d\u00A0medidas.</item>
-        <item quantity="other">Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite: faltam %1$d\u00A0medidas.</item>
+        <item quantity="one">Falta %1$d\u00A0medida. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
+        <item quantity="many">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
+        <item quantity="other">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
     </plurals>
-    <string name="bp_week_remind_how">Antes, sente-se e descanse 5\u00A0minutos. Espere 1 ou 2\u00A0minutos entre uma medida e outra.</string>
+    <string name="bp_week_remind_how">Antes, sente-se e descanse 5\u00A0minutos. Espere 2\u00A0minutos entre uma medida e outra.</string>
 
     <!-- A semana de medidas na página: a oferta, o que falta medir hoje, os dias e o fim -->
     <string name="bp_week">Semana de medidas</string>

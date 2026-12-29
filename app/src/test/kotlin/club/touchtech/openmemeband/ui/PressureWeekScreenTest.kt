@@ -30,7 +30,7 @@ class PressureWeekScreenTest : RealPressure() {
     private val why = "Para saber se a pressão em casa é alta ou normal, as diretrizes pedem três medidas de manhã e três à noite, de 4 a 6 dias seguidos. " +
         "O app acompanha e lembra você na hora."
     private val offer = listOf(title, why, "Começar")
-    private val before = "Antes, sente-se e descanse 5 minutos. Espere 1 ou 2 minutos entre uma medida e outra."
+    private val before = "Antes, sente-se e descanse 5 minutos. Espere 2 minutos entre uma medida e outra."
     private val bandOnly = "O celular não mostra as notificações do app: só a pulseira avisa"
 
     @After

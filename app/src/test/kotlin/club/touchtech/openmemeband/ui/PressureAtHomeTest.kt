@@ -409,7 +409,7 @@ class PressureAtHomeTest : RealPressure() {
         assertSees("Nenhuma medida ainda")
         assertGone("Média em casa")
         tap("Como medir em casa")
-        assertSees("Por 4 a 6 dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 1 ou 2 minutos entre uma e outra.")
+        assertSees("Por 4 a 6 dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 2 minutos entre uma e outra.")
     }
 
     @Test

@@ -47,9 +47,9 @@
     <string name="bp_out">not in the average</string>
     <string name="bp_report">PDF report</string>
 
-    <!-- How to measure -->
+    <!-- How to measure. Between two of them the guidelines ask for 1 or 2 minutes, and the manual of the HEM-6232T for 2 or 3: 2 does for both. -->
     <string name="bp_how">How to measure at home</string>
-    <string name="bp_how_days">For 4\u00A0to\u00A06\u00A0days in a row, measure three times in the morning and three times from the end of the afternoon on, 1 or 2\u00A0minutes apart.</string>
+    <string name="bp_how_days">For 4\u00A0to\u00A06\u00A0days in a row, measure three times in the morning and three times from the end of the afternoon on, 2\u00A0minutes apart.</string>
     <string name="bp_how_before">Measure before breakfast and before dinner, and before the medicine for blood pressure if you take any. After a meal, wait 2\u00A0hours.</string>
     <string name="bp_how_rest">For 30\u00A0minutes before, no smoking, no coffee and no exercise. Empty your bladder, sit down and rest for 5\u00A0minutes.</string>
     <string name="bp_how_sit">Back against the chair, legs uncrossed, feet on the floor. Don’t talk while it measures, nor between one time and the next.</string>
@@ -77,20 +77,20 @@
     <string name="bp_report_before">What was measured before %1$s counts for the day before.</string>
     <string name="bp_report_limit">By the Brazilian guidelines of 2023 and 2025, the average at home is high from 130/80 on. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. What it means is for the doctor to say.</string>
 
-    <!-- The week of measurements: at the hour that was chosen the phone and the wrist ask for what is left to measure in the morning or in the evening -->
+    <!-- The week of measurements: at the hour that was chosen the phone and the wrist ask for what is left to measure in the morning or in the evening. What is to be done comes first: closed, a notification has one line, which large letters cut. -->
     <string name="bp_week_remind_channel">Week of blood pressure measurements</string>
     <string name="bp_week_remind_title">Blood pressure check</string>
-    <string name="bp_week_remind_morning">Day\u00A0%1$d\u00A0of\u00A0%2$d, morning: measure three times.</string>
-    <string name="bp_week_remind_evening">Day\u00A0%1$d\u00A0of\u00A0%2$d, evening: measure three times.</string>
+    <string name="bp_week_remind_morning">Measure three times. Day\u00A0%1$d\u00A0of\u00A0%2$d, morning.</string>
+    <string name="bp_week_remind_evening">Measure three times. Day\u00A0%1$d\u00A0of\u00A0%2$d, evening.</string>
     <plurals name="bp_week_remind_morning_left">
-        <item quantity="one">Day\u00A0%2$d\u00A0of\u00A0%3$d, morning: %1$d\u00A0measurement to go.</item>
-        <item quantity="other">Day\u00A0%2$d\u00A0of\u00A0%3$d, morning: %1$d\u00A0measurements to go.</item>
+        <item quantity="one">%1$d\u00A0measurement to go. Day\u00A0%2$d\u00A0of\u00A0%3$d, morning.</item>
+        <item quantity="other">%1$d\u00A0measurements to go. Day\u00A0%2$d\u00A0of\u00A0%3$d, morning.</item>
     </plurals>
     <plurals name="bp_week_remind_evening_left">
-        <item quantity="one">Day\u00A0%2$d\u00A0of\u00A0%3$d, evening: %1$d\u00A0measurement to go.</item>
-        <item quantity="other">Day\u00A0%2$d\u00A0of\u00A0%3$d, evening: %1$d\u00A0measurements to go.</item>
+        <item quantity="one">%1$d\u00A0measurement to go. Day\u00A0%2$d\u00A0of\u00A0%3$d, evening.</item>
+        <item quantity="other">%1$d\u00A0measurements to go. Day\u00A0%2$d\u00A0of\u00A0%3$d, evening.</item>
     </plurals>
-    <string name="bp_week_remind_how">First sit down and rest for 5\u00A0minutes. Wait 1 or 2\u00A0minutes between measurements.</string>
+    <string name="bp_week_remind_how">First sit down and rest for 5\u00A0minutes. Wait 2\u00A0minutes between measurements.</string>
 
     <!-- The week of measurements on the page: the offer, what is left to measure today, the days and the end -->
     <string name="bp_week">Week of measurements</string>

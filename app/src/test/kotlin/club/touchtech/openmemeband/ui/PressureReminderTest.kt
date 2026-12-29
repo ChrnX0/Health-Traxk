@@ -43,6 +43,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowSystemClock
@@ -181,11 +182,26 @@ class PressureReminderTest : RealUse() {
         assertEquals("buzzes on the wrist", 1, buzzes())
     }
 
+    /** Closed, a notification has one line under its title, and large letters cut it. */
+    @Test
+    fun `what is to be done is read with any size of letters, also while it is closed`() {
+        RuntimeEnvironment.setQualifiers("+w384dp-h832dp-xhdpi")
+        begins()
+        rings()
+        assertTold(MORNING)
+        val seen = listOf(1f, 1.3f, 1.5f, 2f).associateWith { letters ->
+            RuntimeEnvironment.setFontScale(letters)
+            notice().cutTexts(app, opened = false).filter { "Dia" in it }.map { it.substringAfter("ends at ") }
+        }
+        assertEquals("not even the largest letters cut it: nothing was tried", 1, seen.getValue(2f).size)
+        assertEquals(emptyMap<Float, List<String>>(), seen.filterValues { all -> all.any { !it.startsWith("\"Meça três vezes.") } })
+    }
+
     @Test
     fun `in the evening it says so, and which of the days it is`() {
         begins(19, 50) { plan(from = today.minusDays(1), days = 4) }
         rings()
-        assertTold("Dia 2 de 4, à noite: meça três vezes.")
+        assertTold("Meça três vezes. Dia 2 de 4, à noite.")
         assertWakesAt(today.plusDays(1).atTime(7, 0))
     }
 
@@ -195,7 +211,7 @@ class PressureReminderTest : RealUse() {
         begins(0, 20) { plan(evening = "00:30") }
         assertWakesAt(today.plusDays(1).atTime(0, 30))
         rings()
-        assertTold("Dia 1 de 5, à noite: meça três vezes.")
+        assertTold("Meça três vezes. Dia 1 de 5, à noite.")
     }
 
     @Test
@@ -240,16 +256,16 @@ class PressureReminderTest : RealUse() {
         begins()
         measures("06:40")
         rings()
-        assertTold("Dia 1 de 5, de manhã: faltam 2 medidas.")
+        assertTold("Faltam 2 medidas. Dia 1 de 5, de manhã.")
         app.features.onClockChanged()
         settle(1_500)
-        assertTold("Dia 1 de 5, de manhã: faltam 2 medidas.")
+        assertTold("Faltam 2 medidas. Dia 1 de 5, de manhã.")
         reminder.keep(Week(plan(morning = "07:30"), true))
         assertTakenBack()
         measures("07:00")
         assertWakesAt(today.atTime(7, 30))
         rings()
-        assertTold("Dia 1 de 5, de manhã: falta 1 medida.")
+        assertTold("Falta 1 medida. Dia 1 de 5, de manhã.")
         assertEquals("buzzes on the wrist", 2, buzzes())
     }
 
@@ -293,7 +309,7 @@ class PressureReminderTest : RealUse() {
         begins()
         theirs("06:40")
         rings()
-        assertTold("Dia 1 de 5, de manhã: faltam 2 medidas.")
+        assertTold("Faltam 2 medidas. Dia 1 de 5, de manhã.")
         theirs("07:00")
         waitFor { app.features.health.readOthers(minGapSeconds = 0) }
         assertTakenBack()
@@ -369,7 +385,7 @@ class PressureReminderTest : RealUse() {
     fun `after the last evening nothing rings any more`() {
         begins(19, 50) { plan(from = today.minusDays(3), days = 4) }
         rings()
-        assertTold("Dia 4 de 4, à noite: meça três vezes.")
+        assertTold("Meça três vezes. Dia 4 de 4, à noite.")
         assertNothingRings()
         app.features.onClockChanged()
         settle(1_500)
@@ -459,7 +475,7 @@ class PressureReminderTest : RealUse() {
             later(11)
         }
         connected()
-        assertTold("Dia 2 de 5, de manhã: meça três vezes.")
+        assertTold("Meça três vezes. Dia 2 de 5, de manhã.")
     }
 
     @Test
@@ -513,17 +529,17 @@ class PressureReminderTest : RealUse() {
     fun `the evening's takes the place of the morning's`() {
         begins { plan(from = today.minusDays(1)) }
         rings()
-        assertTold("Dia 2 de 5, de manhã: meça três vezes.")
+        assertTold("Meça três vezes. Dia 2 de 5, de manhã.")
         atHour(20, 5) // of the same day or of the one before
         await { onWrist().any { "à noite" in it } }
-        assertTold("Dia ${LocalDate.now().toEpochDay() - reminder.week.value!!.plan.from.toEpochDay() + 1} de 5, à noite: meça três vezes.")
+        assertTold("Meça três vezes. Dia ${LocalDate.now().toEpochDay() - reminder.week.value!!.plan.from.toEpochDay() + 1} de 5, à noite.")
     }
 
     @Test
     fun `the morning's leaves also with an evening that has all it takes`() {
         begins { plan(from = today.minusDays(1)) }
         rings()
-        assertTold("Dia 2 de 5, de manhã: meça três vezes.")
+        assertTold("Meça três vezes. Dia 2 de 5, de manhã.")
         for (back in 0L..1L) measures("19:40", "19:42", "19:44", day = today.minusDays(back))
         atHour(20, 5)
         assertTakenBack()
@@ -623,8 +639,8 @@ class PressureReminderTest : RealUse() {
 
     private companion object {
         const val NAME = "Medir a pressão"
-        const val MORNING = "Dia 1 de 5, de manhã: meça três vezes."
-        const val HOW = "Antes, sente-se e descanse 5 minutos. Espere 1 ou 2 minutos entre uma medida e outra."
+        const val MORNING = "Meça três vezes. Dia 1 de 5, de manhã."
+        const val HOW = "Antes, sente-se e descanse 5 minutos. Espere 2 minutos entre uma medida e outra."
 
         /** The Health Connect of the app under test, there from the moment the app starts. */
         private var connect: FakeHealthConnect? = null
