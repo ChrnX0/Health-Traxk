@@ -31,6 +31,7 @@
     <string name="lift_to_beat">Recorde: %1$s</string>
     <string name="lift_took">recorde: %1$s</string>
     <string name="lift_none">Este exercício não tem mais séries anotadas.</string>
+    <string name="lift_empty_title">Nenhum exercício anotado</string>
     <string name="lift_empty">Depois da primeira série anotada, a evolução e os recordes de cada exercício aparecem aqui.</string>
     <string name="lift_how_max">1RM é a carga que dá para levantar uma vez só. A estimativa usa a conta de Brzycki, carga\u00A0× 36\u00A0÷ (37\u00A0− repetições), em séries de até 10 repetições. Acima disso, as seis contas comparadas em um estudo com 220 homens erraram.</string>
     <string name="lift_how_limit">A conta supõe uma série feita até não sair mais nenhuma: se sobrou força, seu máximo é maior. Ela foi conferida no supino; no leg press, em que se repete mais com a mesma parte do máximo, passa do real. Serve para comparar você com você mesmo, não para escolher uma carga a tentar.</string>

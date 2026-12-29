@@ -121,6 +121,7 @@ import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.SealedTitle
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -883,7 +884,6 @@ private fun StillCard(level: DayLevel) = DetailCard {
 @Composable
 private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthStore.Manual>) {
     val c = Omb.colors
-    val clock = rememberClock()
     val latest = listOf(ManualKind.HEART_RATE, ManualKind.BLOOD_PRESSURE, ManualKind.TEMPERATURE).mapNotNull { k -> manual.lastOrNull { it.kind == k } }
     val rows = latest.map { m ->
         val (icon, title, value) = when (m.kind) {
@@ -891,7 +891,7 @@ private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthSt
             ManualKind.BLOOD_PRESSURE -> Triple(R.drawable.ic_monitor_heart, stringResource(R.string.h_bp), listOfNotNull(m.value, m.value2).joinToString("/"))
             else -> Triple(R.drawable.ic_thermostat, stringResource(R.string.h_skin_temp), stringResource(R.string.today_celsius, "%.1f".format(Locale.getDefault(), m.value / 100.0)))
         }
-        Triple(icon, title to readingTime(m.time, clock), value)
+        Triple(icon, title to whenText(m.time), value)
     }
     RowGroup {
         rows.forEach { (icon, text, value) ->
@@ -987,7 +987,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
         if (d.stress.isNotEmpty()) item(key = "zones") { ZonesCard(d.stress.map { it.second }) }
         if (spot != null) {
             item(key = "spot") {
-                SpotCard(stringResource(R.string.today_stress_spot), readingTime(spot.time, rememberClock()), spot.value.toString())
+                SpotCard(stringResource(R.string.today_stress_spot), whenText(spot.time), spot.value.toString())
             }
         }
     }
@@ -1291,7 +1291,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
         }
         if (spot != null) {
             item(key = "spot") {
-                SpotCard(stringResource(R.string.today_spo2_spot), readingTime(spot.time, rememberClock()), stringResource(R.string.today_percent, spot.value))
+                SpotCard(stringResource(R.string.today_spo2_spot), whenText(spot.time), stringResource(R.string.today_percent, spot.value))
             }
         }
     }

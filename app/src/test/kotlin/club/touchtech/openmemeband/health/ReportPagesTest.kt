@@ -21,7 +21,7 @@ class ReportPagesTest {
     private val title = "Health-Traxk | Relatório de saúde"
     private val period = "Período: 25 de nov. de 2026 a 24 de dez. de 2026"
 
-    private fun night(n: Int) = Report.Line("7h 26m registrados\u00A0· origem: sincronização da pulseira", of = "Noite ${n + 1}")
+    private fun night(n: Int) = Report.Line("7h 26m", of = "Noite ${n + 1}")
 
     /** Two lines on the page. */
     private fun run(n: Int) = Report.Line(

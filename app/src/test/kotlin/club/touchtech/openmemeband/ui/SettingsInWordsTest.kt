@@ -12,7 +12,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
-import club.touchtech.openmemeband.ui.settings.dateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,6 +19,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** What the pages of settings tell of the phone, the band and what was learned reads as a person would say it. */
 class SettingsInWordsTest : RealApp() {
@@ -36,8 +36,12 @@ class SettingsInWordsTest : RealApp() {
         return start to end
     }
 
-    /** The day and the hour of [millis] as the pages of settings write them. */
-    private fun told(millis: Long) = dateTime(activity, millis).replace('\u00a0', ' ')
+    /** The day of [millis], today or the one before, and its hour, as every page writes them. */
+    private fun told(millis: Long, inside: Boolean = false): String {
+        val at = Instant.ofEpochMilli(millis).atZone(zone)
+        val day = if (at.toLocalDate() == LocalDate.now()) "Hoje" else "Ontem"
+        return "${if (inside) day.lowercase() else day}, ${DateTimeFormatter.ofPattern("HH:mm").format(at)}"
+    }
 
     /** The texts from [first] to [last], from the top of the page to its end. */
     private fun column(first: String, last: String): List<String> {
@@ -54,7 +58,7 @@ class SettingsInWordsTest : RealApp() {
         FirmwareAnswersStore.record(app, "Band 10", "3.2.7", answers, at)
         open()
         go(Route.SettingsSub(SettingsPage.FIRMWARE_MAP))
-        val said = told(at)
+        val said = told(at, inside = true)
         assertEquals(
             listOf("Band 10 · 3.2.7", "Estresse", "Respondeu · $said", "Frequência cardíaca", "Respondeu · $said", "SOS de emergência", "Recusou ou não respondeu · $said"),
             column("Band 10 · 3.2.7", "Recusou ou não respondeu · $said"),

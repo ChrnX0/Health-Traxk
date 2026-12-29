@@ -107,6 +107,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -204,7 +205,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
         val page = data ?: return@CardList
         val t = page.trends
         if (page.isEmpty) {
-            item(key = "empty") { EmptyCard() }
+            item(key = "empty") { EmptyCard(stringResource(R.string.trends_empty_title), stringResource(R.string.trends_empty_body)) }
             explore(navigator)
             return@CardList
         }
@@ -323,17 +324,6 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
             )
         }
         RoundNav(R.drawable.ic_chevron_right, stringResource(R.string.trends_next_period), enabled = back > 0) { onShift(1) }
-    }
-}
-
-@Composable
-private fun EmptyCard() {
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.trends_empty_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.trends_empty_body), style = Omb.text.body, color = Omb.colors.textSecondary)
     }
 }
 

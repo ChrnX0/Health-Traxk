@@ -270,7 +270,7 @@ internal fun OmronTroubleBanner(trouble: OmronTrouble, why: String) {
         OmronTrouble.LOCATION_OFF -> R.string.omron_location_open to Settings.ACTION_LOCATION_SOURCE_SETTINGS
         else -> null
     }
-    StatusBanner(Tone.WARN, Indicator.DOT, stringResource(trouble.title), why, settings?.let { stringResource(it.first) }, { settings?.let { context.openSafely(Intent(it.second)) } }, under = true)
+    StatusBanner(Tone.WARN, if (trouble == OmronTrouble.BLUETOOTH_OFF) Indicator.BLUETOOTH else Indicator.ATTENTION, stringResource(trouble.title), why, settings?.let { stringResource(it.first) }, { settings?.let { context.openSafely(Intent(it.second)) } }, under = true)
 }
 
 /** Everybody that the device knows by a number alone, told apart by what they measured last. */

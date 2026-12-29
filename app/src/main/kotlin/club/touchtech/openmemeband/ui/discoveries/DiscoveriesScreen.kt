@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import club.touchtech.openmemeband.protocol.discovery.NightSignature
 import club.touchtech.openmemeband.protocol.discovery.SleepConstancy
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -78,7 +79,7 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
         }
         val report = s.findings.report
         if (report.nights == 0) {
-            item(key = "coverage") { CoverageNote(report) }
+            item(key = "empty") { EmptyCard(stringResource(R.string.disc_empty_title), stringResource(R.string.disc_empty)) }
             return@PushedScreen
         }
         item(key = "usual") { UsualCard(report, s.findings.history) }

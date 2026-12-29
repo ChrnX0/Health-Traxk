@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.protocol.features.LightMovementSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureText
@@ -114,7 +115,8 @@ private fun DayPage(vm: LightViewModel, date: LocalDate, today: LocalDate, onDay
         val d = day ?: return@PageCards
         val light = d.light
         if (light == null) {
-            item(key = "empty") { EmptyCard(measuring) }
+            // On a day without a minute measured what is missing is the option, as far as this app knows, unless the band says that it is on.
+            item(key = "empty") { EmptyCard(stringResource(R.string.h_no_data_title), stringResource(if (measuring == true) R.string.h_no_data_body else R.string.light_off)) }
         } else {
             item(key = "light") { LightCard(light) }
             item(key = "chart") { LightChartCard(d, light) }
@@ -136,13 +138,6 @@ private fun DayPage(vm: LightViewModel, date: LocalDate, today: LocalDate, onDay
         }
     }
     if (table && day?.light != null) HoursTable(day, hour) { table = false }
-}
-
-/** On a day without a minute measured: what is missing is the option, as far as this app knows, unless the band says that it is on. */
-@Composable
-private fun EmptyCard(measuring: Boolean?) = DetailCard {
-    Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-    Text(stringResource(if (measuring == true) R.string.h_no_data_body else R.string.light_off), style = Omb.text.body, color = Omb.colors.textSecondary)
 }
 
 @Composable

@@ -8,6 +8,7 @@
     <string name="weeks_chart">%1$s per week</string>
     <string name="weeks_none">No workouts</string>
     <string name="weeks_empty">No workouts in these %1$d\u00A0weeks</string>
+    <string name="weeks_empty_text">Workouts recorded in the app or on the band show up here, week by week.</string>
     <string name="weeks_no_heart">No heart rate</string>
     <!-- What is usual in a week, at the end of the sentences below. -->
     <string name="weeks_range">%1$s\u00A0to\u00A0%2$s</string>

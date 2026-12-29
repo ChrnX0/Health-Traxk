@@ -21,7 +21,8 @@
         <item quantity="one">%1$,d\u00A0day with readings</item>
         <item quantity="other">%1$,d\u00A0days with readings</item>
     </plurals>
-    <string name="disc_coverage_empty">There are no nights yet. Sleep with the band on and sync.</string>
+    <string name="disc_empty_title">No nights yet</string>
+    <string name="disc_empty">Sleep with the band on and sync. What the app finds out in your nights shows up here.</string>
     <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Your usual</string>
     <string name="disc_usual_intro">The latest night against your own %1$d\u00A0weeks before it, without the nights you marked as unusual. About nine in ten nights fall inside the range, so one in ten outside is ordinary.</string>
@@ -99,7 +100,7 @@
     <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d\u00A0nights usually</string>
     <string name="disc_alike_not_cause">They go together. That doesn\'t show that one caused the other; a test on yourself gets closer to that.</string>
     <string name="disc_trial_title">Test on yourself</string>
-    <string name="disc_trial_intro">Does it change your nights? The app draws which nights are with and which are without, and compares at the end. \"I don\'t know\" is a common and fair answer.</string>
+    <string name="disc_trial_intro">Does it change your nights? The app draws which nights are with and which are without, and compares at the end. “I don\'t know” is a common and fair answer.</string>
     <string name="disc_trial_new">Start a test</string>
     <string name="disc_trial_tonight">Tonight: %1$s</string>
     <string name="disc_trial_with">WITH %1$s</string>

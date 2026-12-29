@@ -211,7 +211,7 @@ class NightRecordingsScreenTest : RealRecordings() {
         go(Route.NightRecordings)
         coming(RecordingSyncer.State(receiving = recording(at("23:40", 1, "07:30")).id, percent = 40))
         assertSees("Recebendo a gravação da noite")
-        assertSees("40% dela já está no celular.")
+        assertSees("40% dela já está no celular")
         coming(RecordingSyncer.State(problem = Problem.NO_ANSWER))
         assertGone("Recebendo a gravação da noite")
         assertSees("A pulseira não disse quais noites gravou")

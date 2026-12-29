@@ -32,7 +32,7 @@ class LightInUseTest : RealUse() {
         go(Tab.BAND)
         tap("O que ela mede")
         tap("Luz e movimento")
-        assertSees("Gasta mais bateria; quanto, ainda não foi medido.")
+        assertSees("Gasta mais bateria; quanto, ainda não foi medido")
     }
 
     private fun turn(on: Boolean) {

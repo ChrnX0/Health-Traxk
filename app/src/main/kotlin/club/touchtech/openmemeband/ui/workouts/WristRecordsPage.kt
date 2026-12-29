@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -15,6 +14,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.WristRecord
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -32,7 +32,6 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
-import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
  * Whether the band is told the records of the workouts, and which ones it is told. It can't be made to forget one, so the page says that and shows
@@ -65,7 +64,7 @@ internal fun WristRecordsPage(features: FeaturesViewModel = viewModel(), vm: Wor
             }
         }
         if (records == null) return@PushedScreen
-        if (records.isEmpty()) item(key = "empty") { NothingToSend() }
+        if (records.isEmpty()) item(key = "empty") { EmptyCard(stringResource(R.string.wrist_records_empty_title), stringResource(R.string.wrist_records_empty)) }
         records.groupBy { it.sport }.forEach { (sport, of) ->
             item(key = sport.name) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,10 +96,4 @@ internal fun WristRecordsPage(features: FeaturesViewModel = viewModel(), vm: Wor
             )
         }
     }
-}
-
-@Composable
-private fun NothingToSend() = Card {
-    CardHead(stringResource(R.string.wrist_records_empty_title), null, R.drawable.ic_trophy, Omb.colors.energy)
-    Text(stringResource(R.string.wrist_records_empty), style = Omb.text.body, color = Omb.colors.textSecondary)
 }

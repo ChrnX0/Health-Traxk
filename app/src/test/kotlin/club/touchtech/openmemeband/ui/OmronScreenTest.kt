@@ -66,7 +66,7 @@ class OmronScreenTest : RealOmron() {
         scale.weigh(0, today("00:03"), 81.9)
         tap("Ler agora")
         assertSees("Procurando a balança")
-        assertSees("Aperte o botão de Bluetooth dela uma vez.")
+        assertSees("Aperte o botão de Bluetooth dela uma vez")
         press(scale)
         assertSees("2 medidas novas")
         assertSees("81,9 kg")
