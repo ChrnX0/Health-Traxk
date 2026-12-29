@@ -9,12 +9,14 @@ import android.os.storage.StorageManager
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.ChosenDocuments
 import club.touchtech.openmemeband.backup.PreferencesTransfer
+import club.touchtech.openmemeband.data.ShadowPdf
 import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -25,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /**
  * A phone without room for the file that was asked for. That it's this has to be said, and not that the backup is no backup or that the connection is
@@ -97,6 +100,31 @@ class NoRoomTest : InTheMorning() {
         tap("Exportar relatório para Codex ou Antigravity")
         assertSees("Não foi possível exportar o arquivo.")
         assertFalse(sees("Confira a conexão"))
+    }
+
+    /** The name of its file is drawn, so nothing can lie in the way of it: here it's the writing itself that fails. */
+    @Test
+    @Config(shadows = [ShadowPdf::class])
+    fun `nor does a health report leave anyone guessing`() {
+        night(0, "23:00" to "07:00")
+        open()
+        tap("Todas")
+        tap("Relatório de saúde em PDF")
+        tap("Revisar relatório")
+        val told = listOf(
+            IOException("write failed: ENOSPC (No space left on device)") to "Sem espaço no celular. O arquivo não foi exportado.",
+            IOException("broken") to "Não foi possível criar ou compartilhar o PDF. Tente novamente.",
+        )
+        try {
+            for ((refusal, text) in told) {
+                ShadowPdf.refusal = refusal
+                tap("Compartilhar PDF")
+                assertSees(text)
+            }
+        } finally {
+            ShadowPdf.refusal = null
+        }
+        assertEquals(emptyList<String>(), File(shared, "health-reports").list().orEmpty().toList())
     }
 
     private val chosen = Uri.parse("content://files/chosen")
