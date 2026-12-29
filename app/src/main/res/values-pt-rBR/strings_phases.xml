@@ -802,12 +802,12 @@
     <string name="traxk_mark_hidden_body">Eles não contam em nenhum lugar do app. Traga de volta o que tiver ocultado por engano.</string>
     <string name="traxk_mark_restore">Trazer de volta</string>
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
-    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há nota.</string>
+    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há pontuação.</string>
     <string name="traxk_ready_hrv">VFC da noite</string>
     <string name="traxk_ready_sleep">Pontuação do sono</string>
     <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
-    <string name="traxk_ready_weight">%1$d%% da nota com os ajustes atuais</string>
+    <string name="traxk_ready_weight">%1$d%% da pontuação com os ajustes atuais</string>
     <string name="traxk_ready_out">Fora da conta</string>
     <string name="traxk_alert_channel">Alertas pessoais</string>
     <string name="traxk_alert_title">Alertas pessoais</string>

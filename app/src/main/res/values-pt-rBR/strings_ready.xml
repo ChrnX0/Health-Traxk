@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
-    <string name="ready_part">%1$d de 100\u00A0· %2$d%% da nota</string>
+    <string name="ready_part">%1$d de 100\u00A0· %2$d%% da pontuação</string>
     <string name="ready_ask">Bate com o que você sente?</string>
     <string name="ready_better">Estou melhor</string>
     <string name="ready_same">Bate</string>
     <string name="ready_worse">Estou pior</string>
-    <string name="ready_offer">Você discordou em %1$d de %2$d manhãs</string>
-    <string name="ready_offer_why">Passar %1$s de peso de “%2$s” para “%3$s” teria chegado mais perto do que você disse. Os dias passados são recalculados com os pesos novos.</string>
+    <plurals name="ready_left">
+        <item quantity="one">Falta %1$d\u00A0resposta para o app conferir se outros pesos batem mais com você.</item>
+        <item quantity="many">Faltam %1$d\u00A0respostas para o app conferir se outros pesos batem mais com você.</item>
+        <item quantity="other">Faltam %1$d\u00A0respostas para o app conferir se outros pesos batem mais com você.</item>
+    </plurals>
+    <plurals name="ready_looked">
+        <item quantity="one">A pontuação bateu em %2$d de %3$d\u00A0manhãs, e outros pesos não acertariam mais do que o acaso. Falta %1$d\u00A0resposta para conferir de novo.</item>
+        <item quantity="many">A pontuação bateu em %2$d de %3$d\u00A0manhãs, e outros pesos não acertariam mais do que o acaso. Faltam %1$d\u00A0respostas para conferir de novo.</item>
+        <item quantity="other">A pontuação bateu em %2$d de %3$d\u00A0manhãs, e outros pesos não acertariam mais do que o acaso. Faltam %1$d\u00A0respostas para conferir de novo.</item>
+    </plurals>
+    <string name="ready_offer">Você discordou em %1$d de %2$d\u00A0manhãs</string>
+    <string name="ready_offer_why">Passar %1$s de peso de “%2$s” para “%3$s” teria chegado mais perto do que você disse, e mais do que o acaso explicaria. Os dias passados são recalculados com os pesos novos.</string>
     <string name="ready_apply">Mudar os pesos</string>
     <string name="ready_not_now">Agora não</string>
     <string name="ready_applied">Pesos da recuperação alterados</string>

@@ -16,17 +16,20 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.protocol.activity.Readiness
@@ -42,6 +45,8 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What each input was worth this morning and how much of the score it makes up, so the number can be checked. */
 @Composable
@@ -74,10 +79,9 @@ internal fun ReadinessParts(score: Readiness.Score) {
 }
 
 /**
- * "Does this match how you feel?" and, once enough mornings disagreed the same way, the change of weights
- * that would have matched better. Nothing changes until the user takes it, and it can be undone.
+ * "Does this match how you feel?", what the answers are for and, once they ask for other weights by more than chance,
+ * the change that would have matched better. Nothing changes until the user takes it, and it can be undone.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
     val c = Omb.colors
@@ -87,8 +91,12 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
     val messages: AppMessages = viewModel()
     val day = date.toEpochDay()
     val changes by ReadinessFeedbackStore.changes.collectAsStateWithLifecycle()
+    val counting by GuidancePrefs.changes.collectAsStateWithLifecycle()
     val answer = remember(changes, day) { ReadinessFeedbackStore.answer(context, day) }
-    val proposal = remember(changes) { ReadinessFeedbackStore.proposal(context) }
+    // With the edition of the answers that it came of. The one before stays in sight until the new one is there.
+    val found by produceState<Pair<Long, ReadinessFeedback.Outcome>?>(null, changes, counting) {
+        value = withContext(Dispatchers.IO) { changes to ReadinessFeedbackStore.outcome(context) }
+    }
 
     fun setWeights(weights: Map<Readiness.Factor, Int>?) {
         ReadinessFeedbackStore.setWeights(context, weights, LocalDate.now().toEpochDay())
@@ -110,35 +118,54 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
                 OptionPill(label, on, Pick.ONE_OR_NONE) { ReadinessFeedbackStore.setAnswer(context, day, score, felt.takeIf { !on }) }
             }
         }
-        if (proposal != null) {
-            Column(
-                Modifier.fillMaxWidth().clip(OmbShapes.small).background(c.surface).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(stringResource(R.string.ready_offer, proposal.disagreed, proposal.answers), style = Omb.text.tileLabel, color = c.text)
-                Text(
-                    stringResource(
-                        R.string.ready_offer_why,
-                        counted(R.plurals.count_points, proposal.points),
-                        stringResource(readinessFactorName(proposal.from)),
-                        stringResource(readinessFactorName(proposal.to)),
-                    ),
-                    style = Omb.text.body,
-                    color = c.textSecondary,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton(stringResource(R.string.ready_apply), {
-                        val before = ReadinessFeedbackStore.weights(context)
-                        setWeights(proposal.weights)
-                        messages.show(resources.getString(R.string.ready_applied), resources.getString(R.string.band_undo), SnackbarDuration.Long) { setWeights(before) }
-                    })
-                    PillButton(
-                        stringResource(R.string.ready_not_now),
-                        { ReadinessFeedbackStore.turnDown(context, LocalDate.now().toEpochDay()) },
-                        style = PillStyle.TEXT,
-                    )
+        val (edition, outcome) = found ?: return@Column
+        val offer = outcome.offer
+        if (offer == null) {
+            Text(nextLook(outcome), style = Omb.text.rowSub, color = c.textSecondary)
+        } else {
+            WeightsOffer(offer) { taken ->
+                // A second tap finds the first one's weights, and would leave nothing to go back to.
+                if (edition != ReadinessFeedbackStore.changes.value) return@WeightsOffer
+                if (taken) {
+                    val before = ReadinessFeedbackStore.weights(context)
+                    setWeights(offer.weights)
+                    messages.show(resources.getString(R.string.ready_applied), resources.getString(R.string.band_undo), SnackbarDuration.Long) { setWeights(before) }
+                } else {
+                    ReadinessFeedbackStore.turnDown(context, LocalDate.now().toEpochDay())
                 }
             }
+        }
+    }
+}
+
+/** How many answers it still takes, and what came of those there were. */
+@Composable
+private fun nextLook(outcome: ReadinessFeedback.Outcome): String =
+    if (outcome.looked == 0) pluralStringResource(R.plurals.ready_left, outcome.missing, outcome.missing)
+    else pluralStringResource(R.plurals.ready_looked, outcome.missing, outcome.missing, outcome.agreed, outcome.looked)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeightsOffer(offer: ReadinessFeedback.Proposal, answered: (taken: Boolean) -> Unit) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.small).background(c.surface).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.ready_offer, offer.disagreed, offer.answers), style = Omb.text.tileLabel, color = c.text)
+        Text(
+            stringResource(
+                R.string.ready_offer_why,
+                counted(R.plurals.count_points, offer.points),
+                stringResource(readinessFactorName(offer.from)),
+                stringResource(readinessFactorName(offer.to)),
+            ),
+            style = Omb.text.body,
+            color = c.textSecondary,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(stringResource(R.string.ready_apply), { answered(true) })
+            PillButton(stringResource(R.string.ready_not_now), { answered(false) }, style = PillStyle.TEXT)
         }
     }
 }

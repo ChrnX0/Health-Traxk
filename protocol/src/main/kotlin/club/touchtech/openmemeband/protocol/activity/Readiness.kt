@@ -41,6 +41,9 @@ public object Readiness {
     /** A part below this can be named as the reason. */
     public const val LOW_PART: Int = 60
 
+    /** One more each time a part is worked out in another way: what was said of a score made the old way tells nothing of the new one. */
+    public const val ACCOUNT: Int = 2
+
     public enum class Factor { HRV, SLEEP, RESTING_HR, LOAD }
 
     public enum class Level { READY, STEADY, TAKE_IT_EASY }
@@ -93,14 +96,13 @@ public object Readiness {
             val load = inputs.formShare?.let(::formPart) ?: inputs.recoveryHours?.let(::recoveryPart)
             load?.let { add(Part(Factor.LOAD, it, weights.getValue(Factor.LOAD))) }
         }
-        val value = combine(parts)
+        val value = average(parts).roundToInt()
         val reason = parts.filter { it.score < LOW_PART }.maxByOrNull { (100 - it.score) * it.weight }?.factor
         return Score(value, level(value), parts, reason)
     }
 
     /** The weighted average of [parts], over the weights there are. */
-    internal fun combine(parts: List<Part>): Int =
-        (parts.sumOf { it.score * it.weight }.toDouble() / parts.sumOf { it.weight }.coerceAtLeast(1)).roundToInt()
+    internal fun average(parts: List<Part>): Double = parts.sumOf { it.score * it.weight }.toDouble() / parts.sumOf { it.weight }.coerceAtLeast(1)
 
     public fun level(score: Int): Level = when {
         score >= READY_FROM -> Level.READY
