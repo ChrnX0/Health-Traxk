@@ -13,11 +13,15 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.omron.Mishap
+import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
+import club.touchtech.openmemeband.omron.OmronWatch
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.omron.AloneSteps
+import club.touchtech.openmemeband.ui.omron.OmronAlone
 import club.touchtech.openmemeband.ui.omron.OmronTroubleBanner
 import club.touchtech.openmemeband.ui.omron.OmronVisit
 import club.touchtech.openmemeband.ui.omron.pick
@@ -158,6 +162,37 @@ class WholeOmronTest : RealOmron() {
                 }
             }
             look(R.string.omron_not_allowed_place)
+            dropScreen()
+        }
+        assertEquals("", found.joinToString("\n"))
+    }
+
+    /** Where the app may not show notifications, and before any real device has done it: then each of them has the most to say. */
+    @Test
+    fun `each way in which reading by itself can stand`() {
+        val on = OmronReader.State(paired = true, person = 0, alone = true)
+        val ways = listOf(
+            Triple(R.string.omron_alone_off, on.copy(alone = false), OmronWatch.State()),
+            Triple(R.string.omron_alone_waits, on, OmronWatch.State(listening = true)),
+            Triple(null, on, OmronWatch.State(again = System.currentTimeMillis())),
+            Triple(R.string.omron_alone_reads, on.copy(step = OmronStep.Reading(99, 100)), OmronWatch.State(listening = true)),
+            Triple(R.string.omron_alone_pair, on.copy(trouble = OmronTrouble.BOND_LOST), OmronWatch.State()),
+            Triple(R.string.omron_alone_asks, on.copy(trouble = OmronTrouble.ASKS), OmronWatch.State()),
+            Triple(R.string.omron_alone_no_bluetooth, on, OmronWatch.State(trouble = OmronTrouble.BLUETOOTH_OFF)),
+            Triple(R.string.omron_alone_not_allowed, on, OmronWatch.State(trouble = OmronTrouble.NOT_ALLOWED)),
+            Triple(R.string.omron_alone_tries, on.copy(missedAt = at("08:50")), OmronWatch.State(trouble = OmronTrouble.NO_SEARCH)),
+        )
+        for ((size, width, bold) in listOf(Triple(1f, 384, false), Triple(1.5f, 384, false), Triple(1.15f, 320, true), Triple(2f, 320, false))) for (language in listOf("pt-rBR", "en-rUS")) {
+            start(size, language, width, bold, height = 18_000)
+            activity.setContent {
+                OpenMemeBandTheme(reduceMotion = true) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((_, state, watch) in ways) OmronAlone(state, watch, proven = false, told = false, AloneSteps({}, {}, {}))
+                    }
+                }
+            }
+            for ((says) in ways) if (says != null) assertSees(word(says))
+            look(R.string.omron_alone_missed)
             dropScreen()
         }
         assertEquals("", found.joinToString("\n"))

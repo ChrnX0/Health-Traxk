@@ -67,7 +67,6 @@
     <string name="photo_face_asleep">Time on the always-on display</string>
     <string name="photo_face_asleep_sub">Only the outline of the numbers, on black. It shows if the always-on display is on, in the band’s own settings.</string>
     <string name="photo_face_date">Date</string>
-    <string name="photo_face_heart">Heart rate</string>
     <string name="photo_face_data_note">The numbers in the preview are examples.</string>
     <string name="photo_face_turns_one">With two photos or more, they can take turns on the watch face.</string>
     <string name="photo_face_turns_minute">Every minute</string>

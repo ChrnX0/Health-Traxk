@@ -10,14 +10,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SoftwareKeyStore
-import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.ui.nav.Navigator
-import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.omron.OmronTroubleBanner
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.time.Duration
@@ -31,11 +29,6 @@ import org.robolectric.Shadows.shadowOf
 
 /** Pairing a scale and a blood pressure monitor from their pages, and saying whose the measurements are. */
 class OmronPairingTest : RealOmron() {
-    private fun page(of: PretendOmron) {
-        open(height = 7_000)
-        go(Route.Omron(of.model))
-    }
-
     /** The person asks for the search, and holds the button of the device. */
     private fun search(device: PretendOmron) {
         tap("Parear com este celular")
@@ -43,9 +36,7 @@ class OmronPairingTest : RealOmron() {
         hold(device)
     }
 
-    private fun kilos() = app.features.health.store.bodyReadings(0, Long.MAX_VALUE).map { it.reading.kg }
-
-    private fun pressures() = app.features.health.store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic to it.reading.diastolic }
+    private fun highAndLow() = store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic to it.reading.diastolic }
 
     @Test
     fun `pairing the scale brings the weight of whoever the person says that they are, and of nobody else`() {
@@ -88,7 +79,7 @@ class OmronPairingTest : RealOmron() {
         tap("Usuário 2")
         assertClosed()
         assertSees("118/76")
-        assertEquals(listOf(118 to 76), pressures())
+        assertEquals(listOf(118 to 76), highAndLow())
     }
 
     @Test
@@ -250,7 +241,7 @@ class OmronPairingTest : RealOmron() {
         tap("Alça do painel")
         assertClosed()
         assertSees("Falta dizer quem é você")
-        assertEquals(emptyList<Pair<Int, Int>>(), pressures())
+        assertEquals(emptyList<Pair<Int, Int>>(), highAndLow())
         val key = monitor.key
         assertFalse("there is nothing of the person's to read yet", sees("Ler agora"))
         tap("Escolher")
@@ -351,7 +342,7 @@ class OmronPairingTest : RealOmron() {
         touches.forEach { it() }
         assertClosed()
         assertSees("141/90")
-        assertEquals(listOf(141 to 90), pressures())
+        assertEquals(listOf(141 to 90), highAndLow())
         assertEquals(0, reader(monitor).state.value.person)
     }
 
@@ -392,11 +383,6 @@ class OmronPairingTest : RealOmron() {
     }
 
     // --- what the phone needs ---
-
-    private fun notAllowed() {
-        shadowOf(app).denyPermissions(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
-        forgetWhatWasOpened()
-    }
 
     @Test
     fun `the search waits for the person to let the app use Bluetooth, and then goes on by itself`() {

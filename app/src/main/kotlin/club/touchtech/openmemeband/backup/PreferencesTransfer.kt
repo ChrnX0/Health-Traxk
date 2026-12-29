@@ -4,15 +4,17 @@ import android.content.Context
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
-import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -47,13 +49,14 @@ internal object PreferencesTransfer {
         "shared_prefs/sleep_briefing.xml",
     )
 
-    fun export(context: Context, uri: Uri): Int {
+    fun export(context: Context, uri: Uri): Int = context.writingTo(uri) { open -> write(context, open) }
+
+    private fun write(context: Context, open: () -> OutputStream): Int {
         runBlocking { Unsaved.tryAgain() }
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
         val files = PATHS.mapNotNull { path ->
             (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
         }
-        ZipOutputStream(out.buffered()).use { zip ->
+        ZipOutputStream(open().buffered()).use { zip ->
             val checksums = JSONObject()
             for ((path, bytes) in files) {
                 zip.putNextEntry(ZipEntry(path))
@@ -83,6 +86,7 @@ internal object PreferencesTransfer {
     internal fun stage(context: Context, open: () -> InputStream?): RestoreResult {
         val staging = staging(context)
         if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
+        var noRoom = false
         try {
             val files = linkedMapOf<String, ByteArray>()
             var manifest: JSONObject? = null
@@ -106,28 +110,25 @@ internal object PreferencesTransfer {
             if (others || m.optInt("format") != FORMAT || files.isEmpty() || checksums.length() != files.size) return RestoreResult.NotABackup
             if (files.any { (path, bytes) -> checksums.optString(path) != sha256(bytes) }) return RestoreResult.NotABackup
             files.forEach { (path, bytes) ->
-                File(staging, path).apply { parentFile?.mkdirs() }.writeBytes(bytes)
+                File(staging, path).withFolder().writeBytes(bytes)
             }
+            File(staging, AppBackup.WAITING).writeText("1")
             return RestoreResult.Staged(AppBackup.Summary(m.optLong("createdAt"), m.optString("versionName"), files.size))
         } catch (e: IOException) {
             LogBook.w("Preferences: unreadable file", e)
+            noRoom = e.isNoRoom()
         } catch (_: JSONException) {
             LogBook.w("Preferences: unreadable manifest")
         }
         staging.deleteRecursively()
-        return RestoreResult.NotABackup
+        return if (noRoom) RestoreResult.NoRoom else RestoreResult.NotABackup
     }
 
     fun cancel(context: Context) {
         staging(context).deleteRecursively()
     }
 
-    fun confirmAndRestart(context: Context) {
-        val staging = staging(context)
-        if (!staging.isDirectory) return
-        markConfirmed(context)
-        context.startOver()
-    }
+    fun confirmAndRestart(context: Context) = AppBackup.confirmAndRestart(context, staging(context))
 
     /** Puts confirmed settings in place. Call at startup, before any setting is read. */
     fun applyPending(context: Context) {
@@ -136,14 +137,10 @@ internal object PreferencesTransfer {
         if (!staging.exists() && !rollback.exists()) return
         // Only what the archive holds: a setting it lacks stays as it is on this phone.
         val paths = AppBackup.withCopies(PATHS.filter { File(staging, it).isFile || File(rollback, it).isFile })
-        when (RestoreFiles(context.dataDir, staging, rollback, paths).applyPending()) {
-            RestoreFiles.Result.INSTALLED -> LogBook.i("Preferences restored")
-            RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Preferences rolled back")
-            RestoreFiles.Result.NONE -> Unit
-        }
+        AppBackup.install("Preferences", RestoreFiles(context.dataDir, staging, rollback, paths))
     }
 
-    internal fun markConfirmed(context: Context) = File(staging(context), READY).writeText("1")
+    internal fun markConfirmed(context: Context) = AppBackup.confirm(staging(context))
 
     private fun staging(context: Context) = File(context.noBackupFilesDir, "restore-preferences")
 

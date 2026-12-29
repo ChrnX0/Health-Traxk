@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.vo2s
 import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.weighings
+import club.touchtech.openmemeband.health.whenRoom
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
@@ -360,29 +361,31 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             val sport = SportCodes.byCode(sportCode)
             val distance = s.distanceM?.takeIf { it > 0 && sport?.distance == true }
-            health.store.addConfirmedWorkout(
-                HealthStore.Workout(
-                    start = s.start,
-                    end = s.end,
-                    tz = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(s.start)).totalSeconds,
-                    sport = sportCode,
-                    // Freestyle: the family without a route, whatever the sport.
-                    fileSubtype = 8,
-                    durationS = (s.end - s.start).toInt(),
-                    distanceM = distance,
-                    kcal = s.activeKcal,
-                    avgHr = s.avgHeartRate,
-                    maxHr = s.maxHeartRate,
-                    minHr = s.minHeartRate,
-                    steps = s.steps,
-                    avgPaceS = distance?.takeIf { sport?.pace == true }?.let { ((s.end - s.start) * 1000 / it).toInt() },
-                    avgCadence = s.cadence,
-                    ascentM = null,
-                    descentM = null,
-                    load = null,
-                    effect = null,
-                ),
-            )
+            health.store.whenRoom {
+                addConfirmedWorkout(
+                    HealthStore.Workout(
+                        start = s.start,
+                        end = s.end,
+                        tz = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(s.start)).totalSeconds,
+                        sport = sportCode,
+                        // Freestyle: the family without a route, whatever the sport.
+                        fileSubtype = 8,
+                        durationS = (s.end - s.start).toInt(),
+                        distanceM = distance,
+                        kcal = s.activeKcal,
+                        avgHr = s.avgHeartRate,
+                        maxHr = s.maxHeartRate,
+                        minHr = s.minHeartRate,
+                        steps = s.steps,
+                        avgPaceS = distance?.takeIf { sport?.pace == true }?.let { ((s.end - s.start) * 1000 / it).toInt() },
+                        avgCadence = s.cadence,
+                        ascentM = null,
+                        descentM = null,
+                        load = null,
+                        effect = null,
+                    ),
+                )
+            }
         }
     }
 
@@ -395,7 +398,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** Takes away [w], which the user had confirmed, and what they said of it. */
     fun removeConfirmed(w: HealthStore.Workout) {
-        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
+        viewModelScope.launch(Dispatchers.IO) {
+            health.store.whenRoom { if (removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
+        }
     }
 
     // --- zones per sport (idea 056) ---

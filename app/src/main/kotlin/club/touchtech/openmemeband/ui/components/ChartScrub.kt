@@ -33,7 +33,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -52,6 +51,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -85,9 +85,10 @@ private const val PICK_SHOWN_MS = 4_000L
 
 /**
  * Makes a chart readable by touch. Tap it, or press and hold and then slide, and the nearest of
- * its [slots] (bars, points, stages) is picked: a bubble above the chart says what [tip] gives for
- * that slot, and [content] gets the picked index to highlight it. Slots [tip] has nothing to say
- * about (null) can't be picked. The pick clears itself a few seconds after the last touch.
+ * its [slots] (bars, points, stages) is picked: a bubble above the chart, or over its top where the
+ * card has no room for it there, says what [tip] gives for that slot, and [content] gets the picked
+ * index to highlight it. Slots [tip] has nothing to say about (null) can't be picked. The pick
+ * clears itself a few seconds after the last touch.
  *
  * Only tap and hold-then-slide are used, so a pager or list around the chart still scrolls. While
  * the chart is held it has the touch to itself (nothing around it scrolls or swipes) and its card
@@ -251,20 +252,16 @@ fun ChartScrub(
                         }
                     }
                 }
-            }
-            .then(
-                if (guide != null && shown != null) {
-                    Modifier.drawWithContent {
-                        drawContent()
-                        val x = size.width * onScreen(shown)
-                        drawLine(guide, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
-                    }
-                } else {
-                    Modifier
-                },
-            ),
+            },
     ) {
         content(shown)
+        // Under the bubble, which may come down over the chart.
+        if (guide != null && shown != null) {
+            Canvas(Modifier.matchParentSize()) {
+                val x = size.width * onScreen(shown)
+                drawLine(guide, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+            }
+        }
         if (shown != null && text != null) {
             val at = onScreen(shown)
             // Sits just above the chart, centred on the slot and kept inside the chart's width, unless it needs more.
@@ -281,7 +278,12 @@ fun ChartScrub(
                         layoutDirection == LayoutDirection.Ltr -> spare
                         else -> 0
                     }
-                    layout(width, height) { bubble.place(x, -bubble.height - BUBBLE_GAP.roundToPx()) }
+                    val gap = BUBBLE_GAP.roundToPx()
+                    layout(width, height) {
+                        // Where its card has less room above the chart than it takes, it comes down over the chart: the edge of the card would cut it off.
+                        val above = coordinates?.let { focus?.above(layer, it) } ?: Int.MAX_VALUE
+                        bubble.place(x, (-bubble.height - gap).coerceAtLeast(gap - above))
+                    }
                 },
             ) {
                 WholeText(
@@ -371,19 +373,26 @@ class ChartFocus {
 
     internal fun lifted(card: ChartCard) = holder != null && this.card === card
 
+    /** The smallest marked card on the chart's own screen that a chart with its middle at [chart] sits on, and where it is. */
+    private fun under(layer: Any?, chart: Offset): Pair<ChartCard, LayoutCoordinates>? = cards
+        .filter { it.layer == layer }
+        .mapNotNull { c -> c.at?.takeIf { it.isAttached }?.let { c to it } }
+        .filter { (_, at) -> at.boundsInRoot().contains(chart) }
+        .minByOrNull { (_, at) -> at.size.width.toLong() * at.size.height }
+
+    /** How much room its card has above [chart]; null for a chart on no card. */
+    internal fun above(layer: Any?, chart: LayoutCoordinates): Int? =
+        under(layer, chart.boundsInRoot().center)?.second?.localBoundingBoxOf(chart, clipBounds = false)?.top?.roundToInt()
+
     internal fun hold(who: Any, layer: Any?, chart: Rect, bubble: Rect?) {
-        // The card is the smallest marked one on the chart's own screen that the chart sits on.
-        val on = cards
-            .filter { it.layer == layer }
-            .mapNotNull { c -> c.at?.takeIf { it.isAttached }?.let { c to it } }
-            .filter { (_, at) -> at.boundsInRoot().contains(chart.center) }
-            .minByOrNull { (_, at) -> at.size.width.toLong() * at.size.height }
+        val on = under(layer, chart.center)
         card = on?.first
         if (on != null) {
             // Growing keeps a card's middle where it is, so the middle and the laid-out size give
-            // its normal place whatever size it is drawn at just now.
+            // its normal place whatever size it is drawn at just now. The middle is that of its box: of a
+            // card that a list made out of one with another space over it, localToRoot() tells the old one's.
             val size = on.second.size.toSize()
-            val middle = on.second.localToRoot(size.center)
+            val middle = on.second.findRootCoordinates().localBoundingBoxOf(on.second, clipBounds = false).center
             cardAt = Rect(middle - size.center, size)
             cardShown = on.second.boundsInRoot()
         }

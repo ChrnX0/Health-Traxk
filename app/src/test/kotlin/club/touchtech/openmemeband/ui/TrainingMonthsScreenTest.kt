@@ -251,11 +251,11 @@ class TrainingMonthsScreenTest : RealApp() {
     fun `without a resting heart rate it says what is missing`() {
         four(0, bpm = 150)
         page()
-        says("Falta o seu batimento em repouso, que vem de uma noite com a pulseira.")
+        says("Falta a sua frequência em repouso, que vem de uma noite com a pulseira.")
         store.putResting(54)
         store.notifyChanged()
         says("150 bpm")
-        assertFalse(sees("Falta o seu batimento em repouso"))
+        assertFalse(sees("Falta a sua frequência em repouso"))
     }
 
     @Test

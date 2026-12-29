@@ -189,7 +189,7 @@ private fun ZonesSheet(
             }
             if (method == SportZones.Method.RESERVE) {
                 row {
-                    ListRow(stringResource(R.string.traxk_zones_resting_hr), trailing = {
+                    ListRow(stringResource(R.string.trends_resting_hr), trailing = {
                         Stepper(resting, RESTING_RANGE, stringResource(R.string.workouts_value_bpm, resting)) { resting = it }
                     })
                 }

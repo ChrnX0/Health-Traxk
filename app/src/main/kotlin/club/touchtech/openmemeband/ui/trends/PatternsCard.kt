@@ -141,7 +141,7 @@ internal fun trendRows(page: TrendPage): List<TableRow> {
             d.activeKcal?.let { R.string.today_calories to resources.getString(R.string.today_kcal, numbers.format(it)) },
             d.restingHr?.let { R.string.trends_resting_hr to resources.getString(R.string.today_bpm_value, it) },
             d.avgStress?.let { R.string.trends_stress to it.toString() },
-            d.avgSpo2?.let { R.string.trends_spo2 to resources.getString(R.string.trends_percent, it) },
+            d.avgSpo2?.let { R.string.today_blood_oxygen to resources.getString(R.string.trends_percent, it) },
             page.training.loadDays.getOrNull(i)?.let { R.string.trends_load_info_title to it.toString() },
             page.training.readiness?.days?.getOrNull(i)?.let { R.string.readiness_title to it.toString() },
             page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it\u00A0${resources.getString(R.string.trends_hrv_unit)}" },

@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.FeltEffortStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.bodyReadings
@@ -12,6 +14,8 @@ import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Message
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -20,6 +24,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -168,6 +173,72 @@ class DeletedRecordsTest : WholeTexts() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
             tap("Apagar os dados escolhidos")
             assertSees("Apagar dos dois lugares")
+        }
+    }
+
+    /** It is on this phone alone, so the question speaks of no other place where it would have to be deleted. */
+    @Test
+    fun `what was noted around the person goes by its time too`() {
+        val log = MomentLog.get(app)
+        listOf(1L, 5, 40).forEach { log.message("chat", Message(at(9, 0, today.minusDays(it)), "Ana", crowd = false)) }
+        log.writableDatabase.execSQL("INSERT INTO places VALUES (1, -23.56, -46.65)")
+        log.writableDatabase.execSQL("INSERT INTO visits VALUES (?, ?, 1)", arrayOf<Any>(at(14, 0, today.minusDays(1)), at(15, 0, today.minusDays(1))))
+        log.namePlace(1, "Oficina")
+        page()
+        tap("Pessoas, apps e lugares")
+        tap("Últimos 7 dias")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 3 registros?")
+        assertSees("Pessoas, apps e lugares · Últimos 7 dias")
+        assertSees("A agenda e as chamadas do telefone continuam no Android.")
+        assertGone("precisa ser apagado lá")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 3.")
+        assertEquals(listOf(40L), log.messages().map { ago(it.at) })
+        assertEquals("a place with a name stays known", listOf<String?>("Oficina"), log.places().map { it.name })
+        tap("Tudo")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 1 registro?")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 1.")
+        assertTrue(!log.noted().any)
+        assertEquals("with all of it go the names too", emptyList<String?>(), log.places().map { it.name })
+    }
+
+    /** Whoever has a full phone comes here to make some room, and to delete takes some too. The app closed at this. */
+    @Test
+    fun `where a full phone has no room to delete, all stays as it was and the page says why`() {
+        workout(daysAgo = 1)
+        val done = store.workouts().single().let { Span(it.start, it.end) }
+        FeltEffortStore.rate(app, done, 7)
+        val log = MomentLog.get(app).apply { message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false)) }
+        page()
+        val databases = listOf(store, log).map { it.writableDatabase }
+        databases.forEach { it.execSQL("PRAGMA query_only = true") }
+        try {
+            for (kind in listOf("Treinos", "Pessoas, apps e lugares")) {
+                tap(kind)
+                tap("Apagar os dados escolhidos")
+                tap("Apagar deste celular")
+                assertSees("Não foi possível apagar. Se o celular estiver sem espaço, libere um pouco e tente de novo.")
+                pass(Duration.ofSeconds(12))
+                assertGone("Não foi possível apagar.")
+            }
+        } finally {
+            databases.forEach { it.execSQL("PRAGMA query_only = false") }
+        }
+        assertEquals(listOf(1L), workouts())
+        assertEquals(listOf(done), FeltEffortStore.given(app).map { it.workout })
+        assertEquals(1, log.messages().size)
+    }
+
+    @Test
+    fun `the question about what was noted is whole at any text size`() {
+        MomentLog.get(app).message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false))
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
+            tap("Pessoas, apps e lugares")
+            tap("Apagar os dados escolhidos")
+            assertSees("Apagar 1 registro?")
         }
     }
 

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -31,6 +32,8 @@ object RouteRequest {
     const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
     const val WALK_TEST = "club.touchtech.openmemeband.OPEN_WALK_TEST"
     const val WALK_RUN = "club.touchtech.openmemeband.OPEN_WALK_RUN"
+    const val SCALE = "club.touchtech.openmemeband.OPEN_SCALE"
+    const val MONITOR = "club.touchtech.openmemeband.OPEN_PRESSURE_MONITOR"
 
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
@@ -90,6 +93,8 @@ object RouteRequest {
             PRESSURE -> Route.OtherAppMetric("pressure")
             WALK_TEST -> Route.WalkTest
             WALK_RUN -> Route.WalkRun
+            SCALE -> Route.Omron(OmronModel.SCALE)
+            MONITOR -> Route.Omron(OmronModel.PRESSURE)
             else -> null
         }
         if (tab == null && route == null) return

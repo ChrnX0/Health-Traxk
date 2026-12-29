@@ -51,7 +51,7 @@ class FinishedTrialTest : WholeTexts() {
         atHour(22, 20)
         plan().let { keep(it); nights(it, with = 60, without = 40) }
         discoveries()
-        assertSees("Cafeína tarde e VFC")
+        assertSees("Cafeína tarde e VFC noturna")
         assertSaid("""^Aumenta: \+\d+(,\d)? ms nas noites com cafeína tarde \(margem de \+\d+(,\d)? a \+\d+(,\d)? ms, em 12 noites\)\.$""")
     }
 
@@ -60,7 +60,7 @@ class FinishedTrialTest : WholeTexts() {
         atHour(22, 20)
         plan().let { keep(it, "Chá de camomila"); nights(it, with = 40, without = 60) }
         discoveries()
-        assertSees("Chá de camomila e VFC")
+        assertSees("Chá de camomila e VFC noturna")
         assertSaid("""^Diminui: −\d+(,\d)? ms nas noites com Chá de camomila \(margem de −\d+(,\d)? a −\d+(,\d)? ms, em 12 noites\)\.$""")
     }
 

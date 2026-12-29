@@ -248,7 +248,7 @@ class DetailPagesTest : RealApp() {
         }
         open()
         go(Route.Discoveries)
-        val said = Regex("VFC: 34 ms\\. No seu normal: (\\d+) a (\\d+) ms")
+        val said = Regex("VFC noturna: 34 ms\\. No seu normal: (\\d+) a (\\d+) ms")
         assertTrue("${texts()}", await { texts().any { said in it } })
         val (low, high) = texts().firstNotNullOf(said::find).destructured
         back()

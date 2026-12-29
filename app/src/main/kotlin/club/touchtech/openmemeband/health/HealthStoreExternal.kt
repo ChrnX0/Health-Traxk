@@ -5,12 +5,21 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Weights
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import java.time.LocalDate
+import java.time.ZoneId
 
 // What is in Health Connect: other apps' records, kept apart from everything the band recorded, and which of
 // the app's own records are there. One subject of [HealthStore], which holds the database itself.
 
 /** How far [ExternalRow]s of one kind were read. */
 internal data class ExternalRead(val token: String, val install: String, val history: Boolean, val at: Long)
+
+/**
+ * What [app] told of one [day] (as days since 1970), one number out of all its records. The [second] and the [third] are those that a record may have beside the
+ * first, null where none of that day has it. The last of the records began [at], Unix seconds.
+ */
+internal data class ExternalDay(val app: String, val day: Long, val at: Long, val value: Double, val second: Double?, val third: Double?)
 
 /** A record of ours in Health Connect that later has to be changed or taken back. */
 internal data class SentRecord(val id: String, val start: Long, val hash: Int, val uid: String?, val install: String)
@@ -113,6 +122,34 @@ internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int
 /** The last [limit] weights that scales measured, newest first, without the ones nobody has: the own scale and, with [others], those of other apps. */
 internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE, others: Boolean = true): List<Weighing> =
     measured("weight", 0, measuredUntil(), limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
+
+/**
+ * What each app told of [kind] on the days [first]..[last], one number a day by the rule that the chart of the kind goes by ([ExternalDays]). The database puts them
+ * together: a pulse every minute makes eighty thousand records in eight weeks. A day is one of the clock where it was recorded or, where the app didn't say,
+ * of the [phone]'s, and a sleep belongs to the one it ended on.
+ */
+internal fun HealthStore.externalDays(kind: ExternalKind, first: LocalDate, last: LocalDate, phone: ZoneId): List<ExternalDay> {
+    val moment = if (kind.key == "sleep") "end_ts" else "start"
+    // Another place's clock may be a day away from this one's, and a sleep began the day before it ended.
+    val from = first.minusDays(2).atStartOfDay(phone).toInstant()
+    val to = last.plusDays(3).atStartOfDay(phone).toInstant()
+    val changes = generateSequence(phone.rules.nextTransition(from)) { phone.rules.nextTransition(it.instant) }.takeWhile { it.instant < to }
+    val before = changes.joinToString(" ") { "WHEN $moment < ${it.instant.epochSecond} THEN ${it.offsetBefore.totalSeconds}" }
+    val offset = phone.rules.getOffset(to).totalSeconds.let { if (before.isEmpty()) "$it" else "CASE $before ELSE $it END" }
+    // Beside MAX, a column by itself is that of the last record of the day.
+    val numbers = listOf("value", "value2", "value3").joinToString {
+        when (kind.day) {
+            ExternalDays.Rule.LATEST -> it
+            ExternalDays.Rule.AVERAGE -> "AVG($it)"
+            ExternalDays.Rule.TOTAL -> "SUM($it)"
+        }
+    }
+    return readableDatabase.rawQuery(
+        "SELECT app, ($moment + COALESCE(tz, $offset)) / 86400 AS day, MAX(start), $numbers FROM external_records WHERE kind = ? AND start >= ? AND start < ? " +
+            "GROUP BY app, day HAVING day BETWEEN ${first.toEpochDay()} AND ${last.toEpochDay()} ORDER BY app, day",
+        arrayOf(kind.key, from.epochSecond.toString(), to.epochSecond.toString()),
+    ).use { c -> c.map { ExternalDay(it.getString(0), it.getLong(1), it.getLong(2), it.getDouble(3), it.dbl(4), it.dbl(5)) } }
+}
 
 /** The newest record of every kind that has one, up to [until]. */
 internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> = readableDatabase.rawQuery(

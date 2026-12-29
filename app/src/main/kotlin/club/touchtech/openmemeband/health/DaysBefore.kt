@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
@@ -118,11 +119,15 @@ internal class DaysBefore(
     private fun bedtimes(): List<Habits.Amount> =
         SleepTiming.from(days.map { it.bedtime })?.let { usual -> days.map { it.had((usual.typicalMinute + usual.difference(it.bedtime)).toDouble()) } }.orEmpty()
 
-    /** Whether it was on for [TREATED_MINUTES]. An evening without any is one without the CPAP only between two that have some, and once all was read. */
+    /**
+     * Whether it was on for [TREATED_MINUTES]. An evening without any is one without the CPAP only between two that have some, and only where all was
+     * read: the whole account, or what the machine itself told of each day.
+     */
     private fun cpap(): Map<Long, Boolean> {
         val nights = store.cpapSummaries().associate { it.evening to it.usageMinutes }
         if (nights.isEmpty()) return emptyMap()
-        val without = if (MyAirSyncer.readWhole(context)) nights.keys.min()..nights.keys.max() else null
+        val oldest = nights.keys.min()
+        val without = (if (MyAirSyncer.readWhole(context)) oldest else AirSenseReader.readFrom(context)?.let { maxOf(it, oldest) })?.let { it..nights.keys.max() }
         val deleted = store.deletedCpap()
         return days.mapNotNull { day ->
             val minutes = if (day.date in nights) nights[day.date] else if (without != null && day.date in without && day.date !in deleted) 0 else null

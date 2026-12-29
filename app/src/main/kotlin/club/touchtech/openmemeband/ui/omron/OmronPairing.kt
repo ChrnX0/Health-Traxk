@@ -25,12 +25,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BluetoothSearch
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
-import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
@@ -305,7 +305,7 @@ internal fun rememberOmronWay(go: () -> Unit): () -> Unit {
     }
     val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
         when {
-            PhoneOmronAir.isAllowed(context) -> withBluetooth()
+            BluetoothSearch.isAllowed(context) -> withBluetooth()
             // Touched twice: the first question is still there.
             given.isEmpty() -> Unit
             else -> {
@@ -315,9 +315,9 @@ internal fun rememberOmronWay(go: () -> Unit): () -> Unit {
         }
     }
     return {
-        if (PhoneOmronAir.isAllowed(context)) withBluetooth() else {
+        if (BluetoothSearch.isAllowed(context)) withBluetooth() else {
             askedAt = SystemClock.elapsedRealtime()
-            allow.launch(PhoneOmronAir.permissions.toTypedArray())
+            allow.launch(BluetoothSearch.permissions.toTypedArray())
         }
     }
 }

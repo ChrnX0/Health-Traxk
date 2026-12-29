@@ -258,6 +258,7 @@ class HealthStoreHrvTest {
 
 /** Puts the variability of each night back as versions before schema 19 kept it: a number by itself, with the band's own error in it. */
 internal fun SQLiteDatabase.before19() {
+    before20()
     execSQL("ALTER TABLE hrv RENAME TO newer")
     execSQL("CREATE TABLE hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, rmssd REAL, windows INTEGER, used INTEGER, file TEXT)")
     execSQL("INSERT INTO hrv SELECT start, end_ts, tz, COALESCE(rmssd, 18) + 10, windows, used, file FROM newer")

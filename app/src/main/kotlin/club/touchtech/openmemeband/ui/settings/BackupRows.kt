@@ -16,12 +16,15 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.noRoom
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
@@ -41,9 +44,9 @@ internal fun BackupRow(health: HealthViewModel = viewModel()) {
         busy = true
         // Not of this row: the page may be left meanwhile, and a backup that failed can't go by in silence.
         health.viewModelScope.launch {
-            val files = withContext(Dispatchers.IO) { runCatching { AppBackup.backup(context, uri) }.getOrNull() }
+            val done = withContext(Dispatchers.IO) { runCatching { AppBackup.backup(context, uri) } }
             busy = false
-            health.tell(if (files != null) resources.getQuantityString(R.plurals.backup_saved, files, files) else resources.getString(R.string.backup_failed))
+            health.tell(done.fold({ files -> BandMessage(R.plurals.backup_saved, listOf(files), quantity = files) }) { context.failed(it, R.string.backup_failed, R.string.no_room_for_backup) })
         }
     }
     SettingsNavRow(
@@ -94,6 +97,7 @@ internal fun rememberRestoreBackupAction(): Pair<Boolean, () -> Unit> {
                 is AppBackup.RestoreResult.Staged -> staged = result.summary
                 AppBackup.RestoreResult.NotABackup -> messages.show(resources.getString(R.string.restore_not_a_backup))
                 AppBackup.RestoreResult.TooNew -> messages.show(resources.getString(R.string.restore_too_new))
+                AppBackup.RestoreResult.NoRoom -> messages.show(context.noRoom(R.string.no_room_to_restore), resources)
             }
         }
     }
@@ -117,6 +121,7 @@ internal fun RestoreConfirmSheet(summary: AppBackup.Summary, cancel: () -> Unit)
             stringResource(R.string.restore_confirm_from, whenText(summary.createdAt / 1000, inside = true), summary.versionName),
             stringResource(R.string.restore_confirm_body),
         )
+        if (summary.lacks) BodyNote(stringResource(R.string.restore_confirm_lacks), error = true)
         SheetFoot(stringResource(R.string.restore_confirm_button), { AppBackup.confirmAndRestart(context) }) {
             WayOut(stringResource(R.string.perm_not_now), onClick = cancel)
         }

@@ -11,6 +11,8 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.data.inGallery
 import android.Manifest
+import android.app.NotificationManager
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -56,6 +58,7 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
@@ -65,6 +68,7 @@ import club.touchtech.openmemeband.protocol.activity.MetricQuality.Grade
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -77,6 +81,7 @@ import club.touchtech.openmemeband.protocol.hometest.Walked
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.tv.SimulatedTv
 import club.touchtech.openmemeband.tv.FoundTv
 import club.touchtech.openmemeband.tv.Pairing
@@ -91,6 +96,13 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.update.PretendReleases
+import club.touchtech.openmemeband.update.UpdateFailure
+import club.touchtech.openmemeband.update.UpdateHold
+import club.touchtech.openmemeband.update.UpdateStep
+import club.touchtech.openmemeband.update.looksNow
+import club.touchtech.openmemeband.update.putAt
+import club.touchtech.openmemeband.updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,6 +115,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -138,6 +151,9 @@ class ScreenTour {
     private var phone: Phone? = null
     private val sky = OpenMeteo()
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+
+    @get:Rule
+    val github = PretendReleases()
 
     @Test
     fun tour() {
@@ -244,8 +260,23 @@ class ScreenTour {
                 step == "walked" -> walked(app)
                 step.startsWith("age:") -> app.features.update { it.copy(profile = it.profile?.copy(birthday = LocalDate.now().minusYears(step.drop(4).toLong()).minusDays(100))) }
                 step == "cpap" -> cpap(app)
+                step == "moments" -> LivedDays(app).moments()
                 step == "omron" -> omron(app)
+                step.startsWith("alone:") -> alone(app, step.drop(6))
                 step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
+                step == "update" || step.startsWith("update:") -> {
+                    newerVersion(app)
+                    // Which version it is the app asks as it opens. Some of what went wrong it also forgets then.
+                    activity = controller.recreate().get()
+                    settle(3000)
+                    updateAt(app, step.drop(7))
+                }
+                step == "updated" -> {
+                    newerVersion(app)
+                    github.install(100_290)
+                    activity = controller.recreate().get()
+                    settle(3000)
+                }
                 step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
                 step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
                 step.startsWith("history:") -> history(app, step.drop(8))
@@ -402,6 +433,8 @@ class ScreenTour {
     /** A strength session under way, its last set three minutes old, and one that ended half an hour before it began, which may be the same workout. */
     private fun going(app: OpenMemeBandApp) {
         val now = System.currentTimeMillis() / 1000
+        // Those of the picture before.
+        StrengthLogStore.sessions(app).filter { it.start > now - 86_400 }.forEach { StrengthLogStore.delete(app, it.id) }
         app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
         app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
     }
@@ -619,6 +652,49 @@ class ScreenTour {
         }
     }
 
+    /**
+     * Both devices are read by themselves from now on, and this is how that stands: each "waits" for its next measurement, "rests" for a while because it called with
+     * nothing new, was "missed" as it went away in the middle, or "asks", since Android knows it no more. With "deaf" Bluetooth is off, with "silent" the
+     * app may show no notifications, and with "off" nobody turned it on.
+     */
+    private fun alone(app: OpenMemeBandApp, how: String) {
+        omron(app)
+        if (!OmronInReach.adapter.isEnabled) OmronInReach.radio(true)
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(how != "silent")
+        for (reach in OmronInReach.near.values) {
+            val reader = app.features.health.omron.getValue(reach.device.model)
+            val watch = app.features.health.omronWatch.getValue(reach.device.model)
+            fun wait(until: () -> Boolean) = repeat(200) { if (!until()) settle(300) }
+            reach.device.mishap = { null }
+            reach.bond = BluetoothDevice.BOND_BONDED
+            // What the step before left behind goes with a reading that comes to an end.
+            if (reader.state.value.run { trouble != null || missedAt != null }) {
+                reader.readNow()
+                reach.callOut()
+                wait { reader.state.value.run { step == null && missedAt == null } }
+            }
+            reader.readAlone(false)
+            settle(600)
+            reader.readAlone(how != "off")
+            settle(600)
+            when (how) {
+                "rests" -> reach.callOut().also { wait { watch.state.value.again != null } }
+                "missed" -> {
+                    reach.device.mishap = { Mishap.GONE }
+                    reach.callOut()
+                    wait { reader.state.value.missedAt != null }
+                }
+                "asks" -> {
+                    reach.bond = BluetoothDevice.BOND_NONE
+                    reach.callOut()
+                    wait { reader.state.value.trouble != null }
+                }
+            }
+            println("TOUR ${reach.device.model} by itself: ${reader.state.value.alone}, ${watch.state.value}, trouble ${reader.state.value.trouble}, missed ${reader.state.value.missedAt}")
+        }
+        if (how == "deaf") OmronInReach.radio(false)
+    }
+
     /** Five days of blood pressure measurements that began so many days ago, with three each morning and evening since, but without so many of the last ones. */
     private fun week(app: OpenMemeBandApp, args: List<Int>) {
         val now = LocalDateTime.now()
@@ -635,7 +711,7 @@ class ScreenTour {
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
 
     private fun route(name: String): Route {
-        val (kind, arg) = (name.split(":") + "").take(2)
+        val (kind, arg) = (name.split(":", limit = 2) + "").take(2)
         return when (kind) {
             "Sleep" -> Route.Sleep()
             "Metric" -> Route.MetricDetail(Metric.valueOf(arg))
@@ -653,10 +729,35 @@ class ScreenTour {
             // By how many days ago it ended.
             "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
             "Omron" -> Route.Omron(OmronModel.valueOf(arg))
+            "HeartMover" -> Route.HeartMover(LifeThing.Kind.valueOf(arg.substringBefore(':')), arg.substringAfter(':'))
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
+            "HealthArea" -> Route.HealthArea(HealthArea.valueOf(arg))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }
+
+    /** The app is one that was published, and there is a newer one. */
+    private fun newerVersion(app: OpenMemeBandApp) {
+        github.install(100_287)
+        github.publish(
+            100_290, "Os dados do dia chegam assim que a pulseira conecta, para quem está com o app aberto", "Com o celular cheio, o app continua aberto, avisa e guarda depois",
+            "TV pelo pulso: a pulseira vira controle remoto da TV com Google TV", bytes = ByteArray(14_419_304),
+        )
+        app.updater.looksNow()
+    }
+
+    /**
+     * That one is as far as [at] says: a percent of its download, "installing", what it waits for ("workout", "sending") or why it failed
+     * ("no_answer", "no_room", "wrong_file", "refused", "unverified").
+     */
+    private fun updateAt(app: OpenMemeBandApp, at: String) = app.updater.putAt(
+        when {
+            at.isEmpty() -> UpdateStep.Offered
+            at.toIntOrNull() != null -> UpdateStep.Downloading(at.toInt())
+            at == "installing" -> UpdateStep.Installing
+            else -> UpdateHold.entries.find { it.name.lowercase() == at }?.let { UpdateStep.Held(it) } ?: UpdateStep.Failed(UpdateFailure.valueOf(at.uppercase()))
+        },
+    )
 
     private var house = PretendHouse()
 

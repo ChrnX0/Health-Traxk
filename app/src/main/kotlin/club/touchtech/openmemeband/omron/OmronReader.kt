@@ -71,6 +71,9 @@ internal sealed interface OmronEntry {
 /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: a measurement came from this one. */
 internal val OmronModel.proof: String get() = if (this == OmronModel.SCALE) "omron_scale" else "omron_monitor"
 
+/** The same, and it came because the device called, with nobody asking for it. */
+internal val OmronModel.proofAlone: String get() = "${proof}_alone"
+
 /**
  * Reads one of the two devices, once the person pairs it here. With none paired it never listens to anything. What goes wrong stays here, for
  * its own page to tell: the band, the history and the reminders wait for none of it.
@@ -91,7 +94,7 @@ internal class OmronReader(
         val person: Int? = null,
         /** What the device calls itself. */
         val name: String? = null,
-        /** How far the reading that the person asked for is. Null when none is going on. */
+        /** How far the reading that is going on is, asked for or not. Null when none is. */
         val step: OmronStep? = null,
         /** What stood in the way of the last reading. */
         val trouble: OmronTrouble? = null,
@@ -109,6 +112,10 @@ internal class OmronReader(
         val future: Int = 0,
         /** How many of those on the device can't be understood, or couldn't be read. */
         val spoiled: Int = 0,
+        /** Whether it is read by itself whenever it calls. Only once the person says so. */
+        val alone: Boolean = false,
+        /** When it last called with nobody looking and couldn't be read, Unix seconds. Null once it was. */
+        val missedAt: Long? = null,
     ) {
         /** Whether it can be read just by pressing its button. */
         val on: Boolean get() = paired && person != null
@@ -118,12 +125,15 @@ internal class OmronReader(
     private val _state = MutableStateFlow(remembered())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Told when a measurement came from the device. Given by the feature hub, which remembers what has shown to work. */
-    var onProof: () -> Unit = {}
+    /** Told [proof] when a measurement came from the device, and [proofAlone] when it came by itself. Given by the feature hub, which remembers both. */
+    var onProof: (String) -> Unit = {}
 
     /** One at a time: the device has one link. Whoever comes next waits until the one before has said goodbye. */
     private val visit = Mutex()
     private var reading: Job? = null
+
+    /** Whether somebody waits for [reading]: then Android may ask them, and what goes wrong is told. */
+    @Volatile private var asked = false
 
     // --- what is remembered ---
 
@@ -141,6 +151,8 @@ internal class OmronReader(
             clockUnset = optBoolean("clock_unset"),
             future = optInt("future"),
             spoiled = optInt("spoiled"),
+            alone = optBoolean("alone"),
+            missedAt = if (has("missed_at")) getLong("missed_at") else null,
         )
     } ?: State()
 
@@ -150,11 +162,32 @@ internal class OmronReader(
     private fun remember(device: String, state: State) {
         val kept = JSONObject().put("device", device).put("person", state.person).put("name", state.name).put("trouble", state.trouble?.name).put("read_at", state.readAt)
             .put("battery", state.battery).put("clock_ahead", state.clockAhead).put("clock_unset", state.clockUnset).put("future", state.future).put("spoiled", state.spoiled)
+            .put("alone", state.alone).put("missed_at", state.missedAt)
         prefs.edit { putString(model.name, kept.toString()) }
         _state.update { state.copy(step = it.step) }
     }
 
     private fun device(): String? = kept()?.optString("device")
+
+    /**
+     * Where the device that is paired calls from. Null when the phone can't open what it sealed, now or ever again. As soon as it opens, nobody is
+     * asked to pair the device again for that.
+     */
+    suspend fun address(): String? = withContext(io) { OmronVault.open(context, model)?.address?.also { keyOpens() } }
+
+    @Synchronized
+    private fun keyOpens() {
+        if (_state.value.trouble == OmronTrouble.NOT_KEPT) device()?.let { remember(it, _state.value.copy(trouble = null)) }
+    }
+
+    /** The key hasn't opened for so long that it may never do so again. The page asks the person to pair the device once more, until it does. */
+    @Synchronized
+    fun keyLost() {
+        if (_state.value.trouble?.waitsForPerson != true) device()?.let { remember(it, _state.value.copy(trouble = OmronTrouble.NOT_KEPT, missedAt = null)) }
+    }
+
+    /** Whether it is the one that is paired that [near] calls. */
+    fun knows(near: OmronNear): Boolean = device() == mark(near.address)
 
     /** Tells one device from another without its address, and the same way on any phone: a backup goes from one to the next. */
     private fun mark(address: String): String = MessageDigest.getInstance("SHA-256").digest(address.uppercase().encodeToByteArray()).toHexString().take(8)
@@ -181,10 +214,14 @@ internal class OmronReader(
     }
 
     private suspend fun pair(near: OmronNear, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry =
-        connect(near.address, pairs = true, told).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
+        connect(near.address, OmronErrand.PAIR, told).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
 
-    private suspend fun connect(address: String, pairs: Boolean, told: (OmronStep) -> Unit): OmronLink =
-        air.connect(address, pairs) { asking -> told(if (asking) OmronStep.Asking else OmronStep.Connecting) }
+    private suspend fun connect(address: String, errand: OmronErrand, told: (OmronStep) -> Unit): OmronLink =
+        air.connect(address, errand) { asking ->
+            // It would wait half a minute for an answer that nobody is there to give, and end as a no.
+            if (asking && errand == OmronErrand.CALLED && !asked) throw OmronError(OmronTrouble.ASKS, "Android has to ask the person")
+            told(if (asking) OmronStep.Asking else OmronStep.Connecting)
+        }
 
     private suspend fun pair(near: OmronNear, session: OmronSession, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry {
         val name = session.model()
@@ -304,12 +341,38 @@ internal class OmronReader(
     /** Reads what is new, because the person asked. It goes on when they leave the page. Whoever asks during one gets that one. */
     @Synchronized
     fun readNow() {
-        val person = _state.value.takeIf { it.on }?.person ?: return
-        if (reading?.isActive == true) return
-        _state.update { it.copy(step = OmronStep.Looking) }
-        val job = scope.launch(io, CoroutineStart.LAZY) { read(person) }
-        reading = job
-        job.start()
+        if (reading?.isActive == true) asked = true else begin(OmronStep.Looking, byHand = true) { read(it) }
+    }
+
+    /** Whether it is to be read by itself from now on, whenever it calls. That goes with the device: another one begins without it. */
+    @Synchronized
+    fun readAlone(on: Boolean) {
+        device()?.let { remember(it, _state.value.copy(alone = on, missedAt = null)) }
+    }
+
+    /**
+     * Reads the device that just called, though nobody asked for it. Returns how many measurements came new, null when it couldn't be read. What
+     * goes wrong is told only where the person has to do something about it: the device calls again.
+     */
+    suspend fun readCalled(near: OmronNear): Int? {
+        var new: Int? = null
+        val visit = begin(OmronStep.Connecting, byHand = false) { new = read(it, near) } ?: return null
+        visit.join()
+        // Whoever stopped it doesn't want it to begin again at once.
+        return if (visit.isCancelled) 0 else new
+    }
+
+    @Synchronized
+    private fun begin(step: OmronStep, byHand: Boolean, read: suspend (Int) -> Unit): Job? {
+        val person = _state.value.takeIf { it.on }?.person ?: return null
+        // One that nobody asked for doesn't wait its turn: whoever is at the device now reads the same.
+        if (reading?.isActive == true || !byHand && visit.isLocked) return null
+        asked = byHand
+        _state.update { it.copy(step = step) }
+        return scope.launch(io, CoroutineStart.LAZY) { read(person) }.also {
+            reading = it
+            it.start()
+        }
     }
 
     /** Leaves the reading that is going on, if one is. */
@@ -320,43 +383,53 @@ internal class OmronReader(
         _state.update { it.copy(step = null) }
     }
 
-    private suspend fun read(person: Int) {
+    /** Returns how many measurements came new, null when it couldn't be read. [called] is the call that it is read for, if it is for one. */
+    private suspend fun read(person: Int, called: OmronNear? = null): Int? {
         val me = currentCoroutineContext().job
         fun told(step: OmronStep?) = synchronized(this) { if (reading === me) _state.update { it.copy(step = step) } }
+        var new: Int? = null
         try {
             visit.withLock {
-                val who = visit(listOf(person), ::told)
-                keep(me) { take(who, person) }
+                val who = if (called == null) visit(listOf(person), ::told) else withTimeoutOrNull(ALONE_MS) { visit(listOf(person), ::told, called) }
+                keep(me) { new = take(who ?: throw OmronError(OmronTrouble.SILENT, "it took too long"), person) }
+                if (called != null && (new ?: 0) > 0) onProof(model.proofAlone)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: OmronError) {
             LogBook.w("$this: not read (${e.message})")
-            fail(me, e.trouble)
+            fail(me, e.trouble, noted = !asked)
         } catch (e: Exception) {
             LogBook.w("$this: ${e.javaClass.simpleName} while storing")
-            fail(me, OmronTrouble.NOT_STORED)
+            fail(me, OmronTrouble.NOT_STORED, noted = !asked)
         } finally {
             told(null)
         }
+        return new
     }
 
-    private suspend fun fail(me: Job, trouble: OmronTrouble) = keep(me) { device()?.let { remember(it, _state.value.copy(trouble = trouble)) } }
+    /** With [noted], what the next call may mend isn't told as a trouble: only when it was is written down. */
+    private suspend fun fail(me: Job, trouble: OmronTrouble, noted: Boolean = false) = keep(me) {
+        val state = _state.value
+        val after = if (noted && trouble.mendsItself) state.copy(missedAt = now().epochSecond) else state.copy(trouble = trouble, missedAt = null)
+        device()?.let { remember(it, after) }
+    }
 
-    /** A visit to the device that is paired, which only has to be awake. */
-    private suspend fun visit(people: List<Int>, told: (OmronStep) -> Unit): OmronEntry.Who {
+    /** A visit to the device that is paired, which only has to be awake. One that has just [called] is. */
+    private suspend fun visit(people: List<Int>, told: (OmronStep) -> Unit, called: OmronNear? = null): OmronEntry.Who {
         val paired = OmronVault.open(context, model) ?: throw OmronError(OmronTrouble.NOT_KEPT, "the key is gone")
-        told(OmronStep.Looking)
-        val near = listening { it.address == paired.address } ?: throw notFound()
+        if (called == null) told(OmronStep.Looking)
+        val near = called ?: listening { it.address == paired.address } ?: throw notFound()
         told(OmronStep.Connecting)
-        val read = connect(paired.address, pairs = false, told).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
+        val errand = if (called == null) OmronErrand.READ else OmronErrand.CALLED
+        val read = connect(paired.address, errand, told).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
         return OmronEntry.Who(read, mark(paired.address), near.call?.clockSet != false)
     }
 
     private suspend fun OmronSession.read(key: ByteArray, people: List<Int>, told: (OmronStep) -> Unit) = read(key, people) { done, of -> told(OmronStep.Reading(done, of)) }
 
-    /** Writes down what is of [person] in what was read. */
-    private fun take(who: OmronEntry.Who, person: Int) {
+    /** Writes down what is of [person] in what was read. Returns how many of them are new. */
+    private fun take(who: OmronEntry.Who, person: Int): Int {
         val found = who.people.getValue(person)
         val tomorrow = here().plusDays(1)
         val (future, records) = found.records.partition { it.reading.at > tomorrow }
@@ -371,10 +444,12 @@ internal class OmronReader(
         val state = _state.value.copy(
             paired = true, person = person, trouble = null, readAt = now().epochSecond, brought = new, battery = who.read.battery ?: _state.value.battery,
             clockAhead = who.read.clockAhead?.toMinutes()?.toInt(), clockUnset = !who.clockSet, future = future.size, spoiled = found.broken + found.unread,
+            missedAt = null,
         )
         remember(who.device, state)
         LogBook.i("$this: read, $new new of ${records.size}")
-        if (new > 0) onProof()
+        if (new > 0) onProof(model.proof)
+        return new
     }
 
     /** Writes down what [me] brought, unless it was stopped meanwhile. */
@@ -399,6 +474,8 @@ internal class OmronReader(
             state.readAt?.let { "read ${(now().epochSecond - it) / 60} min ago" } ?: "never read",
             "nobody picked yet".takeIf { state.person == null },
             state.trouble?.let { "trouble ${it.name.lowercase()}" } ?: "no trouble",
+            "reads by itself".takeIf { state.alone },
+            state.missedAt?.let { "missed ${(now().epochSecond - it) / 60} min ago" },
             state.battery?.let { "battery $it%" },
             state.clockAhead?.let { "its clock is $it min off" },
             "its clock isn't set".takeIf { state.clockUnset },
@@ -413,5 +490,8 @@ internal class OmronReader(
 
         /** For one that went away to call again. */
         const val AGAIN_MS = 20_000L
+
+        /** For a visit that nobody waits for: Android lets a phone at rest work for no longer than a minute because of a call. */
+        const val ALONE_MS = 45_000L
     }
 }

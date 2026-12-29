@@ -5,21 +5,9 @@
         <item quantity="one">%1$,d\u00A0sent\u00A0· %2$s</item>
         <item quantity="other">%1$,d\u00A0sent\u00A0· %2$s</item>
     </plurals>
-    <string name="traxk_hc_type_steps">Steps</string>
-    <string name="traxk_hc_type_distance">Distance</string>
-    <string name="traxk_hc_type_active_kcal">Active calories</string>
-    <string name="traxk_hc_type_hr">Heart rate</string>
-    <string name="traxk_hc_type_rhr">Resting heart rate</string>
-    <string name="traxk_hc_type_spo2">Blood oxygen (SpO₂)</string>
-    <string name="traxk_hc_type_sleep">Sleep</string>
-    <string name="traxk_hc_type_workout">Workouts</string>
     <string name="traxk_hc_type_route">Workout routes</string>
-    <string name="traxk_hc_type_vo2">VO₂ max</string>
-    <string name="traxk_hc_type_hrv">Heart rate variability (HRV)</string>
     <string name="traxk_hc_type_speed">Workout speed</string>
     <string name="traxk_hc_type_cadence">Workout cadence</string>
-    <string name="traxk_hc_type_climb">Elevation gained</string>
-    <string name="traxk_hc_type_breathing">Breathing during sleep</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
 
@@ -40,7 +28,7 @@
     <string name="traxk_diary_factor_noise">Noise</string>
     <string name="traxk_diary_factor_nap">Daytime nap</string>
 
-    <string name="traxk_adjust_title">Adjust sleep window</string>
+    <string name="traxk_adjust_title">Adjust sleep times</string>
     <string name="traxk_adjust_action">Adjust times</string>
     <string name="traxk_adjust_badge">Manually adjusted\u00A0· original preserved</string>
     <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. The new times count everywhere: Today, Trends, the widget, the averages and the reports. If Health Connect export is on, they replace the ones sent before.</string>
@@ -224,6 +212,7 @@
     <string name="traxk_delete_there_off">What this app already sent stays there</string>
     <string name="traxk_delete_both_button">Delete from both</string>
     <string name="traxk_delete_done_count">Records deleted: %1$,d.</string>
+    <string name="traxk_delete_failed">Couldn’t delete. If the phone is out of space, free up some and try again.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Save battery while syncing</string>
@@ -318,7 +307,7 @@
     <string name="phase9_report_edit">Edit</string>
     <string name="phase9_report_share">Share PDF</string>
     <string name="phase9_tools_title">Health tools</string>
-    <string name="phase9_tools_intro">Plan your bedtime, measure your heart rate at rest, or prepare a report to share.</string>
+    <string name="phase9_tools_intro">Plan your bedtime, measure your resting heart rate, or prepare a report to share.</string>
     <string name="phase9_routine_permission">Allow notifications in Android settings to enable the reminder.</string>
     <string name="phase9_rest_delete">Delete the saved measurement</string>
     <string name="phase9_report_loading">Reading your records…</string>
@@ -517,7 +506,6 @@
     <string name="traxk_zones_by_reserve">Reserve</string>
     <string name="traxk_zones_by_hand">By hand</string>
     <string name="traxk_zones_max_hr">Maximum heart rate</string>
-    <string name="traxk_zones_resting_hr">Resting heart rate</string>
     <string name="traxk_zones_past">Use for earlier workouts too</string>
     <string name="traxk_zones_past_sub">Off: earlier workouts keep the zones they had</string>
     <string name="traxk_zones_remove">Remove these zones</string>
@@ -603,13 +591,12 @@
     <string name="traxk_symptom_delete">Delete from the diary</string>
     <string name="traxk_symptom_compare">Next to your readings</string>
     <string name="traxk_symptom_sleep">Sleep the night before</string>
-    <string name="traxk_symptom_rest">Resting heart rate</string>
     <string name="traxk_symptom_workout">Workout time</string>
     <string name="traxk_symptom_few">Needs %1$d\u00A0days with it and %2$d without that have a reading</string>
     <string name="traxk_symptom_medians">With it: %1$s (%2$s)\u00A0· without: %3$s (%4$s)</string>
     <string name="traxk_symptom_compare_note">Each number is the middle value of the last %1$d\u00A0days. A difference here doesn’t show what causes what.</string>
     <string name="traxk_symptom_note">The diary stays on this phone and in your backups. It doesn’t replace medical advice: for strong or lasting symptoms, talk to a health professional.</string>
-    <string name="traxk_tip_title">Tips I’m trying</string>
+    <string name="traxk_tip_title">Tips you’re trying</string>
     <string name="traxk_tip_field">What will you try?</string>
     <string name="traxk_tip_after">Ask me after (days)</string>
     <string name="traxk_tip_add">Follow this tip</string>
@@ -692,6 +679,7 @@
     <string name="traxk_keep_confirm_button">Delete the older ones</string>
     <string name="traxk_keep_backups">Google Drive holds a single backup that each new one replaces, and backups saved to a file are yours to delete, so neither has a period here.</string>
     <string name="traxk_report_title">Diagnostic report</string>
+    <string name="traxk_report_share">Share report</string>
     <string name="traxk_report_intro">Choose what goes in. Each part is shown exactly as it will be shared; the app version and the time always go with it.</string>
     <string name="traxk_report_show">Show</string>
     <string name="traxk_report_hide">Hide</string>
@@ -738,13 +726,12 @@
     <string name="traxk_learned_range">%1$s\u00A0to\u00A0%2$s, from %3$s</string>
     <string name="traxk_learned_sleep">Usual time asleep</string>
     <string name="traxk_learned_bedtime">Usual bedtime</string>
-    <string name="traxk_learned_hrv">Usual night HRV</string>
+    <string name="traxk_learned_hrv">Usual overnight HRV</string>
     <string name="traxk_learned_resting">Usual resting heart rate</string>
     <string name="traxk_learned_zones">Your zones by sport</string>
     <string name="traxk_learned_zones_none">No sport</string>
     <string name="traxk_learned_adjusted">Nights you corrected</string>
     <string name="traxk_learned_adjusted_none">None</string>
-    <string name="traxk_learned_tips">Tips you tried</string>
     <string name="traxk_learned_tips_sub">What helped and what didn’t</string>
     <string name="traxk_learned_note">These references come only from recent days on this phone and move with them. They are not targets or a diagnosis.</string>
     <string name="traxk_prefs_export">Export only the settings</string>
@@ -806,9 +793,7 @@
     <string name="traxk_mark_restore">Bring back</string>
     <string name="traxk_ready_choose">What counts in your recovery</string>
     <string name="traxk_ready_choose_sub">Leave out what doesn’t represent you. The other parts keep their proportions, and past days are worked out again. HRV always counts: without it there is no score.</string>
-    <string name="traxk_ready_hrv">Night HRV</string>
     <string name="traxk_ready_sleep">Hours asleep</string>
-    <string name="traxk_ready_resting">Resting heart rate</string>
     <string name="traxk_ready_load">Recent training</string>
     <string name="traxk_ready_weight">%1$d%% of the score today’s settings give</string>
     <string name="traxk_ready_out">Left out</string>
@@ -826,7 +811,7 @@
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
     <string name="traxk_alert_notification">Outside your usual</string>
     <string name="traxk_alert_resting_body">Resting heart rate high for you for %1$d\u00A0days.</string>
-    <string name="traxk_alert_hrv_body">Night HRV low for you for %1$d\u00A0days.</string>
+    <string name="traxk_alert_hrv_body">Overnight HRV low for you for %1$d\u00A0days.</string>
     <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h shorter for %1$d\u00A0nights.</string>
     <string name="traxk_alert_note">Late nights, alcohol, heat, training and illness can all do this.</string>
     <string name="traxk_sensor_title">Sensor profiles</string>
@@ -1007,7 +992,6 @@
     <string name="traxk_splits_note">Heart rate and cadence are the averages between the start and end of each split. A split with readings for less than half of it shows none.</string>
     <string name="traxk_same_route_title">On the same route</string>
     <string name="traxk_same_route_pick">Pick the workout to compare with</string>
-    <string name="traxk_same_route_max_hr">Max heart rate</string>
     <string name="traxk_same_route_note">Routes match when at least 85% of each runs within 60\u00A0m of the other, in either direction. Weather, stops and GPS error are not taken into account.</string>
     <string name="traxk_evidence_show">Show the days used</string>
     <string name="traxk_evidence_hide">Hide the days</string>
@@ -1057,9 +1041,6 @@
     <string name="traxk_exp_how_steps">Only the days on which you wore the band for 10\u00A0hours or more, sleep aside, are included.</string>
     <string name="traxk_exp_how_stress">The stress of each hour out of sleep is held against that of the same hour on other days. A day with less than 6\u00A0hours read is left out.</string>
     <string name="traxk_ai_categories">Data to include</string>
-    <string name="traxk_ai_cat_heart">Heart rate</string>
-    <string name="traxk_ai_cat_hrv">HRV</string>
-    <string name="traxk_ai_cat_oxygen">Oxygen</string>
     <string name="traxk_ai_cat_score">Sleep score</string>
     <string name="traxk_ai_cat_stages">Sleep stages</string>
     <string name="traxk_export_preview_title">%1$s file</string>
@@ -1164,6 +1145,10 @@
     <plurals name="count_days">
         <item quantity="one">%1$,d\u00A0day</item>
         <item quantity="other">%1$,d\u00A0days</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%1$,d\u00A0week</item>
+        <item quantity="other">%1$,d\u00A0weeks</item>
     </plurals>
     <plurals name="count_files">
         <item quantity="one">%1$,d\u00A0file</item>

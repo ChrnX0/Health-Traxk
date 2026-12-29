@@ -93,7 +93,8 @@ class WalkRunScreenTest : RealUse() {
             longitude = -46.6
             this.accuracy = accuracy
             this.speed = speed.toFloat()
-            time = System.currentTimeMillis()
+            // The satellites' own time goes on with the phone's.
+            time = 1_798_500_000_000 + SystemClock.elapsedRealtime()
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         })
     }
@@ -513,10 +514,12 @@ class WalkRunScreenTest : RealUse() {
         assertSees("Fique em pé, sem andar")
         assertSees("O app está medindo quanto o seu coração desacelera em 1 minuto")
         assertFalse("it is over", sees("Parar"))
-        time(70, speed = 0.0, bpm = 96)
+        // A beat less every few seconds, as a heart does: a number that never changes would be taken for an old one.
+        for (second in 1..70) time(1, speed = 0.0, bpm = maxOf(96, 118 - second * 22 / 55))
         assertSees("Último teste")
         assertEquals("Back from there doesn't come here again", listOf(Route.WalkTest), pages())
-        assertTrue("${kept()}", await { kept().single().body.drop?.bpm == 22 })
+        // Where the minute falls among these seconds depends on how long the countdown took here, so the drop is held to a range.
+        assertTrue("${kept()}", await { kept().single().body.drop.let { it != null && it.exact && it.bpm in 14..22 } })
         assertNull("its notification has nothing new to say", state)
     }
 

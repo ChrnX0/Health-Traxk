@@ -92,6 +92,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
+import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Unsaved
@@ -148,11 +149,16 @@ import club.touchtech.openmemeband.ui.hometest.WalkRunScreen
 import club.touchtech.openmemeband.ui.hometest.WalkTestScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversAllScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.omron.OmronScreen
+import club.touchtech.openmemeband.ui.overview.AreaScreen
+import club.touchtech.openmemeband.ui.overview.OverviewTab
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
 import club.touchtech.openmemeband.ui.pressure.PressureScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
@@ -200,6 +206,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -211,7 +218,7 @@ private data class PushedEntry(val depth: Int, val route: Route) {
     val place get() = "route:$depth:$route"
 
     /** Whether it can begin again with nothing of the person's lost: no exercise under way, nothing half written. */
-    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries
+    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries || route == Route.HeartMovers
 }
 
 private val Tab.place get() = "tab:$name"
@@ -352,12 +359,13 @@ private class ScreenSlide(start: PushedEntry?) {
 private val tabs = listOf(
     Triple(Tab.TODAY, R.string.tab_today, R.drawable.ic_nav_today),
     Triple(Tab.TRENDS, R.string.tab_trends, R.drawable.ic_nav_trends),
+    Triple(Tab.HEALTH, R.string.tab_health, R.drawable.ic_nav_health),
     Triple(Tab.WORKOUTS, R.string.tab_workouts, R.drawable.ic_nav_workouts),
     Triple(Tab.BAND, R.string.tab_control, R.drawable.ic_tune),
 )
 
 /**
- * Four tabs (Today, Trends, Workouts, Band); everything else is pushed over them without the
+ * Five tabs (Today, Trends, Health, Workouts, Band); everything else is pushed over them without the
  * bottom bar. Until a band and key are saved, Setup is shown instead of the tabs.
  */
 @Composable
@@ -487,6 +495,7 @@ fun AppShell(startOnSetup: Boolean) {
                                 when (tab) {
                                     Tab.TODAY -> TodayTab()
                                     Tab.TRENDS -> TrendsTab()
+                                    Tab.HEALTH -> OverviewTab()
                                     Tab.WORKOUTS -> WorkoutsTab()
                                     Tab.BAND -> ControlTab()
                                 }
@@ -588,6 +597,7 @@ private fun FollowBand() {
 @Composable
 private fun RouteScreen(route: Route) {
     when (route) {
+        is Route.HealthArea -> AreaScreen(route.area)
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
@@ -621,6 +631,9 @@ private fun RouteScreen(route: Route) {
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
+        Route.HeartMovers -> HeartMoversScreen()
+        Route.HeartMoversAll -> HeartMoversAllScreen()
+        is Route.HeartMover -> HeartMoverScreen(route)
         Route.RibbonField -> RibbonFieldScreen()
         Route.Explorer -> ExplorerScreen()
         Route.Breathing -> BreathingScreen()
@@ -662,7 +675,7 @@ private fun RouteScreen(route: Route) {
     }
 }
 
-/** The most a tab's name grows with Android's font size, where a quarter of the bar has room for it. */
+/** The most a tab's name grows with Android's font size, where a fifth of the bar has room for it. */
 private val TAB_LABEL_MAX = 16.dp
 
 /** The style of the names of all tabs: the size at which the longest of them, in the bold of the chosen tab, is whole in [room]. */
@@ -733,6 +746,13 @@ private fun SnackbarBridge(messages: AppMessages) {
     val context = LocalContext.current
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    LaunchedEffect(health) { health.messages.collect { messages.show(it, resources) } }
+    LaunchedEffect(Unit) {
+        AppBackup.undone.filterNotNull().collect { why ->
+            messages.show(context.failed(why, R.string.restore_undone, R.string.no_room_to_restore), resources)
+            AppBackup.undone.value = null
+        }
+    }
     // Only from now on: of what was waiting before, the card on Today tells.
     LaunchedEffect(Unit) {
         Unsaved.state.drop(1).collectLatest { state ->

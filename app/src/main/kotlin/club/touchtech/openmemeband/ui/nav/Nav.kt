@@ -15,13 +15,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.overview.HealthArea as Area
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
 
-/** The four bottom-bar destinations. */
-enum class Tab { TODAY, TRENDS, WORKOUTS, BAND }
+/** The five bottom-bar destinations. */
+enum class Tab { TODAY, TRENDS, HEALTH, WORKOUTS, BAND }
 
 /** What a metric detail screen shows. */
 enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES, ENERGY }
@@ -65,6 +67,9 @@ enum class SettingsPage {
 /** Screens pushed over the tabs (no bottom bar). */
 sealed interface Route : Serializable {
     // Health
+    /** One part of the user's health, with all that is known of it. */
+    data class HealthArea(val area: Area) : Route
+
     /** Opens on the night that ended on [day], or on the newest one. */
     data class Sleep(val day: LocalDate? = null, val period: Period = Period.DAY) : Route
 
@@ -134,6 +139,14 @@ sealed interface Route : Serializable {
     data class TrainingMonths(val sport: String? = null, val day: LocalDate? = null) : Route
     data object Symptoms : Route
     data object Discoveries : Route
+
+    /** What the pulse goes along with: people, events, apps, places, music. */
+    data object HeartMovers : Route
+
+    data object HeartMoversAll : Route
+
+    /** One of them. */
+    data class HeartMover(val kind: LifeThing.Kind, val key: String) : Route
     data object RibbonField : Route
     data object Explorer : Route
     data object Breathing : Route

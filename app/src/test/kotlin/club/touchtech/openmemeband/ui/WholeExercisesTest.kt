@@ -32,7 +32,7 @@ class WholeExercisesTest : WholeTexts() {
             assertSees(told(R.string.lift_by_reps))
             tap(told(R.string.ux_explain))
             assertSees("Brzycki")
-            val exercise = still().map { "exercise: $it" }
+            val exercise = (still() + heldCharts()).map { "exercise: $it" }
             go(Route.StrengthExercise(ALONE))
             assertSees(told(R.string.lift_set_reps))
             val alone = still().map { "body weight: $it" }
@@ -99,7 +99,7 @@ class WholeExercisesTest : WholeTexts() {
             go(Route.StrengthExercise(LONG))
             explain(told(R.string.gain_title), told(R.string.ux_explain))
             assertSees(told(R.string.gain_how_year))
-            val up = still().map { "up: $it" }
+            val up = (still() + heldCharts()).map { "up: $it" }
             go(Route.StrengthExercise(ALONE))
             explain(told(R.string.gain_title), told(R.string.ux_explain))
             assertSees(told(R.string.gain_how_limits_body))
@@ -126,7 +126,7 @@ class WholeExercisesTest : WholeTexts() {
             val session = still().map { "session: $it" }
             go(Route.Workout(noon(20)))
             assertSees(told(R.string.seth_session_sub))
-            session + still().map { "workout: $it" }
+            session + (still() + heldCharts()).map { "workout: $it" }
         }
     }
 
@@ -138,10 +138,12 @@ class WholeExercisesTest : WholeTexts() {
         atEverySize {
             go(Route.StrengthLog)
             assertSees(told(R.string.going_title))
+            assertSees(told(R.string.going_end))
             val going = still().map { "going on: $it" }
             go(Route.StrengthSession(now - 1_800))
             val join = told(R.string.join_with).substringBefore("%")
             assertSees(join)
+            assertSees(told(R.string.going_end))
             val session = still().map { "session: $it" }
             tap(join)
             assertSees(told(R.string.join_q))

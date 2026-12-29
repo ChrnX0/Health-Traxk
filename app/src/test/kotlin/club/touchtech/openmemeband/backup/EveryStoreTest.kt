@@ -42,8 +42,11 @@ class EveryStoreTest {
         "shared_prefs/assistant_vault.xml" to "a secret",
         "shared_prefs/myair_vault.xml" to "the e-mail and the password of a myAir account, sealed by this phone",
         "shared_prefs/myair.xml" to "whose account it is, and when it was last read from this phone",
+        "shared_prefs/airsense_vault.xml" to "the key that the AirSense knows this phone by, sealed by it",
+        "shared_prefs/airsense.xml" to "which AirSense this phone is paired with, and how far it was read",
         "shared_prefs/omron_vault.xml" to "the keys that the scale and the blood pressure monitor know this phone by, sealed by it",
         "shared_prefs/omron.xml" to "which scale and monitor this phone is paired with, and whose measurements it takes",
+        "shared_prefs/omron_notice.xml" to "what this phone has told about them",
         "shared_prefs/drive_backup.xml" to "secrets",
         "shared_prefs/sync_integrations.xml" to "a sealed address, and a switch for an app of this phone",
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",
@@ -57,6 +60,8 @@ class EveryStoreTest {
         "files/assistant_log.json" to "what was sent to the assistant",
         "files/logs/app.log" to "diagnostics",
         "files/recordings" to "up to 1.2 MB a night: who wants one exports it",
+        "databases/moments.db" to "who wrote, who called, what played and where the phone was: it never leaves this phone",
+        "files/moment_choices.json" to "what the person calls those places, and who is to be left out of it",
     )
 
     /** Every name found in the code, as a path under the app's data folder, with the file that has it. */

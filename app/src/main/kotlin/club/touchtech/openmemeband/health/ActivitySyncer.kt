@@ -132,6 +132,10 @@ class ActivitySyncer(
     /** Told the number of a band whose file has light or movement. Given by the feature hub, which remembers what each band has shown to work. */
     @Volatile
     var onLight: (band: Int) -> Unit = {}
+
+    /** Told when something of the history was lost with a damaged page, for whoever else brings nights here. */
+    @Volatile
+    var onLost: () -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) { if (readWaiting() > 0) tellOfSaved() }
 
@@ -146,7 +150,7 @@ class ActivitySyncer(
     /** What was on a damaged page of the history may still be in the files that the band sent. */
     private fun readAgain(): Int = synchronized(rereading) {
         if (!store.damaged.reread) return 0
-        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) } }
+        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) }.also { onLost() } }
             .onSuccess { store.damaged.reread = false }
             .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
             .getOrDefault(0)
@@ -163,6 +167,7 @@ class ActivitySyncer(
                     if (read > 0) LogBook.i("Activity: recovered $read saved files")
                     return read
                 }
+                store.owed.makeAll()
                 if (ingest.ingest(waiting.next())) read++
             }
         }
@@ -641,6 +646,8 @@ class ActivitySyncer(
     /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
     private fun keep(file: ActivityFile, address: String): Boolean = synchronized(ingest) {
         if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
+        // A workout's file takes in the way that the phone recorded, so that has to be there by then.
+        store.owed.makeAll()
         store.putRaw(file)
         // By now the band may be gone and another one here.
         if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")

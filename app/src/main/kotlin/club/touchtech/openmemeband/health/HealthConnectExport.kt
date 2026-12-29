@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.sqlite.SQLiteException
 import android.os.Build
 import club.touchtech.openmemeband.R
 import androidx.health.connect.client.HealthConnectClient
@@ -363,9 +364,14 @@ class HealthConnectExport internal constructor(
     /** Runs [delete], which deletes here the [kind] of records that began in [time], and has the next export take back what was sent of them, however long that takes. */
     internal fun <T> eraseThere(kind: RecordKind, time: LongRange, delete: () -> T): T {
         erasing = true
+        val asked = Erased(kind, time.first, time.last, if (kind == RecordKind.SLEEP) SLEEP_WRITES else ERASED_WORKOUT_WRITES)
         return try {
-            noteErased { it + Erased(kind, time.first, time.last, if (kind == RecordKind.SLEEP) SLEEP_WRITES else ERASED_WORKOUT_WRITES) }
+            noteErased { it + asked }
             delete()
+        } catch (e: SQLiteException) {
+            // Nothing went here, as on a full phone, so nothing goes there.
+            noteErased { it - asked }
+            throw e
         } finally {
             erasing = false
         }

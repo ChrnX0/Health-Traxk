@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
@@ -502,7 +503,8 @@ class OpenedFromOutsideTest : InTheMorning() {
             for ((action, wanted) in listOf<Pair<String?, Pair<Tab?, Route?>>>(
                 null to none, RouteRequest.DISCOVERIES to (null to Route.Discoveries), RouteRequest.BAND to (Tab.BAND to null), null to (Tab.BAND to null),
                 RouteRequest.SLEEP to (null to Route.Sleep()), RouteRequest.TODAY to (Tab.TODAY to null),
-                RouteRequest.PRESSURE to (null to Route.OtherAppMetric("pressure")),
+                RouteRequest.PRESSURE to (null to Route.OtherAppMetric("pressure")), RouteRequest.SCALE to (null to Route.Omron(OmronModel.SCALE)),
+                RouteRequest.MONITOR to (null to Route.Omron(OmronModel.PRESSURE)),
             )) {
                 RouteRequest.take(RouteRequest.intent(app, action))
                 assertEquals("after $action", wanted, asked())

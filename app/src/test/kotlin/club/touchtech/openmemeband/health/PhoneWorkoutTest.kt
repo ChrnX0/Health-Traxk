@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
@@ -875,6 +876,28 @@ class PhoneWorkoutTest {
         assertEquals("a step every six metres", 60.0, route.size.toDouble(), 2.0)
         assertEquals(-23.5, route.first().lat, 1e-6)
         assertFalse(sharing)
+    }
+
+    @Test
+    fun `on a full phone it waits for room, with its way and every reading`() = runTest {
+        begun(OUTDOOR_RUN)
+        fix(0)
+        pass(60, moving = true)
+        val history = FullHistory(store).apply { fill() }
+        pass(60, moving = true)
+        phone.finish()
+        answers()
+        assertEquals(emptyList<HealthStore.Workout>(), store.workouts())
+        assertEquals("nobody opens the page of what isn't there yet", null, told)
+        history.makeRoom()
+        Unsaved.tryAgain()
+        runCurrent()
+        val w = store.workouts().single()
+        assertEquals(PhoneWorkout.Told(News.SAVED, OUTDOOR_RUN, w.start), phone.state.value.told)
+        assertEquals(120, w.durationS)
+        assertEquals((0..120L).map { w.start + it }, store.samples(w.start).map { it.time })
+        assertEquals("a step every six metres", 60.0, store.route(w.start).size.toDouble(), 2.0)
+        assertTrue(w.phoneGps)
     }
 
     @Test

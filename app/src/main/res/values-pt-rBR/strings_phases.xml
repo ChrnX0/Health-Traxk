@@ -6,21 +6,9 @@
         <item quantity="many">%1$,d\u00A0enviados\u00A0· %2$s</item>
         <item quantity="other">%1$,d\u00A0enviados\u00A0· %2$s</item>
     </plurals>
-    <string name="traxk_hc_type_steps">Passos</string>
-    <string name="traxk_hc_type_distance">Distância</string>
-    <string name="traxk_hc_type_active_kcal">Calorias ativas</string>
-    <string name="traxk_hc_type_hr">Frequência cardíaca</string>
-    <string name="traxk_hc_type_rhr">Frequência em repouso</string>
-    <string name="traxk_hc_type_spo2">Oxigênio no sangue (SpO₂)</string>
-    <string name="traxk_hc_type_sleep">Sono</string>
-    <string name="traxk_hc_type_workout">Treinos</string>
     <string name="traxk_hc_type_route">Rotas de treino</string>
-    <string name="traxk_hc_type_vo2">VO₂ máximo</string>
-    <string name="traxk_hc_type_hrv">Variação do coração (VFC)</string>
     <string name="traxk_hc_type_speed">Velocidade nos treinos</string>
     <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
-    <string name="traxk_hc_type_climb">Subida acumulada</string>
-    <string name="traxk_hc_type_breathing">Respiração durante o sono</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
 
@@ -41,7 +29,7 @@
     <string name="traxk_diary_factor_noise">Barulho</string>
     <string name="traxk_diary_factor_nap">Cochilo</string>
 
-    <string name="traxk_adjust_title">Ajustar horário do sono</string>
+    <string name="traxk_adjust_title">Ajustar horários do sono</string>
     <string name="traxk_adjust_action">Ajustar horários</string>
     <string name="traxk_adjust_badge">Ajustado manualmente\u00A0· original preservado</string>
     <string name="traxk_adjust_body">Ajuste início e fim se a pulseira confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Os novos horários valem em todo lugar: Hoje, Histórico, widget, médias e relatórios. Se o envio à Conexão Saúde estiver ligado, eles substituem os enviados antes.</string>
@@ -225,6 +213,7 @@
     <string name="traxk_delete_there_off">O que este app já enviou continua lá</string>
     <string name="traxk_delete_both_button">Apagar dos dois lugares</string>
     <string name="traxk_delete_done_count">Registros apagados: %1$,d.</string>
+    <string name="traxk_delete_failed">Não foi possível apagar. Se o celular estiver sem espaço, libere um pouco e tente de novo.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Economizar bateria ao sincronizar</string>
@@ -319,7 +308,7 @@
     <string name="phase9_report_edit">Editar</string>
     <string name="phase9_report_share">Compartilhar PDF</string>
     <string name="phase9_tools_title">Ferramentas de saúde</string>
-    <string name="phase9_tools_intro">Planeje a hora de dormir, meça os batimentos em repouso ou prepare um relatório para compartilhar.</string>
+    <string name="phase9_tools_intro">Planeje a hora de dormir, meça a frequência em repouso ou prepare um relatório para compartilhar.</string>
     <string name="phase9_routine_permission">Permita notificações nas configurações do Android para ativar o lembrete.</string>
     <string name="phase9_rest_delete">Excluir a medição salva</string>
     <string name="phase9_report_loading">Lendo seus registros…</string>
@@ -501,7 +490,7 @@
     <string name="traxk_suggest_dismiss">Não foi</string>
     <string name="traxk_suggest_origin">Você confirmou este treino. Os números vêm das leituras diárias da pulseira, menos detalhadas que as de um treino gravado.</string>
     <string name="traxk_suggest_undo">Remover este treino</string>
-    <string name="traxk_zones_title">Zonas de batimentos</string>
+    <string name="traxk_zones_title">Zonas de frequência cardíaca</string>
     <string name="traxk_zones_intro">Defina onde cada zona começa. Um esporte com zonas próprias usa as dele; os outros usam as de todos os esportes. Estas zonas valem só no app e não vão para a pulseira.</string>
     <string name="traxk_zones_all">Todos os esportes</string>
     <string name="traxk_zones_band">Como a pulseira calcula</string>
@@ -518,7 +507,6 @@
     <string name="traxk_zones_by_reserve">Reserva</string>
     <string name="traxk_zones_by_hand">À mão</string>
     <string name="traxk_zones_max_hr">Frequência máxima</string>
-    <string name="traxk_zones_resting_hr">Frequência em repouso</string>
     <string name="traxk_zones_past">Usar também nos treinos anteriores</string>
     <string name="traxk_zones_past_sub">Desligado: os treinos anteriores mantêm as zonas que tinham</string>
     <string name="traxk_zones_remove">Remover estas zonas</string>
@@ -604,7 +592,6 @@
     <string name="traxk_symptom_delete">Excluir do diário</string>
     <string name="traxk_symptom_compare">Ao lado das suas medições</string>
     <string name="traxk_symptom_sleep">Sono da noite anterior</string>
-    <string name="traxk_symptom_rest">Frequência em repouso</string>
     <string name="traxk_symptom_workout">Tempo de treino</string>
     <string name="traxk_symptom_few">Precisa de %1$d\u00A0dias com ele e %2$d sem, com medição</string>
     <string name="traxk_symptom_medians">Com ele: %1$s (%2$s)\u00A0· sem: %3$s (%4$s)</string>
@@ -693,6 +680,7 @@
     <string name="traxk_keep_confirm_button">Apagar os mais antigos</string>
     <string name="traxk_keep_backups">O Google Drive guarda uma única cópia, substituída a cada backup, e os backups salvos em arquivo ficam sob seu controle. Por isso nenhum dos dois tem prazo aqui.</string>
     <string name="traxk_report_title">Relatório de diagnóstico</string>
+    <string name="traxk_report_share">Compartilhar relatório</string>
     <string name="traxk_report_intro">Escolha o que entra. Cada parte aparece exatamente como será compartilhada; a versão do app e a hora sempre vão junto.</string>
     <string name="traxk_report_show">Mostrar</string>
     <string name="traxk_report_hide">Ocultar</string>
@@ -739,13 +727,12 @@
     <string name="traxk_learned_range">%1$s\u00A0a\u00A0%2$s, a partir de %3$s</string>
     <string name="traxk_learned_sleep">Tempo de sono normal</string>
     <string name="traxk_learned_bedtime">Horário normal de dormir</string>
-    <string name="traxk_learned_hrv">VFC normal da noite</string>
+    <string name="traxk_learned_hrv">VFC noturna normal</string>
     <string name="traxk_learned_resting">Frequência em repouso normal</string>
     <string name="traxk_learned_zones">Suas zonas por esporte</string>
     <string name="traxk_learned_zones_none">Nenhum esporte</string>
     <string name="traxk_learned_adjusted">Noites que você corrigiu</string>
     <string name="traxk_learned_adjusted_none">Nenhuma</string>
-    <string name="traxk_learned_tips">Dicas que você testou</string>
     <string name="traxk_learned_tips_sub">O que ajudou e o que não ajudou</string>
     <string name="traxk_learned_note">Essas referências vêm só dos dias recentes neste celular e mudam com eles. Não são metas nem diagnóstico.</string>
     <string name="traxk_prefs_export">Exportar só os ajustes</string>
@@ -786,8 +773,8 @@
     <string name="traxk_patterns_wake">Despertar</string>
     <string name="traxk_patterns_later">%1$s: %2$s mais tarde</string>
     <string name="traxk_patterns_earlier">%1$s: %2$s mais cedo</string>
-    <string name="traxk_patterns_more">%1$s: %2$s a mais</string>
-    <string name="traxk_patterns_less">%1$s: %2$s a menos</string>
+    <string name="traxk_patterns_more">%1$s: %2$s a\u00A0mais</string>
+    <string name="traxk_patterns_less">%1$s: %2$s a\u00A0menos</string>
     <string name="traxk_patterns_from_to">de %1$s para %2$s</string>
     <string name="traxk_contrast">Alto contraste</string>
     <string name="traxk_contrast_sub">Texto e cores mais fortes, no claro e no escuro</string>
@@ -807,9 +794,7 @@
     <string name="traxk_mark_restore">Trazer de volta</string>
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
     <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há pontuação.</string>
-    <string name="traxk_ready_hrv">VFC da noite</string>
     <string name="traxk_ready_sleep">Horas de sono</string>
-    <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
     <string name="traxk_ready_weight">%1$d%% da pontuação com os ajustes atuais</string>
     <string name="traxk_ready_out">Fora da conta</string>
@@ -1012,7 +997,6 @@
     <string name="traxk_splits_note">Frequência cardíaca e cadência são as médias entre o início e o fim de cada parcial. Uma parcial com leituras em menos da metade fica sem esses valores.</string>
     <string name="traxk_same_route_title">No mesmo percurso</string>
     <string name="traxk_same_route_pick">Escolha o treino para comparar</string>
-    <string name="traxk_same_route_max_hr">Batimento máximo</string>
     <string name="traxk_same_route_note">Os percursos coincidem quando pelo menos 85% de cada um passa a até 60\u00A0m do outro, em qualquer sentido. Clima, paradas e erro do GPS não entram na conta.</string>
     <string name="traxk_evidence_show">Ver os dias usados</string>
     <string name="traxk_evidence_hide">Ocultar os dias</string>
@@ -1062,9 +1046,6 @@
     <string name="traxk_exp_how_steps">Só entram os dias em que você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono.</string>
     <string name="traxk_exp_how_stress">O estresse de cada hora fora do sono é comparado com o da mesma hora dos outros dias. Um dia com menos de 6\u00A0horas medidas fica de fora.</string>
     <string name="traxk_ai_categories">Dados que entram</string>
-    <string name="traxk_ai_cat_heart">Frequência cardíaca</string>
-    <string name="traxk_ai_cat_hrv">VFC</string>
-    <string name="traxk_ai_cat_oxygen">Oxigênio</string>
     <string name="traxk_ai_cat_score">Pontuação do sono</string>
     <string name="traxk_ai_cat_stages">Estágios do sono</string>
     <string name="traxk_export_preview_title">Arquivo %1$s</string>
@@ -1172,6 +1153,11 @@
         <item quantity="one">%1$,d\u00A0dia</item>
         <item quantity="many">%1$,d\u00A0dias</item>
         <item quantity="other">%1$,d\u00A0dias</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%1$,d\u00A0semana</item>
+        <item quantity="many">%1$,d\u00A0semanas</item>
+        <item quantity="other">%1$,d\u00A0semanas</item>
     </plurals>
     <plurals name="count_files">
         <item quantity="one">%1$,d\u00A0arquivo</item>

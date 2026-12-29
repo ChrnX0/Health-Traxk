@@ -8,10 +8,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
@@ -77,11 +77,8 @@ internal object PersonalAlertNotifier {
         }.mapValues { PersonalAlerts.run(it.value) }
         if (due.isEmpty()) return
         quietFor(context, LocalTime.now(zone))?.let { minutes ->
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                WORK,
-                ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<PersonalAlertWorker>().setInitialDelay(minutes + 1L, TimeUnit.MINUTES).build(),
-            )
+            val later = OneTimeWorkRequestBuilder<PersonalAlertWorker>().setInitialDelay(minutes + 1L, TimeUnit.MINUTES).build()
+            context.plan(WORK) { enqueueUniqueWork(it, ExistingWorkPolicy.REPLACE, later) }
             return
         }
         if (!post(context, due)) return
