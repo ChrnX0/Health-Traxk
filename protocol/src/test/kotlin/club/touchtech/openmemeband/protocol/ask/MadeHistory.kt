@@ -152,13 +152,14 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
         private val READER by lazy { QuestionReader(QuestionReader.PORTUGUESE).knowing(AskNames(mapOf("Tênis" to "#609", "Musculação" to "#308"), mapOf("Sauna" to "own:Sauna"))) }
         private val ON_FOOT = setOf(Sports.RUN, Sports.WALK, Sports.HIKE)
 
-        /** Two years of somebody who tells of everything: a drink costs them sleep, they run, lift and ride, and lose weight. */
-        fun life(): MadeHistory = MadeHistory().apply {
+        /** Two years, or the last [days] up to so many days [ago], of somebody who tells of everything: a drink costs them sleep, they run, lift and ride, and lose weight. */
+        fun life(days: Int = 730, ago: Int = 0, today: LocalDate = LocalDate.of(2026, 12, 16)): MadeHistory = MadeHistory(today).apply {
+            val newest = ago
             val random = Random(20261216)
             fun some(middle: Double, spread: Double) = middle + spread * (random.nextDouble() + random.nextDouble() + random.nextDouble() - 1.5) * 1.6
             calendar = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
             goals += mapOf("steps" to 8_000.0, "sleep" to 450.0, "active_kcal" to 500.0, "exercise" to 30.0)
-            for (ago in 729 downTo 0) {
+            for (ago in newest + days - 1 downTo newest) {
                 val day = day(ago)
                 val date = LocalDate.ofEpochDay(day)
                 val weekend = date.dayOfWeek in Which.WEEKEND
@@ -225,7 +226,7 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
                 if (ago > 0) train(day, date.dayOfWeek, random)
                 put("exercise", day, workouts.filter { it.day == day }.sumOf { it.seconds } / 60)
             }
-            put("height", day(700), 1.78)
+            put("height", day(newest + days * 9 / 10), 1.78)
             fun usual(key: String, low: Double, high: Double) {
                 hours[key] = { day -> numbers.getValue(key to null)[day]?.let { Normal(Amount(low), Amount(high), place = if (it.value < low) Position.BELOW else if (it.value > high) Position.ABOVE else Position.WITHIN) } }
             }

@@ -251,9 +251,10 @@ internal class OfDays(private val history: History, private val held: Held) {
         val rows = grouped(track, days, by, ranked = true).ifEmpty { return nothing(q, track, if (days.isEmpty()) Said.Nothing.Why.NOT_THEN else Said.Nothing.Why.TOO_FEW, days.size, least(by, track)) }
         // Of days as good as each other the last one comes first.
         val sorted = rows.sortedWith(compareBy<Row> { track.place(it.amount.value).let { value -> if (high) -value else value } }.thenByDescending { it.last })
-        val shown = maxOf(q.top, SHOWN)
-        val ends = if (track.kind.good == AskNumbers.Good.NEITHER && (q.want == Want.BEST || q.want == Want.WORST)) sorted.asReversed().take(q.top) else emptyList()
-        val list = if (by == Grain.WEEKDAY) sorted else sorted.take(shown)
+        // Of a pressure neither end is the good one: both are told, and as many of the one as of the other.
+        val both = track.kind.good == AskNumbers.Good.NEITHER && (q.want == Want.BEST || q.want == Want.WORST)
+        val list = if (by == Grain.WEEKDAY) sorted else sorted.take(if (both) q.top else maxOf(q.top, SHOWN))
+        val ends = if (both) (sorted - list.toSet()).asReversed().take(q.top) else emptyList()
         return Answer(told(q, chosen.first, chosen.last, by), Said.Rows(list, ends, rows.size), chosen.basis(days), points(track, days, chosen.first, chosen.last))
     }
 
