@@ -11,7 +11,6 @@
     <string name="cpap_way_sub">It brings the summary of each night, the time of each pause and ResMed’s score over the internet.</string>
     <string name="cpap_risk">This isn’t an official route</string>
     <string name="cpap_risk_sub">ResMed’s terms don’t provide for another app reading your account, and ResMed may suspend it. If its site changes, this stops working.</string>
-    <string name="cpap_sign_in">Sign in to your myAir account</string>
 
     <!-- Signing in -->
     <string name="cpap_enter">Sign in to myAir</string>

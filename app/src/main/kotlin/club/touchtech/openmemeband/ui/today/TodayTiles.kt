@@ -198,7 +198,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
     val clock = rememberClock()
     val value = liveHr ?: last?.second
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
-        TextWithIcon(R.drawable.ic_favorite, c.heart, stringResource(R.string.today_heart), Omb.text.tileLabel, c.text, end = {
+        TextWithIcon(R.drawable.ic_favorite, c.heart, stringResource(R.string.h_heart_rate), Omb.text.tileLabel, c.text, end = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (liveHr != null) Text(stringResource(R.string.today_live), style = Omb.text.meta, color = c.primary)
                 TileChevron(c.textSecondary)
@@ -370,7 +370,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
     val clock = rememberClock()
     val value = d.avgSpo2
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
-        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.water, c.text, opens = true)
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_blood_oxygen), c.water, c.text, opens = true)
         FigureText(value?.let { stringResource(R.string.today_percent, it) }, Omb.text.figureL, c.text, told = true)
         // The last ten hours with readings, as dots scaled 85–100 %.
         val hours = d.spo2.groupBy { it.first / 3600 }.toSortedMap().values.map { v -> v.map { it.second }.average() }.takeLast(10)

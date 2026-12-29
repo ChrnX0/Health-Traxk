@@ -175,7 +175,7 @@ class NightNoticesTest {
         night(at(1, 23), at(0, 6, 30), hrv = 30.0, breaths = 16.0)
         syncedUntil(now)
         sentinel()
-        assertEquals("Noite fora do normal" to "VFC: 30 ms (normal 50)\nRespiração: 16,0 por minuto (normal 14,1)\nVá no seu ritmo hoje.", says())
+        assertEquals("Noite fora do normal" to "VFC noturna: 30 ms (normal 50)\nRespiração no sono: 16,0 por minuto (normal 14,1)\nVá no seu ritmo hoje.", says())
     }
 
     private fun says(): Pair<String, String> = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification.extras
@@ -190,8 +190,8 @@ class NightNoticesTest {
         night(at(1, 23), at(0, 6, 30), hrv = 20.0, breaths = 19.0)
         syncedUntil(now)
         val told = mapOf(
-            "pt-rBR" to ("Noite fora do normal" to "VFC: 20 ms (normal 50)\nRespiração: 19,0 por minuto (normal 14,1)\nVá no seu ritmo hoje."),
-            "en-rUS" to ("An unusual night" to "HRV: 20 ms (usual 50)\nBreathing: 19.0 a minute (usual 14.1)\nGo at your pace today."),
+            "pt-rBR" to ("Noite fora do normal" to "VFC noturna: 20 ms (normal 50)\nRespiração no sono: 19,0 por minuto (normal 14,1)\nVá no seu ritmo hoje."),
+            "en-rUS" to ("An unusual night" to "Overnight HRV: 20 ms (usual 50)\nBreathing during sleep: 19.0 a minute (usual 14.1)\nGo at your pace today."),
         )
         for ((language, words) in told) {
             RuntimeEnvironment.setQualifiers("+$language")
@@ -226,7 +226,7 @@ class NightNoticesTest {
         syncedUntil(now)
         fastAtRest()
         sentinel()
-        assertEquals("Noite fora do normal" to "VFC: 20 ms (normal 50)\nRepouso: 70 bpm (normal 55)\nSono: 4h 30m (normal 7h 30m)\nVá no seu ritmo hoje.", says())
+        assertEquals("Noite fora do normal" to "VFC noturna: 20 ms (normal 50)\nFrequência em repouso: 70 bpm (normal 55)\nSono: 4h 30m (normal 7h 30m)\nVá no seu ritmo hoje.", says())
     }
 
     /** Somebody ill may sleep far longer than ever. */
@@ -240,7 +240,7 @@ class NightNoticesTest {
         night(at(1, 21), at(0, 8), hrv = 20.0, breaths = 19.0)
         syncedUntil(now)
         sentinel()
-        assertEquals("Noite fora do normal" to "VFC: 20 ms (normal 50)\nRespiração: 19,0 por minuto (normal 14,1)\nSono: 11h 00m (normal 7h 30m)\nVá no seu ritmo hoje.", says())
+        assertEquals("Noite fora do normal" to "VFC noturna: 20 ms (normal 50)\nRespiração no sono: 19,0 por minuto (normal 14,1)\nSono: 11h 00m (normal 7h 30m)\nVá no seu ritmo hoje.", says())
     }
 
     /** Of a notice Android shows ten lines, which with the largest letters are four of these. */
@@ -255,7 +255,7 @@ class NightNoticesTest {
         syncedUntil(now)
         fastAtRest()
         sentinel()
-        val told = "VFC: 20 ms (normal 50)\nRespiração: 19,0 por minuto (normal 14,1)\nRepouso: 70 bpm (normal 55)\nSono: 4h 30m (normal 7h 30m em dias de trabalho)"
+        val told = "VFC noturna: 20 ms (normal 50)\nRespiração no sono: 19,0 por minuto (normal 14,1)\nFrequência em repouso: 70 bpm (normal 55)\nSono: 4h 30m (normal 7h 30m em dias de trabalho)"
         assertEquals("Noite fora do normal" to told, says())
     }
 
@@ -271,7 +271,7 @@ class NightNoticesTest {
         assertEquals(0, told())
         night(at(2, 23), at(1, 6, 30), hrv = 42.0, breaths = 14.7)
         sentinel()
-        assertEquals("2 noites incomuns" to "VFC: 43 ms (normal 50)\nRespiração: 14,8 por minuto (normal 14,1)\nVá no seu ritmo hoje.", says())
+        assertEquals("2 noites incomuns" to "VFC noturna: 43 ms (normal 50)\nRespiração no sono: 14,8 por minuto (normal 14,1)\nVá no seu ritmo hoje.", says())
     }
 
     @Test

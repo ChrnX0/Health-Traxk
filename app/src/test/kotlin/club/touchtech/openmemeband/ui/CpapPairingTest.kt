@@ -68,7 +68,7 @@ class CpapPairingTest : RealCpap() {
         page()
         assertSees("Parear com este celular")
         assertSees("O app myAir deixa de se conectar ao CPAP")
-        assertSees("Entrar na conta do myAir")
+        assertSees("Entrar no myAir")
         assertSees("O caminho não é oficial")
         assertSees("em teste")
         settle(2_000)

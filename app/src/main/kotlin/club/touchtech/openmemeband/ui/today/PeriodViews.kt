@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.discovery.DayLevel
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
@@ -51,6 +52,8 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.discoveries.amount
+import club.touchtech.openmemeband.ui.health.tint
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import kotlin.math.min
@@ -220,7 +223,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             }
         }
     }
-    usualDays(x, R.string.ux_vital_resting)
+    usualDays(x, NightMetric.RESTING_HR.title)
     occurrences(Occurrences.PULSE, x)
     dayList(x) { d ->
         val range = if (d.minHr != null && d.maxHr != null) stringResource(R.string.today_range, d.minHr, d.maxHr) else null

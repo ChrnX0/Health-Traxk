@@ -38,7 +38,7 @@ class WholeRecoveryTest : WholeTexts() {
             fun look(where: String) = still().forEach { found += "$where: $it" }
             answered { null }
             go(Tab.TODAY)
-            tap(told(R.string.ux_dial_recovery))
+            tap(told(R.string.readiness_title))
             assertSees(counted(R.plurals.ready_left))
             look("before any answer")
             answered { Felt.SAME }
@@ -60,7 +60,7 @@ class WholeRecoveryTest : WholeTexts() {
         change("UPDATE summaries SET load_day = CASE WHEN ts < ${at(0, day = today.minusDays(7))} THEN 50 ELSE 150 END")
         atEverySize {
             go(Tab.TODAY)
-            tap(told(R.string.ux_dial_recovery))
+            tap(told(R.string.readiness_title))
             assertSees(told(R.string.readiness_reason_sleep_work))
             assertSees(told(R.string.trends_form_overreaching))
             val sheet = still().map { "the sheet: $it" }

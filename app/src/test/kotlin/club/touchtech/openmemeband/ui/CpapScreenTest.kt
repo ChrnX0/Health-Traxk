@@ -33,7 +33,7 @@ class CpapScreenTest : RealCpap() {
     }
 
     private fun signIn(email: String = myAir.email, password: String = myAir.password) {
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         fill(email, password)
     }
 
@@ -69,7 +69,7 @@ class CpapScreenTest : RealCpap() {
         assertEquals(listOf("Tempo de uso 7h 20m", "Eventos por hora 0,5"), under(nightNames().first(), 2))
         assertSees(myAir.email)
         assertSees("AirSense 11 AutoSet")
-        assertFalse("the risk was read before signing in", sees("O caminho não é oficial") || sees("Entrar na conta do myAir"))
+        assertFalse("the risk was read before signing in", sees("O caminho não é oficial") || sees("Entrar no myAir"))
     }
 
     @Test
@@ -89,7 +89,7 @@ class CpapScreenTest : RealCpap() {
     @Test
     fun `nothing is sent before both fields are filled in`() {
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         type("E-mail", myAir.email)
         val button = inFront().first { words(it) == "Entrar" && it.config.getOrNull(SemanticsActions.OnClick) != null }
         assertTrue("it can be pressed without a password", SemanticsProperties.Disabled in button.config)
@@ -100,7 +100,7 @@ class CpapScreenTest : RealCpap() {
     fun `a space that comes with the email or with the code is not part of it`() {
         myAir.wantsCode = true
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         type("E-mail", " ${myAir.email} \n")
         assertEquals(myAir.email, held("E-mail"))
         type("Senha", myAir.password)
@@ -137,7 +137,7 @@ class CpapScreenTest : RealCpap() {
     @Test
     fun `whatever keeps the person out is told on the sheet, with what to do about it`() {
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         val ways = listOf<Pair<String, (Boolean) -> Unit>>(
             "Sem resposta do myAir" to { myAir.offline = it },
             "O myAir está fora do ar" to { myAir.signInStatus = 503.takeIf { _ -> it } },
@@ -173,7 +173,7 @@ class CpapScreenTest : RealCpap() {
     fun `what is typed survives turning the phone and is never written down`() {
         used(ago = 1)
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         type("E-mail", myAir.email)
         type("Senha", "segredo-do-cpap")
         val saved = savedState()
@@ -192,7 +192,7 @@ class CpapScreenTest : RealCpap() {
     @Test
     fun `the password shows only while it is asked to`() {
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         type("Senha", "segredo-do-cpap")
         assertEquals("•".repeat(15), drawn("Senha"))
         tap("Mostrar: Senha")
@@ -204,12 +204,12 @@ class CpapScreenTest : RealCpap() {
     @Test
     fun `a sheet that was closed keeps nothing of what was typed`() {
         page()
-        tap("Entrar na conta do myAir")
+        tap("Entrar no myAir")
         type("E-mail", myAir.email)
         type("Senha", myAir.password)
         tap("Alça do painel")
-        assertGone("Entrar no myAir")
-        tap("Entrar na conta do myAir")
+        assertGone("Senha")
+        tap("Entrar no myAir")
         assertEquals("", held("E-mail"))
         val button = inFront().first { words(it) == "Entrar" && it.config.getOrNull(SemanticsActions.OnClick) != null }
         assertTrue("the password is still there", SemanticsProperties.Disabled in button.config)
@@ -231,12 +231,12 @@ class CpapScreenTest : RealCpap() {
         assertTrue("myAir wasn't asked", await { asked.count == 0L })
         assertOnSheet("Entrando…")
         tap("Alça do painel")
-        assertGone("Entrar no myAir")
+        assertGone("Senha")
         answer.countDown()
         settle(1_500)
         assertFalse("signed in with the sheet closed", cpap.state.value.signedIn)
         assertTrue("the password was kept", app.getSharedPreferences("myair_vault", 0).all.isEmpty())
-        assertSees("Entrar na conta do myAir")
+        assertSees("Entrar no myAir")
     }
 
     // --- what stands in the way later ---
@@ -427,7 +427,7 @@ class CpapScreenTest : RealCpap() {
         assertFalse("they would come back at the next reading", sees("Apagar as noites do CPAP"))
         assertEquals("the button stands in the middle of the page", 20f, beginsAt("Sair da conta"), 0.5f)
         tap("Sair da conta")
-        assertSees("Entrar na conta do myAir")
+        assertSees("Entrar no myAir")
         assertGone(myAir.email)
         assertSees("7h 20m")
         assertEquals(listOf(evening(2), evening(1)), evenings())

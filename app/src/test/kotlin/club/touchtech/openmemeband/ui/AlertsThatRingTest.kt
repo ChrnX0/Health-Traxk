@@ -289,7 +289,7 @@ class AlertsThatRingTest : RealApp() {
 
     private companion object {
         const val ALL_DAY = "Medir o dia todo"
-        const val LOW_OXYGEN = "Alertar sobre saturação baixa"
+        const val LOW_OXYGEN = "Alertar sobre oxigênio baixo"
         const val LOW_HEART = "Alertar sobre frequência baixa"
         const val STOPPED = "Alertas parados"
         const val CONFIRMED = "Confirmado pela pulseira"

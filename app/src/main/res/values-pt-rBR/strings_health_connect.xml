@@ -103,11 +103,8 @@
     <string name="hcx_k_bmr">Metabolismo basal</string>
     <string name="hcx_k_height">Altura</string>
     <string name="hcx_k_pressure">Pressão arterial</string>
-    <string name="hcx_k_heart_rate">Frequência cardíaca</string>
-    <string name="hcx_k_resting_hr">Frequência em repouso</string>
-    <string name="hcx_k_hrv">Variação do coração (VFC)</string>
+    <string name="hcx_k_hrv">Variabilidade da frequência cardíaca (VFC)</string>
     <string name="hcx_k_vo2">VO₂ máximo</string>
-    <string name="hcx_k_spo2">Oxigênio no sangue</string>
     <string name="hcx_k_breathing">Frequência respiratória</string>
     <string name="hcx_k_glucose">Glicose no sangue</string>
     <string name="hcx_k_body_temp">Temperatura corporal</string>
@@ -118,7 +115,6 @@
     <string name="hcx_k_active_kcal">Calorias ativas</string>
     <string name="hcx_k_total_kcal">Calorias totais</string>
     <string name="hcx_k_floors">Andares subidos</string>
-    <string name="hcx_k_climb">Elevação acumulada</string>
     <string name="hcx_k_intensity">Minutos ativos</string>
     <string name="hcx_k_wheelchair">Impulsos na cadeira de rodas</string>
     <string name="hcx_k_exercise">Treinos</string>
@@ -149,8 +145,6 @@
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>
-    <string name="traxk_hc_type_intensity">Intensidade da atividade</string>
-    <string name="traxk_hc_type_planned">Treinos planejados</string>
     <string name="traxk_hc_type_mindfulness">Respiração guiada</string>
     <string name="control_words_other_apps">balança peso pressão glicose água comida alimentação Omron outros apps ler</string>
     <string name="control_other_apps_sub">O que outros apps gravaram na Conexão Saúde</string>
@@ -165,7 +159,7 @@
     <string name="hc_privacy_title">Como o Health-Traxk usa dados de saúde</string>
     <string name="hc_privacy_sub">O que fica aqui, o que sai e como apagar</string>
     <string name="hc_privacy_here_title">Fica neste celular e na pulseira</string>
-    <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
+    <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade da frequência cardíaca (VFC) de cada noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_here_cpap">O que você lê do seu CPAP AirSense 11 por Bluetooth: as horas de uso, as pausas na respiração, a pressão, o vazamento e os ajustes da terapia. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>

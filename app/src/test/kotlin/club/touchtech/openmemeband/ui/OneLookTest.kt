@@ -188,6 +188,13 @@ class OneLookTest {
         assertEquals("take sportIcon", "", running.joinToString("\n"))
     }
 
+    /** Three lists said what the numbers of a night are called, and no two of them agreed. */
+    @Test
+    fun `a number of the night has its name and its picture in one place`() {
+        val named = code.walk().filter { it.extension == "kt" }.filter { file -> file.readLines().any(OF_THE_NIGHT::containsMatchIn) }.map { it.name }.toList()
+        assertEquals("take NightMetric.title, icon and tint()", listOf("NightMeasures.kt"), named)
+    }
+
     /** "Excluir" of a trial was green, in its card as well as in the question, and so were "Limpar histórico" and "Apagar histórico". */
     @Test
     fun `what erases has the colour that says so`() {
@@ -282,6 +289,8 @@ class OneLookTest {
 
         val CALL = Regex("""\b[A-Z]\w+\(""")
         val SPORT = Regex("""\bSports\.of\(|\bsportName\(""")
+
+        val OF_THE_NIGHT = Regex("""\bNightMetric\.\w+ -> R\.(?:string|drawable)\.""")
 
         val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
         val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")

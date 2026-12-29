@@ -169,7 +169,7 @@ fun WeatherMusicScreen() {
 
     val list = rememberLazyListState()
     val reorder = rememberReorderScroll(list, CITIES)
-    PushedScreen(stringResource(R.string.bandsettings_weather_title), onBack = { navigator.back() }, state = list) {
+    PushedScreen(stringResource(R.string.band_row_weather), onBack = { navigator.back() }, state = list) {
         item { WeatherHero(s, snapshots, s.weatherFailed(failedFor)) }
         item {
             RowGroup {

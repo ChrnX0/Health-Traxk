@@ -24,7 +24,7 @@ Em **Leituras da noite** ficam a respiração de cada trecho de 5 minutos e, em 
 
 Em **Hoje → Seu padrão**, compare o sono, a frequência cardíaca em repouso e a VFC da última noite com o seu normal. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
-Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
+Nos detalhes de **Frequência cardíaca**, **Estresse** e **Oxigênio no sangue**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
 
 Nos **Treinos**, o detalhe mostra quanto o batimento cai em 1 minuto nos descansos e depois do fim do treino, comparação com o treino anterior semelhante do mesmo esporte e exportação GPX/TCX/FIT com **privacidade de rota configurável** (raio de corte no início/fim e zonas salvas no aparelho, fora do backup).
 

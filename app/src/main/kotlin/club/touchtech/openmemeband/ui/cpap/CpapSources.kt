@@ -63,7 +63,7 @@ internal fun AccountToo(onSignIn: () -> Unit) {
 }
 
 @Composable
-private fun TheAccount(onSignIn: () -> Unit) = Offer(R.string.cpap_way_sub, R.string.cpap_risk, R.string.cpap_risk_sub, R.string.cpap_sign_in, main = false, onSignIn)
+private fun TheAccount(onSignIn: () -> Unit) = Offer(R.string.cpap_way_sub, R.string.cpap_risk, R.string.cpap_risk_sub, R.string.cpap_enter, main = false, onSignIn)
 
 /** What a way to the nights brings, then what it costs, and only then the button that begins it. */
 @Composable

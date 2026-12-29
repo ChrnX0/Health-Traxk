@@ -82,7 +82,7 @@ internal fun linksOf(area: HealthArea, opened: Set<Route>): List<Link> = when (a
     )
     HealthArea.BREATHING -> listOf(
         Link(Route.Cpap, R.string.cpap_title, R.drawable.ic_air),
-        Link(Route.MetricDetail(Metric.SPO2, period = Period.MONTH), R.string.hcx_k_spo2, R.drawable.ic_water_drop),
+        Link(Route.MetricDetail(Metric.SPO2, period = Period.MONTH), R.string.today_blood_oxygen, R.drawable.ic_water_drop),
         Link(Route.NightRecordings, R.string.rec_title, R.drawable.ic_waves),
     )
     HealthArea.MOVEMENT -> listOf(

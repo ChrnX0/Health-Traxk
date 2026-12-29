@@ -139,7 +139,7 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
                 val marked = remember(all, shown) { all.filter { it.name.equals(shown, ignoreCase = true) }.map { dayOf(it.start) }.toSet() }
                 RowGroup {
                     row { CompareRow(stringResource(R.string.traxk_symptom_sleep), Wellbeing.compare(m.sleepMin, marked)) { formatMinutes(it.roundToInt()) } }
-                    row { CompareRow(stringResource(R.string.traxk_symptom_rest), Wellbeing.compare(m.restingHr, marked)) { stringResource(R.string.workouts_value_bpm, it.roundToInt()) } }
+                    row { CompareRow(stringResource(R.string.trends_resting_hr), Wellbeing.compare(m.restingHr, marked)) { stringResource(R.string.workouts_value_bpm, it.roundToInt()) } }
                     row { CompareRow(stringResource(R.string.traxk_symptom_workout), Wellbeing.compare(m.workoutMin, marked)) { stringResource(R.string.traxk_plan_min, it.roundToInt()) } }
                 }
             }

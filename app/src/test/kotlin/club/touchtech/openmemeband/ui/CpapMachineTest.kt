@@ -552,12 +552,12 @@ class CpapMachineTest : RealCpap() {
         paired()
         page()
         assertSees("Opcional: acrescenta a nota da ResMed")
-        assertFalse(sees("Entrar na conta do myAir"))
+        assertFalse(sees("Entrar no myAir"))
         tap("Conta do myAir")
         assertSees("O caminho não é oficial")
         rotate()
-        assertSees("Entrar na conta do myAir")
-        tap("Entrar na conta do myAir")
+        assertSees("Entrar no myAir")
+        tap("Entrar no myAir")
         assertOnSheet("Entrar no myAir")
     }
 
@@ -579,7 +579,7 @@ class CpapMachineTest : RealCpap() {
         tap("Esquecer")
         assertGone("Esquecer o aparelho")
         assertFalse(bed.reader.state.value.paired)
-        listOf("Tempo de uso 7h 30m", "Parear com este celular", "Entrar na conta do myAir", "Apagar as noites do CPAP").forEach(::assertSees)
+        listOf("Tempo de uso 7h 30m", "Parear com este celular", "Entrar no myAir", "Apagar as noites do CPAP").forEach(::assertSees)
         assertEquals(listOf<LocalDate>(evening(1)), store.cpapSummaries().map { it.evening })
     }
 

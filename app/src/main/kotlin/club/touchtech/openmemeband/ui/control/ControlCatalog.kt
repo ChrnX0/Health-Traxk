@@ -472,8 +472,9 @@ internal object ControlCatalog {
         phoneSwitch("fahrenheit", R.string.bandsettings_weather_f, ControlGroup.CARRIES, R.drawable.ic_thermostat, R.string.control_words_fahrenheit, PhoneSettings.FAHRENHEIT, Route.WeatherMusic),
         phoneValue("music", R.string.bandsettings_music_title, ControlGroup.CARRIES, R.drawable.ic_music_note, R.string.control_words_music, PhoneSettings.MUSIC, Route.WeatherMusic, blocked = without(Access.NOTIFICATIONS) { it.musicOn }),
         ControlItem(
-            "navigation", R.string.bandsettings_nav_send, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, Opens.Screen(Route.Navigation),
+            "navigation", R.string.bandsettings_nav_title, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, Opens.Screen(Route.Navigation),
             key = PhoneSettings.NAVIGATION, flip = phoneFlip(PhoneSettings.NAVIGATION), blocked = without(Access.NOTIFICATIONS) { it.navOn },
+            value = { stringResource(R.string.bandsettings_nav_send) },
         ),
         phoneSwitch("navigation_open", R.string.bandsettings_nav_auto, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, PhoneSettings.NAVIGATION_OPEN, Route.Navigation),
         ControlItem("qr", R.string.control_qr_title, ControlGroup.CARRIES, R.drawable.ic_qr_code, R.string.control_words_qr, Opens.Screen(Route.QrCodes), value = { stringResource(R.string.control_qr_sub) }),
