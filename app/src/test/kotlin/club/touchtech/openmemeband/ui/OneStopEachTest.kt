@@ -345,8 +345,10 @@ class OneStopEachTest : WholeTexts() {
         tap("Nova tarefa")
         assertEquals(listOf("Tarefas", "Nova tarefa"), spoken())
         tap("Início")
+        assertHeard("Escolha a data")
         assertHeard("Digitar a data")
         tap("Digitar a data")
+        assertHeard("Digite a data")
         assertHeard("Escolher no calendário")
     }
 

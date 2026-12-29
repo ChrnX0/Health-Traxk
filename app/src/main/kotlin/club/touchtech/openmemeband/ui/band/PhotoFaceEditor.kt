@@ -125,7 +125,7 @@ internal fun PhotoFaceEditor(draft: PhotoDraft, vm: PhotoFaceViewModel, onPick: 
 private fun Tools(photos: List<FacePhoto>, photo: FacePhoto?, vm: PhotoFaceViewModel, adding: Boolean, onPick: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     if (photo == null) {
         Text(stringResource(R.string.photo_face_empty), style = Omb.text.body, color = Omb.colors.text)
-        PillButton(stringResource(R.string.photo_face_choose), onPick, large = true, enabled = !adding, icon = R.drawable.ic_image)
+        PillButton(stringResource(R.string.photo_face_choose), onPick, enabled = !adding, icon = R.drawable.ic_image)
         return@Column
     }
     EvenColumns(2, gap = 8.dp, stretch = true) {

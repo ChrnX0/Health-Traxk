@@ -362,7 +362,7 @@ internal fun ComingUp(ahead: List<DayAhead.Item>, onOpen: (DayItem) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    painterResource(item.kind.icon), null, Modifier.size(18.dp), tint = c.primary,
+                    painterResource(item.icon), null, Modifier.size(18.dp), tint = c.primary,
                 )
                 TextWithSide(Modifier.weight(1f), gap = 10.dp, below = 0.dp, side = { Text(clock.at(item.start), style = Omb.text.figureS, color = c.text) }) {
                     WholeText(aheadText(item).replaceFirstChar { it.titlecase() }, style = Omb.text.body, color = c.text)

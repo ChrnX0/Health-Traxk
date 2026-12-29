@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -268,11 +267,11 @@ private fun PreviewCard(state: NavState, link: LinkState, autoOpen: Boolean, can
                         NavState.UNKNOWN ->
                             if (link is LinkState.Connected) stringResource(R.string.bandsettings_nav_checking) else awayText(R.string.bandsettings_nav_unknown)
                     },
-                    style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
+                    style = Omb.text.tag,
                     color = c.onMintContainer,
                 )
             }
-            WholeText(stringResource(R.string.bandsettings_nav_hero), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = c.onMintContainer)
+            WholeText(stringResource(R.string.bandsettings_nav_hero), style = Omb.text.hero, color = c.onMintContainer)
             Text(
                 stringResource(
                     when (state) {
@@ -288,7 +287,7 @@ private fun PreviewCard(state: NavState, link: LinkState, autoOpen: Boolean, can
                         }
                     },
                 ),
-                style = Omb.text.rowSub.copy(lineHeight = 19.sp),
+                style = Omb.text.rowSub,
                 color = c.onMintContainer,
             )
             when (state) {
@@ -323,8 +322,8 @@ private fun BandPreview() {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_turn_left), null, Modifier.size(40.dp), tint = c.mintContainer)
-                Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM.copy(fontSize = 24.sp, lineHeight = 26.sp), color = c.inverseOnSurface)
-                Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta.copy(lineHeight = 15.sp), color = c.inverseOnSurface, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM, color = c.inverseOnSurface)
+                Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta, color = c.inverseOnSurface, textAlign = TextAlign.Center)
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.bandsettings_nav_preview_eta), style = Omb.text.meta, color = c.mintContainer)
             }
@@ -349,7 +348,7 @@ private fun ShowsCard() {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.forEach {
                 Box(Modifier.heightIn(min = 30.dp).clip(OmbShapes.label).background(c.surface).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(it), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
+                    Text(stringResource(it), style = Omb.text.note, color = c.text)
                 }
             }
         }

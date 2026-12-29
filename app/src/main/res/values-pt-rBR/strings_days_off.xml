@@ -14,7 +14,7 @@
     <string name="daysoff_row_sub">Os dias em que o alarme de trabalho fica quieto</string>
 
     <!-- Se a pulseira tem a lista. -->
-    <string name="daysoff_on_band">Mandar para a pulseira</string>
+    <string name="daysoff_on_band">Enviar para a pulseira</string>
     <string name="daysoff_state_off">Desligado: a pulseira segue de segunda a sexta e toca também em feriado</string>
     <string name="daysoff_state_unknown">Conecte a pulseira para ela dizer se aceita a lista</string>
     <string name="daysoff_state_not_offered">Esta pulseira não tem alarme que siga feriados</string>

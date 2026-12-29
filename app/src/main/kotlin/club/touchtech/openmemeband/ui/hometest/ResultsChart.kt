@@ -27,7 +27,6 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.weight.BesideNumbers
 import club.touchtech.openmemeband.ui.weight.ChartSpan
@@ -51,7 +50,7 @@ internal fun ResultsChart(
 ) {
     val c = Omb.colors
     val days = begun.map(zone::dayOf)
-    BesideNumbers(span, under = { LabelsAlong(listOf(days.first(), days.last()).distinct().map { shortDate(it) }, Omb.text.meta, c.textSecondary, it) }) { place, marks ->
+    BesideNumbers(span, under = { LabelsAlong(listOf(days.first(), days.last()).distinct().map { shortDate(it) }, Omb.text.axis, c.textSecondary, it) }) { place, marks ->
         ChartScrub(
             slots = begun.size,
             name = name,
@@ -93,19 +92,19 @@ internal fun ResultsChart(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             lines.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OnFirstLine(noteStyle()) {
+                    OnFirstLine(Omb.text.note) {
                         Canvas(Modifier.width(24.dp).height(12.dp)) {
                             drawLine(line.color.copy(alpha = LINE_ALPHA), Offset(0f, center.y), Offset(size.width, center.y), LINE.toPx(), StrokeCap.Round)
                             mark(center, line.color, 5.dp, line.hollow, c.surfaceContainer)
                         }
                     }
-                    Text(line.name, style = noteStyle(), color = c.textSecondary)
+                    Text(line.name, style = Omb.text.note, color = c.textSecondary)
                 }
             }
             if (usual != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OnFirstLine(noteStyle()) { Canvas(Modifier.width(24.dp).height(12.dp)) { drawRoundRect(usual.color.copy(alpha = BAND_ALPHA), cornerRadius = CornerRadius(3.dp.toPx())) } }
-                    Text(usual.name, style = noteStyle(), color = c.textSecondary)
+                    OnFirstLine(Omb.text.note) { Canvas(Modifier.width(24.dp).height(12.dp)) { drawRoundRect(usual.color.copy(alpha = BAND_ALPHA), cornerRadius = CornerRadius(3.dp.toPx())) } }
+                    Text(usual.name, style = Omb.text.note, color = c.textSecondary)
                 }
             }
         }

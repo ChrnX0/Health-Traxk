@@ -276,7 +276,7 @@ private fun MinutesCard(walk: WalkDone) = DetailCard {
     ) { picked ->
         Columns(minutes.size, 72.dp, 8.dp) { i -> listOf((minutes[i] / most).toFloat() to c.move.dimmedUnless(i == picked, picked != null)) }
     }
-    LabelsAlong(listOf(1, minutes.size).map { stringResource(R.string.walk6_minute, it) }, Omb.text.meta, c.textSecondary)
+    LabelsAlong(listOf(1, minutes.size).map { stringResource(R.string.walk6_minute, it) }, Omb.text.axis, c.textSecondary)
     MeasureGrid(
         listOfNotNull(
             Measure(stringResource(R.string.wmeasure_speed), stringResource(R.string.traxk_splits_kmh, oneDecimal(walk.kmh))),

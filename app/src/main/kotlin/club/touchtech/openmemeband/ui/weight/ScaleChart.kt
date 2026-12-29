@@ -38,7 +38,6 @@ import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.number
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.trends.axisStyle
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -96,17 +95,17 @@ private val HEIGHT = 180.dp
 /** A [chart] of a [span] of some scale: the numbers that it draws a line for stand at its end, each at its height, and [under] it goes what tells its places. */
 @Composable
 internal fun BesideNumbers(span: ChartSpan, under: @Composable (Modifier) -> Unit, chart: @Composable (Modifier, List<Double>) -> Unit) {
-    val line = lineHeight(axisStyle)
+    val line = lineHeight(Omb.text.axis)
     val marks = span.marks(edge = line / 4 / HEIGHT)
     val numbers = marks.numbers.map { number(it, marks.decimals) }
-    val gutter = labelWidth(numbers, axisStyle) + 6.dp
+    val gutter = labelWidth(numbers, Omb.text.axis) + 6.dp
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             chart(Modifier.weight(1f).height(HEIGHT), marks.numbers)
             Box(Modifier.width(gutter).height(HEIGHT)) {
                 marks.numbers.forEachIndexed { i, mark ->
                     val from = (HEIGHT * span.down(mark) - line / 2).coerceIn(0.dp, HEIGHT - line)
-                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = axisStyle, color = Omb.colors.textSecondary)
+                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = Omb.text.axis, color = Omb.colors.textSecondary)
                 }
             }
         }

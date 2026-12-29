@@ -62,7 +62,7 @@ class SettingsOnAPhoneTest : RealApp() {
         open()
         go(Route.Alerts)
         assertSees("As notificações estão desligadas")
-        assertExactly("Nenhum app selecionado")
+        assertExactly("Nenhum app escolhido")
     }
 
     @Test

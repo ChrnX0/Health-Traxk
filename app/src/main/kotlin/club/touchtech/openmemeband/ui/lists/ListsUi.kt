@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -76,8 +75,8 @@ internal fun PickerField(label: String, value: String, @DrawableRes icon: Int, o
     ) {
         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = c.primary)
         Column {
-            Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary)
-            Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp), color = c.text)
+            Text(label, style = Omb.text.tag, color = c.textSecondary)
+            Text(value, style = Omb.text.rowTitle, color = c.text)
         }
     }
 }
@@ -173,7 +172,7 @@ private fun OmbDatePicker(state: DatePickerState) {
             headline = {
                 Text(
                     state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate().format(format) }.orEmpty(),
-                    style = Omb.text.sheetTitle.copy(fontSize = 22.sp),
+                    style = Omb.text.barTitle,
                     modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp),
                 )
             },
