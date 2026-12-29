@@ -29,4 +29,4 @@ internal fun UnsavedCard(state: Unsaved.State, modifier: Modifier = Modifier) {
 }
 
 /** Where Android shows what takes room, and lets the user delete it. */
-internal fun Context.openStorage() = openSafely(Intent(StorageManager.ACTION_MANAGE_STORAGE))
+internal fun Context.openStorage() = openSafely(Intent(StorageManager.ACTION_MANAGE_STORAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

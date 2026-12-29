@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.DamagedHistory
@@ -129,12 +131,20 @@ object AppBackup {
 
         /** Made by a newer version whose database this one can't read; update the app first. */
         data object TooNew : RestoreResult
+
+        /** It may well be a good one: this phone had no room to unpack it. */
+        data object NoRoom : RestoreResult
+    }
+
+    /** What [read] gave, wherever on the way the room ran out: as it was fetched, or as it was unpacked. */
+    internal inline fun restoring(read: () -> RestoreResult): RestoreResult = try {
+        read()
+    } catch (e: IOException) {
+        if (e.isNoRoom()) RestoreResult.NoRoom else throw e
     }
 
     /** Writes a backup to [uri]. Returns how many files it holds. */
-    fun backup(context: Context, uri: Uri): Int = writeBackup(context) {
-        context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
-    }
+    fun backup(context: Context, uri: Uri): Int = context.writingTo(uri) { open -> writeBackup(context, open) }
 
     internal fun backupEncrypted(context: Context, file: File, password: CharArray) {
         EncryptedZipOutputStream(file.outputStream().buffered(), password).use { zip ->
@@ -238,9 +248,7 @@ object AppBackup {
 
     private fun readBackup(context: Context, openInput: () -> InputStream?): RestoreResult {
         val staging = staging(context)
-        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively()) || !staging.mkdirs()) {
-            return RestoreResult.NotABackup
-        }
+        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
         var manifest: JSONObject? = null
         val checksums = linkedMapOf<String, String>()
         var remaining = RESTORE_LIMIT
@@ -261,7 +269,7 @@ object AppBackup {
                         // Only the known paths, so a crafted file can't write anywhere else.
                         !entry.isDirectory && known(name) -> {
                             if (checksums.size >= MAX_FILES || checksums.containsKey(name)) return RestoreResult.NotABackup
-                            val target = if (name in FORMER) DISCARD else File(staging, name).apply { parentFile?.mkdirs() }.outputStream().buffered()
+                            val target = if (name in FORMER) DISCARD else File(staging, name).withFolder().outputStream().buffered()
                             val digest = MessageDigest.getInstance("SHA-256")
                             remaining -= DigestOutputStream(target, digest).use { copyBounded(zip, it, remaining) }
                             checksums[name] = digest.hex()
@@ -293,7 +301,7 @@ object AppBackup {
             return RestoreResult.Staged(Summary(m.optLong("createdAt"), m.optString("versionName"), checksums.size))
         } catch (e: IOException) {
             LogBook.w("Restore: unreadable file", e)
-            return RestoreResult.NotABackup
+            return if (e.isNoRoom()) RestoreResult.NoRoom else RestoreResult.NotABackup
         } catch (_: org.json.JSONException) {
             return RestoreResult.NotABackup
         } finally {

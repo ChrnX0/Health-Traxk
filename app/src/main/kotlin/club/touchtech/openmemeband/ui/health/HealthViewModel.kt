@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.health
 
 import android.app.Application
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -59,11 +60,14 @@ import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.band.BandMessage
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.settings.healthMetricLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -222,6 +226,11 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** One-shot messages, each delivered once and in order. */
     val toast: Flow<String> = _toast.receiveAsFlow()
 
+    private val _messages = Channel<BandMessage>(Channel.BUFFERED)
+
+    /** The same, of what the user can do something about. */
+    val messages: Flow<BandMessage> = _messages.receiveAsFlow()
+
     init {
         saved.setSavedStateProvider(SHOWN) {
             Bundle().apply {
@@ -297,6 +306,10 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** Tells [message] over whatever is open. */
     fun tell(message: String) {
         _toast.trySend(message)
+    }
+
+    fun tell(message: BandMessage) {
+        _messages.trySend(message)
     }
 
     private val _healthConnectEnabled = MutableStateFlow(hub.healthConnect.enabled)
@@ -383,28 +396,23 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         trimEndpointsMeters: Double = 0.0,
         zones: List<RoutePrivacy.Zone> = emptyList(),
     ) {
+        sharing("Route") { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }
+    }
+
+    /** Hands a file to another app, or says why it couldn't be made. */
+    private fun sharing(what: String, @StringRes usual: Int = R.string.traxk_export_failed, share: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }.onFailure {
-                LogBook.w("Route export failed", it)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
+            runCatching { share() }.onFailure {
+                if (it is CancellationException) throw it
+                LogBook.w("$what export failed", it)
+                tell(getApplication<Application>().failed(it, usual))
             }
         }
     }
 
     internal suspend fun sleepReport(night: SleepDays.Day<HealthStore.Sleep>) = SleepReportExport.report(store, night)
 
-    fun shareSleepPdf(nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) {
-        viewModelScope.launch {
-            try {
-                SleepPdfReport.share(getApplication(), store, nights)
-            } catch (failure: kotlinx.coroutines.CancellationException) {
-                throw failure
-            } catch (failure: Exception) {
-                LogBook.w("Sleep PDF export failed", failure)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareSleepPdf(nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) = sharing("Sleep PDF") { SleepPdfReport.share(getApplication(), store, nights) }
 
     val batteryAdaptiveSync: StateFlow<Boolean> = hub.syncer.batteryAdaptive
 
@@ -443,40 +451,11 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         super.onCleared()
     }
 
-    fun shareCsv() {
-        viewModelScope.launch {
-            runCatching { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }.onFailure {
-                LogBook.w("CSV export failed", it)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareCsv() = sharing("CSV") { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }
 
-    fun shareJson() {
-        viewModelScope.launch {
-            try {
-                HealthDataExport.shareJson(getApplication(), store, hub.counters.state.value)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogBook.w("JSON export failed", error)
-                tell(getApplication<Application>().getString(R.string.traxk_json_failed))
-            }
-        }
-    }
+    fun shareJson() = sharing("JSON", R.string.traxk_json_failed) { HealthDataExport.shareJson(getApplication(), store, hub.counters.state.value) }
 
-    fun shareRawFiles() {
-        viewModelScope.launch {
-            try {
-                RouteExport.shareRawFiles(getApplication(), store)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogBook.w("Raw export failed", error)
-                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
-            }
-        }
-    }
+    fun shareRawFiles() = sharing("Raw") { RouteExport.shareRawFiles(getApplication(), store) }
 
     fun reparse() {
         hub.syncer.reparseAll()

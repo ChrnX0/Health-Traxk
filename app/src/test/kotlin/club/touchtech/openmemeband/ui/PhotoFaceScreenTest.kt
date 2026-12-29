@@ -69,7 +69,7 @@ class PhotoFaceScreenTest : RealApp() {
             band.connect()
             settle(1500)
         }
-        runBlocking { assertEquals(0, made.add(chosen.asList())) }
+        runBlocking { assertEquals(0, made.add(chosen.asList()).pictures) }
         go(Route.PhotoFace)
         assertSees("Prévia da foto 1 de ${chosen.size}")
     }

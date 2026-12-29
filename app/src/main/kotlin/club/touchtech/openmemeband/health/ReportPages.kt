@@ -10,6 +10,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.drawn
 import java.io.File
 import java.io.OutputStream
 import kotlin.math.ceil
@@ -28,7 +29,10 @@ internal class Report(val title: String, val period: String, val about: List<Str
         val file = File.createTempFile(name, ".pdf", dir)
         try {
             val pages = ReportPages(this) { page, of -> context.getString(R.string.traxk_pdf_page, page, of) }
-            file.outputStream().buffered().use(pages::writeTo)
+            file.drawn { out ->
+                pages.writeTo(out)
+                true
+            }
         } catch (failure: Exception) {
             file.delete()
             throw failure

@@ -83,13 +83,13 @@ internal object PhoneMove {
         }
     }
 
-    fun receive(context: Context, code: TransferCode, progress: (Float) -> Unit): AppBackup.RestoreResult {
+    fun receive(context: Context, code: TransferCode, progress: (Float) -> Unit): AppBackup.RestoreResult = AppBackup.restoring {
         val file = File.createTempFile(PREFIX, ".zip", context.cacheDir)
         val password = code.password
         try {
             if (localAddress() == null) throw IOException("no local network")
             PhoneTransfer.receive(code, file, LIMIT, progress)
-            return AppBackup.stageRestoreEncrypted(context, file, password)
+            AppBackup.stageRestoreEncrypted(context, file, password)
         } finally {
             password.fill('0')
             file.delete()

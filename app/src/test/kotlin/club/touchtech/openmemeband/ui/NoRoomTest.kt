@@ -1,0 +1,136 @@
+package club.touchtech.openmemeband.ui
+
+import android.app.Activity
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.storage.StorageManager
+import club.touchtech.openmemeband.backup.AppBackup
+import club.touchtech.openmemeband.backup.ChosenDocuments
+import club.touchtech.openmemeband.backup.PreferencesTransfer
+import club.touchtech.openmemeband.data.noRoomFor
+import club.touchtech.openmemeband.data.withFolder
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+
+/**
+ * A phone without room for the file that was asked for. That it's this has to be said, and not that the backup is no backup or that the connection is
+ * bad: only so does anyone know what to do. And what couldn't be finished goes: it holds the last of the room, under the name of a good file.
+ */
+class NoRoomTest : InTheMorning() {
+    private val shared get() = File(app.cacheDir, "shared")
+
+    private fun saysNoRoom(text: String) {
+        assertSees(text)
+        tap("Liberar espaço")
+        assertTrue("nothing opened", await { generateSequence { shadowOf(app).nextStartedActivity }.any { it.action == StorageManager.ACTION_MANAGE_STORAGE } })
+    }
+
+    @Test
+    fun `a file to share that finds no room says so, and none of it stays`() {
+        noRoomFor(File(shared, "health-traxk-health-csv.zip.tmp"))
+        noRoomFor(File(shared, "health-traxk-activity-files.zip.tmp"))
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        for (row in listOf("Exportar em CSV", "Compartilhar arquivos")) {
+            tap(row)
+            saysNoRoom("Sem espaço no celular. O arquivo não foi exportado.")
+        }
+        assertEquals(emptyList<String>(), shared.list().orEmpty().toList())
+    }
+
+    @Test
+    fun `so does the file of a workout`() {
+        val start = at("06:00", 1)
+        val zone = java.time.ZoneId.systemDefault().rules.getOffset(Instant.now())
+        store.writableDatabase.insertOrThrow("workouts", null, ContentValues().apply {
+            for ((name, value) in listOf("start" to start, "end_ts" to start + 1_800, "tz" to zone.totalSeconds.toLong(), "sport" to 308L, "file_subtype" to 8L, "duration_s" to 1_800L)) put(name, value)
+        })
+        val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT).format(Instant.ofEpochSecond(start).atOffset(ZoneOffset.ofTotalSeconds(zone.totalSeconds)))
+        noRoomFor(File(shared, "workout-$stamp.tcx.tmp"))
+        open()
+        go(Route.Workout(start))
+        tap("Exportar GPX, TCX ou FIT")
+        tap("TCX Compartilhar como TCX")
+        tap("Compartilhar como TCX")
+        saysNoRoom("Sem espaço no celular. O arquivo não foi exportado.")
+        assertEquals(emptyList<String>(), shared.list().orEmpty().toList())
+    }
+
+    /** It had nothing to do with the connection, which was what it told to look at. */
+    @Test
+    fun `a sleep report that wasn't shared doesn't blame the connection`() {
+        night(0, "23:00" to "07:00")
+        open()
+        go(Route.Sleep())
+        tap("Perguntar sobre esta noite")
+        noRoomFor(File(shared, "health-traxk-sono.md.tmp"))
+        tap("Exportar relatório para Codex ou Antigravity")
+        assertSees("Sem espaço no celular. O arquivo não foi exportado.")
+        assertEquals(emptyList<String>(), shared.list().orEmpty().toList())
+        File(shared, "health-traxk-sono.md/x").mkdirs()
+        tap("Exportar relatório para Codex ou Antigravity")
+        assertSees("Não foi possível exportar o arquivo.")
+        assertFalse(sees("Confira a conexão"))
+    }
+
+    private val chosen = Uri.parse("content://files/chosen")
+
+    private fun choose(row: String) {
+        tap(row)
+        shadowOf(activity).receiveResult(shadowOf(activity).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(chosen))
+    }
+
+    /** Whoever reads that a good backup is none may well throw it away. */
+    @Test
+    fun `a good backup stays one on a phone without room for it`() {
+        val copy = File(app.cacheDir, "copy.zip")
+        assertTrue(AppBackup.backup(app, Uri.fromFile(copy)) > 0)
+        // The settings in use are among the files of the first test of the run.
+        File(app.filesDir, "datastore/features.preferences_pb").run { if (!exists()) withFolder().writeBytes(ByteArray(0)) }
+        val settings = File(app.cacheDir, "settings.zip")
+        assertTrue(PreferencesTransfer.export(app, Uri.fromFile(settings)) > 0)
+        open()
+        go(Route.SettingsSub(SettingsPage.DATA_BACKUPS))
+        val files = listOf(
+            Triple("Restaurar backup", copy, "restore/databases/health.db"),
+            Triple("Restaurar só os ajustes", settings, "restore-preferences/files/datastore/features.preferences_pb"),
+        )
+        for ((row, file, place) in files) {
+            // It is unpacked in a folder that is made anew each time, before the file is opened.
+            shadowOf(app.contentResolver).registerInputStreamSupplier(chosen) {
+                noRoomFor(File(app.noBackupFilesDir, place))
+                file.inputStream()
+            }
+            choose(row)
+            saysNoRoom("Sem espaço no celular para restaurar. Nada mudou aqui.")
+            assertFalse("$row left something behind", File(app.noBackupFilesDir, place.substringBefore('/')).exists())
+        }
+    }
+
+    /** Cut short it can't be restored, and it lay there with the name and the day of a good one. */
+    @Test
+    fun `a backup that didn't fit isn't left there`() {
+        val documents = ChosenDocuments.begin()
+        open()
+        go(Route.SettingsSub(SettingsPage.DATA_BACKUPS))
+        for ((i, row) in listOf("Criar backup", "Exportar só os ajustes").withIndex()) {
+            shadowOf(app.contentResolver).registerOutputStream(chosen, FileOutputStream("/dev/full"))
+            choose(row)
+            saysNoRoom("Sem espaço no celular. O backup não foi salvo.")
+            assertEquals("$row: what is left", List(i + 1) { chosen }, documents.deleted)
+        }
+    }
+}

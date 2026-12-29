@@ -721,6 +721,7 @@ private fun SnackbarBridge(messages: AppMessages) {
     val context = LocalContext.current
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    LaunchedEffect(health) { health.messages.collect { messages.show(it, resources) } }
     // Only from now on: of what was waiting before, the card on Today tells.
     LaunchedEffect(Unit) {
         Unsaved.state.drop(1).collectLatest { state ->

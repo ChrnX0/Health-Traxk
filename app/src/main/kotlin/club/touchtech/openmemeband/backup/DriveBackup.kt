@@ -18,6 +18,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.KeyVault
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.DailyCopy
 import com.google.android.gms.auth.api.identity.AuthorizationClient
@@ -56,6 +58,9 @@ internal class DriveBackup(private val context: Context) {
         CONNECTION(R.string.traxk_drive_issue_connection, forUser = false),
         EMPTY_HISTORY(R.string.traxk_drive_issue_empty, forUser = false),
         STORAGE_FULL(R.string.traxk_drive_issue_full, forUser = true),
+
+        /** The phone's own room, not Drive's: the copy is made here before it goes. */
+        NO_ROOM(R.string.no_room_for_drive, forUser = true),
     }
 
     /** What makes a copy go. It says how long the copy may wait. */
@@ -326,8 +331,9 @@ internal class DriveBackup(private val context: Context) {
         } catch (failure: DriveBackupApi.HttpFailure) {
             updateIssue(failure.issue)
             failure.issue != Issue.CONNECTION
-        } catch (_: Exception) {
-            updateIssue(Issue.CONNECTION)
+        } catch (failure: Exception) {
+            LogBook.w("Drive backup failed (${failure.javaClass.simpleName})")
+            updateIssue(issueOf(failure))
             false
         } finally {
             current = current.copy(busy = false)
@@ -408,14 +414,16 @@ internal class DriveBackup(private val context: Context) {
     suspend fun restore(copy: DriveBackupApi.Copy, password: String): AppBackup.RestoreResult = operation.withLock {
         val email = current.email ?: throw AuthorizationRequired()
         withContext(Dispatchers.IO) {
-            val archive = File.createTempFile(RESTORING, ".zip", context.cacheDir)
-            val secret = password.toCharArray()
-            try {
-                signedIn { DriveBackupApi.download(accessToken(email), copy.id, archive) }
-                AppBackup.stageRestoreEncrypted(context, archive, secret)
-            } finally {
-                archive.delete()
-                secret.fill('\u0000')
+            AppBackup.restoring {
+                val archive = File.createTempFile(RESTORING, ".zip", context.cacheDir)
+                val secret = password.toCharArray()
+                try {
+                    signedIn { DriveBackupApi.download(accessToken(email), copy.id, archive) }
+                    AppBackup.stageRestoreEncrypted(context, archive, secret)
+                } finally {
+                    archive.delete()
+                    secret.fill('\u0000')
+                }
             }
         }
     }
@@ -459,6 +467,9 @@ internal class DriveBackup(private val context: Context) {
     internal class AuthorizationRequired : IOException("Google authorization required")
 
     companion object {
+        /** Why something failed here, where Drive itself didn't say. */
+        fun issueOf(failure: Exception): Issue = if (failure.isNoRoom()) Issue.NO_ROOM else Issue.CONNECTION
+
         const val MIN_PASSWORD = 16
         private const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
         private const val PERIODIC = "drive-backup-daily"

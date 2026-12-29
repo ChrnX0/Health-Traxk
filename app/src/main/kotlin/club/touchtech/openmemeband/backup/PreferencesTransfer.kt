@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.installed
@@ -13,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -47,13 +50,14 @@ internal object PreferencesTransfer {
         "shared_prefs/sleep_briefing.xml",
     )
 
-    fun export(context: Context, uri: Uri): Int {
+    fun export(context: Context, uri: Uri): Int = context.writingTo(uri) { open -> write(context, open) }
+
+    private fun write(context: Context, open: () -> OutputStream): Int {
         runBlocking { Unsaved.tryAgain() }
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
         val files = PATHS.mapNotNull { path ->
             (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
         }
-        ZipOutputStream(out.buffered()).use { zip ->
+        ZipOutputStream(open().buffered()).use { zip ->
             val checksums = JSONObject()
             for ((path, bytes) in files) {
                 zip.putNextEntry(ZipEntry(path))
@@ -83,6 +87,7 @@ internal object PreferencesTransfer {
     internal fun stage(context: Context, open: () -> InputStream?): RestoreResult {
         val staging = staging(context)
         if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
+        var noRoom = false
         try {
             val files = linkedMapOf<String, ByteArray>()
             var manifest: JSONObject? = null
@@ -106,16 +111,17 @@ internal object PreferencesTransfer {
             if (others || m.optInt("format") != FORMAT || files.isEmpty() || checksums.length() != files.size) return RestoreResult.NotABackup
             if (files.any { (path, bytes) -> checksums.optString(path) != sha256(bytes) }) return RestoreResult.NotABackup
             files.forEach { (path, bytes) ->
-                File(staging, path).apply { parentFile?.mkdirs() }.writeBytes(bytes)
+                File(staging, path).withFolder().writeBytes(bytes)
             }
             return RestoreResult.Staged(AppBackup.Summary(m.optLong("createdAt"), m.optString("versionName"), files.size))
         } catch (e: IOException) {
             LogBook.w("Preferences: unreadable file", e)
+            noRoom = e.isNoRoom()
         } catch (_: JSONException) {
             LogBook.w("Preferences: unreadable manifest")
         }
         staging.deleteRecursively()
-        return RestoreResult.NotABackup
+        return if (noRoom) RestoreResult.NoRoom else RestoreResult.NotABackup
     }
 
     fun cancel(context: Context) {
