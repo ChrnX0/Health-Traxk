@@ -103,6 +103,8 @@ Tests that open the app extend `RealApp`. There a `delay()` in the background, t
    - A page says only what changes, and the change is made to what is stored at that moment: `change(context) { it.copy(…) }` in a store, read and written inside `JsonFile.edit`, and `FeaturesViewModel.changeSetting(kind) { … }` for a setting of the band. Saving the whole object that the page drew undoes what another switch of it, or the wrist, changed since the last frame. `ChangedMeanwhileTest` presses two controls with no frame in between.
    - Draw every changed screen with `tools/tour/` in light, dark and 1.5× text before opening a PR.
 
+- Testes em casa (`ui/hometest`): o que ocupa a tela inteira usa `WholeScreen`/`Cover.kt`; a notificação da caminhada pede lugar ao `NoticeRoom`. Em testes vermelhos, `TEST_PATIENCE_S=5` encurta a espera.
+
 ## Current Product Context
 
 - **Start here when resuming in Codex:** see `docs/handoff-codex.md` for the full state, backup exclusion list, test conventions, next priorities, and hardware-only checklist.

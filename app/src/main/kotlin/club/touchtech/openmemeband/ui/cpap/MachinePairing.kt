@@ -39,14 +39,14 @@ import club.touchtech.openmemeband.ui.components.NumbersOnly
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.ScreenStaysOn
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.Steps
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.Ways
-import club.touchtech.openmemeband.ui.omron.ScreenStaysOn
-import club.touchtech.openmemeband.ui.omron.Steps
 import club.touchtech.openmemeband.ui.omron.rememberOmronWay
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

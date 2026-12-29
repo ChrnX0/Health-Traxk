@@ -30,6 +30,8 @@ object RouteRequest {
     const val DISCOVERIES = "club.touchtech.openmemeband.OPEN_DISCOVERIES"
     const val DRIVE_BACKUP = "club.touchtech.openmemeband.OPEN_DRIVE_BACKUP"
     const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
+    const val WALK_TEST = "club.touchtech.openmemeband.OPEN_WALK_TEST"
+    const val WALK_RUN = "club.touchtech.openmemeband.OPEN_WALK_RUN"
     const val SCALE = "club.touchtech.openmemeband.OPEN_SCALE"
     const val MONITOR = "club.touchtech.openmemeband.OPEN_PRESSURE_MONITOR"
 
@@ -89,6 +91,8 @@ object RouteRequest {
             DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
             STRENGTH -> session(intent)?.let(Route::StrengthSession) ?: Route.StrengthLog
             PRESSURE -> Route.OtherAppMetric("pressure")
+            WALK_TEST -> Route.WalkTest
+            WALK_RUN -> Route.WalkRun
             SCALE -> Route.Omron(OmronModel.SCALE)
             MONITOR -> Route.Omron(OmronModel.PRESSURE)
             else -> null

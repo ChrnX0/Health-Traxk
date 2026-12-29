@@ -175,25 +175,32 @@ internal fun LadderRung(name: String, figure: String, color: Color, here: String
 /** The bar of a rung where the person doesn't stand. */
 private const val RUNG_ALPHA = 0.18f
 
-/** A figure with its unit underneath ("28:41" over "time"). */
+/** A figure with its unit underneath ("28:41" over "time"). A screen reader has both at one stop, unless it is [said] otherwise. */
 @Composable
-internal fun Figure(value: String?, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier.saidAsOne()) {
+internal fun Figure(
+    value: String?, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: Alignment.Horizontal = Alignment.Start, said: Modifier = Modifier.saidAsOne(),
+) {
+    Column(modifier.then(said), horizontalAlignment = align) {
         FigureText(value, style, color, maxLines = 1)
         Text(unit, style = Omb.text.meta, color = color)
     }
 }
 
-/** [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. */
+/**
+ * [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. Inside a button each of them is [said]
+ * as a part of it.
+ */
 @Composable
-internal fun Figures(figures: List<Pair<String?, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+internal fun Figures(
+    figures: List<Pair<String?, String>>, style: TextStyle, color: Color, gap: Dp, align: Alignment.Horizontal = Alignment.Start, said: (Int) -> Modifier = { Modifier.saidAsOne() },
+) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val fit = fitSideBySide(figures.map { it.first ?: NO_FIGURE }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
     val columns = if (largeText || !fit) 2 else figures.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        figures.chunked(columns).forEach { row ->
+        figures.indices.chunked(columns).forEach { row ->
             // One alone has the whole line.
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEach { (value, unit) -> Figure(value, unit, style, color, Modifier.weight(1f)) }
+                row.forEach { i -> Figure(figures[i].first, figures[i].second, style, color, Modifier.weight(1f), align, said(i)) }
             }
         }
     }

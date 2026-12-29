@@ -163,6 +163,7 @@
     <string name="hc_privacy_here_tv">The TVs you paired: their name, their address on the network and the key they accept, kept out of backups and of a move to another phone. All a TV gets is the name of the app and the keys you tap on the band.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
     <string name="hc_privacy_here_moments">What goes on in your day, to compare with your pulse: who texted you or called by an app, the artists you listened to, the apps on the screen and the places where you stayed. The text of messages isn’t kept. The calendar, the calls and the contacts of the phone are read there, with no copy here. None of it goes into backups, a move to another phone or AI requests.</string>
+    <string name="hc_privacy_here_home_tests">The tests you take at home, balance and the 6-minute walk. During the walk the app uses the phone’s location to measure the distance and keeps no route. They go into backups and are not sent to Health Connect.</string>
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
     <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
     <string name="hc_privacy_here_nobody">The app has no server, no sign-up and no ads. Whoever makes it gets none of this.</string>
@@ -189,6 +190,7 @@
     <string name="hc_privacy_erase_omron">The key of the scale and that of the monitor: on the page of each one, in %1$s, tap “%2$s”. A single measurement is deleted on that same page and, with Health Connect on, it leaves there too.</string>
     <string name="hc_privacy_erase_moments">The messages, app calls, music, apps and places noted: on the page %1$s, tap “%2$s”. For a single person, artist, app or place, tap “%3$s” on its page.</string>
     <string name="hc_privacy_erase_tv">The TVs and their key: on the page %1$s, remove each TV.</string>
+    <string name="hc_privacy_erase_home_tests">Home tests: on each test’s page, open a result and tap “%1$s”.</string>
     <string name="hc_privacy_erase_all">Uninstalling the app deletes all that it keeps on this phone.</string>
     <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Google Drive or in the app that got it. From Health Connect the app takes sleep and workouts back when you delete them here, if you ask it to.</string>
 </resources>

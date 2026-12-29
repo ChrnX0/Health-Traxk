@@ -212,6 +212,14 @@ Os limites de `SetHearts` foram escolhidos com treinos de verdade de outras pess
 - **Por que 20 s entre duas anotações.** Do fim de uma série ao fim da seguinte, só 1 das 494 levou menos que isso. Duas anotações mais juntas são de quem anota várias de uma vez, e o app não sabe quando cada uma foi feita.
 - **O que nem a melhor regra resolve.** Na mesma série, os relógios dos dois pulsos discordaram em 7,5 bpm no caso do meio e em mais de 20 bpm em uma de cada cinco (398 séries). É mais do que a regra erra, e é por isso que a tela manda comparar uma série com outras da mesma pessoa.
 
+## Testes em casa: equilíbrio e caminhada de 6 minutos
+
+Telas em `ui/hometest`, motor em `protocol/hometest`. Os resultados ficam em `home_tests.json`, sem coordenadas, entram nos backups e não vão para a Conexão Saúde.
+
+- **Equilíbrio num pé só:** 3 tentativas de olhos abertos e 3 fechados, até 60 s, vale a melhor de cada (Springer 2007, [10.1519/00139143-200704000-00003](https://doi.org/10.1519/00139143-200704000-00003)). De olhos abertos, dos 45 aos 85 anos, o lugar entre os do mesmo sexo e idade vem do estudo canadense (Mayhew 2023, [10.1093/ageing/afad054](https://doi.org/10.1093/ageing/afad054)); o limite de 10 s, de Araújo 2022 ([10.1136/bjsports-2021-105360](https://doi.org/10.1136/bjsports-2021-105360)); o balanço pelo acelerômetro, de Hsieh 2019 ([10.1016/j.gaitpost.2018.10.005](https://doi.org/10.1016/j.gaitpost.2018.10.005)). Entre um teste e outro, só diferença acima de 24 s passa do acaso (Goldberg 2011, [10.1016/j.gaitpost.2011.02.020](https://doi.org/10.1016/j.gaitpost.2011.02.020)).
+- **Caminhada de 6 minutos:** padrão ERS/ATS ([10.1183/09031936.00150314](https://doi.org/10.1183/09031936.00150314)), como o descreve Holland 2015 ([10.1183/20734735.021314](https://doi.org/10.1183/20734735.021314)). O esperado e a faixa de 9 em cada 10 vêm de brasileiros saudáveis (Britto 2013, [10.1590/S1413-35552012005000122](https://doi.org/10.1590/S1413-35552012005000122)).
+- **Não dizer:** VO₂ a partir da caminhada; que uma diferença dentro do acaso é melhora; que o teste é um exame. Não há incentivo nem comparação durante a caminhada, como o protocolo pede.
+
 ## O que não dizer
 
 - **Na aba Saúde não há uma nota única,** porque uma parte boa esconderia outra que pede atenção. A nota publicada que mais se parece com isso é a [Life's Essential 8](https://doi.org/10.1161/CIR.0000000000001078) (no PubMed), da American Heart Association, só para o coração: a média simples de oito medidas. Três delas o app não tem: a alimentação do jeito que ela pede, a nicotina e o colesterol.

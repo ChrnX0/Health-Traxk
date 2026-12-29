@@ -780,6 +780,7 @@ abstract class RealApp {
     /** Turns a screen reader on, for [spoken] to have what it says from here on. */
     protected fun withScreenReader() {
         screenReader.setEnabled(true)
+        screenReader.setTouchExplorationEnabled(true)
         screenReader.setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
     }
 
@@ -833,7 +834,7 @@ abstract class RealApp {
 
     /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
     protected fun await(done: () -> Boolean): Boolean {
-        val limit = System.nanoTime() + Duration.ofSeconds(40).toNanos()
+        val limit = System.nanoTime() + PATIENCE.toNanos()
         while (System.nanoTime() < limit) {
             if (done()) return true
             settle(180)
@@ -1220,6 +1221,9 @@ abstract class RealApp {
         @AfterClass
         @JvmStatic
         fun giveTheInternetBack() = ProxySelector.setDefault(internet)
+
+        /** Of a real clock. Whoever runs tests that are meant to fail, before there is any code for them, waits less with TEST_PATIENCE_S=3 before the command. */
+        private val PATIENCE = Duration.ofSeconds(System.getenv("TEST_PATIENCE_S")?.toLong() ?: 40)
 
         /** How often the app has a reason to send the band the same kind of message with nothing else in between, other than where the phone is (8/48). */
         private const val IN_A_ROW = 30

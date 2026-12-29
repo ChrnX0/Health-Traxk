@@ -140,6 +140,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- The phone's voice, which guides whoever walks for six minutes. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- The home screens, which are no app that anybody uses for itself. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -213,6 +217,12 @@
             android:name=".service.BandService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|location" />
+
+        <!-- A walk of six minutes with the phone in a pocket. -->
+        <service
+            android:name=".service.HomeWalkService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <service
             android:name=".service.BandPresenceService"

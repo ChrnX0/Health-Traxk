@@ -636,3 +636,4 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     - Conferir em outro app a intensidade da atividade e, num treino de força, os segmentos (cada um inclui até 3 min de descanso antes da série). Conferir também o plano de treino e uma respiração guiada.
     - Fazer um treino gravado pela pulseira e pelo Samsung Health e ver qual fica com **Não repetir treinos, noites e medidas** ligado, que agora é o padrão.
     - Deixar o app fechado por um dia e ver se a leitura em segundo plano aconteceu.
+- **Testes em casa no aparelho (nada disso foi visto num celular):** voz com a tela apagada; a tela escurecendo sozinha no bolso e voltando; a distância contra um percurso conhecido; a vibração da pulseira a cada minuto; a notificação da caminhada na One UI; o polegar parado por 1 minuto no equilíbrio.

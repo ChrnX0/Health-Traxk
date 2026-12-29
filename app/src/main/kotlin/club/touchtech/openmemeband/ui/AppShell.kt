@@ -142,6 +142,11 @@ import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.hometest.BalanceTestScreen
+import club.touchtech.openmemeband.ui.hometest.BalanceTryScreen
+import club.touchtech.openmemeband.ui.hometest.HomeTestsScreen
+import club.touchtech.openmemeband.ui.hometest.WalkRunScreen
+import club.touchtech.openmemeband.ui.hometest.WalkTestScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
 import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
@@ -617,6 +622,11 @@ private fun RouteScreen(route: Route) {
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
         Route.Vo2Max -> Vo2Screen()
+        Route.HomeTests -> HomeTestsScreen()
+        Route.BalanceTest -> BalanceTestScreen()
+        Route.BalanceTry -> BalanceTryScreen()
+        Route.WalkTest -> WalkTestScreen()
+        Route.WalkRun -> WalkRunScreen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()

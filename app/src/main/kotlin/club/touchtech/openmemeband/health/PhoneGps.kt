@@ -124,7 +124,7 @@ class PhoneGps(
         }
     }
 
-    private val location = WorkoutGps(context, scope, ::onFix)
+    private val location = WorkoutGps(context, scope, onFix = ::onFix)
     private var replied = false
 
     /** Whether the band was last told that no place is found yet. */

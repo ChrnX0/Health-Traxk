@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HomeTestStore
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.PretendMyAir
@@ -61,6 +62,9 @@ import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.MetricQuality.Grade
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.data.Span
@@ -68,6 +72,12 @@ import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg
+import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.protocol.hometest.WalkBody
+import club.touchtech.openmemeband.protocol.hometest.WalkDone
+import club.touchtech.openmemeband.protocol.hometest.Walked
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -246,6 +256,9 @@ class ScreenTour {
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
+                step == "stood" -> stood(app)
+                step == "walked" -> walked(app)
+                step.startsWith("age:") -> app.features.update { it.copy(profile = it.profile?.copy(birthday = LocalDate.now().minusYears(step.drop(4).toLong()).minusDays(100))) }
                 step == "cpap" -> cpap(app)
                 step == "moments" -> LivedDays(app).moments()
                 step == "omron" -> omron(app)
@@ -424,6 +437,37 @@ class ScreenTour {
         StrengthLogStore.sessions(app).filter { it.start > now - 86_400 }.forEach { StrengthLogStore.delete(app, it.id) }
         app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
         app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
+    }
+
+    /** Seven tests of the balance on one leg in the last half year, the last one yesterday. In one of them nobody closed the eyes. */
+    private fun stood(app: OpenMemeBandApp) = listOf(
+        Triple(171L, 22.4, 4.1), Triple(140L, 31.0, 5.0), Triple(96L, 28.7, null), Triple(63L, 36.2, 6.3), Triple(41L, 44.9, 7.9), Triple(15L, 41.3, 7.2), Triple(1L, 52.6, 9.4),
+    ).forEachIndexed { nth, (daysAgo, open, closed) ->
+        val at = LocalDate.now().minusDays(daysAgo).atTime(9, 12).atZone(ZoneId.systemDefault()).toEpochSecond()
+        listOf(0.7, 1.0, 0.8).forEachIndexed { i, share ->
+            HomeTestStore.save(app, OneLegTry(at + 90 * i, Eyes.OPEN, if (i == 0) Leg.LEFT else Leg.RIGHT, (open * share * 10).toInt() / 10.0, 0.061 - 0.003 * nth))
+            if (closed != null) HomeTestStore.save(app, OneLegTry(at + 90 * (3 + i), Eyes.CLOSED, Leg.RIGHT, (closed * share * 10).toInt() / 10.0, 0.142 - 0.004 * nth))
+        }
+    }
+
+    /** Walks of six minutes in the last half year: five by GPS, one on a course of 30 metres, and yesterday two by GPS, the second one without an answer to how hard it was. */
+    private fun walked(app: OpenMemeBandApp) {
+        fun walk(daysAgo: Long, minute: Int, metres: Double, pace: List<Double>, body: WalkBody.Told, effort: Int?, grade: Grade = Grade.GOOD, course: WalkDone.Course? = null) {
+            val at = LocalDate.now().minusDays(daysAgo).atTime(9, minute).atZone(ZoneId.systemDefault()).toEpochSecond()
+            val gps = course == null
+            val walked = Walked(metres, pace.map { it * metres / pace.sum() }, 0.takeIf { gps }, 0.takeIf { gps }, false.takeIf { gps }, MetricQuality(grade, 350, 98))
+            HomeTestStore.save(app, WalkDone(at, walked, body, course, effort))
+        }
+        fun body(before: Int, end: Int, highest: Int, drop: Int, steps: Int) = WalkBody.Told(before, end, highest, HeartRateRecovery.Drop(drop, exact = drop % 2 == 0), steps)
+        val even = listOf(103.0, 101.0, 100.0, 99.0, 98.0, 102.0)
+        walk(168, 4, 531.0, even, body(84, 118, 121, 17, 668), 5)
+        walk(131, 11, 548.0, even, body(81, 117, 119, 18, 676), 5)
+        walk(97, 2, 566.0, even, body(80, 121, 124, 21, 684), 5, Grade.FAIR)
+        walk(58, 40, 502.0, even, body(79, 114, 117, 19, 660), 4, course = WalkDone.Course(30.0, 16))
+        walk(44, 9, 559.0, even, body(78, 118, 122, 22, 681), 4)
+        walk(23, 6, 583.0, even, body(77, 120, 124, 24, 690), 5)
+        walk(1, 3, 604.0, listOf(108.0, 104.0, 101.0, 100.0, 98.0, 100.0), body(76, 122, 126, 26, 702), 7)
+        walk(1, 41, 598.0, even, body(80, 124, 127, 27, 699), null)
     }
 
     /** The strength workout of yesterday at noon with its heart rate, and the session of its nine sets. Around the sixth one the band read nothing. */

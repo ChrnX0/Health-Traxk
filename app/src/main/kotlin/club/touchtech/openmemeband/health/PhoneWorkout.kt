@@ -75,7 +75,7 @@ class PhoneWorkout(
 
     /** One at a time and in order: nothing may be forgotten before it is in the history. */
     private val writer = io.limitedParallelism(1)
-    private val location = WorkoutGps(context, scope, ::onFix)
+    private val location = WorkoutGps(context, scope, onFix = ::onFix)
     private val pulses = WorkoutPulse(onNeedsPulse)
     private var timer: Job? = null
 

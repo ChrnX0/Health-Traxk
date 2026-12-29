@@ -173,6 +173,15 @@ tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
 tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
 tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
 busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
+equilibrio-nada|tall|route:BalanceTest>Como é calculado
+equilibrio|tall|stood>route:BalanceTest
+equilibrio-escuro|tall night|age:58>stood>route:BalanceTest>Como é calculado
+equilibrio-grande|tall big narrow|age:58>stood>route:BalanceTest
+caminhada-nada|tall|route:WalkTest>Como é calculado
+caminhada|tall|age:56>walked>route:WalkTest
+caminhada-escuro|tall night|age:56>walked>route:WalkTest>Como é calculado
+caminhada-grande|tall big narrow|age:56>walked>route:WalkTest
+caminhada-uma|tall|age:56>walked>route:WalkTest>Ontem, 09:03
 mexe-sem-nada|tall|route:HeartMovers>wait:3000>Como funciona
 mexe|tall|moments>route:HeartMovers>wait:6000
 mexe-escuro|tall night|route:HeartMovers>wait:3000>Mostrar mais>Como funciona
