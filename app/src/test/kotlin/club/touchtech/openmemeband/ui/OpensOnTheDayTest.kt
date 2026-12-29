@@ -11,15 +11,22 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.today.TodayViewModel
+import club.touchtech.openmemeband.update.PretendReleases
+import club.touchtech.openmemeband.update.looksNow
+import club.touchtech.openmemeband.updater
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** What is on the screen in the first frame that Android draws of the app, and how long that takes. */
 class OpensOnTheDayTest : LitDays() {
+    @get:Rule
+    val github = PretendReleases()
+
     private class Frame(val at: Long, val texts: List<String>)
 
     private val frames = mutableListOf<Frame>()
@@ -49,6 +56,20 @@ class OpensOnTheDayTest : LitDays() {
         })
         assertEquals(inSight(), frames.first().texts)
         assertTrue("the day isn't in sight: ${inSight()}", "Seu dia" in inSight())
+    }
+
+    /** It is known from the last look, and nothing makes room for it under the eyes of who reads. */
+    @Test
+    fun `a newer version of the app is told from the first frame on`() {
+        github.install(100_283)
+        github.publish(100_290, "A noite chega antes")
+        app.updater.looksNow()
+        open(height = 832, meanwhile = {
+            watch()
+            untilRead()
+        })
+        assertEquals(inSight(), frames.first().texts)
+        assertTrue("it isn't in sight: ${inSight()}", inSight().any { "Nova versão do app" in it })
     }
 
     /** It stands above the day, which would go down if it came in later. */

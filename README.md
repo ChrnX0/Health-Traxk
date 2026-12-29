@@ -51,6 +51,12 @@ As cópias atuais incluem as preferências dos dias de sincronização e do resu
 
 No projeto Google Cloud da distribuição, habilite a API do Google Drive, configure a tela de consentimento e registre um cliente OAuth do tipo Android com o nome do pacote e o SHA-1 do certificado do APK. Para o APK de teste, o pacote é `com.healthtraxk.app.debug`. Use `apksigner verify --print-certs` no APK para conferir o SHA-1. Se o projeto estiver em modo de teste, inclua as contas que terão acesso. O app solicita o escopo `drive.appdata` e usa os Serviços do Google Play para obter autorização no aparelho. [Configuração oficial do OAuth no Android](https://developer.android.com/identity/authorization)
 
+## Atualizações
+
+Instalado uma vez, o app se atualiza pelas Releases deste repositório. Uma vez por dia ele pergunta ao GitHub qual é a versão mais nova e, quando há uma, **Hoje** conta o que ela muda e oferece **Atualizar**. Um toque baixa o APK, confere a soma SHA-256, o pacote, a versão e a assinatura, e o entrega ao Android. Seus dados ficam. Na primeira vez o Android pede que você permita ao app instalar atualizações, e pode pedir a sua confirmação. Com um treino em andamento ou um arquivo indo para a pulseira, a atualização espera.
+
+Em **Controle → O aplicativo → Atualizações** ficam a versão instalada, a procura na hora, tudo o que a nova versão muda e o botão que desliga a procura diária. Se o Android não deixar o app instalar, **Baixar pelo navegador** leva ao mesmo arquivo. Um APK compilado por você não procura atualizações.
+
 ## Testar no celular
 
 1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.
@@ -71,7 +77,7 @@ bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:assembleDebug
 ```
 
-O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. O das Releases sai de `./gradlew :app:assemblePublished`: é o mesmo app sem depuração, que abre mais rápido porque o Android só compila apps assim. Um instala por cima do outro e os dados ficam. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original está desativado.
+O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. O das Releases sai de `./gradlew :app:assemblePublished`: é o mesmo app sem depuração, que abre mais rápido porque o Android só compila apps assim. Um instala por cima do outro e os dados ficam. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original deu lugar ao daqui, que só lê as Releases deste repositório.
 
 No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no PowerShell. Configure `JAVA_HOME` para um JDK 17 e `ANDROID_HOME` para o SDK, ou informe o caminho do SDK em `local.properties`. O arquivo `local.properties` é específico do computador e não entra no Git.
 
