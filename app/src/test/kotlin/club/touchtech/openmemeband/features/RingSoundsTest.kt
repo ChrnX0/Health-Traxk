@@ -63,10 +63,12 @@ class RingSoundsTest {
         assertEquals(2, alarm)
         assertEquals("a notice whose button does nothing", 0, shadowOf(context.getSystemService(NotificationManager::class.java)).size())
 
-        // It was only for that time.
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, 4, 0)
+        // It was only for that time: an alarm at its loudest because someone wants it so stays there.
+        val loudest = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, loudest, 0)
         started()
-        assertEquals(4, alarm)
+        assertEquals(loudest, alarm)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 4, 0)
         find.onBand(Incoming.FindPhone(start = true))
         find.onBand(Incoming.FindPhone(start = false))
         assertEquals(4, alarm)
