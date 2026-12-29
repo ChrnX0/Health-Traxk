@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.health
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.os.Bundle
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
@@ -31,6 +33,7 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.external
 import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
+import club.touchtech.openmemeband.health.isOfThePhone
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.measured
@@ -345,11 +348,19 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     /** Erases what was copied from other apps, only here. */
     fun forgetOthers() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = hub.others.forget()
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
-        }
+        viewModelScope.launch(Dispatchers.IO) { erasing { hub.others.forget() } }
     }
+
+    /** Says how many went. Or that none did: on a full phone SQLite can't delete either, for it first notes how to undo it. */
+    private suspend fun erasing(erase: suspend () -> Int) = tell(
+        try {
+            getApplication<Application>().getString(R.string.traxk_delete_done_count, erase())
+        } catch (e: SQLiteException) {
+            if (!e.isOfThePhone) throw e
+            LogBook.w("Nothing could be erased", e)
+            getApplication<Application>().getString(if (e is SQLiteFullException) R.string.no_room_to_delete else R.string.refused_to_delete)
+        },
+    )
 
     /** The newest of every kind. Of what adds up, the whole day so far by that app: one of its records alone says nothing. */
     internal suspend fun otherAppsNewest(): Map<String, ExternalRow> = withContext(Dispatchers.IO) {
@@ -486,9 +497,8 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** With [there], what was sent of them leaves Health Connect too: at once, or as soon as it can. */
     internal fun deleteRecords(kind: RecordKind, time: RecordTime, there: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            val gone = records.delete(kind, time, hub.healthConnect.takeIf { there })
+            erasing { records.delete(kind, time, hub.healthConnect.takeIf { there }) }
             if (there) HealthConnectWorker.enqueue(getApplication())
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, gone))
         }
     }
 

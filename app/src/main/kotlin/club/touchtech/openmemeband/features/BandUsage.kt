@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putUsage
+import club.touchtech.openmemeband.health.whenRoom
 import club.touchtech.openmemeband.protocol.activity.BandUse
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
 import club.touchtech.openmemeband.protocol.features.BulkFile
@@ -118,7 +119,16 @@ class BandUsage(
         // The link may have fallen since the file arrived.
         val band = band ?: link.readyAddress ?: return
         val read = UsageRecord.read(file.content)
-        val new = withContext(io) { store.putUsage(read.lines + read.unread.map(UsageRecord::asItCame), store.bandNumber(band)) }
+        // The band has deleted it by now, so on a full phone it waits here.
+        var new = 0
+        withContext(io) {
+            store.whenRoom {
+                new = putUsage(read.lines + read.unread.map(UsageRecord::asItCame), bandNumber(band))
+                if (new > 0) _version.update { it + 1 }
+                // When it wasn't worn explains what the days and the nights lack, on every page of them.
+                if (new > 0 && read.lines.any(BandUse::isChange)) notifyChanged()
+            }
+        }
         seen = seen.copy(
             files = seen.files + 1,
             new = seen.new + new,
@@ -130,10 +140,6 @@ class BandUsage(
         LogBook.i("Usage record: ${read.lines.size} lines, ${read.unread.size} unread, $new new")
         told = true
         if (read.lines.isNotEmpty()) proved()
-        if (new == 0) return
-        _version.update { it + 1 }
-        // When it wasn't worn explains what the days and the nights lack, on every page of them.
-        if (read.lines.any(BandUse::isChange)) store.notifyChanged()
     }
 
     fun onDisconnected() {

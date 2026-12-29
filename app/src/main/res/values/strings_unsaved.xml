@@ -8,4 +8,6 @@
     <string name="unsaved_refused_message">The phone didn\'t let the app save what just changed.</string>
     <string name="unsaved_refused">The phone didn\'t let the app save</string>
     <string name="unsaved_refused_text">What just changed is only in the app\'s memory, and is lost if the app closes. The app tries again by itself.</string>
+    <string name="no_room_to_delete">No room on the phone: nothing was deleted.</string>
+    <string name="refused_to_delete">The phone didn\'t let the app delete: nothing was deleted.</string>
 </resources>

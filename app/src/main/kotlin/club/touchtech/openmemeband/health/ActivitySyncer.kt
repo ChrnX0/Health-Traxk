@@ -163,6 +163,7 @@ class ActivitySyncer(
                     if (read > 0) LogBook.i("Activity: recovered $read saved files")
                     return read
                 }
+                store.owed.makeAll()
                 if (ingest.ingest(waiting.next())) read++
             }
         }
@@ -641,6 +642,8 @@ class ActivitySyncer(
     /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
     private fun keep(file: ActivityFile, address: String): Boolean = synchronized(ingest) {
         if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
+        // A workout's file takes in the way that the phone recorded, so that has to be there by then.
+        store.owed.makeAll()
         store.putRaw(file)
         // By now the band may be gone and another one here.
         if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
