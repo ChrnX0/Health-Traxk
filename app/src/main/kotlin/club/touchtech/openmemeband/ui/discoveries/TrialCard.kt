@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -17,6 +16,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.OmbField
@@ -28,7 +28,6 @@ import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -58,11 +57,11 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
     if (running.isEmpty()) BodyNote(stringResource(R.string.disc_trial_intro))
     running.forEach { trial ->
         RunningTrial(trial, state.tonight, model)
-        PillButton(stringResource(R.string.disc_trial_stop), { deleting = trial.id }, Modifier.inLine(), style = PillStyle.TEXT)
+        LineButton(stringResource(R.string.disc_trial_stop), { deleting = trial.id })
     }
     over.asReversed().forEach { trial ->
         TrialResult(trial, SelfTrial.evaluate(trial.plan, readings[trial.plan.metric].orEmpty(), trial.notFollowed))
-        PillButton(stringResource(R.string.disc_trial_delete), { deleting = trial.id }, Modifier.inLine(), style = PillStyle.TEXT)
+        LineButton(stringResource(R.string.disc_trial_delete), { deleting = trial.id }, erases = true)
     }
     if (running.isEmpty()) PillButton(stringResource(R.string.disc_trial_new), { creating = true })
 
@@ -80,7 +79,7 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
                 PillButton(stringResource(R.string.disc_trial_delete), {
                     deleting = null
                     model.deleteTrial(id)
-                })
+                }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
             },
             dismissButton = { PillButton(stringResource(R.string.cancel), { deleting = null }, style = PillStyle.TEXT) },
         ) { BodyNote(stringResource(R.string.disc_trial_delete_body)) }

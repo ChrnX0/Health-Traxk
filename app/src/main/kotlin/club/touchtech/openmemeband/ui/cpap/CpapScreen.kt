@@ -31,10 +31,12 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -45,8 +47,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
-import club.touchtech.openmemeband.ui.components.WayOut
-import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
@@ -109,13 +109,13 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
             if (recent.isNotEmpty()) card("recent") { LastNights(recent, ending) }
         }
         if (state.signedIn) {
-            if (none && !state.running && state.readAt != null) card("none") { Footnote(stringResource(R.string.cpap_none)) }
+            if (none && !state.running && state.readAt != null) card("none") { EmptyCard(stringResource(R.string.cpap_none), stringResource(R.string.cpap_none_sub)) }
             card("account") { Account(state, onRead = { vm.readNow() }, onSignOut = { vm.signOut() }) }
         } else {
             if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
             card("risk") { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
             card("sign-in") { PillButton(stringResource(R.string.cpap_sign_in), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
-            if (nights.isNotEmpty()) card("erase") { Ways { WayOut(stringResource(R.string.cpap_erase), erases = true) { erasing = true } } }
+            if (nights.isNotEmpty()) card("erase") { LineButton(stringResource(R.string.cpap_erase), { erasing = true }, Modifier.onPage(), erases = true) }
         }
         card("notes") {
             val notes = listOfNotNull(
@@ -141,11 +141,10 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
     }
 }
 
-/** Last, as after years of them nobody would get to what comes after. */
+/** Last, as after years of them nobody would get to what comes after. With more than one month their names are the titles. */
 private fun LazyListScope.everyNight(months: Map<YearMonth, List<CpapSummary>>, onOpen: (CpapSummary) -> Unit) {
-    if (months.isNotEmpty()) card("nights") { SectionTitle(stringResource(R.string.cpap_nights)) }
     months.forEach { (month, nights) ->
-        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
+        card("$month") { SectionTitle(if (months.size > 1) monthName(month.atDay(1)) else stringResource(R.string.cpap_nights)) }
         rowItems(nights, key = { "night-${it.evening}" }, gap = CARD_GAP) { night -> NightRow(night) { onOpen(night) } }
     }
 }
@@ -252,7 +251,7 @@ private fun Account(state: MyAirSyncer.State, onRead: () -> Unit, onSignOut: () 
     if (state.trouble?.stops != true) {
         PillButton(stringResource(R.string.cpap_read_now), onRead, Modifier.fillMaxWidth(), PillStyle.TONAL, enabled = !state.running, icon = R.drawable.ic_sync)
     }
-    Ways { WayOut(stringResource(R.string.cpap_sign_out), onClick = onSignOut) }
+    LineButton(stringResource(R.string.cpap_sign_out), onSignOut, Modifier.onPage())
     Footnote(stringResource(R.string.cpap_sign_out_sub))
 }
 

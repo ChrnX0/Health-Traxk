@@ -199,8 +199,8 @@ internal fun ConnectFirstStateRow(subtitle: String, setup: SetupViewModel = view
 
 /** The card a band list shows instead of its content: connect first, connecting, reading, or didn't answer. */
 @Composable
-internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Unit, onRetry: () -> Unit) {
-    BandCard(title) {
+internal fun ListStateCard(phase: ListPhase, onConnect: () -> Unit, onRetry: () -> Unit) {
+    BandCard(null, where = null) {
         when (phase) {
             ListPhase.NOT_SET_UP -> BandStateRow(
                 BandState.CONNECT_FIRST, stringResource(R.string.bn_not_set_up), stringResource(R.string.bn_not_set_up_sub),

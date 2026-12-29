@@ -119,8 +119,8 @@ private fun ConnectionHistoryRow() {
         stringResource(R.string.settings_conn_history_row),
         latest.joinToString("\n").ifEmpty { stringResource(R.string.settings_conn_history_empty) },
         icon = R.drawable.ic_bluetooth,
-        enabled = events.isNotEmpty(),
-    ) { open = true }
+        onClick = if (events.isEmpty()) null else ({ open = true }),
+    )
     if (open) {
         // Reading comes first; erasing takes a second, named step.
         var erasing by rememberSaveable { mutableStateOf(false) }
@@ -133,7 +133,10 @@ private fun ConnectionHistoryRow() {
                     open = false
                 }, style = PillStyle.TEXT, content = if (erasing) Omb.colors.onRoseContainer else null)
             },
-            dismissButton = { PillButton(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase), { erasing = !erasing }, style = PillStyle.TEXT) },
+            dismissButton = {
+                val (word, ink) = if (erasing) R.string.cancel to null else R.string.truth_conn_erase to Omb.colors.onRoseContainer
+                PillButton(stringResource(word), { erasing = !erasing }, style = PillStyle.TEXT, content = ink)
+            },
         ) {
             BodyNote(if (erasing) pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size) else events.map { line(it) }.joinToString("\n"))
         }

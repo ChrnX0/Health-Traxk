@@ -232,7 +232,8 @@ class OmronScreenTest : RealOmron() {
         scale.battery = 35
         paired(scale, person = 2)
         page(scale)
-        assertSees("Ainda não há medidas suas na memória do aparelho.")
+        assertSees("Nenhuma medida sua por enquanto")
+        assertEquals(null, emptyCard("Nenhuma medida sua por enquanto"))
         val device = nodes().map(::words).first { "HBF-222T_LA" in it }
         assertTrue(device, "Bateria" in device && "35%" in device)
         assertTrue(nodes().map(::words).any { "Quem é você no aparelho" in it && "Usuário 3" in it })
@@ -286,6 +287,7 @@ class OmronScreenTest : RealOmron() {
         scale.weigh(0, today("00:01"), 82.4)
         paired(scale)
         page(scale)
+        assertEquals("the button stands in the middle of the page", 20f, beginsAt("Esquecer o aparelho"), 0.5f)
         tap("Esquecer o aparelho")
         assertOnSheet("Esquecer este aparelho?")
         tap("Cancelar")
@@ -435,11 +437,19 @@ class OmronScreenTest : RealOmron() {
         monitor.press(0, day.atTime(0, 1), 118, 76, 64)
         paired(monitor)
         page(monitor)
-        assertSees("Medidas")
+        assertFalse("a title with nothing under it but the next title", "Medidas" in texts())
         val months = listOf(day, day.minusMonths(1)).map { java.time.format.TextStyle.FULL_STANDALONE.let { style -> it.month.getDisplayName(style, java.util.Locale.forLanguageTag("pt-BR")) }.replaceFirstChar(Char::titlecase) }
         val told = nodes().map(::words)
         val order = listOf(months[0], "118/76 mmHg", months[1], "141/90 mmHg").map { part -> told.indexOfLast { part in it } }
         assertTrue("$order in $told", -1 !in order && order == order.sorted())
+    }
+
+    @Test
+    fun `measurements of one month stand under one title`() {
+        scale.weigh(0, today("00:01"), 82.4)
+        paired(scale)
+        page(scale)
+        assertExactly("Medidas")
     }
 
     // --- without pairing ---

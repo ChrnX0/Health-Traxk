@@ -374,25 +374,23 @@ fun Track(fraction: Float, track: Color, fill: Color, height: Dp, modifier: Modi
     }
 }
 
-/** A bar split into coloured shares (stress levels, calorie sources), 2–3 dp apart. With nothing to share out there is none, nor room left for it. */
+/** A whole split into coloured shares: stress levels, stages of sleep, zones. With nothing to share out there is none, nor room left for it. */
 @Composable
-fun ShareBar(shares: List<Pair<Float, Color>>, height: Dp, gap: Dp, roundEach: Boolean, modifier: Modifier = Modifier) {
+fun ShareBar(shares: List<Pair<Float, Color>>) {
     val visible = shares.filter { it.first > 0f }
     if (visible.isEmpty()) return
-    Row(modifier.fillMaxWidth().height(height).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        visible.forEach { (share, color) ->
-            Box(Modifier.weight(share).fillMaxHeight().then(if (roundEach) Modifier.clip(CircleShape) else Modifier).background(color))
-        }
+    Row(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        visible.forEach { (share, color) -> Box(Modifier.weight(share).fillMaxHeight().background(color)) }
     }
 }
 
-/** A small square colour key with a label. */
+/** The colour that something has in a chart, for beside its name: PartName and PartLine for the parts of a whole, LegendItem for the rest. */
 @Composable
-fun Swatch(color: Color, size: Dp = 12.dp, line: Boolean = false) {
+fun Swatch(color: Color, line: Boolean = false) {
     if (line) {
         Box(Modifier.width(14.dp).height(3.dp).clip(CircleShape).background(color))
     } else {
-        Box(Modifier.size(size).clip(RoundedCornerShape(3.dp)).background(color))
+        Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
     }
 }
 

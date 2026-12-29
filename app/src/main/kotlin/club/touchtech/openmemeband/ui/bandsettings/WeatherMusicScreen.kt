@@ -389,7 +389,7 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
                 }
             }
             val condition = snap?.current?.condition
-            Icon(painterResource(conditionIcon(condition)), condition?.let { stringResource(conditionName(it)) }, Modifier.size(56.dp), tint = c.sunContainer)
+            Icon(painterResource(conditionIcon(condition)), condition?.let { stringResource(conditionName(it)) }, Modifier.size(56.dp), tint = c.onPrimary)
         }
         val aqi = snap?.current?.aqi
         if (snap != null || failed) {

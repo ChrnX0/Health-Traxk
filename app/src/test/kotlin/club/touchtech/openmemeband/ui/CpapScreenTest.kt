@@ -7,8 +7,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import club.touchtech.openmemeband.health.cpapNights
 import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.today.monthFormat
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -383,10 +385,35 @@ class CpapScreenTest : RealCpap() {
     fun `an account with no night on it says so, and not that something went wrong`() {
         page()
         signIn()
-        assertSees("Esta conta do myAir não tem nenhuma noite por enquanto.")
+        assertSees("Nenhuma noite por enquanto")
+        assertEquals(null, emptyCard("Nenhuma noite por enquanto"))
         assertEquals(null, cpap.state.value.trouble)
         assertFalse("${texts()}", sees("Últimos 30 dias") || sees("A noite passada não está no myAir"))
     }
+
+    /** "Noites", and right under it "Dezembro", said one thing twice. */
+    @Test
+    fun `nights of one month stand under one title`() {
+        used(ago = 0)
+        signedIn()
+        page()
+        assertExactly("Noites")
+        assertFalse(month(0) in texts())
+    }
+
+    @Test
+    fun `those of more than one month stand under the name of each, and under no other title`() {
+        used(ago = 0)
+        used(ago = 40)
+        signedIn()
+        page()
+        listOf(0, 40).forEach { ago -> assertExactly(month(ago)) }
+        assertFalse("a title with nothing under it but the next title", "Noites" in texts())
+    }
+
+    /** A night belongs to the month of the day on which it ended. */
+    private fun month(ago: Int): String =
+        monthFormat(Locale.forLanguageTag("pt-BR")).format(evening(ago).plusDays(1)).replace('\u00a0', ' ').replaceFirstChar(Char::titlecase)
 
     // --- getting out ---
 
@@ -397,11 +424,13 @@ class CpapScreenTest : RealCpap() {
         signedIn()
         page()
         assertFalse("they would come back at the next reading", sees("Apagar as noites do CPAP"))
+        assertEquals("the button stands in the middle of the page", 20f, beginsAt("Sair da conta"), 0.5f)
         tap("Sair da conta")
         assertSees("Entrar na conta do myAir")
         assertGone(myAir.email)
         assertSees("7h 20m")
         assertEquals(listOf(evening(2), evening(1)), evenings())
+        assertEquals("the button stands in the middle of the page", 20f, beginsAt("Apagar as noites do CPAP"), 0.5f)
         tap("Apagar as noites do CPAP")
         assertSees("Elas continuam no myAir")
         tap("Cancelar")
