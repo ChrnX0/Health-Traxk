@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.PageCards
@@ -184,7 +185,7 @@ private fun Muscles(week: MuscleSets.Week, muscles: List<Muscle>, onOpen: (Muscl
     val top = maxOf(week.got.maxOfOrNull { it.halves } ?: 0, MARK)
     RowGroup { muscles.forEach { m -> row { MuscleRow(m, week.of(m), top) { onOpen(m) } } } }
     Row(Modifier.onPage(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.width(2.dp).height(14.dp).background(Omb.colors.text))
+        OnFirstLine(Omb.text.note) { Box(Modifier.width(2.dp).height(14.dp).background(Omb.colors.text)) }
         Text(stringResource(R.string.muscle_mark, sets(MARK)), style = Omb.text.note, color = Omb.colors.textSecondary)
     }
 }
