@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.features
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
-import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings

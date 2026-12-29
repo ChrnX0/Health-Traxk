@@ -5,7 +5,7 @@ import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
 
-/** A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured. */
+/** A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured, and the weights and heights typed. */
 internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, DIARY, CONNECTIONS }
 
 /** The time whose records are deleted. The [RecordKind.CONNECTIONS] go all at once. */
@@ -44,24 +44,28 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap, cpap)
         }
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
-        RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last)) }
+        RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last) + TypedBodyStore.countRange(context, it.first, it.last)) }
         RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
         RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
 
-    /** Returns how many went. */
-    fun delete(kind: RecordKind, time: RecordTime): Int = when (kind) {
+    /** Returns how many went. With [there], what was sent of the sleep and of the workouts goes from Health Connect too. */
+    fun delete(kind: RecordKind, time: RecordTime, there: HealthConnectExport? = null): Int = when (kind) {
         RecordKind.SLEEP -> time.now().let {
-            store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last)
+            there.also(kind, it) { store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last) }
         }
         RecordKind.WORKOUTS -> time.now().let {
-            FeltEffortStore.deleteRange(context, it.first, it.last)
-            store.deleteWorkoutsRange(it.first, it.last)
+            there.also(kind, it) {
+                FeltEffortStore.deleteRange(context, it.first, it.last)
+                store.deleteWorkoutsRange(it.first, it.last)
+            }
         }
-        RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) }
+        RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) + TypedBodyStore.deleteRange(context, it.first, it.last) }
         RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
     }.also { DriveBackup.get(context).onErased() }
+
+    private fun HealthConnectExport?.also(kind: RecordKind, time: LongRange, delete: () -> Int) = if (this == null) delete() else eraseThere(kind, time, delete)
 
     private fun RecordTime.now() = seconds(System.currentTimeMillis() / 1000)
 

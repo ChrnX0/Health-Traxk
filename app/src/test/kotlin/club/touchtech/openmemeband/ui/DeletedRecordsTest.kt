@@ -124,14 +124,51 @@ class DeletedRecordsTest : WholeTexts() {
             store.putOmron(listOf(weighing, pressure).map { OmronRecord(0, byteArrayOf(1), it) }, OmronOwner("5f1c09aa", 0), zone)
         }
         page()
-        tap("Balança e pressão")
+        tap("Peso, altura e pressão")
         tap("Apagar dados selecionados")
         assertSees("Apagar 2 registros?")
-        assertSees("Balança e pressão · Últimos 30 dias")
+        assertSees("Peso, altura e pressão · Últimos 30 dias")
         tap("Apagar deste celular")
         assertSees("Registros apagados: 2.")
         assertEquals(listOf(40L, 40L), listOf(store.bodyReadings(0, at(23)), store.pressureReadings(0, at(23))).flatten().map { ago(it.at) })
         assertEquals(listOf(1L), nights())
+    }
+
+    /** Off from the start for the old years, as who only makes room on the phone may want them kept there. */
+    @Test
+    fun `with Health Connect on it asks whether they go from there too`() {
+        TourHealthConnect.turnOn(app)
+        listOf(1L, 100).forEach(::workout)
+        night(daysAgo = 1)
+        page()
+        tap("Treinos")
+        tap("Mais de 90 dias")
+        tap("Apagar dados selecionados")
+        assertSees("O que este app já enviou continua lá")
+        tap("Apagar também da Conexão Saúde")
+        assertSees("O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.")
+        tap("Apagar dos dois lugares")
+        assertSees("Registros apagados: 1.")
+        assertEquals(listOf(1L), workouts())
+        tap("Sono")
+        tap("Tudo")
+        tap("Apagar dados selecionados")
+        assertSees("Apagar dos dois lugares")
+        tap("Apagar também da Conexão Saúde")
+        tap("Apagar deste celular")
+        assertEquals(emptyList<Long>(), nights())
+        val asked = app.getSharedPreferences("health_connect", Context.MODE_PRIVATE).getString("erased", "").orEmpty()
+        assertTrue("only the workouts were to go from there: $asked", "SLEEP" !in asked)
+    }
+
+    @Test
+    fun `the question with Health Connect on is whole at any text size`() {
+        TourHealthConnect.turnOn(app)
+        night(daysAgo = 1)
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
+            tap("Apagar dados selecionados")
+            assertSees("Apagar dos dois lugares")
+        }
     }
 
     /** Back at the first choice, the same button would take other records than those picked. */

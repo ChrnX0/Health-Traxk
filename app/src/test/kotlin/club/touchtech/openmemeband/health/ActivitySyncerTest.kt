@@ -749,4 +749,59 @@ class ActivitySyncerTest {
         runCurrent()
         assertEquals(1, said.size)
     }
+
+    /** How many minutes there are, and their steps. */
+    private fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
+
+    /** Three days of the band are here, and then a page of their minutes is damaged. Gives back what there was before. */
+    private suspend fun TestScope.damaged(): Pair<Int, Int> {
+        val first = 1_795_212_600L
+        earlier = List(3) { day ->
+            BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62, light = 40) })
+        }
+        start()
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        // The band keeps nothing of what the phone has: a next sync brings none of it.
+        earlier = emptyList()
+        val whole = minutes()
+        LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
+        assertTrue(runCatching { minutes() }.isFailure)
+        val told = store.changes.value
+        assertTrue("nothing was on that page", minutes().first < whole.first)
+        assertTrue("an open page goes on with what is no longer here", store.changes.value > told)
+        return whole
+    }
+
+    @Test
+    fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
+        val whole = damaged()
+        val told = store.changes.value
+        var meanwhile: DamagedHistory.State? = null
+        syncer.onLight = { meanwhile = store.damaged.state.value }
+        runCurrent()
+        assertEquals("for the user it is all one", DamagedHistory.State.MENDING, meanwhile)
+        assertEquals(whole, minutes())
+        assertTrue("the screens go on without it", store.changes.value > told)
+        assertEquals(DamagedHistory.State.SOME_LOST, store.damaged.state.value)
+        assertEquals("once is enough", false, store.damaged.reread)
+    }
+
+    @Test
+    fun `where that isn't possible yet, the next sync tries again`() = runTest { triedAgain("INSERT ON minutes") }
+
+    @Test
+    fun `where it can't even begin, the next sync tries again too`() = runTest { triedAgain("UPDATE ON raw_files") }
+
+    private suspend fun TestScope.triedAgain(impossible: String) {
+        val whole = damaged()
+        store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE $impossible BEGIN SELECT RAISE(ABORT, 'no room'); END")
+        runCurrent()
+        assertTrue("it was possible", minutes().first < whole.first)
+        store.writableDatabase.execSQL("DROP TRIGGER no_room")
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(whole, minutes())
+        assertEquals("once is enough", false, store.damaged.reread)
+    }
 }
