@@ -399,7 +399,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             val named = noun?.unit?.grain ?: top?.the<Sense.Value>()?.unit?.grain
             val sport = about is About.Workouts
             // "Estou correndo mais rápido?" compares with before, "minha corrida mais rápida" with the other ones.
-            val strong = own.firstOrNull { it.any(*SUPERLATIVES) }?.takeUnless { chunk -> chunk.any(Cue.FASTEST, Cue.SLOWEST) && sport && named == null && !has(Cue.WHEN) && Cue.WHAT !in chunk && own.none { it.the<Sense.Sport>() != null } }
+            val strong = own.firstOrNull { it.any(*SUPERLATIVES) }?.takeUnless { chunk -> chunk.any(Cue.FASTEST, Cue.SLOWEST) && sport && named == null && !has(Cue.WHEN) && !chunk.any(Cue.WHAT, Cue.OF_ALL) && own.none { it.the<Sense.Sport>() != null } }
             // "Estou dormindo mais" compares with before, "em que dia dormi mais" with the other days.
             val word = strong ?: own.firstOrNull { it.any(*COMPARATIVES) }?.takeIf { chunk ->
                 has(Cue.WHEN) || named != null || sport && chunk.any(Cue.BETTER, Cue.WORSE) && (has(Cue.WHAT) || next(chunk)?.let { it.the<Sense.Sport>() != null || it.the<Sense.Fig>() != null || it.unit == Measure.HOURS } == true)
@@ -484,7 +484,8 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
         private fun usual(): Question? {
             if (!has(Cue.NORMAL) || !has(Cue.WHAT, Cue.HOW_MUCH, Cue.WHAT_TIME)) return null
             use(Cue.NORMAL)
-            return ask(Want.USUAL)
+            // The usual time to go to bed is the average one.
+            return ask(if (kind?.clock == true) Want.AVERAGE else Want.USUAL)
         }
 
         private fun need(): Question? {
@@ -539,7 +540,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
         val COMPARATIVES = arrayOf(Cue.MORE, Cue.LESS, Cue.BETTER, Cue.WORSE, Cue.LATER, Cue.EARLIER)
         val CHANGING = arrayOf(Cue.UP, Cue.DOWN, Cue.IMPROVES, Cue.WORSENS, Cue.CHANGES)
         val JUDGING = arrayOf(Cue.GOOD, Cue.BAD, Cue.HIGH, Cue.LOW, Cue.ENOUGH, Cue.LITTLE, Cue.MUCH, Cue.LATE, Cue.EARLY)
-        val SUPERLATIVES = arrayOf(Cue.GREATEST, Cue.SMALLEST, Cue.RECORD, Cue.LONGEST, Cue.SHORTEST, Cue.FASTEST, Cue.SLOWEST)
+        val SUPERLATIVES = arrayOf(Cue.OF_ALL, Cue.GREATEST, Cue.SMALLEST, Cue.RECORD, Cue.LONGEST, Cue.SHORTEST, Cue.FASTEST, Cue.SLOWEST)
 
         /** Wants that look through all days there are where somebody says "já" or "alguma vez". */
         val SEARCHES = setOf(Want.DAYS, Want.LAST, Want.FIRST, Want.RUN, Want.MOST, Want.LEAST, Want.BEST, Want.WORST, Want.AMOUNT)

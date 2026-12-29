@@ -29,7 +29,7 @@ internal object Topics {
     )
     private val BODY = setOf("body_fat", "visceral", "muscle", "lean_mass", "bmi", "body_water", "bone_mass")
     private val FOOD = setOf("food", "protein", "carbs")
-    private val LIQUID = setOf(Measure.LITERS, Measure.GLASSES, Measure.MILLILITERS)
+    private val LIQUID = setOf(Measure.LITERS, Measure.GLASSES, Measure.MILLILITERS, Measure.OUNCES)
     private val LENGTHS = setOf(Measure.KM, Measure.METERS, Measure.MILES)
 
     val Chunk.key: String? get() = the<Sense.Thing>()?.key

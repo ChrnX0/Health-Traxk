@@ -21,6 +21,9 @@ class AskQuestionsTest {
     @Test
     fun `questions in Portuguese mean what they should`() = check("pt", AskNow(today, DayOfWeek.SUNDAY))
 
+    @Test
+    fun `questions in English mean what they should`() = check("en", AskNow(today, DayOfWeek.SUNDAY, monthFirst = true))
+
     private fun check(language: String, now: AskNow) {
         val reader = QuestionReader(language)
         val questions = javaClass.getResource("/ask/$language.txt")!!.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line -> line.split(" | ").also { assertEquals(2, it.size, line) } }

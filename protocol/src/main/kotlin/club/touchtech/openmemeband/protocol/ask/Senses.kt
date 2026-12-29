@@ -71,6 +71,9 @@ internal enum class Cue : Sense {
 
     MORE, LESS, BETTER, WORSE, GREATEST, SMALLEST, LATER, EARLIER, LONGEST, SHORTEST, FASTEST, SLOWEST, RECORD,
 
+    /** Beside one of those above where it is said of the first of all, "the best", and never of one of two, "better". */
+    OF_ALL,
+
     AVERAGE, TOTAL, MEDIAN, SPREAD, SHARE,
 
     UP, DOWN, IMPROVES, WORSENS, CHANGES, TREND,
@@ -118,7 +121,7 @@ internal enum class Cue : Sense {
 
     companion object {
         /** What puts things in an order, the first of which is asked for. */
-        val RANKING = arrayOf(GREATEST, SMALLEST, LONGEST, SHORTEST, FASTEST, SLOWEST, BETTER, WORSE, RECORD)
+        val RANKING = arrayOf(OF_ALL, GREATEST, SMALLEST, LONGEST, SHORTEST, FASTEST, SLOWEST, BETTER, WORSE, RECORD)
     }
 }
 
@@ -143,7 +146,7 @@ internal enum class Measure(private val kind: Kind, private val size: Double = 1
     MINUTES(Kind.TIME), HOURS(Kind.TIME, 60.0), SECONDS(Kind.TIME, 1 / 60.0),
     METERS(Kind.LENGTH), KM(Kind.LENGTH, 1_000.0), MILES(Kind.LENGTH, 1_609.344),
     KG(Kind.MASS), POUNDS(Kind.MASS, 0.45359237), GRAMS(Kind.MASS, 0.001),
-    MILLILITERS(Kind.VOLUME), LITERS(Kind.VOLUME, 1_000.0), GLASSES(Kind.VOLUME, 250.0),
+    MILLILITERS(Kind.VOLUME), LITERS(Kind.VOLUME, 1_000.0), GLASSES(Kind.VOLUME, 250.0), OUNCES(Kind.VOLUME, 29.5735),
     STEPS(Kind.STEPS), KCAL(Kind.ENERGY), BPM(Kind.PULSE), PERCENT(Kind.PERCENT), POINTS(Kind.POINTS), DEGREES(Kind.HEAT), FLOORS(Kind.FLOORS), TIMES(Kind.TIMES),
     DAYS(Kind.DAYS), NIGHTS(Kind.DAYS), WEEKS(Kind.DAYS), MONTHS(Kind.DAYS), YEARS(Kind.DAYS), WEEKDAYS(Kind.DAYS);
 

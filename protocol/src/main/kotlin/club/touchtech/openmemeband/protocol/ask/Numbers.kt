@@ -5,7 +5,9 @@ internal class NumberWords(
     /** From none to 19, and what else is said by one word below a hundred, with each word's value. */
     val small: Map<String, Int>,
     val tens: Map<String, Int>,
-    val hundreds: Map<String, Int>,
+    val hundreds: Map<String, Int> = emptyMap(),
+    /** What makes hundreds of the number before it: "two hundred". */
+    val hundred: Set<String> = emptySet(),
     val thousand: Set<String>,
     /** Words that are one only where something is counted: "uma hora", "an hour". */
     val one: Set<String>,
@@ -32,7 +34,7 @@ internal class NumberWords(
 /** Reads the numbers of a question: amounts with their units, pressures and times of the day. */
 internal class Numbers(private val say: NumberWords) {
     /** Every word that a number can be made of. */
-    val words: Set<String> get() = say.small.keys + say.tens.keys + say.hundreds.keys + say.thousand + say.one + say.units.keys + say.over + (say.half + say.halfOf + say.midnight + say.noon + say.morning + say.afternoon + say.evening).flatten()
+    val words: Set<String> get() = say.small.keys + say.tens.keys + say.hundreds.keys + say.hundred + say.thousand + say.one + say.units.keys + say.over + (say.half + say.halfOf + say.midnight + say.noon + say.morning + say.afternoon + say.evening).flatten()
 
     private fun List<Token>.word(at: Int): String? = getOrNull(at)?.word
     private fun List<Token>.number(at: Int): Double? = (getOrNull(at)?.parts as? Token.Parts.Number)?.value
@@ -55,6 +57,12 @@ internal class Numbers(private val say: NumberWords) {
         var place = at
         var sum = 0
         var last = 0
+        val count = if (words.word(at) in say.one) 1 else say.small[words.word(at)]
+        if (count in 1..9 && words.word(at + 1) in say.hundred) {
+            sum = count!! * 100
+            place = at + 2
+            last = 2
+        }
         // Each part is of a smaller kind than the one before: cento e vinte e cinco, but not dois e três.
         for ((level, kind) in listOf(say.hundreds, say.tens, say.small).withIndex()) {
             val start = if (last > 0 && words.word(place) in say.and) place + 1 else place

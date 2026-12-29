@@ -10,7 +10,7 @@ public class QuestionReader(
     /** The language of the phone, which is the one a question is taken for where it could be of two. */
     language: String = PORTUGUESE,
 ) {
-    private val languages: List<Language> = listOf(portuguese()).sortedByDescending { it.tag == language }
+    private val languages: List<Language> = listOf(portuguese(), english()).sortedByDescending { it.tag == language }
 
     /** What [text] asks, seen from [now]. [before] is what it may go on from: "e no mês passado?". */
     public fun read(text: String, now: AskNow, before: Understood.Asked? = null): Understood {
