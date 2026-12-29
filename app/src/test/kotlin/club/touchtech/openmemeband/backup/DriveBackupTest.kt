@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.work.Data
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
@@ -747,14 +749,49 @@ class DriveBackupTest : RealApp() {
         assertTrue(opens(id, PASSWORD))
     }
 
+    private fun automatic() = nodes().single { words(it).startsWith("Backup automático") }.config[SemanticsProperties.ToggleableState] == ToggleableState.On
+
+    /** "Desativar backup automático", "Desvincular conta" and "Fazer backup agora" had the arrow of a row that opens something, and did it at once. */
     @Test
-    fun `its page tells how much went, and stops a copy that is going`() = stopped("Desativar backup automático", "Ativar backup automático")
+    fun `only what opens something has an arrow on its page`() {
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        open()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        assertSees("Restaurar do Drive")
+        val (opens, acts) = listOf("Escolher ou autorizar a conta novamente", "Restaurar do Drive") to listOf("Desvincular conta", "Fazer backup agora")
+        val page = screen()
+        assertEquals("with an arrow", opens, (opens + acts).filter { page.ink(it, -36, -16) > 0 })
+        assertEquals("with a picture", opens + acts, (opens + acts).filter { page.ink(it, 16, 56) > 0 })
+        assertTrue("the copy of each day is a switch, and it is on", automatic())
+        // It explains, as the line under it does, and was larger and darker.
+        val (scope, last) = listOf("O Drive guarda a cópia", "Última cópia").map { start -> texts().first { it.startsWith(start) } }
+        assertEquals(colour(last), colour(scope))
+        assertEquals(laid(last).layoutInput.style.fontSize, laid(scope).layoutInput.style.fontSize)
+    }
 
     @Test
-    fun `an account is let go while a copy goes to it`() = stopped("Desvincular conta", "Vincular conta Google")
+    fun `the copy of each day is turned on once it has a password`() {
+        prefs.edit().clear().putString("email", PretendDrive.EMAIL).commit()
+        startAgain()
+        open()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        assertSees("Backup automático")
+        assertFalse(automatic())
+        tap("Backup automático")
+        assertSees("Ativar backup automático")
+        tap("Cancelar")
+        assertGone("Ativar backup automático")
+        assertFalse("nobody gave a password", automatic())
+    }
 
-    /** [button] ends a copy that is going, and is called [after] from then on. */
-    private fun stopped(button: String, after: String) {
+    @Test
+    fun `its page tells how much went, and stops a copy that is going`() = stopped("Backup automático") { assertTrue("${texts()}", await { !automatic() }) }
+
+    @Test
+    fun `an account is let go while a copy goes to it`() = stopped("Desvincular conta") { assertSees("Vincular conta Google") }
+
+    /** [button] ends a copy that is going, which the page then tells as [after] looks for. */
+    private fun stopped(button: String, after: () -> Unit) {
         turnedOn(copiedMinutesAgo = 25 * 60)
         pretend.stuckAt = 200_000
         open()
@@ -771,7 +808,7 @@ class DriveBackupTest : RealApp() {
         assertTrue("it waits for the rest", await { works.getWorkInfosForUniqueWork(ASKED).get().single().state == WorkInfo.State.CANCELLED })
         running.stops()
         running.ends()
-        assertSees(after)
+        after()
         assertGone("Enviando")
         assertGone("Processando…")
         assertEquals(emptyList<String>(), archives())

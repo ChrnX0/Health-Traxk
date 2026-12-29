@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.style.TextAlign
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -60,6 +62,8 @@ class RowsLineUpTest : WholeTexts() {
         assertOnItsOwn("Alertas pessoais", "Das", "Até")
         go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
         assertOnItsOwn("Mostrar", "Registro do app")
+        go(Route.PhotoFace)
+        assertOnItsOwn("Tamanho", "Hora na tela sempre ativa")
     }
 
     @Test
@@ -80,6 +84,55 @@ class RowsLineUpTest : WholeTexts() {
         go(Route.MetricDetail(Metric.ENERGY, period = Period.WEEK))
         assertSees("Dia mais carregado")
         assertEquals(calmest, screen().under("Dia mais carregado"))
+    }
+
+    /** "Lista principal" began 4 dp further in than "Apps na pulseira" over it, as if the card were the page, and "Raramente usados" 4 dp further than the apps under it. */
+    @Test
+    fun `the names of the lists in a card begin where its other texts do`() {
+        show()
+        go(Route.BandWidgets)
+        val inside = 32f
+        assertSees("Fora da pulseira")
+        for (name in listOf("Fica na pulseira", written().first { it.startsWith("Na pulseira ·") }, "Fora da pulseira")) assertEquals(name, inside, left(name))
+        go(Route.BandLayout)
+        for (name in listOf("Apps na pulseira", "Lista principal", "Oculto")) assertEquals(name, inside, left(name))
+        assertEquals("the rows of a list begin 16 dp from its edge", inside + 16, left("Raramente usados"))
+    }
+
+    /** Nobody knew the face yet, and its tile kept the room for it: the note stood 10 dp further under the title than in "Alarmes". */
+    @Test
+    fun `the two tiles of Controle say alike that the band is away`() {
+        show()
+        band.disconnect()
+        go(Tab.BAND)
+        val far = listOf("Alarmes", "Mostradores e apps").map { name ->
+            val title = node(name)
+            val tile = generateSequence(title) { it.parent }.first { SemanticsActions.OnClick in it.config }
+            val note = all(tile).filter { SemanticsActions.GetTextLayoutResult in it.config }.last()
+            assertEquals("Conecte para consultar", words(note))
+            (note.boundsInRoot.top - title.boundsInRoot.bottom) / title.layoutInfo.density.density
+        }
+        assertEquals(far[0], far[1], 0.5f)
+    }
+
+    /** The way to the strength log stood under "Humor", between the moods and what the band has. */
+    @Test
+    fun `the strength log is no mood`() {
+        show()
+        go(Route.TraxkBand)
+        assertSees("Registro de força")
+        val said = written()
+        assertTrue("$said", said.indexOf("Registro de força") in 0 until said.indexOf("Humor"))
+    }
+
+    /** Its text began at the side of the page, and the button under it stood in the middle. */
+    @Test
+    fun `what the page of the rules by app says without apps stands over its button`() {
+        show()
+        go(Route.AppRulesList)
+        val (text, button) = node("Primeiro escolha os apps para definir regras para cada um.") to node("Escolher apps")
+        assertEquals(TextAlign.Center, laid(words(text)).layoutInput.style.textAlign)
+        assertEquals(button.boundsInRoot.center.x, text.boundsInRoot.center.x, 2f)
     }
 
     @Test
