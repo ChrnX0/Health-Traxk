@@ -57,8 +57,10 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.AppUse
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.NotificationForwarder
+import club.touchtech.openmemeband.features.PlaceWatch
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -103,14 +105,23 @@ internal fun Set<String>.onThisPhone(): Set<String> {
 }
 
 /** What Android has to allow before some of the settings do anything, whatever their switch says. */
-internal enum class Access(private val permission: String?) {
+internal enum class Access(val given: (Context) -> Boolean) {
     /** Reading the notifications of the other apps, which the music and the routes of Maps come from too. */
-    NOTIFICATIONS(null),
+    NOTIFICATIONS({ NotificationForwarder.hasAccess(it) }),
     CALLS(Manifest.permission.READ_PHONE_STATE),
     CALENDAR(Manifest.permission.READ_CALENDAR),
-    CONTACTS(Manifest.permission.READ_CONTACTS);
+    CONTACTS(Manifest.permission.READ_CONTACTS),
 
-    fun given(context: Context): Boolean = if (permission == null) NotificationForwarder.hasAccess(context) else context.granted(permission)
+    /** The calls there were, which Android keeps. */
+    CALL_LOG(Manifest.permission.READ_CALL_LOG),
+
+    /** Which app was in front and when, which Android keeps for some days. */
+    APPS_USED({ AppUse.allowed(it) }),
+
+    /** Where the phone is, exactly and with the app closed too. */
+    PLACES({ PlaceWatch.allowed(it) });
+
+    constructor(permission: String) : this({ it.granted(permission) })
 }
 
 /** What Android keeps from the app, read again when the user comes back from its settings or from its question. */
@@ -426,10 +437,9 @@ fun CallPermissionSheet(purpose: CallPerms, onPhoneAllowed: () -> Unit, onDone: 
     )
 }
 
-/** The notification access sheet: the shared layout plus the "restricted settings" hint for sideloaded installs. */
+/** The notification access sheet: the shared layout plus the [RestrictedNote]. */
 @Composable
 private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, onDismiss: () -> Unit) {
-    val c = Omb.colors
     val spec = PermissionSpec(
         icon = R.drawable.ic_shield_check,
         eyebrow = stringResource(R.string.alerts_perm_na_eyebrow),
@@ -441,17 +451,22 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
         laterLabel = stringResource(R.string.perm_not_now),
     )
     OmbSheet(onDismiss) {
-        PermissionSheetContent(spec, onAllow = onOpen, onLater = onDismiss) {
-            TextWithAction(
-                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
-                action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
-            ) {
-                Text(
-                    stringResource(R.string.alerts_perm_na_restricted),
-                    style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
-                    color = c.onSunContainer,
-                )
-            }
-        }
+        PermissionSheetContent(spec, onAllow = onOpen, onLater = onDismiss) { RestrictedNote(onAppInfo) }
+    }
+}
+
+/** What to do where Android keeps a switch grey: of an app that didn't come from a store, it wants its restricted settings to be allowed first. */
+@Composable
+internal fun RestrictedNote(onAppInfo: () -> Unit) {
+    val c = Omb.colors
+    TextWithAction(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+        action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
+    ) {
+        Text(
+            stringResource(R.string.alerts_perm_na_restricted),
+            style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
+            color = c.onSunContainer,
+        )
     }
 }

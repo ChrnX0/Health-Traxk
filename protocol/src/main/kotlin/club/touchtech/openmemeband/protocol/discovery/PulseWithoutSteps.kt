@@ -27,6 +27,11 @@ public class PulseWithoutSteps private constructor(
     /** The beats a minute that 100 steps a minute add at once, and those that they add when kept up. */
     internal val atOnce: Double,
     internal val keptUp: Double,
+    /**
+     * How many minutes lie between one reading and the next, on the middle one of the last [LATELY_DAYS] days that were read. The seldomer they are, the more
+     * days it takes to tell a small difference. 0 where nothing was read.
+     */
+    public val every: Int,
 ) {
     /** The minutes that count. */
     public val size: Int get() = minutes.count { !it.isNaN() }
@@ -106,12 +111,15 @@ public class PulseWithoutSteps private constructor(
         /** The band can be set to read the pulse this seldom. */
         private const val MOST_APART = 30
 
+        /** The days that tell how often it is read by now. */
+        private const val LATELY_DAYS = 14
+
         /**
          * Of the [rates], up to one a minute, and the [steps] of each minute that had any, by when it began and oldest first. Neither the [sleeps] nor the
          * [workouts], with the [PulseQuarters.RESTED_MIN] minutes after them, count.
          */
         public fun of(rates: HeartRates, steps: List<Pair<Long, Int>>, sleeps: List<Span>, workouts: List<Span>, zone: ZoneId): PulseWithoutSteps {
-            if (rates.size == 0) return PulseWithoutSteps(0, FloatArray(0), null, zone, USUAL_AT_ONCE, USUAL_KEPT_UP)
+            if (rates.size == 0) return PulseWithoutSteps(0, FloatArray(0), null, zone, USUAL_AT_ONCE, USUAL_KEPT_UP, 0)
             val clock = LocalMinutes(zone)
             val first = clock.of(rates.times.first()) / DAY_MIN * DAY_MIN
             val minutes = FloatArray((clock.of(rates.times.last()) / DAY_MIN + 1) * DAY_MIN - first) { Float.NaN }
@@ -121,7 +129,8 @@ public class PulseWithoutSteps private constructor(
                 minutes.fill(Float.NaN, from, (clock.after(out.end) - first).coerceIn(from, minutes.size))
             }
             leaveOut()
-            val readIn = readIn(minutes)
+            val apart = apart(minutes)
+            val readIn = readIn(minutes, apart)
             val walked = FloatArray(minutes.size)
             for ((time, count) in steps) {
                 val at = clock.of(time) - first
@@ -138,32 +147,38 @@ public class PulseWithoutSteps private constructor(
                 for (i in minutes.indices) minutes[i] = minutes[readIn[i]]
                 leaveOut()
             }
-            return PulseWithoutSteps(first, minutes, readIn, zone, atOnce, keptUp)
+            val lately = apart.filter { it > 0 }.takeLast(LATELY_DAYS).sorted()
+            return PulseWithoutSteps(first, minutes, readIn, zone, atOnce, keptUp, if (lately.isEmpty()) 0 else lately[lately.size / 2])
+        }
+
+        /** How many minutes usually lie between one of the [minutes] that were read and the next, by the day: it may be changed at any time. */
+        private fun apart(minutes: FloatArray): IntArray = IntArray(minutes.size / DAY_MIN) { day ->
+            // How often each number of minutes lies between them.
+            val gaps = IntArray(MOST_APART + 1)
+            var last = -1
+            for (i in day * DAY_MIN until (day + 1) * DAY_MIN) if (!minutes[i].isNaN()) {
+                if (last >= 0) gaps[minOf(i - last, MOST_APART)]++
+                last = i
+            }
+            var apart = 0
+            var counted = 0
+            while (counted < (gaps.sum() + 1) / 2) counted += gaps[++apart]
+            apart
         }
 
         /**
-         * With readings further apart each stands for the minutes around it, up to halfway to where the next ones would be: which of the [minutes] that is for
-         * each of them, itself where none is near. How far apart they are is told by each day, for it may be changed at any time. Null where there is one a
-         * minute.
+         * With readings further [apart] each stands for the minutes around it, up to halfway to where the next ones would be: which of the [minutes] that is for
+         * each of them, itself where none is near. Null where there is one a minute.
          */
-        private fun readIn(minutes: FloatArray): IntArray? {
+        private fun readIn(minutes: FloatArray, apart: IntArray): IntArray? {
             var readIn: IntArray? = null
-            for (from in minutes.indices step DAY_MIN) {
-                // How often each number of minutes lies between one and the next.
-                val gaps = IntArray(MOST_APART + 1)
-                var last = -1
-                for (i in from until from + DAY_MIN) if (!minutes[i].isNaN()) {
-                    if (last >= 0) gaps[minOf(i - last, MOST_APART)]++
-                    last = i
-                }
-                var apart = 0
-                var counted = 0
-                while (counted < (gaps.sum() + 1) / 2) counted += gaps[++apart]
-                if (apart <= 1) continue
+            for ((day, gap) in apart.withIndex()) {
+                if (gap <= 1) continue
+                val from = day * DAY_MIN
                 val of = readIn ?: IntArray(minutes.size) { it }.also { readIn = it }
                 for (at in from until from + DAY_MIN) if (!minutes[at].isNaN()) {
                     // One taken by hand in between has only the minutes that it is the nearest of.
-                    for (i in maxOf(0, at - (apart - 1) / 2)..minOf(minutes.size - 1, at + apart / 2)) if (minutes[i].isNaN() && (of[i] == i || at - i < i - of[i])) of[i] = at
+                    for (i in maxOf(0, at - (gap - 1) / 2)..minOf(minutes.size - 1, at + gap / 2)) if (minutes[i].isNaN() && (of[i] == i || at - i < i - of[i])) of[i] = at
                 }
             }
             return readIn

@@ -164,6 +164,22 @@ class PulseWithoutStepsTest {
     }
 
     @Test
+    fun `how often it is read is told by the last days that were read`() {
+        fun read(vararg days: Pair<Int, Int>): Int {
+            var date = day
+            val rates = days.flatMap { (count, every) -> (1..count).flatMap { (at("09:00", date) until at("21:00", date) step every * 60L).map { it to 60 }.also { date = date.plusDays(1) } } }
+            return PulseWithoutSteps.of(HeartRates.of(rates), emptyList(), emptyList(), emptyList(), zone).every
+        }
+        assertEquals(1, read(3 to 1))
+        assertEquals(10, read(20 to 10))
+        assertEquals(30, read(20 to 1, 7 to 30, 1 to 30), "changed on the way")
+        assertEquals(1, read(40 to 30, 8 to 1), "and changed back")
+        assertEquals(1, read(20 to 1, 3 to 10), "too few days yet to go by")
+        val hourly = HeartRates.of((0 until 5).map { at("09:00", day.plusDays(it.toLong())) to 60 })
+        assertEquals(0, PulseWithoutSteps.of(hourly, emptyList(), emptyList(), emptyList(), zone).every, "one a day tells nothing")
+    }
+
+    @Test
     fun `a workout read every minute, or one reading by hand, doesn't make the whole day so`() {
         val seldom = (at("09:00") until at("21:00") step 600).map { it to 60 }
         val readings = seldom.filter { it.first !in at("15:00") until at("18:00") } + (at("15:00") until at("18:00") step 60).map { it to 140 } + (at("10:03") to 66)
@@ -189,6 +205,7 @@ class PulseWithoutStepsTest {
         val told = PulseWithoutSteps.of(HeartRates.of(emptyList()), listOf(at("10:00") to 50), emptyList(), emptyList(), zone)
         assertEquals(0, told.size)
         assertEquals(0, told.minutes.size)
+        assertEquals(0, told.every)
     }
 
     @Test

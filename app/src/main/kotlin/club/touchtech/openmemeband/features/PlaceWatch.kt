@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.features
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.location.LocationRequest
@@ -24,11 +26,11 @@ internal class PlaceWatch(private val context: Context, private val found: (Stay
     var on = false
         private set
 
-    /** Looks from now on if it is [wanted], and may be done with the app closed too. */
+    /** Looks from now on if it is [wanted] and [allowed]. */
     @SuppressLint("MissingPermission")
     @Synchronized
     fun look(wanted: Boolean) {
-        val may = wanted && PhoneLocation.allowedInBackground(context)
+        val may = wanted && allowed(context)
         if (may == on) return
         runCatching { if (may) ask() else locations.removeUpdates(listener) }
             .onSuccess { on = may }
@@ -47,11 +49,15 @@ internal class PlaceWatch(private val context: Context, private val found: (Stay
         locations.requestLocationUpdates(by, how.build(), context.mainExecutor, listener)
     }
 
-    private companion object {
+    companion object {
         /** A stop is one of 20 minutes ([StayPoints.LEAST_S]): twice in that time is enough to know of it. */
-        const val EVERY_MS = 10 * 60_000L
+        private const val EVERY_MS = 10 * 60_000L
 
         /** Android may keep some and hand them over together, so that the phone wakes up less. */
-        const val TOGETHER_MS = 30 * 60_000L
+        private const val TOGETHER_MS = 30 * 60_000L
+
+        /** One place isn't told from the next by an approximate location, and with the app closed there is one only if that is allowed too. */
+        fun allowed(context: Context): Boolean =
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION).all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
 }
