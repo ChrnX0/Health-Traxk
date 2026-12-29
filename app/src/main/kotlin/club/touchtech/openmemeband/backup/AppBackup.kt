@@ -181,7 +181,7 @@ object AppBackup {
                 history.check()
                 history.snapshotTo(copy)
             }
-            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
+            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).withFolder().writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
                 fun put(path: String, content: InputStream) {

@@ -39,7 +39,6 @@ internal fun File.drawn(draw: (OutputStream) -> Boolean) {
             }
         })
         failure?.let { throw it }
-        file.flush()
         check(done) { "It couldn't be drawn" }
     }
 }
