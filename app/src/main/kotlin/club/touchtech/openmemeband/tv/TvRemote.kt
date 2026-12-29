@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.tv.TvKey
 import club.touchtech.openmemeband.protocol.tv.TvPress
 import club.touchtech.openmemeband.protocol.tv.TvState
 import java.io.IOException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -266,7 +267,8 @@ class TvRemote internal constructor(
         private var silence: Job? = null
 
         init {
-            scope.launch {
+            // Begun at once, not left for later: a tap made right after would get in line first and reach the TV before this key.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 val long = key in LONG
                 trouble = visit.send(key, if (long) TvPress.HOLD else TvPress.TAP, withinMs)
                 began.complete(Unit)
