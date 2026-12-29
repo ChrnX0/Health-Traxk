@@ -41,6 +41,9 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
     fun times(): Limit.Value? = often?.take()
     fun count(): Limit.Value? = often?.take() ?: onDays?.take()
 
+    /** "4 semanas" in a row. */
+    fun many(grain: Grain): Limit.Value? = part.firstOrNull { chunk -> chunk.period == null && chunk.values.any { it.unit?.grain == grain && it.value % 1 == 0.0 } }?.let { count(it) }?.take()
+
     private fun count(chunk: Chunk, noun: Chunk? = null): Count {
         val value = chunk.values.first { (it.unit == null) == (noun != null) }
         // "Passei 3 vezes de 10 mil passos": the verb belongs to the steps.

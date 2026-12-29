@@ -257,7 +257,10 @@ private fun Lexicon.asking() {
     say(listOf(Cue.WITHOUT, Sense.Of(Measure.NIGHTS)), "[(nas|em|as|das|na|da|a)] (noites|noite) sem")
     say(Cue.HOW, "o que (aconteceu|houve|esta acontecendo|ta acontecendo) com; como; cm; como (e|foi|esta|estao|vai|vao|anda|andam|ta|tao|estava|ficou|fica) [que]; como e que (esta|vai|anda|estao|foi); de que (jeito|forma|maneira); a quantas anda")
     say(Cue.WHY, "(por que|porque|pq|por q|porq) [(motivo|razao|sera que)]; qual (o|a|foi o|foi a|e o|e a) (motivo|causa|razao|explicacao) [(de|do|da)]; o que (causou|explica); (motivo|motivos|razao|causa|causas) (de|do|da|para|pra)")
-    say(Cue.HOW_LONG_AGO, "(ha|a|faz|fazem|tem) quanto tempo [que]; (ha|a|faz|fazem|tem) (quantos|quantas|qts|qnts) (dias|noites|semanas|meses|anos) [(que|eu)]; quanto tempo (faz|tem|ha) [que]; (quantos|quantas) (dias|noites|semanas|meses) (faz|fazem|tem|ha) [que]; desde quando; (ha|faz) [muito] tempo [que]; faz tempo [que]")
+    say(Cue.HOW_LONG_AGO, "(ha|a|faz|fazem|tem) quanto tempo [que]; (ha|a|faz|fazem|tem) (quantos|quantas|qts|qnts) (dias|noites|anos) [(que|eu)]; quanto tempo (faz|tem|ha) [que]; (quantos|quantas) (dias|noites) (faz|fazem|tem|ha) [que]; desde quando; (ha|faz) [muito] tempo [que]; faz tempo [que]")
+    for ((unit, name) in listOf(Measure.WEEKS to "semanas", Measure.MONTHS to "meses")) {
+        say(listOf(Cue.HOW_LONG_AGO, Sense.Of(unit, many = true)), "(ha|a|faz|fazem|tem) (quantos|quantas|qts|qnts) $name [(que|eu)]; (quantos|quantas) $name (faz|fazem|tem|ha) [que]")
+    }
     say(Cue.HOW_OFTEN, "com (que|qual) frequencia; de quanto em quanto tempo; quao (frequentemente|frequente)")
 
     say(Cue.AVERAGE, "media; medio; medias; medios; [(em|na|de)] media; (media|valor medio|tempo medio) [(de|do|da|dos|das)] [(tempo|horas)]; valor medio; medio de; por media")

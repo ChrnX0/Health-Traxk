@@ -212,7 +212,12 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
         private fun inARow(): Question? {
             if (own.take(Cue.IN_A_ROW) == null) return null
             use(Cue.HOW_LONG_AGO, Cue.GREATEST, Cue.LONGEST, Cue.RECORD)
-            return ask(Want.RUN, limit = limit(words = true), check = limits.count())
+            // "Quantas semanas seguidas treinei 3 vezes?", "corri 4 semanas seguidas?"
+            val grain = own.firstNotNullOfOrNull { chunk -> (listOf(chunk.unit) + chunk.values.map { it.unit }).firstNotNullOfOrNull { unit -> unit?.grain?.takeIf { it in OF_MANY } } }
+                ?: return ask(Want.RUN, limit = limit(words = true), check = limits.count())
+            own.filter { it.unit?.grain == grain || it.the<Sense.Per>()?.grain == grain }.forEach { it.used = true }
+            val check = limits.many(grain)
+            return ask(Want.RUN, grain, limit = limit(words = true) ?: limits.count(), check = check)
         }
 
         private fun longAgo(): Question? {

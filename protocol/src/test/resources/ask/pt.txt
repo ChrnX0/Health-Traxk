@@ -1176,3 +1176,19 @@ quantos eventos por hora no cpap ontem? | cpap_events amount @12-16
 estou recuperado para treinar hoje? | readiness how @12-16
 em quantos dias dos últimos 30 eu treinei? | workouts days @11-17..
 quais os 3 dias dos últimos 30 com mais passos? | steps most top=3 by=day @11-17..
+
+# Weeks and months in a row: the week is what counts, and "3 vezes" is what each has to have
+quantas semanas seguidas treinei? | workouts run by=week
+quantas semanas seguidas treinei 3 vezes? | workouts run by=week limit>=3
+há quantas semanas seguidas treino? | workouts run by=week
+treinei 4 semanas seguidas? | workouts run by=week check>=4
+treinei 3 vezes por semana 4 semanas seguidas? | workouts run by=week limit>=3 check>=4
+qual foi minha maior sequência de semanas com 3 treinos? | workouts run by=week limit>=3
+quantos meses seguidos corri mais de 50 km? | workouts/run run by=month limit>50000m
+corri mais de 20 km 4 semanas seguidas? | workouts/run run by=week limit>20000m check>=4
+quantas semanas seguidas bati a meta de passos? | steps run by=week limit=goal
+fiquei 3 semanas seguidas sem treinar? | workouts run by=week limit<=0 check>=3
+quantos meses seguidos medi a pressão? | pressure run by=month
+há quantos meses seguidos bato a meta de sono? | sleep run by=month limit=goal
+há quantas semanas não treino? | workouts last
+há quantos meses não me peso? | weight last
