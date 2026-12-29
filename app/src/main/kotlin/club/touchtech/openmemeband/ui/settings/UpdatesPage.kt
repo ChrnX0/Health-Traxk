@@ -101,14 +101,14 @@ private fun NewerVersion(offer: UpdateOffer) {
             is UpdateStep.Downloading -> LinearProgressIndicator(
                 { step.percent / 100f }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface,
             )
-            UpdateStep.Installing -> {
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
-                BodyNote(stringResource(R.string.upd_installing))
-            }
+            UpdateStep.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
             else -> Unit
         }
-        // A percent read out at each step would drown all the rest.
-        stepText(offer)?.let { BodyNote(it, if (step is UpdateStep.Downloading) Modifier else Modifier.saidWhenChanged(), error = step is UpdateStep.Failed) }
+        // That it closes for a moment stands at the foot of the page.
+        (if (step == UpdateStep.Installing) stringResource(R.string.upd_installing) else stepText(offer))?.let {
+            // A percent read out at each step would drown all the rest.
+            BodyNote(it, if (step is UpdateStep.Downloading) Modifier else Modifier.saidWhenChanged(), error = step is UpdateStep.Failed)
+        }
         when (step) {
             UpdateStep.Offered -> PillButton(stringResource(R.string.upd_update), update)
             is UpdateStep.Downloading, is UpdateStep.Held -> LineButton(stringResource(R.string.cancel), updater::cancel)
