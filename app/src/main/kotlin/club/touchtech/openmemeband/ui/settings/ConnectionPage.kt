@@ -133,7 +133,10 @@ private fun ConnectionHistoryRow() {
                     open = false
                 }, style = PillStyle.TEXT, content = if (erasing) Omb.colors.onRoseContainer else null)
             },
-            dismissButton = { PillButton(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase), { erasing = !erasing }, style = PillStyle.TEXT) },
+            dismissButton = {
+                val (word, ink) = if (erasing) R.string.cancel to null else R.string.truth_conn_erase to Omb.colors.onRoseContainer
+                PillButton(stringResource(word), { erasing = !erasing }, style = PillStyle.TEXT, content = ink)
+            },
         ) {
             BodyNote(if (erasing) pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size) else events.map { line(it) }.joinToString("\n"))
         }

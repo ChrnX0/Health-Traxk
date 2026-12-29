@@ -79,7 +79,7 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
                 PillButton(stringResource(R.string.disc_trial_delete), {
                     deleting = null
                     model.deleteTrial(id)
-                })
+                }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
             },
             dismissButton = { PillButton(stringResource(R.string.cancel), { deleting = null }, style = PillStyle.TEXT) },
         ) { BodyNote(stringResource(R.string.disc_trial_delete_body)) }
