@@ -107,6 +107,7 @@ O ritmo das leituras também pesa. Jogando fora parte delas nas mesmas gravaçõ
 - **Um toque não cai no botão que acabou de aparecer.** Um toque até 0,4 segundo depois de a página mudar sozinha é ignorado, e os botões ficam 3,5 segundos depois de cada toque, mesmo com a série andando.
 - **Sem leituras no meio da série, a conta dela é abandonada.** Ninguém sabe o que o braço fez enquanto isso. Vale o número da última vez.
 - **A pulseira manda no próprio tempo.** O contador trabalha no máximo metade do tempo e 30 ms seguidos. Se ficar 15 segundos atrasado, desiste até o app ser aberto de novo.
+- **Uma falha deixa rastro no registro do celular.** Para cada série que o pulso ouviu, a nota leva quantas leituras por segundo chegaram (`hz`) e, se parou de contar, por quê (`no`): faltaram leituras (`gap`), a pulseira ficou lenta (`slow`), parou de mandar (`mute`) ou ninguém mexeu por 2 minutos (`alone`). O registro diz só isso e a diferença entre a conta e o que foi confirmado, nunca o exercício, a carga ou as repetições.
 - **O movimento do braço não sai da pulseira.** A nota da série leva a conta (`c`) e os segundos em que ela começou e acabou (`from`, `to`), e só quando ela parece ser mesmo da série ([as mensagens](../bandapp/README.md#traxks-messages)).
 
 ## O que pesa na pulseira
@@ -115,7 +116,7 @@ O motor JavaScript da pulseira é o QuickJS. Nele, num computador, o contador le
 
 ## O que só uma Band 10 de verdade prova
 
-- O ritmo real das leituras, e se elas continuam com a tela apagada ou com o pulso abaixado.
+- O ritmo real das leituras (o registro do celular diz, série a série), e se elas continuam com a tela apagada ou com o pulso abaixado.
 - Se quem pede o sensor logo depois de largá-lo é mesmo ignorado, como no emulador da Band 10. O miniapp pede de novo quando nada chega em 2 segundos.
 - Se o número grande, de 76 px, aparece inteiro, e se a página toda aceita o toque.
 - Quanta bateria gasta um treino inteiro.
