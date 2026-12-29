@@ -25,7 +25,7 @@ data class FoundTv(
     val mac: String? = null,
 )
 
-internal interface TvSearch {
+internal fun interface TvSearch {
     /** The TVs on the network, as they appear and go away, for as long as somebody collects. It ends at once when it can't look. */
     fun around(): Flow<List<FoundTv>>
 }

@@ -8,17 +8,13 @@ import club.touchtech.openmemeband.features.BandAppLink
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.tv.SimulatedTv
-import club.touchtech.openmemeband.protocol.tv.TvDial
 import java.io.File
-import java.net.ConnectException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -40,35 +36,29 @@ import org.robolectric.annotation.Config
 class TvFeatureTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val sala = SimulatedTv("TV da sala", "AA:BB:CC:DD:EE:01")
+    private val house = PretendHouse()
+    private val sala = house.put(SimulatedTv("TV da sala", "AA:BB:CC:DD:EE:01"), HOST, "Sala de estar")
     private val band = FakeBandLink()
-    private var barred: TvTrouble? = null
-    private var dials = 0
     private var proofs = 0
-    private val feature by lazy {
-        val link = BandAppLink(band, scope, MutableStateFlow(listOf(BandApp(TvBandApp.APP, "TV", 1, true, byteArrayOf(1, 2)))))
-        val nobody = object : TvSearch {
-            override fun around(): Flow<List<FoundTv>> = flowOf(emptyList())
-        }
-        TvFeature(context, link, scope, proved = { proofs++ }, barred = { barred }, search = nobody) { host ->
-            TvDial { port ->
-                dials++
-                if (host == HOST) sala.dial.connect(port) else throw ConnectException("nobody at $host")
-            }
-        }.also { wrist = { json -> link.onBand(Incoming.AppMessage(TvBandApp.APP, json.toByteArray())) } }
-    }
+    private lateinit var feature: TvFeature
     private lateinit var wrist: (String) -> Unit
 
     @Before
-    fun clean() {
+    fun bringThem() {
         SoftwareKeyStore.install()
         File(context.filesDir, "tvs.json").delete()
+        val link = BandAppLink(band, scope, MutableStateFlow(listOf(BandApp(TvBandApp.APP, "TV", 1, true, byteArrayOf(1, 2)))))
+        wrist = { json -> link.onBand(Incoming.AppMessage(TvBandApp.APP, json.toByteArray())) }
+        feature = TvFeature(context, link, scope) { proofs++ }
+        // After the feature was made, as in the tests that open the app: it asks which house it is in each time.
+        TvFeature.replacement = house
     }
 
     @After
-    fun off() {
+    fun takeThemAway() {
+        TvFeature.replacement = null
         scope.cancel()
-        sala.close()
+        house.close()
     }
 
     private fun until(there: () -> Boolean) = runBlocking { withTimeout(10_000) { while (!there()) delay(5) } }
@@ -113,16 +103,30 @@ class TvFeatureTest {
     }
 
     @Test
+    fun `a TV that moved to another address is found again`() {
+        pair()
+        until { feature.remote.state.value is RemoteState.Ready }
+        feature.remote.rest()
+        house.put(sala, "192.168.0.77", "Sala de estar")
+        house.leave(HOST)
+        wrist("""{"t":"key","k":"up","n":1,"a":1000}""")
+        until { told("did").isNotEmpty() }
+        assertEquals("", told("did").single().optString("e"))
+        assertEquals("192.168.0.77", feature.tvs.read().current?.host)
+        assertEquals("nobody searches once it is found", 0, house.searches)
+    }
+
+    @Test
     fun `nothing is dialled while something of the phone stands in the way`() {
         pair()
         until { feature.remote.state.value is RemoteState.Ready }
         feature.remote.rest()
-        val before = dials
-        barred = TvTrouble.PERMISSION
+        val before = house.dials
+        house.barred = TvTrouble.PERMISSION
         wrist("""{"t":"key","k":"pow","n":1,"a":1000}""")
         until { told("did").isNotEmpty() }
         assertEquals("perm", told("did").single().getString("e"))
-        assertEquals(before, dials)
+        assertEquals(before, house.dials)
     }
 
     @Test
