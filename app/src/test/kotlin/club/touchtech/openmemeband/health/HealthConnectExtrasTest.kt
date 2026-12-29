@@ -75,7 +75,7 @@ class HealthConnectExtrasTest {
     fun `what the sets of a workout were sent as doesn't change with the version of the app`() {
         val sets = listOf(
             HealthConnectExtras.NotedSet("Supino", 0, StrengthLog.Entry(12, 20.0, start + 60, warmUp = true)),
-            HealthConnectExtras.NotedSet("Supino", 1, StrengthLog.Entry(8, 62.5, start + 180, wrist = true)),
+            HealthConnectExtras.NotedSet("Supino", 1, StrengthLog.Entry(8, 62.5, start + 180, wrist = true, said = StrengthLog.Said(100, 280))),
             HealthConnectExtras.NotedSet("Barra fixa", 0, StrengthLog.Entry(9, null, start + 400)),
         )
         // The numbers of build 100270. With others every workout that has sets would go once more.

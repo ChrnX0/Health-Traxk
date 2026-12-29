@@ -7,8 +7,8 @@ public object StrengthLog {
     /**
      * One set. [kg] null is body weight only, which is not the same as 0 kg; [at] is when it was logged (Unix s),
      * or our best guess when [estimated], for a set noted while the band's clock was wrong. A [warmUp] only gets the body ready for the others,
-     * and is no part of what an exercise came to: see [Session.work]. One that came from the [wrist] goes by the clock there. Of one written down [later],
-     * once its session was over, nobody knows when it was done: [at] only keeps its place among the others.
+     * and is no part of what an exercise came to: see [Session.work]. One that came from the [wrist] goes by the clock there, and is known there by what
+     * was [said] of it. Of one written down [later], once its session was over, nobody knows when it was done: [at] only keeps its place among the others.
      */
     public data class Entry(
         public val reps: Int,
@@ -18,10 +18,17 @@ public object StrengthLog {
         public val warmUp: Boolean = false,
         public val wrist: Boolean = false,
         public val later: Boolean = false,
+        public val said: Said? = null,
     ) : java.io.Serializable { // so that the one being put right outlives the phone being turned
         /** Whether it was noted as it was done, by a clock that was right. Rests and the heart rate go by that. */
         public val timed: Boolean get() = !estimated && !later
     }
+
+    /**
+     * What the wrist said of a set by its own clock: the [start] of the workout, and when it was noted. The set goes by that there, whatever became of it here:
+     * another one may have had its second, or that clock was put right. Those kept by an app before this one have none.
+     */
+    public data class Said(public val start: Long, public val at: Long) : java.io.Serializable
 
     public data class Exercise(public val name: String, public val sets: List<Entry>)
 
@@ -197,14 +204,15 @@ public object StrengthLog {
         .mapNotNull { (a, b) -> (b.at - a.at).takeIf { it in 1..MAX_REST_S }?.let { b.at to it.toInt() } }.toMap()
 
     /**
-     * [session] once the clock of the wrist is put right: the workout that it said to have begun at [from] did at [start]. Its estimated sets are [by] seconds
-     * later, or [all] that the wrist noted in it. Those of the phone stay where they are, and no session begins after its first set. One written down once the
-     * session was over goes along with the one that it stands after. A session that the person had ended is so still.
+     * [session] once the clock of the wrist is put right: the workout that was taken to have begun at [from] did at [start]. Its estimated sets are [by] seconds
+     * later, or [all] that the wrist noted in it: those of the workout that it [said] to have begun then, for another one may have been joined with it. Those of
+     * the phone stay where they are, and no session begins after its first set. One written down once the session was over goes along with the one that it
+     * stands after. A session that the person had ended is so still.
      */
-    public fun shift(session: Session, start: Long, by: Long, all: Boolean, from: Long = session.start): Session {
+    public fun shift(session: Session, start: Long, by: Long, all: Boolean, from: Long = session.start, said: Long = from): Session {
         var goes = false
-        val going = session.exercises.flatMap { it.sets }.sortedBy { it.at }.filter {
-            if (!it.later) goes = it.estimated || all && it.wrist && it.at >= from
+        val going = session.exercises.flatMap { it.sets }.sortedBy { it.at }.filter { set ->
+            if (!set.later) goes = (set.estimated || all && set.wrist) && (set.said?.let { it.start == said } ?: (set.estimated || set.at >= from))
             goes
         }.toSet()
         val moved = session.copy(
@@ -279,7 +287,7 @@ public object StrengthLog {
      * [around] a time that is surely of it, as the middle of its workout, for another record may take the place of that one, and begin at another time.
      */
     public fun addLater(session: Session, exercise: String, set: Entry, around: Long = session.start, count: Int = 1): Session =
-        (1..count).fold(session) { so, _ -> add(so, exercise, set.copy(at = maxOf(so.end, around), estimated = false, wrist = false, later = true)) }
+        (1..count).fold(session) { so, _ -> add(so, exercise, set.copy(at = maxOf(so.end, around), estimated = false, wrist = false, later = true, said = null)) }
 
     /** [session] once the person says, [at] this time, that they are done. The page opened at [start] on which they say it goes on being of it. */
     public fun finish(session: Session, at: Long, start: Long = session.start): Session =
@@ -306,16 +314,34 @@ public object StrengthLog {
         },
     )
 
-    /** The set that the wrist says it logged at [at]. Where another had that second by the time it got here, it stands at the next one that was free, as [add] does. */
-    public fun ofWristAt(session: Session, at: Long): Entry? {
+    /**
+     * The set of which the wrist [said] this. One kept before that was written down is known only by the time that it was logged [at], as far as is known by now:
+     * where another had that second by the time it got here, it stands at the next one that was free, as [add] does.
+     */
+    public fun ofWristAt(session: Session, said: Said, at: Long): Entry? {
         val sets = session.exercises.flatMap { it.sets }.associateBy { it.at }
-        return generateSequence(at) { it + 1 }.map { sets[it] }.takeWhile { it != null }.firstOrNull { it?.wrist == true }
+        return sets.values.firstOrNull { it.said == said }
+            ?: generateSequence(at) { it + 1 }.map { sets[it] }.takeWhile { it != null }.firstOrNull { it?.wrist == true && it.said == null }
     }
 
-    /** Takes out the set that the wrist logged at [at], and none of the phone; the same session when it isn't there. */
-    public fun removeAt(session: Session, at: Long): Session {
-        val set = ofWristAt(session, at) ?: return session
+    /** Takes out the set of which the wrist [said] this, as [ofWristAt] finds it, and none of the phone; the same session when it isn't there. */
+    public fun takeBack(session: Session, said: Said, at: Long): Session {
+        val set = ofWristAt(session, said, at) ?: return session
         return session.exercises.filter { set in it.sets }.fold(session) { left, e -> remove(left, e.name, set) }
+    }
+
+    /**
+     * What of [session] was done between [from] and [to]. The time of a set that was written down later says nothing, so it is of the same as the one that it
+     * stands after; with none before it, it goes by where it was put.
+     */
+    public fun doneFrom(session: Session, from: Long, to: Long): Session {
+        var before: Entry? = null
+        val done = session.exercises.flatMap { it.sets }.sortedBy { it.at }.filter { set ->
+            val of = before?.takeIf { set.later } ?: set
+            before = of
+            of.at in from..to
+        }.toSet()
+        return session.copy(exercises = session.exercises.map { e -> e.copy(sets = e.sets.filter { it in done }) }.filter { it.sets.isNotEmpty() })
     }
 
     /** The exercises done last, newest first, each with only its latest set: what to start from next time. A warm-up is that only for one that has nothing else. */
