@@ -412,6 +412,17 @@ class PageMarginTest : WholeTexts() {
         assertTrue("$titles", titles.values.max() - titles.values.min() < 1)
     }
 
+    /** What the phone or another app writes down has no effect, load or cadence, and an empty line stood in their place. */
+    @Test
+    fun `a workout without figures of its own leaves no hole in its page`() {
+        val start = at(7, 0, today.minusDays(1))
+        app.features.health.store.putDone(start, sport = 308, seconds = 3000)
+        show()
+        go(Route.Workout(start))
+        assertSees("Exportar")
+        assertEquals("", astray("the workout").joinToString("\n"))
+    }
+
     /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */
     @Test
     fun `the texts of a strength session begin where its titles do, also while a rest goes on`() {
