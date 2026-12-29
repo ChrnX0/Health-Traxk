@@ -56,7 +56,10 @@ public interface AskData {
      */
     public fun normals(key: String, first: Long, last: Long): Map<Long, Normal>? = null
 
-    /** In how many seconds each workout, by when it began, went the fastest [distance] in it. */
+    /** Workouts that the user took out of the records, by when they began: one that was left running, or one measured wrong. */
+    public val leftOut: Set<Long> get() = emptySet()
+
+    /** In how many seconds each workout, by when it began, went the fastest [distance] in it. Those that are [leftOut] aren't among them. */
     public fun bestTimes(distance: BestTimes.Distance): Map<Long, Int> = emptyMap()
 
     /** Another app, or null for this app's own devices, that tells a number on so many [days] since the day [first]. */
@@ -77,10 +80,13 @@ public interface AskData {
         val kcal: Double? = null,
         val heart: Double? = null,
         val peak: Double? = null,
+        /** Only where nothing but the body climbs. */
         val climb: Double? = null,
         val load: Double? = null,
-        /** Seconds for each kilometre, where that is how its sport is told. */
+        /** Seconds for each kilometre, of a sport that goes some way. */
         val pace: Double? = null,
+        /** Whether it is gone on foot: nobody goes as fast there as on wheels. */
+        val onFoot: Boolean = false,
     ) {
         val day: Long get() = at.toLocalDate().toEpochDay()
 

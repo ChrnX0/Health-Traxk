@@ -137,6 +137,12 @@ internal object AskNumbers {
 
     val PRESSURES: Set<String> = setOf("pressure", "systolic", "diastolic")
 
+    /** Tags of the night itself. All others are of the day before it. */
+    private val OF_THE_NIGHT = setOf(Beside.CPAP, "noise")
+
+    /** Which day a word for one means of a tag. */
+    fun ofTag(key: String): Days = if (key in OF_THE_NIGHT) Days.NIGHT else Days.DAY
+
     /** Numbers that are told once a day, or as good as that, so that it changes nothing in which part of the day somebody says it was. */
     private val ONCE_A_DAY = setOf("readiness", "energy", "mood")
 
@@ -169,10 +175,10 @@ internal object AskNumbers {
         "rating", "energy", "mood",
     )
 
-    /** [value] as the pages write it, for whoever compares it with a limit sees that one. */
-    fun written(key: String?, value: Double): Double = when (key) {
-        null, "height" -> value
-        in TENTHS -> ScaleTrend.tenths(value)
+    /** [value] as the pages write it, for whoever compares it with a limit sees that one. How often something was, on average, has a decimal too. */
+    fun written(key: String?, value: Double): Double = when {
+        key == "height" -> value
+        key == null || key in TENTHS || get(key).unit == Measure.TIMES -> ScaleTrend.tenths(value)
         else -> value.roundToLong().toDouble()
     }
 

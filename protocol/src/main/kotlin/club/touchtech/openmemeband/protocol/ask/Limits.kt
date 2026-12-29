@@ -103,7 +103,7 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         val low = amount(one, Than.BETWEEN) ?: return null
         val high = amount(other, Than.BETWEEN) ?: return null
         // The faster of two speeds is the shorter time.
-        return if (low.value <= high.value) low.copy(to = high.value) else high.copy(to = low.value)
+        return if (low.value <= high.value) low.copy(to = high.value, lowerTo = high.lower) else high.copy(to = low.value, lowerTo = low.lower)
     }
 
     /** Both ends of it. "Entre 6 e 7 horas" says the unit once. */

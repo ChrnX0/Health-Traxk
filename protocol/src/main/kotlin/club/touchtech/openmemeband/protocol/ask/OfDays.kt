@@ -10,7 +10,7 @@ import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.Standing
 import java.time.LocalDate
 
-/** Answers what is asked of a [Track] by itself: how much there was, on which days, and how that stands. What is held against something else is of [Compared] and [Groups]. */
+/** Answers what is asked of a [Track] by itself: how much there was, and how that stands. On which days it was so is of [Counted], and what is held against something else of [Compared] and [Groups]. */
 internal class OfDays(private val history: History, private val held: Held) {
     private val data = history.data
     private val today = history.today
@@ -18,12 +18,8 @@ internal class OfDays(private val history: History, private val held: Held) {
 
     fun answer(q: Question, track: Track): Answer? {
         val day = q.span?.takeIf { it.first == it.last }?.last?.toEpochDay()
-        // One day is as it is: it has no average, and no days to be counted.
-        if (day != null && (q.by == null || q.by == Grain.DAY)) {
-            if (q.want in OF_ONE && q.limit == null) return ofDay(q, track, day)
-            if (q.want == Want.DAYS && track.about is About.Number && !track.none) return checked(q, track, day)
-        }
-        return ofDays(q, track)
+        // One day is as it is: it has no average.
+        return if (day != null && (q.by == null || q.by == Grain.DAY) && q.want in OF_ONE) ofDay(q, track, day) else ofDays(q, track)
     }
 
     private fun ofDays(q: Question, track: Track): Answer? = when (q.want) {
@@ -36,9 +32,6 @@ internal class OfDays(private val history: History, private val held: Held) {
         Want.USUAL -> usual(q, track)
         Want.MOST, Want.LEAST, Want.BEST, Want.WORST -> ranked(q, track)
         Want.EACH -> each(q, track)
-        Want.DAYS -> count(q, track)
-        Want.LAST, Want.FIRST -> whenever(q, track)
-        Want.RUN -> streak(q, track)
         else -> null
     }
 
@@ -48,7 +41,7 @@ internal class OfDays(private val history: History, private val held: Held) {
     fun span(q: Question, back: Long? = null): Pair<Long?, Long> = q.span?.let { it.first?.toEpochDay() to it.last.toEpochDay() } ?: (back?.let { today - it + 1 } to today)
 
     /** How far back a question goes that asks for some days alone: until there are enough of them. */
-    private fun enough(only: List<Which>): Long = when {
+    fun enough(only: List<Which>): Long = when {
         only.any { it is Which.Tag || it is Which.Workouts || it is Which.Number || it is Which.Holiday } -> YEAR
         only.any { it is Which.Weekdays || it is Which.Kind } -> WEEKS_12
         else -> FourWeeks.DAYS.toLong()
@@ -116,27 +109,20 @@ internal class OfDays(private val history: History, private val held: Held) {
         return Answer(told(q, day.day, day.day), Said.One(Said.How.LATEST, amount, day.day, last.at, standing = standing(track)), Basis(day.day, day.day, 1, 1, mapOf(day.app to 1)))
     }
 
-    private fun ofDay(q: Question, track: Track, day: Long): Answer {
+    /** What one [day] had. */
+    fun ofDay(q: Question, track: Track, day: Long): Answer {
         val chosen = history.choose(track, LocalDate.ofEpochDay(day).let { Span(it, it) }, q.only) ?: return nothing(q, track)
         val there = chosen.days.singleOrNull() ?: return nothing(q, track)
         if (track.none) return Answer(told(q, day, day), count(track, chosen.days, lately = false), chosen.basis())
         val latest = track.number.told == NumberKind.Told.LATEST || track.kind.exact
-        val said = Said.One(if (latest) Said.How.LATEST else Said.How.DAY, there.amount, there.day, share = share(track, chosen.days), normal = usuals.of(track, there.day, there))
+        val said = Said.One(
+            if (latest) Said.How.LATEST else Said.How.DAY, there.amount, there.day, share = share(track, chosen.days), normal = usuals.of(track, there.day, there),
+            times = if (track.pressure) there.weight.toInt() else null,
+        )
         return Answer(told(q, day, day), said, chosen.basis())
     }
 
-    /** Whether a day was so, and what it had: "dormi bem ontem?" is asked of one night, and nobody counts that. */
-    private fun checked(q: Question, track: Track, day: Long): Answer {
-        if (noGoal(q, track)) return Answer(q, Said.Nothing(Said.Nothing.Why.NO_GOAL))
-        val answer = ofDay(q, track, day)
-        val said = answer.said as? Said.One ?: return answer
-        val there = track.days(said.day, said.day!!).single()
-        return answer.copy(said = said.copy(check = Said.Check(history.passes(limit(q), track, there), shown(q, track))))
-    }
-
     private fun average(q: Question, track: Track): Answer {
-        // "Quantas vezes por semana" of what has a limit is a share of the days.
-        if (q.limit != null) return count(q.copy(want = Want.DAYS, by = q.by ?: Grain.WEEK), track, enough(q.only))
         // Of what is done now and then an average of the days is next to nothing.
         val asked = if (track.none && q.by == null) q.copy(by = Grain.WEEK) else q
         val times = times(asked.by)
@@ -262,7 +248,7 @@ internal class OfDays(private val history: History, private val held: Held) {
         }
         // What today has so far may already be the most, but is never the least.
         val days = (if (high && track.kind.adds) chosen.days else chosen.over).filter { day -> q.limit?.let { history.passes(it, track, day) == true } ?: true }
-        val rows = grouped(track, days, by, ranked = true).ifEmpty { return nothing(q, track, if (days.isEmpty()) Said.Nothing.Why.NOT_THEN else Said.Nothing.Why.TOO_FEW, days.size, least(by)) }
+        val rows = grouped(track, days, by, ranked = true).ifEmpty { return nothing(q, track, if (days.isEmpty()) Said.Nothing.Why.NOT_THEN else Said.Nothing.Why.TOO_FEW, days.size, least(by, track)) }
         // Of days as good as each other the last one comes first.
         val sorted = rows.sortedWith(compareBy<Row> { track.place(it.amount.value).let { value -> if (high) -value else value } }.thenByDescending { it.last })
         val shown = maxOf(q.top, SHOWN)
@@ -297,7 +283,7 @@ internal class OfDays(private val history: History, private val held: Held) {
         if (by == Grain.DAY) return days.map(::row)
         val calendar = Calendar(data.now)
         fun row(of: List<Day>): Row? {
-            if (of.size < if (ranked && !track.none) least(by) else 1) return null
+            if (of.size < if (ranked && !track.none) least(by, track) else 1) return null
             val each = track.average(of)!!
             // How often something was done is told by how often it was, and not by how often a day.
             return if (track.none) Row(amount = Amount(of.sumOf { it.value }), also = each.value, known = of.size) else Row(amount = each, also = track.total(of), known = of.size)
@@ -313,12 +299,16 @@ internal class OfDays(private val history: History, private val held: Held) {
         }
     }
 
-    private fun least(by: Grain): Int = when (by) {
-        Grain.WEEK -> 4
-        Grain.MONTH -> 10
-        Grain.YEAR -> 28
-        Grain.WEEKDAY -> 3
-        else -> 1
+    /** How many days one of them needs to say something of all of its days. A weight, or a pressure, that is measured once a week does so with fewer. */
+    fun least(by: Grain, track: Track): Int {
+        val rare = track.key in AskNumbers.MEASURED && !track.kind.adds
+        return when (by) {
+            Grain.WEEK -> if (rare) 1 else 4
+            Grain.MONTH -> if (rare) 3 else 10
+            Grain.YEAR -> if (rare) 10 else 28
+            Grain.WEEKDAY -> 3
+            else -> 1
+        }
     }
 
     private fun step(first: Long, last: Long): Grain = (last - first + 1).let { if (it <= 31) Grain.DAY else if (it <= 26 * 7) Grain.WEEK else Grain.MONTH }
@@ -335,59 +325,6 @@ internal class OfDays(private val history: History, private val held: Held) {
             val end = if (grain == Grain.DAY) start else calendar.end(grain, start)
             ExternalDays.Point(maxOf(start.toEpochDay(), first), minOf(end.toEpochDay(), last), value, if (lower.size == of.size) lower.average() else null)
         }
-    }
-
-    // ---------------------------------------------------------------- On which days
-
-    /** What a day has to be, where nobody said: to have any. What a workout has to be was looked at when they were read. */
-    private fun limit(q: Question): Limit = q.limit?.takeIf { (it as? Limit.Value)?.figure == null } ?: Limit.Value(Limit.Than.MORE, 0.0)
-
-    /** The number behind the word of a limit, which the answer tells. */
-    private fun shown(q: Question, track: Track): Limit.Value? = q.limit?.takeIf { it is Limit.Word }?.let { history.fixed(it, track) }
-
-    private fun noGoal(q: Question, track: Track) = (q.limit == Limit.Word.GOAL || q.limit == Limit.Word.NO_GOAL) && track.key !in data.goals
-
-    private fun count(q: Question, track: Track, back: Long? = null): Answer {
-        if (noGoal(q, track)) return Answer(q, Said.Nothing(Said.Nothing.Why.NO_GOAL))
-        val (first, last) = span(q, back)
-        val chosen = history.choose(track, first, last, q.only) ?: return nothing(q, track)
-        val limit = limit(q)
-        val told = chosen.days.mapNotNull { day -> history.passes(limit, track, day)?.let { day to it } }
-        if (told.isEmpty()) return nothing(q, track, if (chosen.days.isEmpty()) Said.Nothing.Why.NOT_THEN else Said.Nothing.Why.TOO_FEW, chosen.days.size, MIN_DAYS)
-        fun so(days: List<Pair<Day, Boolean>>) = days.count { it.second } to days.size
-        val weeks = told.filter { (day, _) -> day.day > today - FourWeeks.DAYS }
-        val (days, of) = so(told)
-        val list = told.filter { it.second }.map { row(it.first) }.asReversed()
-        val said = Said.Count(days, of, if (q.span == null && weeks.size < told.size) so(weeks) else null, list, shown(q, track))
-        return Answer(told(q, chosen.first, chosen.last), said, chosen.basis(told.map { it.first }), points(track, chosen.days, chosen.first, chosen.last))
-    }
-
-    private fun whenever(q: Question, track: Track): Answer {
-        if (noGoal(q, track)) return Answer(q, Said.Nothing(Said.Nothing.Why.NO_GOAL))
-        val (first, last) = span(q)
-        val chosen = history.choose(track, first, last, q.only) ?: return nothing(q, track)
-        val limit = limit(q)
-        val days = if (q.want == Want.LAST) chosen.days.asReversed() else chosen.days
-        val day = days.firstOrNull { history.passes(limit, track, it) == true }
-        if (day == null && chosen.days.none { history.passes(limit, track, it) != null }) return nothing(q, track, Said.Nothing.Why.TOO_FEW, chosen.days.size, MIN_DAYS)
-        return Answer(told(q, chosen.first, chosen.last), Said.When(day?.let(::row), day?.let { today - it.day }, shown(q, track)), chosen.basis())
-    }
-
-    /** A day that nobody knows of ends a streak, and today does only once it is over. */
-    private fun streak(q: Question, track: Track): Answer {
-        if (noGoal(q, track)) return Answer(q, Said.Nothing(Said.Nothing.Why.NO_GOAL))
-        val (first, last) = span(q)
-        val chosen = history.choose(track, first, last, q.only) ?: return nothing(q, track)
-        if (chosen.days.isEmpty()) return nothing(q, track)
-        val limit = limit(q)
-        val so = chosen.days.filter { history.passes(limit, track, it) == true }.map { it.day }
-        val streaks = ArrayList<LongRange>()
-        for (day in so) if (streaks.isNotEmpty() && streaks.last().last == day - 1) streaks += streaks.removeAt(streaks.lastIndex).first..day else streaks += day..day
-        fun row(days: LongRange) = (days.last - days.first + 1).let { Row(days.first, days.last, amount = Amount(it.toDouble()), known = it.toInt()) }
-        val waits = chosen.days.lastOrNull { it.day == today }?.let { history.passes(limit, track, it) == null } ?: true
-        val now = streaks.lastOrNull()?.takeIf { it.last == today || it.last == today - 1 && waits }
-        // Of two as long the last one.
-        return Answer(told(q, chosen.first, chosen.last), Said.Streak(now?.let(::row), streaks.maxByOrNull { (it.last - it.first) * YEAR * YEAR + it.last }?.let(::row), shown(q, track)), chosen.basis())
     }
 
     companion object {

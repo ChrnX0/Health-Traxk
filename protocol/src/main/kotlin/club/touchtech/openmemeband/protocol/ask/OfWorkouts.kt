@@ -2,9 +2,15 @@ package club.touchtech.openmemeband.protocol.ask
 
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.HomePressure
+import club.touchtech.openmemeband.protocol.activity.WorkoutRecords
 import club.touchtech.openmemeband.protocol.ask.AskData.Workout
+import club.touchtech.openmemeband.protocol.discovery.TwoGroups
+import club.touchtech.openmemeband.protocol.discovery.quantile
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /** What a workout has of [figure]: minutes, metres, kilocalories, beats a minute, points or, for the pace, seconds for each kilometre. Null where nobody measured it. */
 internal fun Workout.figure(figure: Figure): Double? = when (figure) {
@@ -16,6 +22,14 @@ internal fun Workout.figure(figure: Figure): Double? = when (figure) {
     Figure.PEAK -> peak
     Figure.CLIMB -> climb
     Figure.LOAD -> load
+}
+
+/** [value] of it as the pages write it, in tenths of a kilometre and in whole minutes: see [WorkoutRecords.Kind]. */
+internal fun Figure.written(value: Double): Double = when (this) {
+    Figure.DISTANCE, Figure.LENGTH -> floor((value + 50) / 100) * 100
+    // Sixty seconds that were added up in thirds of a minute are a whole one.
+    Figure.TIME -> floor(value + 1e-6)
+    else -> value.roundToLong().toDouble()
 }
 
 /** How much a workout counts in an average of [figure]: a pace by the way that was gone at it, and a pulse by the time. */
@@ -101,10 +115,20 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         return some(q, sport, OfDays.YEAR)?.takeIf { it.all.size >= FEW } ?: some(q, sport)
     }
 
-    /** Nothing to answer with, but for when the last such workout was. */
-    private fun nothing(q: Question, why: Said.Nothing.Why = Said.Nothing.Why.NOT_THEN): Answer {
-        val last = history.workouts((q.about as About.Workouts).sport).maxByOrNull { it.start }
-        return Answer(q, Said.Nothing(if (last == null) Said.Nothing.Why.NEVER else why, last?.let { row(it, null) }))
+    /** Nothing to answer with, but for when the last such workout was and, of the time that was asked about, which one came the closest. */
+    private fun nothing(q: Question, why: Said.Nothing.Why = Said.Nothing.Why.NONE): Answer {
+        val sport = (q.about as About.Workouts).sport
+        val limit = q.limit as? Limit.Value
+        val until = q.span?.last?.toEpochDay() ?: today
+        val figure = limit?.figure
+        fun last(of: List<Workout>) = (of.filter { it.day <= until }.ifEmpty { of }).maxByOrNull { it.start }
+        val newest = last(history.workouts(sport, limit = limit)) ?: last(history.workouts(sport)) ?: return Answer(q, Said.Nothing(Said.Nothing.Why.NEVER))
+        val closest = if (figure == null) null else some(q.copy(limit = null))?.all?.filter { it.figure(figure) != null }?.minByOrNull { workout ->
+            val value = figure.written(workout.figure(figure)!!)
+            if (limit.than == Limit.Than.BETWEEN) maxOf(limit.value - value, value - limit.to!!) else if (limit.rises) -value else value
+        }
+        val unknown = why == Said.Nothing.Why.NONE && until < data.begun!!
+        return Answer(q, Said.Nothing(if (unknown) Said.Nothing.Why.NOT_THEN else why, row(newest, figure), closest = closest?.let { row(it, figure) }))
     }
 
     private fun row(workout: Workout, figure: Figure?): Row =
@@ -119,7 +143,7 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         // A day without one has none of it, but no pace of nothing.
         val all = if (track.none) there.associateBy { it.day }.let { known -> (some.first..some.last).map { known[it] ?: Day(it, 0.0) } } else there
         return Answer(
-            days.told(q, some.first, some.last, by), said, Basis(some.first, some.last, known.size, of.size, cut = some.cut),
+            days.told(q, some.first, some.last, by), said, Basis(some.first, some.last, known.size, of.size, cut = some.cut, open = some.last == today),
             if (known.size > 1) days.points(track, all, some.first, some.last) else emptyList(), known.map { it.start },
         )
     }
@@ -164,16 +188,29 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         if (some.all.isEmpty()) return nothing(q)
         within(q, figure)?.let { return it }
         val known = some.all.filter { it.figure(figure) != null }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
-        // Over a few steps a watch may tell any pace.
-        val able = if (figure == Figure.PACE) known.filter { (it.metres ?: 0.0) >= SHORTEST }.ifEmpty { known } else known
+        val able = known.filter { it.start !in data.leftOut && possible(it, figure) }.ifEmpty { known }
         val high = when (q.want) {
             Want.MOST -> true
             Want.LEAST -> false
             Want.BEST -> figure != Figure.PACE
             else -> figure == Figure.PACE
         }
-        val rows = able.map { row(it, figure) }.sortedWith(compareBy<Row> { if (high) -it.amount.value else it.amount.value }.thenByDescending { it.workout })
+        // Of two that read the same the first one has it, as on the page of the records.
+        val rows = able.map { row(it, figure) }.sortedWith(compareBy<Row> { figure.written(it.amount.value).let { value -> if (high) -value else value } }.thenBy { it.workout })
         return told(q, some, Said.Rows(rows.take(maxOf(q.top, SHOWN)), of = rows.size), figure, by = Grain.WORKOUT)
+    }
+
+    /** Whether what a workout has of [figure] can be one of the most there was. */
+    private fun possible(workout: Workout, figure: Figure): Boolean {
+        val (kind, value) = when (figure) {
+            Figure.TIME -> WorkoutRecords.Kind.DURATION to workout.seconds
+            Figure.DISTANCE -> WorkoutRecords.Kind.DISTANCE to workout.metres!!.roundToInt()
+            Figure.CLIMB -> WorkoutRecords.Kind.CLIMB to workout.climb!!.roundToInt()
+            // Over a few steps a watch may tell any pace.
+            Figure.PACE -> return (workout.metres ?: 0.0) >= SHORTEST
+            else -> return true
+        }
+        return WorkoutRecords.possible(kind, value, workout.seconds, workout.onFoot)
     }
 
     /** The best time over one of the usual distances, wherever in a workout it was gone. Null where nobody asked for one, or the way of no workout is known. */
@@ -189,7 +226,7 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         val sorted = when (q.want) {
             Want.LAST -> rows
             Want.FIRST -> rows.asReversed()
-            else -> rows.sortedWith(compareBy<Row> { it.also!! * if (slow) -1 else 1 }.thenByDescending { it.workout })
+            else -> rows.sortedWith(compareBy<Row> { it.also!! * if (slow) -1 else 1 }.thenBy { it.workout })
         }
         val of = rows.mapTo(HashSet()) { it.workout }
         val said = if (q.want == Want.LAST || q.want == Want.FIRST) {
@@ -205,15 +242,25 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         val some = some(q) ?: return nothing(q)
         if (some.all.isEmpty()) return nothing(q)
         val about = q.about as About.Workouts
-        fun best(sport: String?, figure: Figure, limit: Limit? = null) = ranked(q.copy(about = About.Workouts(sport, figure), want = if (figure == Figure.PACE) Want.BEST else Want.MOST, limit = limit), figure).takeIf { it.said is Said.Rows }
+        fun best(sport: String?, figure: Figure, limit: Limit? = null) = record(q.copy(about = About.Workouts(sport, figure), want = if (figure == Figure.PACE) Want.BEST else Want.MOST, limit = limit), figure)
         // Each sport by itself: nobody runs as far as they ride.
         val sports = if (about.sport != null) listOf(about.sport) else FAR.filter { sport -> some.all.any { it.isOf(sport) } }.sortedByDescending { sport -> some.all.count { it.isOf(sport) } }.take(2)
         val far = sports.mapNotNull { best(it, Figure.DISTANCE) }
-        val fast = sports.filter { it == Sports.RUN }.flatMap { sport ->
-            QUICK.mapNotNull { distance -> best(sport, Figure.PACE, Limit.Value(Limit.Than.AT_LEAST, distance.metres, figure = Figure.DISTANCE))?.takeIf { (it.said as Said.Rows).metres != null } }
+        val fast = sports.flatMap { sport ->
+            QUICK[sport].orEmpty().mapNotNull { distance -> best(sport, Figure.PACE, Limit.Value(Limit.Than.AT_LEAST, distance.metres, figure = Figure.DISTANCE))?.takeIf { (it.said as Said.Rows).metres != null } }
         }
         val rest = listOfNotNull(best(about.sport, Figure.TIME), best(about.sport, Figure.ENERGY))
         return told(q, some, Said.Report(far + fast + rest), null, by = Grain.WORKOUT)
+    }
+
+    /** The best of a [figure] and, where it is that of a time, whether it beat what there had been before it. */
+    private fun record(q: Question, figure: Figure): Answer? {
+        val answer = ranked(q, figure)
+        val said = answer.said as? Said.Rows ?: return null
+        val first = q.span?.first ?: return answer
+        val before = (ranked(q.copy(span = Span(null, first.minusDays(1))), figure).said as? Said.Rows)?.takeIf { it.metres == said.metres }?.rows?.first() ?: return answer
+        fun told(row: Row) = if (said.metres != null) -row.also!! else figure.written(row.amount.value) * if (figure == Figure.PACE) -1 else 1
+        return answer.copy(said = said.copy(former = before, record = told(said.rows.first()) > told(before)))
     }
 
     private fun each(q: Question, figure: Figure?): Answer {
@@ -227,7 +274,7 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         val some = some(q) ?: return nothing(q)
         figure?.let { within(q, it) }?.let { return it }
         val known = some.all.filter { figure == null || it.figure(figure) != null }
-        if (known.isEmpty()) return nothing(q, if (some.all.isEmpty()) Said.Nothing.Why.NOT_THEN else Said.Nothing.Why.NOT_OF_IT)
+        if (known.isEmpty()) return nothing(q, if (some.all.isEmpty()) Said.Nothing.Why.NONE else Said.Nothing.Why.NOT_OF_IT)
         val workout = if (q.want == Want.LAST) known.first() else known.last()
         return told(q, some, Said.When(row(workout, figure), today - workout.day), figure, listOf(workout))
     }
@@ -261,9 +308,12 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         val some = recent(q) ?: return nothing(q)
         if (some.all.isEmpty()) return nothing(q)
         val parts = some.all.groupBy { HomePressure.part(it.at) }
-        val rows = HomePressure.Part.entries.mapNotNull { part -> parts[part]?.let { line(it, figure) }?.copy(part = part) }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
+        val rows = HomePressure.Part.entries.mapNotNull { part -> parts[part]?.let { line(it, figure)?.copy(part = part, clock = begin(it)) } }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
         return told(q, some, Said.Rows(rows), figure)
     }
+
+    /** The minute of the day before which half of the workouts [of] a part of it begin. */
+    private fun begin(of: List<Workout>): Int = quantile(TwoGroups.unrolled(of.map { it.at.hour * 60.0 + it.at.minute }).toDoubleArray().apply { sort() }, 0.5).mod(Track.DAY_MINUTES).toInt()
 
     /** One sport against another, over the same time. */
     private fun rivals(q: Question, about: About.Workouts, other: About.Workouts): Answer {
@@ -300,6 +350,9 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
 
         /** Sports that people go far in. */
         val FAR = listOf(Sports.RUN, Sports.RIDE, Sports.SWIM, Sports.WALK, Sports.HIKE)
-        val QUICK = listOf(BestTimes.Distance.RUN_1K, BestTimes.Distance.RUN_5K, BestTimes.Distance.RUN_10K, BestTimes.Distance.HALF_MARATHON)
+        val QUICK = mapOf(
+            Sports.RUN to listOf(BestTimes.Distance.RUN_1K, BestTimes.Distance.RUN_5K, BestTimes.Distance.RUN_10K, BestTimes.Distance.HALF_MARATHON),
+            Sports.RIDE to listOf(BestTimes.Distance.RIDE_10K, BestTimes.Distance.RIDE_20K, BestTimes.Distance.RIDE_40K),
+        )
     }
 }

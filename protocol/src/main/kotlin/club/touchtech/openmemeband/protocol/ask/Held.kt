@@ -86,7 +86,9 @@ internal class Held(private val history: History) {
     fun by(track: Track, one: Amount?, other: Amount?): Amount? {
         if (one == null || other == null) return null
         fun apart(one: Double, other: Double): Double {
-            val by = AskNumbers.written(track.key, one) - AskNumbers.written(track.key, other)
+            // What isn't there on every day is told by the week.
+            val times = if (track.none) WEEK else 1.0
+            val by = (track.written(one * times) - track.written(other * times)) / times
             return if (track.kind.clock) by.IEEErem(Track.DAY_MINUTES) else by
         }
         return Amount(apart(one.value, other.value), if (one.lower != null && other.lower != null) apart(one.lower, other.lower) else null)
@@ -121,5 +123,6 @@ internal class Held(private val history: History) {
 
         /** Days that each side needs for more than its average. */
         const val LEAST = 4
+        private const val WEEK = 7.0
     }
 }

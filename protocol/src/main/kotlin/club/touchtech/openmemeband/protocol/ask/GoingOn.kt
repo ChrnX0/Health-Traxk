@@ -139,6 +139,8 @@ internal class GoingOn(before: List<Chunk>, said: List<Chunk>, private val calen
             if (before == null) return chunk
             val same = chunk.the<Sense.SameTime>()
             val period = when {
+                // "Quanto dormi hoje?", "e ontem?" are two nights.
+                chunk.period?.near == true && calendar.lastNight(before) -> chunk.period!!.copy(apart = true)
                 // "E no mês anterior?" after one night is the month before this one.
                 Cue.THE_ONE_BEFORE in chunk -> if (chunk.period?.grain.let { it == null || it == before.grain }) calendar.before(before) else null
                 same != null -> calendar.earlier(before, same)

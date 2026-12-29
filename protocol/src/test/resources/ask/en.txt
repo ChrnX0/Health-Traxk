@@ -649,3 +649,22 @@ did I run 4 weeks in a row? | workouts/run run by=week check>=4
 longest streak of weeks with 3 workouts | workouts run by=week limit>=3
 how many months in a row did I run more than 50 km | workouts/run run by=month limit>50000m
 did I go 3 weeks in a row without working out? | workouts run by=week limit<=0 check>=3
+
+# "Today" is the night that ended today, and beside it "yesterday" is the one before. Alone, "yesterday" is the last night too
+how much did I sleep yesterday and today? | sleep against @12-15 than@12-16
+how much did I sleep today, yesterday and the day before yesterday? | sleep each by=day @12-14..12-16
+how much did I sleep today? > and yesterday? | sleep amount @12-15
+how much did I sleep today? > and yesterday? > and the day before yesterday? | sleep amount @12-14
+how much did I sleep last night? > and yesterday? | sleep amount @12-15
+
+# How it was, or whether it was so, is asked of each day
+did I sleep well yesterday and today? | sleep how @12-15 & sleep how @12-16
+did I work out yesterday and today? | workouts amount @12-15 & workouts amount @12-16
+did I work out on Monday, Tuesday and Wednesday? | workouts amount @12-14 & workouts amount @12-15 & workouts amount @12-16
+did I walk 10,000 steps yesterday and today? | steps days limit>=10000 @12-15 & steps days limit>=10000 @12-16
+
+# A tag of the diary is of the day it was so
+did I drink yesterday? | tag:alcohol days @12-15
+did I drink on Saturday? | tag:alcohol days @12-12
+did I drink yesterday and today? | tag:alcohol days @12-15 & tag:alcohol days @12-16
+how many times did I drink last week? | tag:alcohol days @12-06..12-12

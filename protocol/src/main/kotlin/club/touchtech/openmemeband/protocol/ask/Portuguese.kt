@@ -196,7 +196,7 @@ private fun Lexicon.times() {
 
     one("hoje; hj; [n]o dia de hoje; do dia") { calendar.day(now.today, near = true) }
     one("ontem; onti; [n]o dia de ontem") { calendar.day(now.today.minusDays(1), near = true) }
-    one("anteontem; antes de ontem; antiontem; antionti") { calendar.day(now.today.minusDays(2)) }
+    one("anteontem; antes de ontem; antiontem; antionti") { calendar.day(now.today.minusDays(2), near = true) }
     one("[(a|na|da)] noite passada; (nessa|nesta|essa|esta|dessa|desta) [ultima] noite; ontem [(a|de|na|pela)] noite; [(a|na|da)] noite de ontem [(para|pra|a) hoje]; de ontem (para|pra|p) hoje") {
         calendar.night(now.today)
     }

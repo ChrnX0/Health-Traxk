@@ -44,6 +44,9 @@ internal class Track(
 
     val pressure: Boolean get() = key in AskNumbers.PRESSURES
 
+    /** Whether what a day has of it can only get more while it goes on. */
+    val grows: Boolean get() = none || kind.adds && !ofTheMorning || key == "hr_max"
+
     /** Those from [first], or from the first there is, to [last], oldest first. */
     fun days(first: Long?, last: Long): List<Day> {
         val from = maxOf(begun ?: return emptyList(), first ?: Long.MIN_VALUE)
@@ -72,6 +75,12 @@ internal class Track(
     /** What they have together. Null for what doesn't add up. */
     fun total(days: List<Day>): Double? = if (kind.adds) days.sumOf { it.value } else null
 
+    /** [value] as the pages write it. How many days were so is a share of them. */
+    fun written(value: Double): Double = when {
+        about is About.Tag && !none -> (value * 100).roundToInt() / 100.0
+        else -> (about as? About.Workouts)?.figure?.written(value) ?: AskNumbers.written(key, value)
+    }
+
     /** What is left of [amount] without [by] of it. */
     fun less(amount: Amount, by: Amount): Amount =
         Amount((amount.value - by.value).let { if (kind.clock) it.mod(DAY_MINUTES) else it }, if (amount.lower != null && by.lower != null) amount.lower - by.lower else null)
@@ -99,7 +108,11 @@ internal class Chosen(
     /** Whether they are only some of the days in that time. */
     val some: Boolean,
     private val today: Long,
+    all: () -> List<Long> = { emptyList() },
 ) {
+    /** All days that are asked for, whether anything is known of them or not. */
+    val all: List<Long> by lazy(LazyThreadSafetyMode.NONE, all)
+
     /** Without today while it isn't over: half a day would pull an average down. It is all there is for whoever has just begun. */
     val over: List<Day> = if (track.wholeDay) days.filter { it.day != today }.ifEmpty { days } else days
 

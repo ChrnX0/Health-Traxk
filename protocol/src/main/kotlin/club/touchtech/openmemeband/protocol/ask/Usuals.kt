@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.protocol.discovery.position
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.abs
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 /** What is usual for the user, by the account that the page of each number has: two pages that disagreed about it would both be worth nothing. */
@@ -117,7 +118,8 @@ internal class Usuals(private val history: History) {
         fun of(value: (Day) -> Double) = PersonalRange.rangeOf(known.map(value), step)
         val range = of { it.value } ?: return null
         val lower = if (known.all { it.lower != null }) of { it.lower!! } else null
-        fun told(value: Double) = AskNumbers.written(track.key, value.coerceAtLeast(0.0))
+        // A day has a whole number of times.
+        fun told(value: Double) = AskNumbers.written(track.key, value.coerceAtLeast(0.0)).let { if (track.kind.unit == Measure.TIMES) round(it) else it }
         val low = Amount(told(range.start), lower?.let { told(it.start) })
         val high = Amount(told(range.endInclusive), lower?.let { told(it.endInclusive) })
         val place = there?.takeIf { !track.wholeDay || day != history.today }?.let { d ->

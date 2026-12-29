@@ -187,7 +187,7 @@ private fun Lexicon.times() {
 
     one("today; [for|from] today; so far today; today so far") { calendar.day(now.today, near = true) }
     one("yesterday; [for|from] yesterday; the previous day") { calendar.day(now.today.minusDays(1), near = true) }
-    one("[the] day before yesterday") { calendar.day(now.today.minusDays(2)) }
+    one("[the] day before yesterday") { calendar.day(now.today.minusDays(2), near = true) }
     one("last night; [for|from] last night; [this|the] past night; tonight; overnight last night; yesterday night; the night of yesterday") { calendar.night(now.today) }
     for (part in HomePressure.Part.entries) part.name.lowercase().let { word ->
         say("[earlier] this $word") { listOf(Sense.Time(calendar.day(now.today, near = true)!!), Cue.BY_DAY, Sense.At(part)) }

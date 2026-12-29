@@ -42,6 +42,7 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
     override var overview: Overview? = null
     override var habits: Map<String, Habits.Found> = emptyMap()
     val best = HashMap<BestTimes.Distance, Map<Long, Int>>()
+    override val leftOut: HashSet<Long> = HashSet()
 
     /** What was usual on a day of a number that is read all day long, which only the app can work out. */
     val hours = HashMap<String, (day: Long) -> Normal?>()
@@ -74,7 +75,8 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
     ): AskData.Workout {
         val at = LocalDate.ofEpochDay(day).atTime(hour, 0)
         val pace = km?.let { minutes * 60 / it }
-        return AskData.Workout(at.toEpochSecond(ZoneOffset.ofHours(-3)), at, sport, families, minutes * 60, km?.times(1_000), kcal?.toDouble(), heart?.toDouble(), peak?.toDouble(), climb, load, pace)
+        val onFoot = families.any { it in ON_FOOT }
+        return AskData.Workout(at.toEpochSecond(ZoneOffset.ofHours(-3)), at, sport, families, minutes * 60, km?.times(1_000), kcal?.toDouble(), heart?.toDouble(), peak?.toDouble(), climb, load, pace, onFoot)
             .also(told::add)
     }
 
@@ -136,6 +138,8 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
     }
 
     companion object {
+        private val ON_FOOT = setOf(Sports.RUN, Sports.WALK, Sports.HIKE)
+
         /** Two years of somebody who tells of everything: a drink costs them sleep, they run, lift and ride, and lose weight. */
         fun life(): MadeHistory = MadeHistory().apply {
             val random = Random(20261216)

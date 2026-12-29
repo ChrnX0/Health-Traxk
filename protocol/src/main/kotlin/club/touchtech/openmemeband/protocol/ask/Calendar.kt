@@ -42,6 +42,9 @@ internal class Calendar(private val now: AskNow) {
 
     fun day(date: LocalDate, near: Boolean = false): Period? = Period(date, date, Period.Kind.DAY, grain = Grain.DAY, near = near).takeIf { date <= today }
 
+    /** Whether [period] names the last night by a word of its own, "hoje" or "esta noite". */
+    fun lastNight(period: Period): Boolean = period.apart || period.last == today && (period.kind == Period.Kind.NIGHT || period.kind == Period.Kind.DAY && period.near)
+
     /** The night that ended on [date]. */
     fun night(date: LocalDate, lastOne: Boolean = false): Period? = Period(date, date, Period.Kind.NIGHT, grain = Grain.DAY, night = true, lastOne = lastOne).takeIf { date <= today }
 

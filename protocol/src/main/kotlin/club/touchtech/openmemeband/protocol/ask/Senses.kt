@@ -205,7 +205,7 @@ internal data class Period(
     val ends: Pair<Period, Period>? = null,
     /** What it is one of, so that the one before can be told. */
     val grain: Grain? = null,
-    /** Words like "ontem", which nobody means as the evening a night began on. */
+    /** Words like "ontem", which are told from today. */
     val near: Boolean = false,
     /** Whether the words speak of the night, so that it is what is asked about where nothing else is. */
     val night: Boolean = false,
@@ -214,6 +214,8 @@ internal data class Period(
 
     /** All the time since then, which the same words mean of what goes on: "durmo mal há 2 meses". */
     val during: Period? = null,
+    /** Whether it goes on from the last night, "quanto dormi hoje?", "e ontem?": alone, "ontem" would be that same night. */
+    val apart: Boolean = false,
     /** Whether a sleep was asked by it, so that whatever else is measured asleep is of that same night: "quanto dormi ontem, e a VFC?". */
     val slept: Boolean = false,
 ) {

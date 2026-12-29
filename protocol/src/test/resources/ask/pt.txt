@@ -811,7 +811,7 @@ já corri 50 km este mês? | workouts/run.distance amount check>=50000m @12-01..
 passei de 10 treinos este mês? | workouts amount check>10 @12-01..
 passei 3 vezes de 10 mil passos essa semana? | steps days limit>10000 check>=3 @12-13..
 dormi 50 horas essa semana? | sleep total check>=3000 @12-13..
-andei 10 mil passos ontem e hoje? | steps days limit>=10000 @12-15..12-16
+andei 10 mil passos ontem e hoje? | steps days limit>=10000 @12-15 & steps days limit>=10000 @12-16
 corri 5 km 3 vezes essa semana? | workouts/run amount limit>=5000m check>=3 @12-13..
 fiz mais de 3 corridas de 5 km este mês? | workouts/run amount limit>=5000m check>3 @12-01..
 treinei 3x essa semana? | workouts amount check>=3 @12-13..
@@ -1192,3 +1192,32 @@ quantos meses seguidos medi a pressão? | pressure run by=month
 há quantos meses seguidos bato a meta de sono? | sleep run by=month limit=goal
 há quantas semanas não treino? | workouts last
 há quantos meses não me peso? | weight last
+
+# "Hoje" is the night that ended today, and beside it "ontem" is the one before. Alone, "ontem" is the last night too
+quanto dormi ontem e hoje? | sleep against @12-15 than@12-16
+sono de hoje e de ontem | sleep against @12-16 than@12-15
+dormi melhor hoje ou ontem? | sleep against @12-16 than@12-15
+dormi mais essa noite do que ontem? | sleep against @12-16 than@12-15
+quanto dormi hoje, ontem e anteontem? | sleep each by=day @12-14..12-16
+quanto dormi ontem e anteontem? | sleep against @12-16 than@12-15
+quanto dormi hoje? > e ontem? | sleep amount @12-15
+quanto dormi hoje? > e ontem? > e anteontem? | sleep amount @12-14
+quanto dormi essa noite? > e ontem? | sleep amount @12-15
+quanto dormi ontem? > e hoje? | sleep amount @12-16
+quanto dormi hoje? > e na segunda? | sleep amount @12-15
+
+# How it was, or whether it was so, is asked of each day
+dormi bem ontem e hoje? | sleep how @12-15 & sleep how @12-16
+dormi bem na segunda e na terça? | sleep how @12-15 & sleep how @12-16
+dormi mais de 7 horas ontem e anteontem? | sleep days limit>420 @12-16 & sleep days limit>420 @12-15
+bati a meta de passos ontem e hoje? | steps days limit=goal @12-15 & steps days limit=goal @12-16
+treinei ontem e hoje? | workouts amount @12-15 & workouts amount @12-16
+treinei segunda, terça e quarta? | workouts amount @12-14 & workouts amount @12-15 & workouts amount @12-16
+corri ontem e anteontem? | workouts/run amount @12-15 & workouts/run amount @12-14
+
+# A tag of the diary is of the day it was so, and one of the night goes by the night
+bebi ontem? | tag:alcohol days @12-15
+bebi no sábado? | tag:alcohol days @12-12
+bebi ontem e hoje? | tag:alcohol days @12-15 & tag:alcohol days @12-16
+tomei café hoje? | tag:caffeine days @12-16
+quantos dias bebi semana passada? | tag:alcohol days @12-06..12-12

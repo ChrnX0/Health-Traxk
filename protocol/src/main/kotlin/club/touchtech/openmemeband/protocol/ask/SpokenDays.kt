@@ -11,6 +11,9 @@ internal class SpokenDays(private val all: List<Chunk>, private val own: List<Ch
     /** Whether it is known in which part of the day it was. */
     private val parted: Boolean = about is About.Workouts || (about as? About.Number)?.key in AskNumbers.PRESSURES
 
+    /** Whether the last night was named: then "ontem" is the one before it, though alone it means the last one too. */
+    private val lastNight: Boolean = all.any { chunk -> chunk.period?.let(calendar::lastNight) == true }
+
     /** The times that found their use. Not the same as [Chunk.used], for some words also say what it is about: "minha noite de sono". */
     private val spent = HashSet<Chunk>()
 
@@ -62,7 +65,7 @@ internal class SpokenDays(private val all: List<Chunk>, private val own: List<Ch
             val single = period.first == period.last && (chunk.old || chunk.taken)
             // One day says nothing of what is usual, where it was only spoken of before.
             if (period.near && period.kind == Period.Kind.SPAN || single && want !in OF_A_DAY) null else dated(period).also { grains += period.grain }
-        }
+        }.let(::following)
         if (spans.isEmpty()) {
             own.firstOrNull { !it.used && it.the<Sense.Within>() != null }?.let { within ->
                 within.used = true
@@ -77,11 +80,20 @@ internal class SpokenDays(private val all: List<Chunk>, private val own: List<Ch
         return span
     }
 
+    /** "Terça e quarta", said on a Wednesday, are yesterday and today. */
+    private fun following(spans: List<Span>): List<Span> = spans.mapIndexed { i, span ->
+        val (today, yesterday) = now.today.let { Span(it, it) to it.minusDays(1) }
+        if (i > 0 && span.first == span.last && span.last == today.last.minusWeeks(1) && spans[i - 1] == Span(yesterday, yesterday)) today else span
+    }
+
     /** Two times that no word held together are held against each other: "peso hoje e há um mês". Those that follow each other are one where that says more. */
     fun settled(question: Question): List<Question> {
         val span = question.span
         if (span == null || more.isEmpty() || question.want == Want.AGAINST) return listOf(question)
         val spans = listOf(span) + more
+        // How a day was, or whether it was so, is asked of each: "andei 10 mil passos ontem e hoje?".
+        val each = spans.all { it.first == it.last } && (question.want == Want.DAYS || question.want == Want.HOW || question.want == Want.AMOUNT && question.about == (question.about as? About.Workouts)?.copy(figure = null))
+        if (each) return spans.map { question.copy(span = it) }
         val stands = question.want in STANDS && question.limit == null && question.check == null
         if (stands && spans.size == 2) return listOf(question.copy(want = Want.AGAINST, by = null, span = spans[0], than = spans[1]))
         val sorted = spans.sortedBy { it.last }
@@ -115,13 +127,14 @@ internal class SpokenDays(private val all: List<Chunk>, private val own: List<Ch
 
     /** The days that [period] is for what is asked. */
     fun dated(period: Period): Span {
-        val days = number?.days ?: if (about is About.Tag) AskNumbers.Days.NIGHT else AskNumbers.Days.DAY
+        val days = number?.days ?: (about as? About.Tag)?.let { AskNumbers.ofTag(it.key) } ?: AskNumbers.Days.DAY
         val night = days == AskNumbers.Days.NIGHT || days == AskNumbers.Days.ASLEEP && period.slept
         fun one(day: LocalDate) = minOf(day, now.today).let { Span(it, it) }
         return when (period.kind) {
             Period.Kind.SPAN -> Span(period.first, period.last)
             Period.Kind.NIGHT -> one(if (days == AskNumbers.Days.DAY) period.last.minusDays(1) else period.last)
-            Period.Kind.DAY -> one(if (!night) period.last else if (period.near) now.today else period.last.plusDays(1))
+            // A night goes by the evening it began on, but beside "hoje" by the morning, as that one does.
+            Period.Kind.DAY -> one(if (!night || lastNight && period.near) period.last else period.last.plusDays(1))
         }
     }
 

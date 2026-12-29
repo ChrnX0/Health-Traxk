@@ -43,9 +43,17 @@ internal class Compared(private val history: History, private val days: OfDays, 
     }
 
     private fun both(track: Track, span: Span, than: Span, only: List<Which>): Both? {
-        val here = history.choose(track, span, only) ?: return null
         val there = history.choose(track, than, only) ?: return null
+        val here = history.choose(track, span, only)?.let { if (only.isEmpty()) now(it, than) else it } ?: return null
         return if (here.days.isEmpty() && there.days.isEmpty()) null else Both(track, here, there)
+    }
+
+    /** "Está mais alta que no sábado?" goes by the last measurement since then, where there is none of today yet. */
+    private fun now(chosen: Chosen, than: Span): Chosen {
+        val track = chosen.track
+        if (chosen.days.isNotEmpty() || chosen.first != today || track.kind.adds || track.key !in AskNumbers.MEASURED) return chosen
+        val day = track.newest(today)?.day?.takeIf { it > than.last.toEpochDay() } ?: return chosen
+        return history.choose(track, day, day)!!
     }
 
     /** Each of [tracks] in [span] and in [than]. What is told at once is looked at together, or of a dozen numbers one would stand out by luck alone. */
@@ -82,7 +90,8 @@ internal class Compared(private val history: History, private val days: OfDays, 
             val from = maxOf(first ?: Long.MIN_VALUE, track.begun ?: return days.nothing(q, track))
             if (last - from + 1 < 2 * WEEKS) weeks(q, track, from, last, from - (last - from + 1), from - 1) else weeks(q, track, last - WEEKS + 1, last, from, from + WEEKS - 1, whole = from)
         } else {
-            weeks(q, track, first, last, first - length, first - 1)
+            val before = Calendar(data.now).before(span(first, last))!!
+            weeks(q, track, first, last, before.first!!.toEpochDay(), before.last.toEpochDay())
         }
     }
 

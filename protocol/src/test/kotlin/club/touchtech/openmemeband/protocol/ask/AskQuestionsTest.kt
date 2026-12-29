@@ -122,7 +122,7 @@ class AskQuestionsTest {
                 Limit.Than.AT_MOST -> "<="
                 Limit.Than.BETWEEN -> "="
             }
-            sign + number(limit.value) + (limit.to?.let { "..${number(it)}" } ?: "") + (limit.lower?.let { "/${number(it)}" } ?: "") + unit
+            sign + number(limit.value) + (limit.to?.let { "..${number(it)}" } ?: "") + (limit.lower?.let { "/${number(it)}" } ?: "") + (limit.lowerTo?.let { "..${number(it)}" } ?: "") + unit
         }
     }
 }

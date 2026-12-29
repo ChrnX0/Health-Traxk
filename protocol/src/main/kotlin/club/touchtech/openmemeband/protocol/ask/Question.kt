@@ -188,8 +188,11 @@ public sealed interface Which {
 
 /** What a day has to be to count. */
 public sealed interface Limit {
-    /** In the number's own unit; a time of the day in minutes after midnight. [lower] is the lower of the two pressures, and [figure] what of a workout is meant. */
-    public data class Value(val than: Than, val value: Double, val to: Double? = null, val lower: Double? = null, val figure: Figure? = null) : Limit
+    /**
+     * In the number's own unit; a time of the day in minutes after midnight. [to] is the other end of what lies between two, [lower] and [lowerTo] are the same of
+     * the lower of two pressures, and [figure] is what of a workout is meant.
+     */
+    public data class Value(val than: Than, val value: Double, val to: Double? = null, val lower: Double? = null, val lowerTo: Double? = null, val figure: Figure? = null) : Limit
 
     public enum class Than { MORE, AT_LEAST, LESS, AT_MOST, BETWEEN }
 
