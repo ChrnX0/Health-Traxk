@@ -32,7 +32,22 @@ class BackupFileTest : RealApp() {
         BackupEntries.write(copy, entries)
         val uri = Uri.fromFile(copy)
         shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { copy.inputStream() }
-        return AppBackup.stageRestore(app, uri).also { AppBackup.cancelStaged(app) }
+        return AppBackup.stageRestore(app, uri).also {
+            unpacked = staging.walkTopDown().filter { it.isFile }.map { it.relativeTo(staging).invariantSeparatorsPath }.toSet()
+            AppBackup.cancelStaged(app)
+        }
+    }
+
+    /** What the last one read would have put on the phone. */
+    private var unpacked = emptySet<String>()
+    private val staging by lazy { File(app.noBackupFilesDir, "restore") }
+
+    /** These [entries] with one file more, that the manifest knows of. */
+    private fun with(entries: Map<String, ByteArray>, name: String, bytes: ByteArray): Map<String, ByteArray> {
+        val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
+        manifest.put("files", manifest.getInt("files") + 1)
+        manifest.getJSONObject("sha256").put(name, BackupEntries.sha256(bytes))
+        return entries + mapOf(name to bytes, MANIFEST to manifest.toString().toByteArray())
     }
 
     @Test
@@ -41,15 +56,24 @@ class BackupFileTest : RealApp() {
         val entries = backUp()
         assertTrue(read(entries) is RestoreResult.Staged)
 
-        val more = "{}".toByteArray()
-        val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
-        manifest.put("files", manifest.getInt("files") + 1)
-        manifest.getJSONObject("sha256").put("files/made_later.json", BackupEntries.sha256(more))
-        val newer = entries + mapOf("files/made_later.json" to more, MANIFEST to manifest.toString().toByteArray())
-        assertEquals(RestoreResult.TooNew, read(newer))
+        assertEquals(RestoreResult.TooNew, read(with(entries, "files/made_later.json", "{}".toByteArray())))
 
         assertEquals("one of its files is missing", RestoreResult.NotABackup, read(entries - "files/sport_zones.json"))
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
+    }
+
+    @Test
+    fun `one that holds what the app no longer keeps is taken, and that is let go of`() {
+        val name = "shared_prefs/star_nudge.xml"
+        val entries = backUp()
+        assertTrue("nobody keeps it any more", name !in entries)
+        val older = with(entries, name, "<map />".toByteArray())
+
+        val taken = read(older)
+        assertTrue("$taken", taken is RestoreResult.Staged)
+        assertTrue("$unpacked", "databases/health.db" in unpacked && name !in unpacked)
+        assertEquals("it came damaged, and so may the rest have", RestoreResult.NotABackup, read(older + (name to "<map".toByteArray())))
+        assertEquals("it is missing", RestoreResult.NotABackup, read(older - name))
     }
 
     @Test
