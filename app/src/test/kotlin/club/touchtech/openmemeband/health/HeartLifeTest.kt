@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Used
 import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Group
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -108,6 +109,17 @@ class HeartLifeTest {
     private fun board() = each.map { span(it, "10:00", "11:00") }
 
     private fun visit(span: Span, place: Int) = log.writableDatabase.execSQL("INSERT INTO visits VALUES (?, ?, ?)", arrayOf<Any>(span.start, span.end, place))
+
+    @Test
+    fun `where what was noted can't be opened the calendar and the calls still tell`() {
+        lived(faster = board())
+        calendar.events += board().map { Event("Diretoria", it.start, it.end) }
+        // For a test nothing is locked. A folder in its place is no file, whoever asks for it.
+        assertTrue(File(app.getDatabasePath("moments.db"), "x").mkdirs())
+        val life = life(*MomentSource.entries.toTypedArray())
+        assertEquals(setOf(Kind.MEETING, Kind.MEETINGS), life.kinds())
+        assertEquals(Answer.HIGHER, life.one(Kind.MEETING).answer)
+    }
 
     @Test
     fun `the meeting that makes the heart beat faster is found, and the one that doesn't is told apart`() {

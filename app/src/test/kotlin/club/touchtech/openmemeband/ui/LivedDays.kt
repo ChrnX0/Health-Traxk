@@ -109,8 +109,10 @@ internal class LivedDays(private val app: OpenMemeBandApp, private val days: Int
         if (beats != 0) felt(span, beats)
     }
 
-    private fun place(id: Int, north: Double, name: String?) =
-        log.writableDatabase.execSQL("INSERT INTO places VALUES (?, ?, ?, ?)", arrayOf<Any?>(id, -23.56 + north, -46.65, name))
+    private fun place(id: Int, north: Double, name: String?) {
+        log.writableDatabase.execSQL("INSERT INTO places VALUES (?, ?, ?)", arrayOf<Any?>(id, -23.56 + north, -46.65))
+        log.namePlace(id.toLong(), name)
+    }
 
     /** What happened on these days, with all of it allowed by Android and compared by the app. The pulse of the days has to be there before. */
     fun moments() {

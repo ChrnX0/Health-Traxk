@@ -2,8 +2,11 @@ package club.touchtech.openmemeband.health
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.AppsInFront
 import club.touchtech.openmemeband.protocol.discovery.LifeMoments
@@ -14,10 +17,9 @@ import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Stay
 import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Used
 import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.discovery.StayPoints
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * What goes on around the person on this phone, to hold their pulse against: who wrote, what played, which apps were in front and where the phone stopped.
@@ -25,19 +27,43 @@ import kotlinx.coroutines.flow.update
  *
  * It is the most private thing the app has, and stays on this phone: out of the backups, the exports, the logs, what other apps can read and what an assistant
  * is told. What somebody wrote, which song it was and the way between two places aren't kept at all.
+ *
+ * What the phone notes and what the person decides about it are apart. A note that a full phone has no room for is lost, and does no harm. A decision waits
+ * there until it can be written, as all that somebody chooses in the app.
  */
-class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(context, "moments.db", null, 1) {
-    private val _changes = MutableStateFlow(0L)
+class MomentLog internal constructor(private val context: Context) : SQLiteOpenHelper(context, "moments.db", null, 1) {
+    private val choices = JsonFile("moment_choices.json")
+
+    /** What the person calls the places, by their number, what is to be left out, and until when all was [erased][erase]. */
+    private class Choices(val names: Map<Long, String>, val leftOut: List<LeftOut>, val erased: Long?) {
+        /** The places that are known by more than the visits there. */
+        val places: Set<Long> = names.keys + leftOut.filter { it.group == LifeThing.Group.PLACE }.mapNotNull { it.key.toLongOrNull() }
+    }
+
+    private val chosen = choices.kept { root ->
+        val names = root.optJSONObject(NAMES) ?: JSONObject()
+        Choices(
+            names.keys().asSequence().mapNotNull { id -> id.toLongOrNull()?.let { it to names.getString(id) } }.toMap(),
+            root.objects(LEFT_OUT) { LeftOut(LifeThing.Group.valueOf(it.getString("group")), it.getString("key"), it.getString("name")) },
+            root.longOrNull(ERASED),
+        )
+    }
+
+    private val choice: Choices get() = chosen(context)
 
     /** Bumps when the person changes something here. What is noted meanwhile says nothing before the band has given the pulse of that time. */
-    val changes: StateFlow<Long> = _changes.asStateFlow()
+    val changes: StateFlow<Long> = choices.changes
 
     /** To write over what is deleted, and not only let go of it. Android's own database does so by itself; another that a maker put there may not. */
     override fun onConfigure(db: SQLiteDatabase) {
         db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
     }
 
-    override fun onCreate(db: SQLiteDatabase) = TABLES.forEach(db::execSQL)
+    override fun onCreate(db: SQLiteDatabase) {
+        TABLES.forEach(db::execSQL)
+        // An earlier file was lost, and what the person chose goes by the numbers of its places. None of those may come to mean another place.
+        choice.places.maxOrNull()?.let { db.execSQL("INSERT INTO sqlite_sequence (name, seq) VALUES ('places', ?)", arrayOf(it)) }
+    }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
@@ -63,7 +89,7 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
     }
 
     /** From when on the changes of apps are still to be read. Null before the first time. */
-    fun appsReadUntil(): Long? = mark(APPS_READ)
+    fun appsReadUntil(): Long? = listed("SELECT value FROM marks WHERE name = ?", APPS_READ) { it.getLong(0) }.firstOrNull() ?: choice.erased
 
     /**
      * Where the phone was found. A stop that is [over][StayPoints.Stop.over] becomes a visit to a place, and of the way to it and from it nothing is left.
@@ -72,7 +98,8 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
         insert("fixes", SQLiteDatabase.CONFLICT_REPLACE, "at" to fix.at, "lat" to fix.lat, "lon" to fix.lon, "off_m" to fix.within)
         val stops = StayPoints.of(read("SELECT at, lat, lon, off_m FROM fixes ORDER BY at") { StayPoints.Fix(it.getLong(0), it.getDouble(1), it.getDouble(2), it.getDouble(3)) })
         for (stop in stops) if (stop.over) {
-            val place = StayPoints.placeOf(stop.lat, stop.lon, places().map { it.at })?.id ?: insert("places", SQLiteDatabase.CONFLICT_ABORT, "lat" to stop.lat, "lon" to stop.lon)
+            val known = read("SELECT id, lat, lon FROM places", row = ::placeAt)
+            val place = StayPoints.placeOf(stop.lat, stop.lon, known)?.id ?: insert("places", SQLiteDatabase.CONFLICT_ABORT, "lat" to stop.lat, "lon" to stop.lon)
             if (!isLeftOut(LifeThing.Group.PLACE, place.toString())) insert("visits", SQLiteDatabase.CONFLICT_REPLACE, "start" to stop.span.start, "end_ts" to stop.span.end, "place" to place)
         }
         // Kept is only what may still become part of a stop.
@@ -86,56 +113,66 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
     /** A place that the phone stopped at, and what the person calls it. */
     data class Place(val at: StayPoints.Place, val name: String?)
 
-    fun places(): List<Place> = read("SELECT id, lat, lon, name FROM places ORDER BY id") { Place(StayPoints.Place(it.getLong(0), it.getDouble(1), it.getDouble(2)), it.getString(3)) }
+    fun places(): List<Place> = choice.names.let { names -> listed("SELECT id, lat, lon FROM places ORDER BY id", row = ::placeAt).map { Place(it, names[it.id]) } }
 
-    fun namePlace(id: Long, name: String?) {
-        writableDatabase.update("places", ContentValues().apply { put("name", name?.trim()?.ifEmpty { null }) }, "id = ?", arrayOf(id.toString()))
-        changed()
+    private fun placeAt(row: Cursor) = StayPoints.Place(row.getLong(0), row.getDouble(1), row.getDouble(2))
+
+    fun namePlace(id: Long, name: String?) = choices.edit(context) { root ->
+        val names = root.optJSONObject(NAMES) ?: JSONObject()
+        val new = name.orEmpty().trim()
+        root.put(NAMES, if (new.isEmpty()) names.apply { remove("$id") } else names.put("$id", new))
     }
 
-    fun messages(): List<Message> = read("SELECT at, who, crowd FROM messages ORDER BY at") { Message(it.getLong(0), it.getString(1), it.getInt(2) == 1) }
+    fun messages(): List<Message> = listed("SELECT at, who, crowd FROM messages ORDER BY at") { Message(it.getLong(0), it.getString(1), it.getInt(2) == 1) }
 
-    fun calls(): List<Call> = read("SELECT start, end_ts, who FROM calls ORDER BY start") { Call(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
+    fun calls(): List<Call> = listed("SELECT start, end_ts, who FROM calls ORDER BY start") { Call(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
 
-    fun played(): List<Played> = read("SELECT start, end_ts, artist FROM played ORDER BY start") { Played(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
+    fun played(): List<Played> = listed("SELECT start, end_ts, artist FROM played ORDER BY start") { Played(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
 
-    fun used(): List<Used> = read("SELECT start, end_ts, app FROM apps ORDER BY start") { Used(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
+    fun used(): List<Used> = listed("SELECT start, end_ts, app FROM apps ORDER BY start") { Used(Span(it.getLong(0), it.getLong(1)), it.getString(2)) }
 
-    fun stays(): List<Stay> = read("SELECT start, end_ts, place FROM visits ORDER BY start") { Stay(Span(it.getLong(0), it.getLong(1)), it.getLong(2)) }
+    fun stays(): List<Stay> = listed("SELECT start, end_ts, place FROM visits ORDER BY start") { Stay(Span(it.getLong(0), it.getLong(1)), it.getLong(2)) }
 
     /** What the person wants to have nothing to do with their pulse, by the [key][LifeThing.key] it has in each [group]. */
     data class LeftOut(val group: LifeThing.Group, val key: String, val name: String)
 
-    fun leftOut(): List<LeftOut> = read("SELECT kind, key, name FROM left_out ORDER BY name") { row ->
-        LifeThing.Group.entries.firstOrNull { it.name == row.getString(0) }?.let { LeftOut(it, row.getString(1), row.getString(2)) }
-    }.filterNotNull()
+    fun leftOut(): List<LeftOut> = choice.leftOut.sortedBy { it.name }
 
-    fun isLeftOut(group: LifeThing.Group, key: String): Boolean = count("SELECT COUNT(*) FROM left_out WHERE kind = ? AND key = ?", group.name, key) > 0
+    fun isLeftOut(group: LifeThing.Group, key: String): Boolean = choice.leftOut.any { it.group == group && it.key == key }
 
     /** Forgets all that was noted of it, and notes nothing of it from now on. */
     fun leaveOut(one: LeftOut) {
-        writableDatabase.together {
-            insert("left_out", SQLiteDatabase.CONFLICT_REPLACE, "kind" to one.group.name, "key" to one.key, "name" to one.name)
-            when (one.group) {
-                LifeThing.Group.PERSON -> {
-                    forget("messages", "who", one.key)
-                    forget("calls", "who", one.key)
-                }
-                LifeThing.Group.ARTIST -> forget("played", "artist", one.key)
-                LifeThing.Group.APP -> delete("apps", "app = ?", one.key)
-                // The place itself stays, to know it when the phone is there again.
-                LifeThing.Group.PLACE -> delete("visits", "place = ?", one.key)
-                // The calendar isn't the app's.
-                LifeThing.Group.MEETING, LifeThing.Group.GENERAL -> Unit
-            }
+        try {
+            writableDatabase.together { forget(one) }
+            tidy()
+        } catch (e: SQLiteException) {
+            // A full phone has no room to delete either. Nothing of it is shown any more, and it goes with the next [prune].
+            failed(e)
         }
-        tidy()
-        changed()
+        choices.edit(context) { it.putLeftOut(allBut(one) + one) }
     }
 
-    fun takeBack(one: LeftOut) {
-        delete("left_out", "kind = ? AND key = ?", one.group.name, one.key)
-        changed()
+    fun takeBack(one: LeftOut) = choices.edit(context) { it.putLeftOut(allBut(one)) }
+
+    private fun allBut(one: LeftOut) = choice.leftOut.filterNot { it.group == one.group && it.key == one.key }
+
+    private fun JSONObject.putLeftOut(all: List<LeftOut>) {
+        put(LEFT_OUT, JSONArray(all.map { JSONObject().put("group", it.group.name).put("key", it.key).put("name", it.name) }))
+    }
+
+    private fun forget(one: LeftOut) {
+        when (one.group) {
+            LifeThing.Group.PERSON -> {
+                forget("messages", "who", one.key)
+                forget("calls", "who", one.key)
+            }
+            LifeThing.Group.ARTIST -> forget("played", "artist", one.key)
+            LifeThing.Group.APP -> delete("apps", "app = ?", one.key)
+            // The place itself stays, to know it when the phone is there again.
+            LifeThing.Group.PLACE -> delete("visits", "place = ?", one.key)
+            // The calendar isn't the app's.
+            LifeThing.Group.MEETING, LifeThing.Group.GENERAL -> Unit
+        }
     }
 
     /** How much there is of each, and since when. */
@@ -144,8 +181,8 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
     }
 
     fun noted(): Noted = Noted(
-        count("SELECT COUNT(*) FROM messages"), count("SELECT COUNT(*) FROM calls"), count("SELECT COUNT(*) FROM played"), count("SELECT COUNT(*) FROM apps"),
-        count("SELECT COUNT(*) FROM visits"), SPANNED.mapNotNull { (table, first) -> read("SELECT MIN($first) FROM $table") { it.long(0) }.single() }.minOrNull(),
+        count("messages"), count("calls"), count("played"), count("apps"), count("visits"),
+        SPANNED.mapNotNull { (table, first) -> listed("SELECT MIN($first) FROM $table") { it.long(0) }.firstOrNull() }.minOrNull(),
     )
 
     /**
@@ -153,23 +190,35 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
      * time in apps, that Android has for some days, and the messages that wait to be read.
      */
     fun erase(now: Long) {
-        writableDatabase.together {
-            (SPANNED.map { it.first } + listOf("fixes", "places")).forEach { this@MomentLog.delete(it, null) }
-            this@MomentLog.delete("left_out", "kind = ?", LifeThing.Group.PLACE.name) // of places that aren't known any more
-            mark(APPS_READ, now)
-            mark(ERASED, now)
+        try {
+            writableDatabase.together {
+                (SPANNED.map { it.first } + listOf("fixes", "places")).forEach { this@MomentLog.delete(it, null) }
+                mark(APPS_READ, now)
+            }
+            tidy()
+        } catch (e: SQLiteException) {
+            // To write over it takes room, which a full phone hasn't got. To take the file away takes none.
+            failed(e)
+            close()
+            context.deleteDatabase(databaseName)
         }
-        tidy()
-        changed()
+        choices.edit(context) { root ->
+            root.put(ERASED, now)
+            // The numbers of the places say nothing any more.
+            root.remove(NAMES)
+            root.putLeftOut(choice.leftOut.filter { it.group != LifeThing.Group.PLACE })
+        }
+        choices.forgetDamaged(context)
     }
 
     /** Whether all that was known of [at] was [erased][erase]. A clock that was ahead then would leave nothing to be noted for as long. */
-    private fun erased(at: Long): Boolean = mark(ERASED)?.let { at < it && it <= System.currentTimeMillis() / 1000 } == true
+    private fun erased(at: Long): Boolean = choice.erased?.let { at < it && it <= System.currentTimeMillis() / 1000 } == true
 
     /** What is over since before [oldest] says nothing of the person as they are now, nor does a place where they haven't been since. */
     fun prune(oldest: Long) = writableDatabase.together {
         for ((table, first) in SPANNED) this@MomentLog.delete(table, "$first < ?", oldest)
-        execSQL("DELETE FROM places WHERE name IS NULL AND id NOT IN (SELECT place FROM visits) AND CAST(id AS TEXT) NOT IN (SELECT key FROM left_out WHERE kind = ?)", arrayOf(LifeThing.Group.PLACE.name))
+        choice.leftOut.forEach(::forget)
+        execSQL("DELETE FROM places WHERE id NOT IN (SELECT place FROM visits) AND id NOT IN (${choice.places.joinToString()})")
     }
 
     private fun forget(table: String, column: String, key: String) {
@@ -181,10 +230,6 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
     private fun tidy() {
         runCatching { writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
     }
-
-    private fun changed() = _changes.update { it + 1 }
-
-    private fun mark(name: String): Long? = read("SELECT value FROM marks WHERE name = ?", name) { it.getLong(0) }.firstOrNull()
 
     private fun mark(name: String, value: Long) {
         insert("marks", SQLiteDatabase.CONFLICT_REPLACE, "name" to name, "value" to value)
@@ -207,9 +252,31 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
 
     private fun delete(table: String, where: String?, vararg args: Any) = writableDatabase.delete(table, where, Array(args.size) { args[it].toString() })
 
-    private fun <T> read(sql: String, vararg args: String, row: (android.database.Cursor) -> T): List<T> = readableDatabase.rawQuery(sql, args).use { it.map(row) }
+    private fun <T> read(sql: String, vararg args: String, row: (Cursor) -> T): List<T> = readableDatabase.rawQuery(sql, args).use { it.map(row) }
 
-    private fun count(sql: String, vararg args: String): Int = read(sql, *args) { it.getInt(0) }.single()
+    /**
+     * As [read], and nothing where that can't be: a full phone has no room for a new file, and [erase] may take this one away meanwhile. The page that asks
+     * has more to show.
+     */
+    private fun <T> listed(sql: String, vararg args: String, row: (Cursor) -> T): List<T> = try {
+        read(sql, *args, row = row)
+    } catch (e: SQLiteException) {
+        failed(e)
+        emptyList()
+    } catch (e: IllegalStateException) {
+        failed(e)
+        emptyList()
+    }
+
+    private fun count(table: String): Int = listed("SELECT COUNT(*) FROM $table") { it.getInt(0) }.firstOrNull() ?: 0
+
+    private var lastFailure: Class<*>? = null
+
+    /** Without its message, which could hold a name. And once, for a page asks for many things and again with every reading of the band. */
+    private fun failed(error: RuntimeException) {
+        if (error.javaClass != lastFailure) LogBook.w("What was noted around the person can't be read or changed: ${error.javaClass.simpleName}")
+        lastFailure = error.javaClass
+    }
 
     private inline fun SQLiteDatabase.together(work: SQLiteDatabase.() -> Unit) {
         beginTransaction()
@@ -225,6 +292,10 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
         /** How long a fix is kept that belongs to no stop yet. Less than [StayPoints.LEAST_S] would miss one. */
         internal const val WAY_S = 40 * 60L
         private const val APPS_READ = "apps_read"
+
+        // In the file of the choices.
+        private const val NAMES = "names"
+        private const val LEFT_OUT = "leftOut"
         private const val ERASED = "erased"
 
         private val TABLES = listOf(
@@ -233,9 +304,8 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
             "CREATE TABLE played (start INTEGER NOT NULL, end_ts INTEGER NOT NULL, app TEXT NOT NULL, artist TEXT, PRIMARY KEY (start, app))",
             "CREATE TABLE apps (start INTEGER NOT NULL, end_ts INTEGER NOT NULL, app TEXT NOT NULL, PRIMARY KEY (start, app)) WITHOUT ROWID",
             "CREATE TABLE fixes (at INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, off_m REAL NOT NULL)",
-            "CREATE TABLE places (id INTEGER PRIMARY KEY AUTOINCREMENT, lat REAL NOT NULL, lon REAL NOT NULL, name TEXT)",
+            "CREATE TABLE places (id INTEGER PRIMARY KEY AUTOINCREMENT, lat REAL NOT NULL, lon REAL NOT NULL)",
             "CREATE TABLE visits (start INTEGER PRIMARY KEY, end_ts INTEGER NOT NULL, place INTEGER NOT NULL)",
-            "CREATE TABLE left_out (kind TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (kind, key))",
             "CREATE TABLE marks (name TEXT PRIMARY KEY, value INTEGER NOT NULL)",
         )
 

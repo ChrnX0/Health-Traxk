@@ -157,3 +157,16 @@ tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
 tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
 tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
 busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
+mexe-sem-nada|tall|route:HeartMovers>wait:3000>Como funciona
+mexe|tall|moments>route:HeartMovers>wait:6000
+mexe-escuro|tall night|route:HeartMovers>wait:3000>Mostrar mais>Como funciona
+mexe-grande|tall big|route:HeartMovers>wait:3000
+mexe-tudo|tall|route:HeartMoversAll>wait:3000
+mexe-tudo-escuro|tall night|route:HeartMoversAll>wait:3000
+mexe-tudo-grande|tall big|route:HeartMoversAll>wait:3000
+mexe-reuniao|tall|route:HeartMover:MEETING:diretoria>wait:3000
+mexe-reuniao-escuro|tall night|route:HeartMover:MEETING:diretoria>wait:3000>pick:depois do começo
+mexe-reuniao-grande|tall big|route:HeartMover:MEETING:diretoria>wait:3000
+mexe-musica|tall|route:HeartMover:ARTIST:marisa monte>wait:3000
+mexe-lugar|tall night|route:HeartMover:PLACE:3>wait:3000>shot:pagina>Dar um nome a este lugar
+mexe-sem-resposta|tall|route:HeartMover:WROTE:bia>wait:3000

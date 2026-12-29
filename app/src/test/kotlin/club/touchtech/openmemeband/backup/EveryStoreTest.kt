@@ -57,6 +57,7 @@ class EveryStoreTest {
         "files/logs/app.log" to "diagnostics",
         "files/recordings" to "up to 1.2 MB a night: who wants one exports it",
         "databases/moments.db" to "who wrote, who called, what played and where the phone was: it never leaves this phone",
+        "files/moment_choices.json" to "what the person calls those places, and who is to be left out of it",
     )
 
     /** Every name found in the code, as a path under the app's data folder, with the file that has it. */

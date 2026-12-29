@@ -512,6 +512,21 @@ class MomentNotesTest {
 
     /** The report goes to whoever helps with a problem. */
     @Test
+    fun `a note that a full phone has no room for is lost, and nothing else`() {
+        notes.onPosted(chat(Triple("Ana", "Oi", 300)))
+        done()
+        log.writableDatabase.execSQL("PRAGMA query_only = true")
+        notes.onPosted(chat(Triple("Bia", "Oi", 200), id = 2))
+        notes.onSynced()
+        done { notes.change { leaveOut(LeftOut(Group.PERSON, "ana", "Ana")) } }
+        assertEquals("nothing can be deleted either", listOf("Ana") to listOf("Ana"), writers() to log.leftOut().map { it.name })
+        log.writableDatabase.execSQL("PRAGMA query_only = false")
+        notes.onPosted(chat(Triple("Caio", "Oi", 100), id = 3))
+        notes.onSynced()
+        assertEquals(listOf("Caio"), writers())
+    }
+
+    @Test
     fun `the report tells how much there is and of nobody`() {
         notes.onPosted(chat(Triple("Ana", "Oi", 300)))
         notes.onPosted(chat(Triple("Bia", "Oi", 200), group = "Obra", id = 2))

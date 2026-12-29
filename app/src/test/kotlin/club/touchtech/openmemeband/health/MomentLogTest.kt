@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.MomentLog.LeftOut
 import club.touchtech.openmemeband.health.MomentLog.Noted
 import club.touchtech.openmemeband.protocol.data.Span
@@ -12,6 +14,9 @@ import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Stay
 import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Used
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Group
 import club.touchtech.openmemeband.protocol.discovery.StayPoints
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -221,6 +226,98 @@ class MomentLogTest {
         for (m in 0..60 step 10) log.at(m, 0)
         for (m in 65..70 step 5) log.at(m, 9_000)
         assertNotEquals(1L, log.places().single().at.id)
+    }
+
+    @Test
+    fun `what the person decided is there when the app begins anew, and also when the rest was lost`() {
+        goToWork()
+        goHome()
+        log.namePlace(1, "Casa")
+        log.leaveOut(LeftOut(Group.PLACE, "2", "Trabalho"))
+        log.leaveOut(LeftOut(Group.PERSON, "ana", "Ana"))
+        log.close()
+        MomentLog(context).use { again ->
+            assertEquals(listOf(1L to "Casa", 2L to null), again.places().map { it.at.id to it.name })
+            assertEquals(listOf("Ana", "Trabalho"), again.leftOut().map { it.name })
+        }
+        // Android takes a damaged file away, and the next one begins empty.
+        assertTrue(context.deleteDatabase("moments.db"))
+        for (m in 0..60 step 10) log.at(m, 20_000)
+        for (m in 65..70 step 5) log.at(m, 30_000)
+        assertEquals("a place that was never there before is neither home nor left out", listOf(3L to null), log.places().map { it.at.id to it.name })
+        assertEquals(listOf(stay(0, 60, 3)), log.stays())
+    }
+
+    @Test
+    fun `what the person decides waits on a full phone, and is written once there is room`() {
+        val file = File(context.filesDir, "moment_choices.json")
+        fun decided() = MomentLog(context).use { again -> again.leftOut().map { it.name } to again.places().map { it.name } }
+        fun full(then: () -> Unit) {
+            noRoomFor(File("$file.new"))
+            then()
+        }
+        goToWork()
+        full { log.namePlace(1, "Casa") }
+        full { log.leaveOut(LeftOut(Group.PERSON, "ana", "Ana")) }
+        assertEquals("the app goes on with it", listOf("Ana") to listOf("Casa"), log.leftOut().map { it.name } to log.places().map { it.name })
+        assertEquals("the person is told", Unsaved.State(noRoom = true), runBlocking { Unsaved.state.first() })
+        assertEquals(emptyList<String>() to listOf<String?>(null), decided())
+        runBlocking { Unsaved.tryAgain() }
+        assertNull(runBlocking { Unsaved.state.first() })
+        assertEquals(listOf("Ana") to listOf("Casa"), decided())
+    }
+
+    /** On a full phone the file can't even be changed: what changes goes to another one first, and there is no room for that. */
+    private fun nothingChanges(so: Boolean) = log.writableDatabase.execSQL("PRAGMA query_only = $so")
+
+    @Test
+    fun `whoever is left out while nothing can be deleted is gone with the next time that something can`() {
+        log.message("chat", ana)
+        log.message("chat", works)
+        nothingChanges(true)
+        log.leaveOut(LeftOut(Group.PERSON, "ana", "Ana"))
+        assertEquals("left out" to 2, (if (log.isLeftOut(Group.PERSON, "ana")) "left out" else "") to log.messages().size)
+        nothingChanges(false)
+        log.prune(now - 1_000)
+        assertEquals(listOf(works), log.messages())
+    }
+
+    @Test
+    fun `erased is erased also where nothing can be deleted`() {
+        log.message("chat", ana)
+        goToWork()
+        log.namePlace(1, "Casa")
+        log.leaveOut(LeftOut(Group.PERSON, "bia", "Bia"))
+        nothingChanges(true)
+        log.erase(now - 100)
+        assertEquals(Noted(0, 0, 0, 0, 0, null) to emptyList<MomentLog.Place>(), log.noted() to log.places())
+        assertEquals(listOf("Bia"), log.leftOut().map { it.name })
+        assertEquals("and Android still knows the apps of before", now - 100, log.appsReadUntil())
+        log.message("chat", ana)
+        log.message("chat", works)
+        assertEquals("from then on it goes on", listOf(works), log.messages())
+    }
+
+    @Test
+    fun `where the file can't be opened nothing is known, and the person decides all the same`() {
+        // For a test nothing is locked. A folder in its place is no file, whoever asks for it.
+        assertTrue(File(context.getDatabasePath("moments.db"), "x").mkdirs())
+        assertEquals(List(5) { emptyList<Any>() }, listOf(log.messages(), log.calls(), log.played(), log.used(), log.stays()))
+        assertEquals(Noted(0, 0, 0, 0, 0, null) to emptyList<MomentLog.Place>(), log.noted() to log.places())
+        assertNull(log.appsReadUntil())
+        log.leaveOut(LeftOut(Group.PERSON, "ana", "Ana"))
+        log.erase(now)
+        assertEquals(listOf("Ana") to now, log.leftOut().map { it.name } to log.appsReadUntil())
+    }
+
+    /** What was in a copy that can't be read nobody knows. It may be the name of a place. */
+    @Test
+    fun `erased, no copy of the choices that was set aside stays either`() {
+        val file = File(context.filesDir, "moment_choices.json").apply { writeText("{\"names\": {\"1\": \"Casa") }
+        assertEquals(emptyList<LeftOut>(), log.leftOut())
+        assertTrue(File("$file.damaged").exists())
+        log.erase(now)
+        assertEquals(listOf(file.name), context.filesDir.list()!!.filter { it.startsWith(file.name) })
     }
 
     /** On a phone the last changes are in a file of their own, and stay there until it begins anew. */

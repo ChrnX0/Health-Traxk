@@ -225,9 +225,9 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         leaveNothing()
-        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
-        // for among the files of the first test.
-        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
+        // The stores are one per process as well. What they read by themselves, such as a corrected night, the weights of the score or the name of
+        // a place, they would look for among the files of the first test.
+        for (one in listOf(app.features.health.store, MomentLog.get(app))) one.javaClass.getDeclaredField("context").apply { isAccessible = true }.set(one, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.

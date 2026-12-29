@@ -19,6 +19,8 @@ O passo `used` põe no celular o que uma pulseira inventada anotou do próprio u
 
 O passo `tvs` põe na rede do celular três TVs de mentira, com duas já pareadas: a "Sala de estar", que está em uso, e a "Quarto". A terceira, "Escritório", serve para parear. Com `tvs:off` a que está em uso está desligada, com `tvs:away` está fora da tomada, com `tvs:refuses` esqueceu este celular, e com `tvs:nowifi` o celular está fora do Wi-Fi. Com `tvs:none` não há nenhuma pareada. O passo `tvapp` põe o app TV na pulseira inventada.
 
+O passo `moments` põe no celular 42 dias de uma vida inventada (`LivedDays.kt`): agenda, chamadas, mensagens, músicas, apps e lugares, cada um com o quanto mexe com o batimento, no lugar das noites e dos batimentos do banco nesses dias. Vale até o fim do roteiro, então o que se quer ver sem ele vem antes. As páginas são `route:HeartMovers`, `route:HeartMoversAll` e, para uma coisa só, `route:HeartMover:<tipo>:<chave>`, como `route:HeartMover:MEETING:diretoria`: os tipos são os de `LifeThing.Kind`, e a chave é o nome em minúsculas, o pacote do app ou o número do lugar.
+
 O passo `history:5` deixa o envio de todo o histórico à Conexão Saúde pela metade, com cinco pedaços enviados; em `history:5!`, o seguinte foi recusado. Com `history:steps=5`, é só o dos passos (os nomes dos tipos estão em `METRIC_SPECS`).
 
 ## Notificação do treino
