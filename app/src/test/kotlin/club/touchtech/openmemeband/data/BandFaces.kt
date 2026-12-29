@@ -7,6 +7,8 @@ import club.touchtech.openmemeband.protocol.features.FaceStyles
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * What a made-up Band 10 does with its [faces]: tells them, puts one on, changes its look, hides it, takes a new one. It was read in the
@@ -124,14 +126,36 @@ class BandFaces(private val band: SimulatedBand) {
 
     private fun List<ByteArray>.joined() = fold(ByteArray(0)) { all, part -> all + part }
 
-    /** Whether it keeps a face that arrived whole. It says so in any case. */
+    /** Whether it keeps a face that arrived whole. What it says of it is [word] in any case. */
     @Volatile var keeps = true
+
+    /** What it says of a face that arrived whole, in 4/5, or null when it says nothing. */
+    @Volatile var word: Int? = PUT_ON
+
+    /** From the last piece of a face until the band is done with it, and says so. Nobody has timed a real one. */
+    @Volatile var installMs = 0L
+
+    /** From its yes to another face, or its word about a new one, until its list shows that. Nobody has timed a real one. */
+    @Volatile var lagMs = 0L
+
+    /** Brings about what it said yes to. */
+    internal fun soon(change: () -> Unit) = after(lagMs, change)
+
+    private fun after(ms: Long, change: () -> Unit) {
+        if (ms == 0L) return change()
+        BandMiniApps.clock.launch {
+            delay(ms)
+            change()
+        }
+    }
 
     private fun install(data: ByteArray) {
         val file = checkNotNull(BandFilesFormat.face(data))
         val id = file.id!!
-        if (keeps) put(id, file, data)
-        band.send(4, 5) { it.message(6, Fields().message(7, Fields().text(1, id).int(2, PUT_ON))) }
+        after(installMs) {
+            if (keeps) soon { put(id, file, data) }
+            word?.let { code -> band.send(4, 5) { it.message(6, Fields().message(7, Fields().text(1, id).int(2, code))) } }
+        }
     }
 
     private fun put(id: String, file: FaceFile, data: ByteArray) {
@@ -160,8 +184,9 @@ class BandFaces(private val band: SimulatedBand) {
         /** How many it takes besides its own. */
         const val ROOM = 9
 
-        /** What 4/5 says of a face that is installed and in use. */
+        /** What 4/5 says of a face that is installed and in use, and of one that the band couldn't install. */
         const val PUT_ON = 3
+        const val FAILED = 1
 
         /** How much of a file it takes at a time, with the numbers of the part. */
         private const val PART = 4_096
