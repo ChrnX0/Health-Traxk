@@ -65,7 +65,15 @@ abstract class PhoneNotices {
         Notification.Builder(context, "c").setSmallIcon(1).setContentTitle(title).setContentText(text).apply(change).build()
 
     @Suppress("DEPRECATION") // the only public constructor
-    protected fun posted(n: Notification, app: String = FOOD) = StatusBarNotification(app, app, 1, null, 1000, 0, 0, n, Process.myUserHandle(), now)
+    protected fun posted(n: Notification, app: String = FOOD, id: Int = 1) = StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), now)
+
+    /** What Android tells of a notice's channel. */
+    protected fun ranking(importance: Int, change: NotificationChannel.() -> Unit = {}): Ranking = Ranking().apply {
+        ReflectionHelpers.setField(this, "mImportance", importance)
+        ReflectionHelpers.setField(this, "mChannel", NotificationChannel("c", "c", importance).apply(change))
+    }
+
+    protected val loud: Ranking get() = ranking(NotificationManager.IMPORTANCE_DEFAULT)
 
     internal fun read(n: Notification, app: String = FOOD, known: Boolean = false, sounds: Boolean = false) = reader.read(posted(n, app), known, sounds, now)
 
@@ -268,13 +276,6 @@ class LiveReadingTest : PhoneNotices() {
         assertEquals("the text is enough", LiveWords("", "Chega em 12 min", percent = 45), wordsOf(notice(title = null) { setProgress(100, 45, false) }))
         assertNull("a picture and not a word", read(notice(null, null) { setOngoing(true).setRequestPromotedOngoing(true) }))
     }
-
-    private fun ranking(importance: Int, change: NotificationChannel.() -> Unit = {}): Ranking = Ranking().apply {
-        ReflectionHelpers.setField(this, "mImportance", importance)
-        ReflectionHelpers.setField(this, "mChannel", NotificationChannel("c", "c", importance).apply(change))
-    }
-
-    private val loud get() = ranking(NotificationManager.IMPORTANCE_DEFAULT)
 
     @Test
     fun `whether the phone sounds for it`() {

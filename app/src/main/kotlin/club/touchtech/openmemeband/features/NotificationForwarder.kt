@@ -232,7 +232,7 @@ class NotificationForwarder(
         }
         if (!lets(content.title)) return
 
-        // Reuse the id for an updated notification so the band replaces it rather than stacking.
+        // Under the same id the band puts it in the card of the one before, and under another in a card of its own.
         val id = previous?.id ?: nextId.getAndIncrement()
         val wrist = context.wristText
         // Why there is no code, and where to have the next ones: "sensitive content hidden" would help nobody.
@@ -424,6 +424,45 @@ class NotificationForwarder(
         }
         if (waited || sent != null) keep()
     }
+
+    /** What the band had of a notice until [handOver]: its text, or null and since when, on [clock], it waited for the band. */
+    internal class Before(val shown: Boolean, val missedAt: Long?)
+
+    /** From now on [LiveNotices] tells this one: it leaves the band here, and doesn't wait for it any more. */
+    @Synchronized
+    internal fun handOver(sbn: StatusBarNotification): Before =
+        Before(shown = byKey[sbn.key]?.hash != null, missedAt = missed[sbn.key]?.at).also { onRemoved(sbn) }
+
+    /** What the user's rules for this app say now of a notice with this title and text. */
+    @Synchronized
+    internal fun verdict(packageName: String, title: String, text: String): Verdict {
+        val s = settings()
+        return NotificationRules.decide(s.ruleFor(packageName), s.globalRules, title, text, moment(packageName))
+    }
+
+    /** This app made the band vibrate in another way: that counts for its cooldown. */
+    @Synchronized
+    internal fun buzzed(packageName: String) {
+        lastSentByApp[packageName] = System.currentTimeMillis()
+    }
+
+    /** That vibration never happened. */
+    @Synchronized
+    internal fun neverBuzzed(packageName: String) {
+        lastSentByApp -= packageName
+    }
+
+    /** An id that nothing on the band has. */
+    internal fun newId(): Int = nextId.getAndIncrement()
+
+    /** Up to this one they are taken. */
+    internal fun idsGoPast(id: Int) {
+        nextId.updateAndGet { maxOf(it, id + 1) }
+    }
+
+    /** Takes off the band what has an id from [newId], now or once the band is back in reach. */
+    @Synchronized
+    internal fun takeOff(ref: NotificationRef, label: String, quiet: Boolean = false) = clearOnBand(listOf(ref), label, quiet)
 
     /** Until when the app saw what came. Before the first time, what is on the phone is none of the band's business. */
     @Synchronized

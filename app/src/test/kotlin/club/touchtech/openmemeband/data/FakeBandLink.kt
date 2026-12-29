@@ -26,6 +26,9 @@ class FakeBandLink : BandLink {
     /** What was sent, oldest first. The sync sends from a thread of its own, also while a test reads this. */
     val sent: MutableList<ByteArray> = CopyOnWriteArrayList()
 
+    /** What the app's log says of each. */
+    val labels: MutableList<String> = CopyOnWriteArrayList()
+
     /** The same, as the "type/subtype" the protocol specs use. */
     val commands: List<String> get() = sent.map(::commandOf)
     var batteryRequests = 0
@@ -37,6 +40,7 @@ class FakeBandLink : BandLink {
 
     override fun send(bytes: ByteArray, label: String, quiet: Boolean, onLost: (() -> Unit)?): Boolean {
         if (!isReady) return false
+        labels += label
         if (gone) {
             onLost?.let(lost::add)
             return true

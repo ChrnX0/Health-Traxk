@@ -14,6 +14,7 @@ object PhoneSettings {
     const val SKIP_SCREEN_ON = "phone_skip_screen_on"
     const val DISMISS = "phone_dismiss"
     const val EMOJI_NAMES = "phone_emoji_names"
+    const val LIVE_NOTICES = "phone_live_notices"
     const val QUIET = "phone_quiet"
     const val FOLLOW_DND = "phone_follow_dnd"
     const val CALLS = "phone_calls"
@@ -47,6 +48,7 @@ object PhoneSettings {
         switch(SKIP_SCREEN_ON, { it.skipWhenScreenOn }) { s, on -> s.copy(skipWhenScreenOn = on) },
         switch(DISMISS, { it.dismissOnPhone }) { s, on -> s.copy(dismissOnPhone = on) },
         switch(EMOJI_NAMES, { it.emojiNames }) { s, on -> s.copy(emojiNames = on) },
+        switch(LIVE_NOTICES, { it.liveNotices }) { s, on -> s.copy(liveNotices = on) },
         PhoneSetting(QUIET, { s -> s.quietHours.run { "$enabled;$startMinute;$endMinute" } }) { s, text -> quiet(text)?.let { s.copy(quietHours = it) } ?: s },
         switch(FOLLOW_DND, { it.followPhoneDnd }) { s, on -> s.copy(followPhoneDnd = on) },
         switch(CALLS, { it.callsOn }) { s, on -> s.copy(callsOn = on) },
