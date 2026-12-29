@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.backup
 import android.content.Context
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
+import club.touchtech.openmemeband.data.ShadowFullDisk
 import club.touchtech.openmemeband.features.SettingMemory
+import club.touchtech.openmemeband.health.JsonFile
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
@@ -58,6 +60,25 @@ class PreferencesTransferTest {
         assertFalse("it would come back over the restored one", live("files/guidance.json.bak").exists())
         assertEquals("made later", live("files/sport_zones.json").readText())
         assertEquals("history", live("databases/health.db").readText())
+    }
+
+    @Test
+    @Config(shadows = [ShadowFullDisk::class])
+    fun `what is only in memory yet goes along too`() {
+        live("files/guidance.json").writeText("""{"goal":"old choice"}""")
+        val guidance = JsonFile("guidance.json")
+        try {
+            ShadowFullDisk.full = true
+            guidance.edit(context) { it.put("goal", "new choice") }
+            assertEquals("the phone is full", """{"goal":"old choice"}""", live("files/guidance.json").readText())
+        } finally {
+            ShadowFullDisk.full = false
+        }
+        val archive = File(context.cacheDir, "settings.zip")
+        PreferencesTransfer.export(context, Uri.fromFile(archive))
+        live("files/guidance.json").delete()
+        restore(archive)
+        assertEquals("""{"goal":"new choice"}""", live("files/guidance.json").readText())
     }
 
     @Test

@@ -17,8 +17,11 @@ internal object BackAfterDamage {
     fun install(context: Context, inFront: () -> Boolean = ::isInFront, startOver: () -> Unit = context::startOver) {
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { if (DamagedHistory.wasJustFound() && inFront() && isFirst(context)) startOver() }
-            before?.uncaughtException(thread, error)
+            // Often several fall over the same damage. The next one waits: it would end the app before the first has opened it again.
+            synchronized(this) {
+                runCatching { if (DamagedHistory.wasJustFound() && inFront() && isFirst(context)) startOver() }
+                before?.uncaughtException(thread, error)
+            }
         }
     }
 
