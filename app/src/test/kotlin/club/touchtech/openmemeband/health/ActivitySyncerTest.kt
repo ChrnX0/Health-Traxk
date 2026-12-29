@@ -576,6 +576,23 @@ class ActivitySyncerTest {
         assertTrue(syncer.sync(background = false))
     }
 
+    /** The band can be back in the same second. */
+    @Test
+    fun `a sync that was cut short isn't one that has just been`() = runTest {
+        earlier = listOf(file(1_000))
+        mute += earlier[0].id
+        start()
+        assertTrue(syncer.sync(background = false, minGapMillis = 60_000))
+        runCurrent()
+        syncer.onDisconnected()
+        syncer.awaitInterruptedSync()
+        mute.clear()
+        assertTrue("the band is back, and its files wait", syncer.sync(background = false, minGapMillis = 60_000))
+        runCurrent()
+        assertEquals("1 of 1 files", syncer.status.value.lastResult)
+        assertFalse("too soon", syncer.sync(background = false, minGapMillis = 60_000))
+    }
+
     @Test
     fun `a workout that ends during a sync is fetched right after it`() = runTest {
         earlier = listOf(file(1_000))

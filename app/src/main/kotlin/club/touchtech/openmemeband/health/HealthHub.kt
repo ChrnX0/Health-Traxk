@@ -106,6 +106,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Today's count as the band last gave it, for the screens that don't watch and for when it is out of reach. */
     val counters = TodayCounters(heard, workout.mapNotNull { s -> s.heartRate.takeIf { s.running } }.distinctUntilChanged(), scope)
 
+    /** What ends with a link and what begins with a login take turns. */
+    private val turns = Any()
+
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 
@@ -216,11 +219,13 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             loginRead = false
             loginSynced = false
             if (login == null) return@collectLatest
-            // Lost and back before this looked: what was going on with the band before ends first.
-            if (wasReady) onDisconnected()
-            val goneMs = lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
-            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
-            wasReady = true
+            val goneMs = synchronized(turns) {
+                // Lost and back before this looked: what was going on with the band before ends first.
+                if (wasReady) end()
+                club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+                wasReady = true
+                lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
+            }
             phone.onConnected()
             // The settings have the link to themselves first, but nobody should wait for the day because of them.
             withTimeoutOrNull(SYNC_AFTER_LOGIN_MS) { looked.first { it } }
@@ -313,7 +318,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         withContext(Dispatchers.IO) { if (healthConnect.enabled) others.pull(background, minGapSeconds) else others.recall() }
     }
 
-    fun onDisconnected() {
+    /** The band is out of reach. Told by another thread, which may come so late that the band is back: then what has begun with it, [followLogins], goes on. */
+    fun onDisconnected() = synchronized(turns) { if (!connection.isReady) end() }
+
+    private fun end() {
         if (wasReady) {
             wasReady = false
             lostAt = SystemClock.elapsedRealtime()

@@ -446,7 +446,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         pressureWeek.start()
         scope.launch {
             connection.ready.collect {
-                automations.on(Signal.Linked)
+                synchronized(handling) { automations.on(Signal.Linked) }
                 automations.checkTrials()
             }
         }
@@ -627,8 +627,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
     }
 
-    /** The band is out of reach, and nothing that it told holds any more. */
-    private fun forget() {
+    /**
+     * The band is out of reach, and nothing that it told holds any more. On a busy phone it can be back before this runs. Most begin with it only
+     * [POST_LOGIN_DELAY_MS] after the login; [health] and the rules begin at once, and aren't ended by a loss from before.
+     */
+    internal fun forget() {
         synchronized(answers) { answers.clear() }
         weather.onDisconnected()
         alarms.onDisconnected()
@@ -649,7 +652,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         cycle.onDisconnected()
         camera.onDisconnected()
         bandState.onDisconnected()
-        automations.on(Signal.Unlinked)
+        if (!connection.isReady) automations.on(Signal.Unlinked)
         misc.onDisconnected()
         vibrations.onDisconnected()
         widgets.onDisconnected()

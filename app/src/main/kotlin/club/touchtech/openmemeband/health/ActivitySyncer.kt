@@ -290,9 +290,11 @@ class ActivitySyncer(
         if (again) sync(background = true)
     }
 
+    /** What is cut short here hasn't been: whoever asks once the band is back isn't too soon. */
     @Synchronized
     fun onDisconnected() {
         job?.cancel()
+        lastAuto = 0L
     }
 
     suspend fun awaitInterruptedSync() {

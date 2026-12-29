@@ -117,6 +117,29 @@ class EachLoginTest {
         assertEquals(2, asked)
     }
 
+    /** Whoever tells of a loss does so from another thread. On a busy phone the band may be back by then, and what began with it goes on. */
+    @Test
+    fun `a loss that is told once the band is back ends nothing`() = runTest {
+        val hub = loggedIn()
+        hub.watchLive(true)
+        assertRead(login = 1, within = 0)
+        var told = false
+        link.onSend = {
+            if (FakeBandLink.commandOf(it) == "8/1" && !told) {
+                told = true
+                hub.onDisconnected()
+            }
+        }
+        link.state.value = LinkState.Connected(login = 2)
+        assertRead(login = 2, within = 0)
+        // A sync that was cut short is given a moment to end.
+        Thread.sleep(200)
+        assertTrue("cut short: ${hub.syncer.status.value}", hub.syncer.status.value.running)
+        link.state.value = LinkState.Connected(login = 3)
+        assertRead(login = 3, within = 0)
+        assertEquals(listOf(true, false, true, false, true), ConnectionHistoryStore.list(context).map { it.connected })
+    }
+
     /** The first request may get lost among all that is said after a login. */
     @Test
     fun `a live number that doesn't come is soon asked for again, and then less often`() = runTest {

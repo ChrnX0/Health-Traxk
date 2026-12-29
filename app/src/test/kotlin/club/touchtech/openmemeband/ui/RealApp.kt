@@ -152,10 +152,13 @@ abstract class RealApp {
     private var handlerBefore: Thread.UncaughtExceptionHandler? = null
     private var endBefore = endProcess
 
+    /** All that the app wrote down in this test. What it says over and over, like a question that it keeps asking the band, is here three times. */
+    private var log = emptyList<String>()
+
     /** The report of a test that failed has what the app wrote down as well: the screen it ended on seldom tells why. */
     @get:Rule
     val inTheReport = object : TestWatcher() {
-        override fun failed(e: Throwable, description: Description) = System.err.println("The log of the app in $description:\n${LogBook.tail.value.joinToString("\n")}")
+        override fun failed(e: Throwable, description: Description) = System.err.println("The log of the app in $description:\n${log.joinToString("\n")}")
     }
 
     @Before
@@ -307,7 +310,11 @@ abstract class RealApp {
             if (opened) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         }
         // These the app catches, but what was collecting is gone: whatever it kept up to date stands still from then on.
-        val stopped = LogBook.fileContents().lines().filter { STOPPED in it }
+        val written = LogBook.fileContents().lines()
+        val stopped = written.filter { STOPPED in it }
+        val times = HashMap<String, Int>()
+        // Without the day and the time, which come first.
+        log = written.filter { times.merge(it.substringAfter(' ').substringAfter(' '), 1, Int::plus)!! <= 3 }
         // This part doesn't end with the screen, and would go on into the next test.
         app.features.scope.cancel()
         await { app.features.scope.coroutineContext.job.isCompleted }

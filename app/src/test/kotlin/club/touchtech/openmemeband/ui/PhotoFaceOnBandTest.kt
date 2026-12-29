@@ -107,8 +107,10 @@ class PhotoFaceOnBandTest : RealApp() {
         use()
         choose(Color.RED)
         band.deafTo += "8/1"
+        // The page that is open had the day read as the band came.
+        val asked = band.commands.size
         app.features.installPhotoFace()
-        assertTrue(await { "8/1" in band.commands })
+        assertTrue("${band.commands.drop(asked)}", await { "8/1" in band.commands.drop(asked) })
         assertEquals(FileJob.Working("Trazendo antes o que a pulseira guardou"), job())
         band.disconnect()
         assertTrue("${job()}", await { job() is FileJob.Failed })
