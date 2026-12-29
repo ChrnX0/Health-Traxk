@@ -538,12 +538,19 @@ class NotificationForwarder(
         val now = System.currentTimeMillis()
         val late = there.values.filter { if (it.isOwn) it.key in waiting else (it.key in waiting || it.key in hidden || it.postTime > since) && isWanted(it) }
             .sortedBy { it.postTime }
-        late.forEach { miss(Missed(it, clock() - (now - it.postTime))) }
+        late.filterNot(::isOnWrist).forEach { miss(Missed(it, clock() - (now - it.postTime))) }
         waiting = emptySet()
         judged = maxOf(judged ?: since, late.lastOrNull()?.postTime ?: since)
         if (read.isNotEmpty() || late.isNotEmpty()) LogBook.i("While nobody told the app: ${read.size} notifications cleared, ${late.size} came")
         if (connection.isReady) sendMissed()
         keep()
+    }
+
+    /** Whether the band already has what it says, so that nothing is to go. */
+    private fun isOnWrist(sbn: StatusBarNotification): Boolean {
+        val sent = byKey[sbn.key] ?: return false
+        val content = extract(sbn) ?: return false
+        return sent.hash == content.mark && !content.isAfter(sent.written)
     }
 
     private val Sent.ref get() = NotificationRef(id, packageName, sbnKey)

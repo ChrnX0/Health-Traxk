@@ -191,6 +191,7 @@ internal class LiveNotices(
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
         there -= sbn.key
+        unread -= sbn.key // what comes under this key again has its own sound
         end(sbn.key)
     }
 

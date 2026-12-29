@@ -1254,6 +1254,48 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `a message that the wrist has stays quiet when it becomes a card after a look at the shade out of reach`() = runTest {
+        begin()
+        live.onBlind()
+        ordinary.sawUntil()
+        val message = posted(notice("Pedido", "Confirmado"), at = System.currentTimeMillis())
+        post(message)
+        assertWrist("Pedido: Confirmado")
+        link.isReady = false
+        reads(message)
+        post(order("Em preparo", at = System.currentTimeMillis() + 5), silent)
+        comesBack()
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `what the phone sounds for again while the band is away unnoticed sounds on the wrist once it is noticed`() = runTest {
+        begin()
+        live.onBlind()
+        val stays = posted(notice("Pedido", "Confirmado") { setOngoing(true) }, at = System.currentTimeMillis())
+        post(stays, silent)
+        link.isReady = false
+        reads(stays)
+        post(stays)
+        link.lose()
+        comesBack()
+        assertWrist("Pedido | Confirmado")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `what left the shade while it was being read takes its sound with it`() = runTest {
+        start()
+        post(order("Em preparo"))
+        clear(order())
+        post(order("Em preparo"), silent)
+        reads(order("Em preparo"))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(0, wrist.buzzes)
+    }
+
+    @Test
     fun `an app that sounds only the first time sounds again for a new one`() = runTest {
         begin()
         post(order(change = once))
