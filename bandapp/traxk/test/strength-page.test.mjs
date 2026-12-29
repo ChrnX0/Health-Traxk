@@ -309,10 +309,14 @@ test('what is tapped while training holds nothing but texts, and no two of it li
   const pages = { pick: boxes() }
   a.tap('Supino')
   pages.set = boxes()
+  // The page that counts is one box, as large as the screen.
+  a.app.state = 'live'
+  pages.live = boxes()
+  a.app.state = 'set'
   a.tap('Fechar série')
   pages.rest = boxes()
   for (const [page, found] of Object.entries(pages)) {
-    assert.ok(found.length > 2, page)
+    assert.ok(page === 'live' ? found.length === 1 : found.length > 2, page)
     found.forEach((box) => assert.deepEqual(box.children.map((c) => c.tag), box.children.map(() => 'text'), page))
   }
   // The list's follow each other; those of the other pages have a place each.

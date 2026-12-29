@@ -132,7 +132,7 @@ test('a set is closed with one tap, rest counts down and the end buzzes long', (
   a.advance(76_500)
   assert.match(a.text(), /Supino SÉRIE 2 − 7/)
   assert.deepEqual(band.buzzes.map((b) => b.mode), ['long', 'long'])
-  assert.equal(band.keepOn, false)
+  assert.equal(band.keepOn, true, 'the wrist counts the next set')
   assert.deepEqual(got.map(({ k, x, r, w }) => ({ k, x, r, w })), [{ k: 'set', x: 'Supino', r: 7, w: 62.5 }])
   a.tap('Fechar série')
   a.tap('Começar já')

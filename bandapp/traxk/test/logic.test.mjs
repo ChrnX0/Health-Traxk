@@ -95,3 +95,71 @@ test('an id is never the one of another note of the same millisecond, whatever i
   Math.random = draw
   assert.equal(new Set(all).size, all.length)
 })
+
+// ---- what the wrist counted ----
+
+test('a count far from what was to be done was of something else', () => {
+  assert.deepEqual([3, 4, 10, 25, 26].map((n) => L.isLikely(n, 10)), [false, true, true, true, false])
+  assert.deepEqual([1, 2, 5].map((n) => L.isLikely(n, 3)), [false, true, true])
+})
+
+test('the count is proposed when it is likely and says something else than the last time', () => {
+  const propose = (n, sure, misses = 0) => L.proposal(10, n && { n, sure }, misses)
+  assert.equal(propose(null), 10, 'nothing counted')
+  assert.deepEqual([4, 8, 12, 25].map((n) => propose(n, false)), [4, 8, 12, 25])
+  assert.deepEqual([3, 26].map((n) => propose(n, true)), [10, 10], 'too far')
+  assert.deepEqual([9, 11].map((n) => propose(n, false)), [10, 10], 'one more or less is as often a mistake of the count')
+  assert.deepEqual([9, 11].map((n) => propose(n, true)), [9, 11], 'but not when it closed round')
+})
+
+test('an exercise that the wrist got wrong twice in a row is no longer proposed, until it gets it right', () => {
+  let misses = []
+  const after = (n, r) => { misses = L.withCount(misses, ' Supino ', n, r); return L.missesOf(misses, 'supino') }
+  assert.equal(L.missesOf(misses, 'Supino'), 0)
+  assert.equal(after(13, 10), 1)
+  assert.equal(L.proposal(10, { n: 13, sure: true }, L.missesOf(misses, 'SUPINO')), 13, 'once is not enough')
+  assert.equal(after(13, 10), 2)
+  assert.equal(L.proposal(10, { n: 13, sure: true }, L.missesOf(misses, 'SUPINO')), 10)
+  assert.equal(after(13, 10), 2)
+  assert.equal(after(9, 10), 0, 'within one it was right')
+  assert.deepEqual(misses, [])
+  assert.equal(after(13, 10), 1)
+  assert.equal(after(10, 10), 0)
+})
+
+test('one arm counted for two, or two for one, is noticed at once', () => {
+  const after = (n, r) => L.missesOf(L.withCount([], 'Rosca', n, r), 'Rosca')
+  assert.deepEqual([[10, 20], [9, 20], [11, 20], [20, 10], [22, 10]].map(([n, r]) => after(n, r)), [2, 2, 2, 2, 2])
+  assert.deepEqual([[13, 20], [15, 10]].map(([n, r]) => after(n, r)), [1, 1])
+})
+
+test('each exercise has its own mistakes, and the band keeps those of the last forty', () => {
+  let misses = L.withCount([], 'A', 13, 10)
+  for (let n = 0; n < 39; n++) misses = L.withCount(misses, 'x' + n, 13, 10)
+  assert.deepEqual([misses.length, L.missesOf(misses, 'a'), L.missesOf(misses, 'x38'), L.missesOf(misses, 'b')], [40, 1, 1, 0])
+  assert.equal(L.missesOf(L.withCount(misses, 'B', 13, 10), 'a'), 0)
+  misses = L.withCount(misses, 'A', 13, 10)
+  misses = L.withCount(misses, 'B', 13, 10)
+  assert.deepEqual([misses.length, L.missesOf(misses, 'a'), L.missesOf(misses, 'x0')], [40, 2, 0])
+})
+
+test('what is kept of the mistakes is read only when it is that', () => {
+  assert.deepEqual(L.cleanMisses([['supino', 1], ['rosca', 2]]), [['supino', 1], ['rosca', 2]])
+  assert.deepEqual([null, {}, 'x', 3].map(L.cleanMisses), [[], [], [], []])
+  assert.deepEqual(L.cleanMisses([['supino', 1], ['rosca'], null, [3, 1], ['agachamento', 'x']]), [['supino', 1]])
+})
+
+// ---- what waits for the phone ----
+
+test('a message takes as many notes as are sure to arrive, the oldest first', () => {
+  const small = Array.from({ length: 20 }, (_, i) => ({ i: 'n' + i }))
+  assert.deepEqual(L.batchOf(small), small.slice(0, 8))
+  const set = (i) => ({ k: 'set', st: 1_790_000_000, at: 1_790_000_100 + i, x: 'Elevação pélvica unilateral', r: 10, w: 102.25, from: 1_790_000_060, to: 1_790_000_090, c: 10, i: 'mjxk2a1100abc' })
+  const sets = Array.from({ length: 6 }, (_, i) => set(i))
+  const batch = L.batchOf(sets)
+  const bytes = (e) => Buffer.byteLength(JSON.stringify({ t: 'notes', e }))
+  assert.deepEqual(batch, sets.slice(0, batch.length))
+  assert.ok(bytes(batch) <= 540 && bytes(sets.slice(0, batch.length + 1)) > 540, `${batch.length} notes in ${bytes(batch)} bytes`)
+  assert.deepEqual(L.batchOf([{ x: 'á'.repeat(600) }, { i: 'b' }]).length, 1, 'one that is too long goes alone')
+  assert.deepEqual(L.batchOf([]), [])
+})
