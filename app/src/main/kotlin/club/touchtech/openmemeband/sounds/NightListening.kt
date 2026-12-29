@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ListeningEnd
 import club.touchtech.openmemeband.health.endListening
 import club.touchtech.openmemeband.health.putHeard
+import club.touchtech.openmemeband.health.whenRoom
 import club.touchtech.openmemeband.protocol.sound.HeardMinute
 import club.touchtech.openmemeband.protocol.sound.MorningWatch
 import club.touchtech.openmemeband.protocol.sound.NightEar
@@ -186,8 +187,14 @@ internal class NightListening(
 
         private fun end() {
             val heard = HeardNight(reading.start, told, why ?: ListeningEnd.CUT)
-            if (waiting.isNotEmpty()) keep()
-            runCatching { store.endListening(reading.start, heard.why) }.onFailure { LogBook.w("Night sounds: the end wasn't kept", it) }
+            // What still waits goes on waiting after the listening is over, on a full phone for as long as it takes: see whenRoom.
+            val rest = waiting.toList()
+            runCatching {
+                store.whenRoom {
+                    if (rest.isNotEmpty()) putHeard(reading.start, tz, NightEar.VERSION, rest)
+                    endListening(reading.start, heard.why)
+                }
+            }.onFailure { LogBook.w("Night sounds: the end of the night wasn't kept", it) }
             LogBook.i("Night sounds: ${heard.minutes.size} minutes heard, stopped as ${heard.why.name.lowercase()}")
             over()
             if (awake.isHeld) awake.release()
