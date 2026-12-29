@@ -140,6 +140,41 @@ class PulseWithoutStepsTest {
     }
 
     @Test
+    fun `a reading every ten minutes stands for those around it`() {
+        val readings = (at("09:00") until at("11:00") step 600).withIndex().map { (i, time) -> time to 60 + i }
+        val told = PulseWithoutSteps.of(HeartRates.of(readings), emptyList(), listOf(Span(at("08:00"), at("08:58"))), listOf(Span(at("10:53"), at("12:00"))), zone).told()
+        assertEquals("2026-09-14 08:58", told.keys.first(), "and for none that was slept")
+        assertEquals("2026-09-14 10:52", told.keys.last(), "nor for one of a workout")
+        assertEquals(115, told.size, "without a hole between them")
+        fun by(time: String) = told.getValue("2026-09-14 $time")
+        assertEquals(listOf(60.0, 60.0, 61.0, 61.0, 61.0, 62.0), listOf("09:00", "09:05", "09:06", "09:10", "09:15", "09:16").map(::by))
+    }
+
+    @Test
+    fun `each day tells how far apart its readings are`() {
+        val seldom = (at("09:00") until at("12:00") step 1800).map { it to 60 }
+        val next = day.plusDays(1)
+        val often = ((at("09:00", next) until at("10:00", next) step 60) + (at("10:20", next) until at("11:00", next) step 60)).map { it to 70 }
+        val told = PulseWithoutSteps.of(HeartRates.of(seldom + often), emptyList(), emptyList(), emptyList(), zone).told().keys
+        assertEquals(6 * 30, told.count { it.startsWith("2026-09-14") }, "one every half hour")
+        assertEquals("2026-09-14 08:46", told.first())
+        assertEquals(100, told.count { it.startsWith("2026-09-15") }, "one a minute, and what is missing is missing")
+        val rare = PulseWithoutSteps.of(HeartRates.of(listOf(at("09:00") to 60, at("15:00") to 61)), emptyList(), emptyList(), emptyList(), zone).told()
+        assertEquals(60, rare.size, "at most half an hour each")
+    }
+
+    @Test
+    fun `what the steps add is taken out of the reading, and not of the minutes it stands for`() {
+        val readings = (at("09:00") until at("12:00") step 600).map { it to 80 }
+        // Ends right before the reading of 10:10, and one of a few steps is in the middle of what that of 11:00 stands for.
+        val steps = (at("10:01") until at("10:10") step 60).map { it to 110 } + (at("11:02") to 40)
+        val told = PulseWithoutSteps.of(HeartRates.of(readings), steps, emptyList(), emptyList(), zone).told()
+        assertTrue((6..15).none { "2026-09-14 10:%02d".format(it) in told }, "too much of the walk is in that one")
+        assertEquals(1, (56..59).mapTo(HashSet()) { told["2026-09-14 10:$it"] }.also { it += (0..5).map { m -> told["2026-09-14 11:0$m"] } }.size)
+        assertEquals(80.0, told.getValue("2026-09-14 09:30"), 1e-6)
+    }
+
+    @Test
     fun `nothing read is nothing`() {
         val told = PulseWithoutSteps.of(HeartRates.of(emptyList()), listOf(at("10:00") to 50), emptyList(), emptyList(), zone)
         assertEquals(0, told.size)

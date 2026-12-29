@@ -72,7 +72,8 @@ internal class PhonePast(private val context: Context) {
         }
         if (guests.isEmpty()) return emptyMap()
         val names = if (!context.granted(Manifest.permission.READ_CONTACTS)) emptyMap() else
-            read(Email.CONTENT_URI, Email.ADDRESS, Email.DISPLAY_NAME) { row -> row.getString(1)?.let { row.getString(0).orEmpty().trim().lowercase() to it } }.toMap()
+            // Its own DISPLAY_NAME is one that the address may have, and not that of the contact.
+            read(Email.CONTENT_URI, Email.ADDRESS, Email.DISPLAY_NAME_PRIMARY) { row -> row.getString(1)?.let { row.getString(0).orEmpty().trim().lowercase() to it } }.toMap()
         return guests.groupBy({ it.event }) { names[it.address] ?: it.name.ifEmpty { it.address } }.mapValues { (_, all) -> all.filter { it.isNotEmpty() }.distinct() }
     }
 

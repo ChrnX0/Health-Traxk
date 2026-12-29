@@ -172,31 +172,43 @@ public object HeartMovers {
         val length: Int get() = until - from
     }
 
-    /** The average pulse of any stretch in one step. */
-    private class Averages(private val minutes: FloatArray) {
+    /** The average [pulse] of any stretch in one step. */
+    private class Averages(private val pulse: PulseWithoutSteps) {
+        private val minutes = pulse.minutes
         private val sums = DoubleArray(minutes.size + 1)
         private val counts = IntArray(minutes.size + 1)
 
-        /** Of all the minutes but those of the [left] ones, which are in order, and the [after] minutes that follow them. */
-        fun fill(left: List<Stretch> = emptyList(), after: Int = 0): Averages {
-            var next = 0
-            var sum = 0.0
-            var count = 0
+        /** Of the minutes of a stretch, but for the [left] ones and the [after] minutes that follow them, and for what was read in any of those. */
+        fun outside(left: List<Stretch>, after: Int): Averages = fill(left, after) { i, _ -> i }
+
+        /**
+         * Of what was read in a stretch, each reading by how many minutes it stands for, but for the [left] ones. One of right before a moment stands for its
+         * first minutes too, and tells nothing of it: with a reading every half hour, half of what a message did would be lost in them.
+         */
+        fun readIn(left: List<Stretch> = emptyList()): Averages = fill(left, 0) { _, read -> read }
+
+        private inline fun fill(left: List<Stretch>, after: Int, place: (Int, Int) -> Int): Averages {
+            val out = BooleanArray(minutes.size)
+            for (one in left) out.fill(true, one.from, minOf(out.size, one.until + after))
+            sums.fill(0.0)
+            counts.fill(0)
             for (i in minutes.indices) {
-                while (next < left.size && left[next].until + after <= i) next++
-                if (!minutes[i].isNaN() && (next == left.size || i < left[next].from)) {
-                    sum += minutes[i]
-                    count++
-                }
-                sums[i + 1] = sum
-                counts[i + 1] = count
+                val read = pulse.readIn?.get(i) ?: i
+                val at = place(i, read)
+                if (minutes[i].isNaN() || out[at] || out[read]) continue
+                sums[at + 1] += minutes[i].toDouble()
+                counts[at + 1]++
+            }
+            for (i in minutes.indices) {
+                sums[i + 1] += sums[i]
+                counts[i + 1] += counts[i]
             }
             return this
         }
 
         fun count(from: Int, until: Int): Int = counts[until.coerceIn(0, minutes.size)] - counts[from.coerceIn(0, minutes.size)]
 
-        /** NaN with fewer than [least] minutes read. */
+        /** NaN with fewer than [least] minutes. */
         fun of(from: Int, until: Int, least: Int): Double {
             val count = count(from, until)
             return if (count < least) Double.NaN else (sums[until.coerceIn(0, minutes.size)] - sums[from.coerceIn(0, minutes.size)]) / count
@@ -230,25 +242,25 @@ public object HeartMovers {
     private class Days(private val pulse: PulseWithoutSteps, private val unusual: Set<Long>, private val calendar: WorkCalendar) {
         private val firstDay = (pulse.first / DAY_MIN).toLong()
         private val size = pulse.minutes.size / DAY_MIN
-        private val all = Averages(pulse.minutes).fill()
+        private val all = Averages(pulse).readIn()
 
         /** Filled anew for each thing. */
-        private val without = Averages(pulse.minutes)
+        private val without = Averages(pulse)
         private val read = BooleanArray(size) { all.count(it * DAY_MIN, (it + 1) * DAY_MIN) > 0 }
         private val works = BooleanArray(size) { calendar.works(LocalDate.ofEpochDay(firstDay + it)) }
         private val alike = arrayOfNulls<Alike>(size)
 
         fun compare(moments: List<Span>): Compared {
             val ones = stretches(moments)
-            without.fill(ones, AFTER_MIN)
+            without.outside(ones, AFTER_MIN)
             return compare(ones, all, before = true)
         }
 
         fun course(moments: List<Span>): Course {
             val ones = stretches(moments)
-            without.fill(ones, AFTER_MIN)
+            without.outside(ones, AFTER_MIN)
             // The hour after one moment may be the hour before the next.
-            val own = Averages(pulse.minutes).fill(ones)
+            val own = Averages(pulse).readIn(ones)
             val minutes = if (ones.isEmpty()) 0 else ones.map { it.length }.sorted()[ones.size / 2]
             fun quarters(from: (Stretch) -> Int) = List(BEFORE_MIN / QUARTER_MIN) { i ->
                 compare(ones.map { Stretch(from(it) + i * QUARTER_MIN, from(it) + (i + 1) * QUARTER_MIN, it.span) }, own, before = false).estimate()

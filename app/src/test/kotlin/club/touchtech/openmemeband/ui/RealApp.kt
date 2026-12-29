@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -69,6 +70,7 @@ import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -237,7 +239,7 @@ abstract class RealApp {
             FeatureSettings(app).update { FeatureState() }
             chosenBand().edit { it.clear() }
         }
-        emptyDatabase()
+        for (one in listOf(app.features.health.store, MomentLog.get(app))) empty(one.writableDatabase)
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
         runBlocking { app.features.health.routeTimes.forget() }
@@ -249,8 +251,7 @@ abstract class RealApp {
     private fun chosenBand() = Class.forName("${BandSettingsRepository::class.java.name}Kt").getDeclaredMethod("getBandDataStore", Context::class.java)
         .apply { isAccessible = true }.invoke(null, app) as DataStore<Preferences>
 
-    private fun emptyDatabase() {
-        val db = app.features.health.store.writableDatabase
+    private fun empty(db: SQLiteDatabase) {
         val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
         tables.forEach { db.delete(it, null, null) }

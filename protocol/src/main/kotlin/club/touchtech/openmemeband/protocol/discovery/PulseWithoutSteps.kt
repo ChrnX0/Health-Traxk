@@ -21,6 +21,8 @@ public class PulseWithoutSteps private constructor(
     internal val first: Int,
     /** Whole days of them, NaN where nothing was read or it doesn't count. */
     internal val minutes: FloatArray,
+    /** The one of [minutes] in which each was read, or null where that is itself throughout: with readings further apart each stands for those around it. */
+    internal val readIn: IntArray?,
     internal val zone: ZoneId,
     /** The beats a minute that 100 steps a minute add at once, and those that they add when kept up. */
     internal val atOnce: Double,
@@ -101,20 +103,25 @@ public class PulseWithoutSteps private constructor(
         private const val SLOW_A_DAY = 3.25
         private const val BOTH_A_DAY = 3.72
 
+        /** The band can be set to read the pulse this seldom. */
+        private const val MOST_APART = 30
+
         /**
-         * Of a reading a minute ([rates]) and the [steps] of each minute that had any, by when it began and oldest first. Neither the [sleeps] nor the
+         * Of the [rates], up to one a minute, and the [steps] of each minute that had any, by when it began and oldest first. Neither the [sleeps] nor the
          * [workouts], with the [PulseQuarters.RESTED_MIN] minutes after them, count.
          */
         public fun of(rates: HeartRates, steps: List<Pair<Long, Int>>, sleeps: List<Span>, workouts: List<Span>, zone: ZoneId): PulseWithoutSteps {
-            if (rates.size == 0) return PulseWithoutSteps(0, FloatArray(0), zone, USUAL_AT_ONCE, USUAL_KEPT_UP)
+            if (rates.size == 0) return PulseWithoutSteps(0, FloatArray(0), null, zone, USUAL_AT_ONCE, USUAL_KEPT_UP)
             val clock = LocalMinutes(zone)
             val first = clock.of(rates.times.first()) / DAY_MIN * DAY_MIN
             val minutes = FloatArray((clock.of(rates.times.last()) / DAY_MIN + 1) * DAY_MIN - first) { Float.NaN }
             for (i in 0 until rates.size) minutes[clock.of(rates.times[i]) - first] = rates.bpm[i].toFloat()
-            for (out in sleeps + workouts.map { Span(it.start, it.end + PulseQuarters.RESTED_MIN * 60) }) {
+            fun leaveOut() = (sleeps + workouts.map { Span(it.start, it.end + PulseQuarters.RESTED_MIN * 60) }).forEach { out ->
                 val from = (clock.of(out.start) - first).coerceIn(0, minutes.size)
                 minutes.fill(Float.NaN, from, (clock.after(out.end) - first).coerceIn(from, minutes.size))
             }
+            leaveOut()
+            val readIn = readIn(minutes)
             val walked = FloatArray(minutes.size)
             for ((time, count) in steps) {
                 val at = clock.of(time) - first
@@ -127,7 +134,38 @@ public class PulseWithoutSteps private constructor(
                 val added = atOnce * quick + keptUp * slow
                 minutes[i] = if (added < MOST_ADDED) (minutes[i] - added).toFloat() else Float.NaN
             }
-            return PulseWithoutSteps(first, minutes, zone, atOnce, keptUp)
+            if (readIn != null) {
+                for (i in minutes.indices) minutes[i] = minutes[readIn[i]]
+                leaveOut()
+            }
+            return PulseWithoutSteps(first, minutes, readIn, zone, atOnce, keptUp)
+        }
+
+        /**
+         * With readings further apart each stands for the minutes around it, up to halfway to where the next ones would be: which of the [minutes] that is for
+         * each of them, itself where none is near. How far apart they are is told by each day, for it may be changed at any time. Null where there is one a
+         * minute.
+         */
+        private fun readIn(minutes: FloatArray): IntArray? {
+            var readIn: IntArray? = null
+            for (from in minutes.indices step DAY_MIN) {
+                // How often each number of minutes lies between one and the next.
+                val gaps = IntArray(MOST_APART + 1)
+                var last = -1
+                for (i in from until from + DAY_MIN) if (!minutes[i].isNaN()) {
+                    if (last >= 0) gaps[minOf(i - last, MOST_APART)]++
+                    last = i
+                }
+                var apart = 0
+                var counted = 0
+                while (counted < (gaps.sum() + 1) / 2) counted += gaps[++apart]
+                if (apart <= 1) continue
+                val of = readIn ?: IntArray(minutes.size) { it }.also { readIn = it }
+                for (at in from until from + DAY_MIN) if (!minutes[at].isNaN()) {
+                    for (i in maxOf(0, at - (apart - 1) / 2)..minOf(minutes.size - 1, at + apart / 2)) if (minutes[i].isNaN()) of[i] = at
+                }
+            }
+            return readIn
         }
 
         /** Goes through the minutes with what is left in each of the steps [walked] until then, by the memory that fades soon and by the other one. */

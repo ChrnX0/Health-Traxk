@@ -74,14 +74,15 @@ internal class MadeUpPulse(val days: Int, private val chance: Random? = null, va
 
     private fun minutes(span: Span) = ((span.start - from) / 60).toInt() until ((span.end - from) / 60).toInt()
 
-    fun pulse(): PulseWithoutSteps = PulseWithoutSteps.of(
-        HeartRates.of(bpm.withIndex().filter { !it.value.isNaN() }.map { (i, pulse) -> from + i * 60L to pulse.roundToInt() }), steps, emptyList(), workouts, zone,
+    /** The band reads it only [every] so many minutes. */
+    fun pulse(every: Int = 1): PulseWithoutSteps = PulseWithoutSteps.of(
+        HeartRates.of(bpm.withIndex().filter { !it.value.isNaN() && it.index % every == 0 }.map { (i, pulse) -> from + i * 60L to pulse.roundToInt() }), steps, emptyList(), workouts, zone,
     )
 
-    fun of(things: Map<String, List<Span>>, unusual: Set<LocalDate> = emptySet(), group: (String) -> Any? = { null }): Map<String, HeartMovers.Found> =
-        HeartMovers.of(pulse(), things, unusual.mapTo(HashSet()) { it.toEpochDay() }, calendar, group)
+    fun of(things: Map<String, List<Span>>, unusual: Set<LocalDate> = emptySet(), every: Int = 1, group: (String) -> Any? = { null }): Map<String, HeartMovers.Found> =
+        HeartMovers.of(pulse(every), things, unusual.mapTo(HashSet()) { it.toEpochDay() }, calendar, group)
 
-    fun of(moments: List<Span>, unusual: Set<LocalDate> = emptySet()): HeartMovers.Found = of(mapOf("it" to moments), unusual).getValue("it")
+    fun of(moments: List<Span>, unusual: Set<LocalDate> = emptySet(), every: Int = 1): HeartMovers.Found = of(mapOf("it" to moments), unusual, every).getValue("it")
 
-    fun course(moments: List<Span>): HeartMovers.Course = HeartMovers.course(pulse(), moments, emptySet(), calendar)
+    fun course(moments: List<Span>, every: Int = 1): HeartMovers.Course = HeartMovers.course(pulse(every), moments, emptySet(), calendar)
 }

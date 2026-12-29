@@ -32,6 +32,11 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
     /** Bumps when the person changes something here. What is noted meanwhile says nothing before the band has given the pulse of that time. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
+    /** To write over what is deleted, and not only let go of it. Android's own database does so by itself; another that a maker put there may not. */
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
+    }
+
     override fun onCreate(db: SQLiteDatabase) = TABLES.forEach(db::execSQL)
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
@@ -172,7 +177,7 @@ class MomentLog internal constructor(context: Context) : SQLiteOpenHelper(contex
         names.forEach { delete(table, "$column = ?", it) }
     }
 
-    /** Android writes over what is deleted, but it is still in the file of the last changes until that one begins anew. */
+    /** What was deleted is still in the file of the last changes until that one begins anew. */
     private fun tidy() {
         runCatching { writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
     }

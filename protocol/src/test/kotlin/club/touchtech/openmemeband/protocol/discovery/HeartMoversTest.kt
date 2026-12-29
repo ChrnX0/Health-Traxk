@@ -288,6 +288,46 @@ class HeartMoversTest {
     }
 
     @Test
+    fun `read only every ten or thirty minutes, it is told as large as it is`() {
+        for (every in listOf(5, 10, 30)) {
+            val life = MadeUpPulse(84)
+            val chance = Random(every)
+            // At any minute: the reading of before it often stands for its first minutes too, and the one after it for its last.
+            val messages = (0 until 84 step 2).map { life.at(it, "08:00") + chance.nextInt(13 * 60) * 60L }.map { Span(it, it + 1_200) }
+            val found = life.raise(messages, 10.0).of(messages, every = every)
+            assertEquals(Answer.HIGHER, found.answer)
+            assertEquals(10.0, found.by!!.value, 0.5, "every $every")
+            val read = messages.filter { one -> (one.start until one.end step 60).any { (it - life.at(0, "00:00")) / 60 % every == 0L } }
+            assertEquals(read.asReversed(), found.moments.filter { it.pulse != null }.map { it.span }, "the others are between two readings")
+            assertEquals(read.size, found.days)
+            assertEquals(0, found.alone)
+        }
+    }
+
+    @Test
+    fun `what was read right before or after it is no part of it, nor the other way round`() {
+        val life = MadeUpPulse(84)
+        // Read at 9:30, at 10:00, in it at 10:30, at 11:00 and at 11:30.
+        val moments = life.mondays("10:05", "10:35")
+        val course = life.raise(moments, 12.0).course(moments, every = 30)
+        fun List<Estimate?>.told() = map { it?.value?.let(Math::round)?.toInt() }
+        assertEquals(listOf(null, 0, null, 0), course.before.told())
+        assertEquals(listOf(null, 12), course.during.told())
+        assertEquals(listOf(null, 0, null, 0), course.after.told())
+    }
+
+    @Test
+    fun `nor does it say how the minutes that it stands for usually are`() {
+        val life = MadeUpPulse(84)
+        // On two days of the week the reading of 10:30 is one of it, and stands for 10:16 and on. On Mondays it is over before.
+        val high = (0 until 84).filter { it % 7 == 1 || it % 7 == 3 }.map { life.span(it, "10:20", "10:40") }
+        val mondays = life.mondays("09:50", "10:15")
+        val told = life.raise(high, 40.0).of(high + mondays, every = 30).moments.filter { it.span in mondays }
+        assertEquals(12, told.size)
+        told.forEach { assertEquals(0.0, it.by!!, 0.5) }
+    }
+
+    @Test
     fun `what else was there in half of its moments or more`() {
         val life = MadeUpPulse(84)
         val meetings = life.mondays()
