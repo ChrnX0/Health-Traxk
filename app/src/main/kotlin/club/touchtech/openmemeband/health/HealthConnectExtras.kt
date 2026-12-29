@@ -8,6 +8,7 @@ import androidx.health.connect.client.records.ExerciseCompletionGoal
 import androidx.health.connect.client.records.ExerciseLap
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.PlannedExerciseBlock
 import androidx.health.connect.client.records.PlannedExerciseSessionRecord
@@ -111,7 +112,7 @@ internal object HealthConnectExtras {
     fun id(row: ExternalRow): String = "${row.kind}-${row.uid}"
 
     /**
-     * What the person's own scale or monitor measured of one kind. Its other numbers and the monitor's warnings have no place there. A device whose clock is
+     * What the person's own scale or monitor measured of one kind, or the person typed. Its other numbers and the monitor's warnings have no place there. A device whose clock is
      * ahead tells of hours yet to come, which Health Connect refuses: those wait until it is [now] that late.
      */
     fun measured(rows: List<ExternalRow>, now: Long, meta: (String) -> Metadata): List<Made> = rows.map { row ->
@@ -121,6 +122,7 @@ internal object HealthConnectExtras {
             val zone = row.tz?.let(::offsetOf)
             if (row.start > now) null else when (row.kind) {
                 "weight" -> WeightRecord(at, zone, Mass.kilograms(row.value), meta(id))
+                "height" -> HeightRecord(at, zone, Length.meters(row.value / 100), meta(id))
                 "body_fat" -> BodyFatRecord(at, zone, Percentage(row.value), meta(id))
                 "bmr" -> BasalMetabolicRateRecord(at, zone, Power.kilocaloriesPerDay(row.value), meta(id))
                 "pressure" -> BloodPressureRecord(at, zone, meta(id), Pressure.millimetersOfMercury(row.value), Pressure.millimetersOfMercury(row.value2 ?: 0.0))
