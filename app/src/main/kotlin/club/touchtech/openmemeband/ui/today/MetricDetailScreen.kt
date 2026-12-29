@@ -768,7 +768,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
     item(key = "settings") {
         val navigator = nav
         val hr = x.bandSettings[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it) }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_hr_settings), heartSettingsLine(hr)) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), heartSettingsLine(hr)) {
             navigator.push(Route.SettingsSub(SettingsPage.HEART_RATE))
         }
     }
@@ -997,7 +997,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                 stringResource(if (s.relaxReminder) R.string.today_relax_on else R.string.today_relax_off),
             )
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_stress_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.STRESS))
         }
     }
@@ -1302,7 +1302,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
             stringResource(R.string.today_sub, mode, alert)
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_spo2_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
         }
     }

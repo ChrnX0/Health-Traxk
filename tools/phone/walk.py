@@ -40,14 +40,14 @@ BAND, KEY, ORDERS = "Xiaomi Smart Band 10 BB01", "00112233445566778899aabbccddee
 RECORDED = 595
 # What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
 # app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
-FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
+FORGETS = {"Entrar no myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
 # What Hoje says once a damaged history was brought back.
 MENDED = "O seu histórico foi recuperado"
 # What it says while the phone has no room for what was changed, the pile that fills the phone, and where something always fits: in its memory.
 FULL, PILE, SHELF = "O celular está sem espaço", "/data/local/tmp/pile", "/mnt/walk"
 # What people choose is kept in files of three kinds. On a full phone one choice of each kind is made, by these ways, and lands in these files.
 CHOICES = {
-    "Treinos > Planejar > Planejar treino > Salvar": "files/training_plan.json",
+    "Treinos > Calendário > Planejar treino > Salvar": "files/training_plan.json",
     "Controle > Clima e música > Mostrar °F na pulseira": "files/datastore/features.preferences_pb",
     "Controle > Conexão > Economizar bateria ao sincronizar": "shared_prefs/activity_sync.xml",
 }

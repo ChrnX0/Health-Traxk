@@ -168,7 +168,6 @@
     <string name="sleep_no_hrv_beats">The band didn’t send the time between beats for this night, and HRV comes from it</string>
     <string name="sleep_no_hrv_steady">Your heart varied less than the band can tell</string>
     <string name="sleep_no_hrv_few">There was less than an hour of clean beats, and HRV takes at least that</string>
-    <string name="sleep_no_hrv_settings">Settings</string>
     <string name="sleep_no_hrv_close">Hide</string>
     <!-- Today: card shown once after an update that works out the HRV of all nights in another way -->
     <string name="hrv_scale_title">Your overnight HRV has a new scale</string>

@@ -393,7 +393,7 @@ class ExportsTest : InTheMorning() {
         noRoom()
         open()
         go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
-        tap("Compartilhar registros")
+        tap("Compartilhar relatório")
         assertSees("Não foi possível exportar o arquivo.")
     }
 

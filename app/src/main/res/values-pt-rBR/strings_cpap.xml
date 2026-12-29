@@ -9,7 +9,6 @@
     <string name="cpap_intro">As noites do seu CPAP da ResMed, aqui e na página do sono: quanto tempo você usou, a hora de cada pausa na respiração e quanto ar escapou da máscara. Sem cartão de memória: tudo vem da conta que você já usa no app myAir.</string>
     <string name="cpap_risk">O caminho não é oficial</string>
     <string name="cpap_risk_sub">Os termos da ResMed não preveem que outro app leia sua conta, e ela pode suspendê-la. Se o site dela mudar, isto para de funcionar.</string>
-    <string name="cpap_sign_in">Entrar na conta do myAir</string>
 
     <!-- A entrada na conta -->
     <string name="cpap_enter">Entrar no myAir</string>

@@ -1544,7 +1544,7 @@ private fun NoHrvCard(why: NoHrv, onSettings: () -> Unit, onInfo: () -> Unit, on
         },
     ),
     action = when (why) {
-        NoHrv.NO_BEATS -> stringResource(R.string.sleep_no_hrv_settings)
+        NoHrv.NO_BEATS -> stringResource(R.string.set_sleep_tracking_title)
         NoHrv.TOO_STEADY -> stringResource(R.string.ux_explain)
         NoHrv.FEW_BEATS -> null
     },

@@ -29,7 +29,7 @@
     <string name="traxk_diary_factor_noise">Barulho</string>
     <string name="traxk_diary_factor_nap">Cochilo</string>
 
-    <string name="traxk_adjust_title">Ajustar horário do sono</string>
+    <string name="traxk_adjust_title">Ajustar horários do sono</string>
     <string name="traxk_adjust_action">Ajustar horários</string>
     <string name="traxk_adjust_badge">Ajustado manualmente\u00A0· original preservado</string>
     <string name="traxk_adjust_body">Ajuste início e fim se a pulseira confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Os novos horários valem em todo lugar: Hoje, Histórico, widget, médias e relatórios. Se o envio à Conexão Saúde estiver ligado, eles substituem os enviados antes.</string>
@@ -679,6 +679,7 @@
     <string name="traxk_keep_confirm_button">Apagar os mais antigos</string>
     <string name="traxk_keep_backups">O Google Drive guarda uma única cópia, substituída a cada backup, e os backups salvos em arquivo ficam sob seu controle. Por isso nenhum dos dois tem prazo aqui.</string>
     <string name="traxk_report_title">Relatório de diagnóstico</string>
+    <string name="traxk_report_share">Compartilhar relatório</string>
     <string name="traxk_report_intro">Escolha o que entra. Cada parte aparece exatamente como será compartilhada; a versão do app e a hora sempre vão junto.</string>
     <string name="traxk_report_show">Mostrar</string>
     <string name="traxk_report_hide">Ocultar</string>
@@ -731,7 +732,6 @@
     <string name="traxk_learned_zones_none">Nenhum esporte</string>
     <string name="traxk_learned_adjusted">Noites que você corrigiu</string>
     <string name="traxk_learned_adjusted_none">Nenhuma</string>
-    <string name="traxk_learned_tips">Dicas que você testou</string>
     <string name="traxk_learned_tips_sub">O que ajudou e o que não ajudou</string>
     <string name="traxk_learned_note">Essas referências vêm só dos dias recentes neste celular e mudam com eles. Não são metas nem diagnóstico.</string>
     <string name="traxk_prefs_export">Exportar só os ajustes</string>

@@ -190,7 +190,6 @@
     <string name="alerts_when_off">As notificações estão desligadas</string>
     <string name="alerts_when_off_sub">O que você escolher aqui passa a valer quando estiverem ligadas</string>
     <string name="app_name">Health-Traxk</string>
-    <string name="band_add_city_title">Adicionar uma cidade</string>
     <string name="band_add_named">Adicionar %1$s</string>
     <string name="band_ahead">%1$s à frente</string>
     <string name="band_alarm_deleted">Alarme excluído</string>
@@ -625,7 +624,6 @@
     <string name="prof_sex">Sexo (para estimar calorias)</string>
     <string name="prof_standing">Horas em pé</string>
     <string name="prof_steps">Passos diários</string>
-    <string name="prof_title">Perfil e metas</string>
     <string name="prof_weight">Peso (kg)</string>
     <string name="prof_weight_measured">Medido por %1$s</string>
     <string name="qr_limit">A pulseira guarda até %1$d. Use textos curtos; os longos são cortados.</string>
@@ -730,8 +728,8 @@
     <string name="settings_data_files_body">Leia os arquivos novamente após uma atualização do app ou compartilhe-os para ajudar a decifrar o formato.</string>
     <string name="settings_data_files_title">Arquivos da pulseira</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Compartilhar registros\u00A0· %1$,d\u00A0mensagem não tratada</item>
-        <item quantity="other">Compartilhar registros\u00A0· %1$,d\u00A0mensagens não tratadas</item>
+        <item quantity="one">Relatório de diagnóstico\u00A0· %1$,d\u00A0mensagem não tratada</item>
+        <item quantity="other">Relatório de diagnóstico\u00A0· %1$,d\u00A0mensagens não tratadas</item>
     </plurals>
     <string name="settings_footer">Health-Traxk %1$s\u00A0· código aberto (GPLv3)</string>
     <string name="settings_goal_calories">%1$s\u00A0kcal</string>

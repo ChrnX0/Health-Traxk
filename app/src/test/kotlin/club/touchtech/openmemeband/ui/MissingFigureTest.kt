@@ -78,6 +78,6 @@ class MissingFigureTest : InTheMorning() {
         open()
         go(Route.WeatherMusic)
         assertSees("Clima desativado")
-        assertEquals(listOf("Clima", "Clima desativado"), written().takeWhile { it != "Clima na pulseira" })
+        assertEquals(listOf("Clima e música", "Clima desativado"), written().takeWhile { it != "Clima na pulseira" })
     }
 }

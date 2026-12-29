@@ -107,7 +107,6 @@
     <string name="inspector_send">Send request</string>
     <string name="inspector_not_connected">Connect first.</string>
     <string name="inspector_clear">Clear</string>
-    <string name="share_logs">Share logs</string>
     <string name="find_channel">Find phone</string>
     <string name="find_channel_desc">Shown only while the band is making the phone ring.</string>
     <string name="find_phone_title">Looking for this phone</string>
@@ -163,7 +162,6 @@
     <string name="set_sleep_breathing_sub">Checks breathing during sleep by the blood oxygen</string>
     <string name="set_sleep_resp_rate">Sleep respiratory rate</string>
     <string name="set_lock">Lock when taken off</string>
-    <string name="prof_title">Profile and goals</string>
     <string name="prof_none">Not set here. The band keeps what Mi Fitness last sent until you save a profile.</string>
     <string name="prof_edit">Edit profile and goals</string>
     <string name="prof_set">Set profile and goals</string>

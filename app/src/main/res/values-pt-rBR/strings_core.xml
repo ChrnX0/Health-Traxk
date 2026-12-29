@@ -91,7 +91,7 @@
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_off">Desativado</string>
-    <string name="settings_profile">Perfil</string>
+    <string name="settings_profile">Perfil e metas</string>
     <string name="settings_profile_height">Altura</string>
     <string name="settings_profile_weight">Peso</string>
     <string name="settings_profile_sex">Sexo</string>
@@ -100,7 +100,7 @@
     <string name="settings_data_hub_sub_fallback">Histórico, backup e exportação</string>
     <string name="settings_connection_hub_title">Conexão</string>
     <string name="settings_developer_hub_title">Diagnóstico e desenvolvedor</string>
-    <string name="settings_developer_hub_sub">Compartilhar registros e inspecionar mensagens</string>
+    <string name="settings_developer_hub_sub">Relatório de diagnóstico e mensagens da pulseira</string>
     <string name="settings_dev_section_troubleshooting">Solução de problemas</string>
     <string name="settings_dev_section_protocol">Protocolo</string>
     <string name="settings_hc_last">Último envio: %1$s</string>

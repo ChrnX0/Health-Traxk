@@ -22,7 +22,7 @@
     <string name="ux_details_section">In detail</string>
     <string name="ux_tools">Tools</string>
     <string name="ux_tool_breathe">Breathe</string>
-    <string name="ux_tool_symptom">Symptom</string>
+    <string name="ux_tool_symptom">Symptoms</string>
     <string name="ux_tool_rest">Measure at rest</string>
     <string name="ux_tool_all">All</string>
     <string name="ux_recovery_none">Recovery needs a night with HRV. Wear the band to sleep and sync it in the morning.</string>
@@ -34,9 +34,9 @@
     <string name="ux_sleep_readings_sub">Breathing, times awake and how much was recorded</string>
     <string name="ux_diary_more">Add details</string>
     <string name="ux_explore">Explore your data</string>
-    <string name="ux_workouts_plan">Plan</string>
+    <string name="ux_workouts_plan">Calendar</string>
     <string name="ux_workouts_strength">Strength log</string>
-    <string name="ux_workouts_zones">Heart zones</string>
+    <string name="ux_workouts_zones">Zones</string>
     <string name="ux_workouts_week_none">No workouts yet</string>
     <string name="ux_workouts_weeks">Last %1$d\u00A0weeks</string>
     <string name="ux_workout_compare">Compare</string>

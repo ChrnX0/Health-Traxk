@@ -257,10 +257,10 @@ class StringsTest {
         val hard = mapOf(
             "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
                 "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
-                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono|\\bresp\\.|\\bppm\\b|VFC \\(RMSSD\\)",
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono|\\bresp\\.|\\bppm\\b|VFC \\(RMSSD\\)|janela d[eo] sono",
             "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
-                "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)",
+                "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)|\\bsleep window",
         )
         assertEquals("say it as you would to a friend in", "", found(hard).joinToString("\n"))
     }

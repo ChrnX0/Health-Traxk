@@ -28,7 +28,7 @@
     <string name="traxk_diary_factor_noise">Noise</string>
     <string name="traxk_diary_factor_nap">Daytime nap</string>
 
-    <string name="traxk_adjust_title">Adjust sleep window</string>
+    <string name="traxk_adjust_title">Adjust sleep times</string>
     <string name="traxk_adjust_action">Adjust times</string>
     <string name="traxk_adjust_badge">Manually adjusted\u00A0· original preserved</string>
     <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. The new times count everywhere: Today, Trends, the widget, the averages and the reports. If Health Connect export is on, they replace the ones sent before.</string>
@@ -595,7 +595,7 @@
     <string name="traxk_symptom_medians">With it: %1$s (%2$s)\u00A0· without: %3$s (%4$s)</string>
     <string name="traxk_symptom_compare_note">Each number is the middle value of the last %1$d\u00A0days. A difference here doesn’t show what causes what.</string>
     <string name="traxk_symptom_note">The diary stays on this phone and in your backups. It doesn’t replace medical advice: for strong or lasting symptoms, talk to a health professional.</string>
-    <string name="traxk_tip_title">Tips I’m trying</string>
+    <string name="traxk_tip_title">Tips you’re trying</string>
     <string name="traxk_tip_field">What will you try?</string>
     <string name="traxk_tip_after">Ask me after (days)</string>
     <string name="traxk_tip_add">Follow this tip</string>
@@ -678,6 +678,7 @@
     <string name="traxk_keep_confirm_button">Delete the older ones</string>
     <string name="traxk_keep_backups">Google Drive holds a single backup that each new one replaces, and backups saved to a file are yours to delete, so neither has a period here.</string>
     <string name="traxk_report_title">Diagnostic report</string>
+    <string name="traxk_report_share">Share report</string>
     <string name="traxk_report_intro">Choose what goes in. Each part is shown exactly as it will be shared; the app version and the time always go with it.</string>
     <string name="traxk_report_show">Show</string>
     <string name="traxk_report_hide">Hide</string>
@@ -730,7 +731,6 @@
     <string name="traxk_learned_zones_none">No sport</string>
     <string name="traxk_learned_adjusted">Nights you corrected</string>
     <string name="traxk_learned_adjusted_none">None</string>
-    <string name="traxk_learned_tips">Tips you tried</string>
     <string name="traxk_learned_tips_sub">What helped and what didn’t</string>
     <string name="traxk_learned_note">These references come only from recent days on this phone and move with them. They are not targets or a diagnosis.</string>
     <string name="traxk_prefs_export">Export only the settings</string>

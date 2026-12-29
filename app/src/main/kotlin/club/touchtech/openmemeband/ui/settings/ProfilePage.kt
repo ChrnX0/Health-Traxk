@@ -226,7 +226,7 @@ internal fun ProfileEditorSheet(
     }
 
     OmbSheet(onDismiss) {
-        SheetHead(stringResource(R.string.prof_title))
+        SheetHead(stringResource(if (current == null) R.string.prof_set else R.string.prof_edit))
         TwoFields(R.string.prof_height, R.string.prof_weight, { label, room -> NumberField(label, height, { height = it }, room, max = 7) }) { label, room ->
             NumberField(label, weight, { weight = it }, room, max = 7, decimal = true)
         }

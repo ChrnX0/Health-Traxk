@@ -114,7 +114,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
         } else {
             if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
             card("risk") { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
-            card("sign-in") { PillButton(stringResource(R.string.cpap_sign_in), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
+            card("sign-in") { PillButton(stringResource(R.string.cpap_enter), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
             if (nights.isNotEmpty()) card("erase") { LineButton(stringResource(R.string.cpap_erase), { erasing = true }, Modifier.onPage(), erases = true) }
         }
         card("notes") {
