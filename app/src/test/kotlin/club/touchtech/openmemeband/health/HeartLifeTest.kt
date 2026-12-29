@@ -127,7 +127,8 @@ class HeartLifeTest {
         val course = life.course(board)
         assertEquals(listOf(0.0, 0.0, 0.0, 0.0), course.before.map { it!!.value })
         assertEquals(listOf(10.0, 10.0, 10.0, 10.0), course.during.map { it!!.value })
-        assertEquals(listOf(LifeThing(Kind.MEETINGS), LifeThing(Kind.MET, "chefe")), life.along(board).map { it.first }.sortedBy { it.kind })
+        // That a meeting is one of all meetings goes without saying.
+        assertEquals(listOf(LifeThing(Kind.MET, "chefe")), life.along(board).map { it.first })
     }
 
     @Test

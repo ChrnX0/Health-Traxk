@@ -38,15 +38,20 @@
     <!-- The lists -->
     <string name="movers_speeds">Speeds it up</string>
     <string name="movers_calms">Calms it</string>
-    <string name="movers_same">Makes no difference</string>
-    <string name="movers_scale">Zero is your usual at that time. The bar shows where the difference should be.</string>
+    <string name="movers_same">Hardly any difference</string>
+    <string name="movers_scale">Difference in bpm. Zero is your usual at that time, and the bar shows where it should be.</string>
     <string name="movers_days_of">%1$d\u00A0of\u00A0%2$d\u00A0days</string>
     <string name="movers_always">there nearly every day at that time</string>
+    <!-- Under a meeting: "Always with Ana, Bia, and 5 more". -->
+    <string name="movers_always_with">Always with %1$s</string>
+    <string name="movers_and_more">%1$d more</string>
     <string name="movers_seldom">The band reads your pulse every %1$d\u00A0min. With a reading every minute, small differences show up in fewer days, but that uses the most battery.</string>
     <string name="movers_latest">Latest moments</string>
     <string name="movers_latest_note">Each one is a single time, and may be chance.</string>
     <string name="movers_all">All that was compared</string>
-    <string name="movers_all_sub">%1$,d\u00A0with no difference and %2$,d\u00A0still open</string>
+    <string name="movers_all_sub">%1$,d\u00A0with hardly any difference and %2$,d\u00A0still open</string>
+    <string name="movers_search">Search by name</string>
+    <string name="movers_search_none">Nothing found for “%1$s”.</string>
     <string name="movers_topic_all">All</string>
     <string name="movers_topic_events">Events</string>
     <string name="movers_topic_people">People</string>
@@ -128,7 +133,7 @@
     <string name="movers_quicker">Your heart beats %1$s faster</string>
     <string name="movers_slower">Your heart beats %1$s slower</string>
     <string name="movers_told_note">Compared with your usual at the same time. Going by %1$s, the difference is likely %2$s.</string>
-    <string name="movers_no_change">It doesn\'t change your pulse</string>
+    <string name="movers_no_change">Hardly any difference to your pulse</string>
     <string name="movers_no_change_note">Going by %1$s, the difference is likely %2$s, too little to notice</string>
     <string name="movers_open_note">Going by %1$s, the difference is likely %2$s, and may be chance. With more days, that range gets narrower.</string>
     <string name="movers_few_note">It happened on %1$s that can be compared, and %2$d are needed</string>
@@ -141,6 +146,7 @@
     <string name="movers_part_before">%1$s before</string>
     <string name="movers_part_during">%1$s after it began</string>
     <string name="movers_part_after">%1$s after it ended</string>
+    <string name="movers_legend_difference">Difference in bpm</string>
     <string name="movers_legend_usual">Your usual at that time</string>
     <string name="movers_legend_margin">Where the difference should be</string>
     <string name="movers_along">Usually comes with it</string>
@@ -153,6 +159,7 @@
     <string name="movers_name_example">Office, gym…</string>
     <string name="movers_map">See on the map</string>
     <string name="movers_map_sub">Opens in another app, which gets the place without its name</string>
+    <string name="movers_map_none">No maps app installed</string>
     <string name="movers_leave">Leave out</string>
     <string name="movers_leave_q">Leave %1$s out? What was noted of it is deleted, and nothing more is noted or compared.</string>
     <string name="movers_leave_person_q">Leave %1$s out? The messages and app calls noted are deleted, and nothing more is noted or compared: no messages, no calls, no events.</string>

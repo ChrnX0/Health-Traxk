@@ -31,7 +31,7 @@ class WholeMusclesTest : WholeTexts() {
             tap(told(R.string.muscle_shoulders))
             assertSees(LONG)
             assertSees(told(R.string.muscle_half))
-            week + still().map { "muscle: $it" }
+            week + (still() + heldCharts()).map { "muscle: $it" }
         }
     }
 

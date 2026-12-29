@@ -5,8 +5,8 @@ import java.util.Locale
 
 /** Something of a person's days that their pulse may go along with. [key] tells those of a kind apart, and is empty where there is only one. */
 public data class LifeThing(val kind: Kind, val key: String = "") {
-    /** Those of a [group] are first looked at as a whole: see [HeartMovers.of]. */
-    public enum class Kind(public val group: Group) {
+    /** Those of a [group] are first looked at as a whole: see [HeartMovers.of]. [whole] is there whenever one of this kind is. */
+    public enum class Kind(public val group: Group, public val whole: Kind? = null) {
         /** All of them together, whatever and whoever they were with. */
         MEETINGS(Group.GENERAL),
         CALLS(Group.GENERAL),
@@ -17,18 +17,18 @@ public data class LifeThing(val kind: Kind, val key: String = "") {
         OUT(Group.GENERAL),
 
         /** What is in the calendar under one title. */
-        MEETING(Group.MEETING),
+        MEETING(Group.MEETING, MEETINGS),
 
         /** To be with somebody, to talk with them and to read them aren't the same, so each is a thing of its own. */
-        MET(Group.PERSON),
-        CALLED(Group.PERSON),
-        WROTE(Group.PERSON),
+        MET(Group.PERSON, MEETINGS),
+        CALLED(Group.PERSON, CALLS),
+        WROTE(Group.PERSON, MESSAGES),
 
         /** Any message in a chat of several people. */
-        CHAT(Group.PERSON),
+        CHAT(Group.PERSON, MESSAGES),
         APP(Group.APP),
-        PLACE(Group.PLACE),
-        ARTIST(Group.ARTIST),
+        PLACE(Group.PLACE, OUT),
+        ARTIST(Group.ARTIST, MUSIC),
     }
 
     public enum class Group { GENERAL, MEETING, PERSON, APP, PLACE, ARTIST }
@@ -62,8 +62,8 @@ public class LifeMoments private constructor(
 
         fun add(kind: LifeThing.Kind, name: String, span: Span) {
             val said = said(name)
-            if (said.isEmpty()) return
             val thing = LifeThing(kind, keyOf(said))
+            if (thing.key.isEmpty()) return
             add(thing, span)
             if (span.start >= (names[thing]?.first ?: Long.MIN_VALUE)) names[thing] = span.start to said
         }
@@ -155,10 +155,11 @@ public class LifeMoments private constructor(
             }
         }
 
-        /** The same name written in another way is the same thing. WhatsApp puts a "~" before those that aren't among the contacts. */
-        public fun keyOf(name: String): String = said(name).lowercase(Locale.ROOT)
+        /** The same name written in another way is the same thing: with other capitals, or a phone number with dashes of another kind. */
+        public fun keyOf(name: String): String = said(name).replace(UNSEEN, "").replace(DASHES, "-").lowercase(Locale.ROOT)
 
-        private fun said(name: String): String = name.trim().trimStart('~').replace(SPACES, " ").trim()
+        /** Without what is no part of the name: the "~" that WhatsApp puts before those that aren't among the contacts, and marks that only say which way to read. */
+        private fun said(name: String): String = name.replace(READING_WAYS, "").trim().trimStart('~').replace(SPACES, " ").trim()
 
         /** "Class 3" and "Class 4", or "Review 05/12" and "Review 05/19", are the same thing on two days. */
         internal fun withoutNumber(title: String): String {
@@ -173,6 +174,11 @@ public class LifeMoments private constructor(
 
         private const val LEAST_LETTERS = 3
         private val SPACES = Regex("[\\s\\u00A0]+")
+        private val DASHES = Regex("\\p{Pd}")
+        private val READING_WAYS = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+
+        /** What joins two pictures into one, or gives one its colours, is drawn with a name and tells no two names apart. */
+        private val UNSEEN = Regex("[\\p{Cf}\\uFE0E\\uFE0F]")
 
         /** A date, an hour or a count at the end, with what sets it apart from the words. */
         private val NUMBERED = Regex("(?:[\\s#(\\[\\-–—_:,.|/]|\\bn[º°.])+\\d[\\d/.:h\\-]*[)\\]]?\\s*$", RegexOption.IGNORE_CASE)

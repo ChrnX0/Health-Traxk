@@ -1,11 +1,15 @@
 package club.touchtech.openmemeband.ui.movers
 
 import android.Manifest
-import androidx.activity.compose.LocalActivity
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
@@ -20,6 +24,7 @@ import club.touchtech.openmemeband.ui.alerts.openUsageSettings
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PermissionSheetContent
 import club.touchtech.openmemeband.ui.components.PermissionSpec
+import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 
 /** What Android has to allow before anything is known of this source. */
 internal val MomentSource.access: Access
@@ -90,14 +95,14 @@ private val Asked.permissions: Array<String>
 @Composable
 internal fun MomentAccessSheet(asking: MomentSource?, ask: (MomentSource?) -> Unit) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
+    var askedAt by rememberSaveable { mutableLongStateOf(0) }
     val question = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         val needed = Asked.entries.mapNotNull { it.permissions.firstOrNull() }.firstOrNull { it in answers }
         when {
             // Nobody answered: the question was put away with the page.
             needed == null -> Unit
-            // After a second no Android has no more questions, and the switch is only in its settings.
-            answers[needed] == false -> if (activity?.shouldShowRequestPermissionRationale(needed) == false) context.openAppInfo()
+            // Refused for good before, Android asks nothing and says no at once: only its settings can change that.
+            answers[needed] == false -> if (SystemClock.elapsedRealtime() - askedAt < NOBODY_ANSWERS_MS) context.openAppInfo()
             needed == Manifest.permission.ACCESS_FINE_LOCATION && !PlaceWatch.allowed(context) -> ask(MomentSource.PLACES)
         }
     }
@@ -128,7 +133,10 @@ internal fun MomentAccessSheet(asking: MomentSource?, ask: (MomentSource?) -> Un
                 when (asked) {
                     Asked.NOTICES -> context.openListenerSettings()
                     Asked.APPS -> context.openUsageSettings()
-                    else -> question.launch(asked.permissions)
+                    else -> {
+                        askedAt = SystemClock.elapsedRealtime()
+                        question.launch(asked.permissions)
+                    }
                 }
             },
             onLater = close,

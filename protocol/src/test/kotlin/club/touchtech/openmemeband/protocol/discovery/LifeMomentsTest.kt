@@ -48,6 +48,20 @@ class LifeMomentsTest {
     }
 
     @Test
+    fun `a number is the same one with other dashes and with marks that nobody sees`() {
+        // As a phone writes it in its list of calls, and as an app does that marks which way it is read.
+        val written = listOf("+55 11 98765-4321", "\u202A+55 11 98765\u20114321\u202C", "\u2066+55\u00A011\u00A098765\u20134321\u2069", "~\u200E+55 11 98765-4321")
+        assertEquals(setOf("+55 11 98765-4321"), written.map(LifeMoments::keyOf).toSet())
+        val told = LifeMoments.of(calls = listOf(Call(span(0, 10), written[1])), messages = listOf(Message(500_000, written[0])), until = end)
+        assertEquals("+55 11 98765\u20114321", told.names.getValue(LifeThing(Kind.CALLED, "+55 11 98765-4321")))
+        assertEquals("+55 11 98765-4321", told.names.getValue(LifeThing(Kind.WROTE, "+55 11 98765-4321")))
+        // A heart is the same heart in black or in colour, and is still drawn as it was written.
+        assertEquals(LifeMoments.keyOf("Ana \u2764"), LifeMoments.keyOf("Ana \u2764\uFE0F"))
+        assertEquals(listOf("Ana \u2764\uFE0F"), LifeMoments.of(messages = listOf(Message(500_000, "Ana \u2764\uFE0F")), until = end).names.values.toList())
+        assertEquals(setOf(LifeThing(Kind.MESSAGES)), LifeMoments.of(messages = listOf(Message(500_000, "\u200D")), until = end).things.keys)
+    }
+
+    @Test
     fun `a trip, a shift and what has no time or name are no meetings`() {
         val told = LifeMoments.of(listOf(Meeting(span(0, 481), "Trip"), Meeting(span(600, 600), "Reminder"), Meeting(span(700, 730), "  ")), until = end)
         assertEquals(mapOf(LifeThing(Kind.MEETINGS) to listOf(span(700, 730))), told.things)

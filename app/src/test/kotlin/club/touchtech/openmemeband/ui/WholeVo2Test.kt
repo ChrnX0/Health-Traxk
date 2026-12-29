@@ -39,7 +39,7 @@ class WholeVo2Test : WholeTexts() {
             assertSees(told(R.string.vo2_exercise))
             tap(told(R.string.ux_explain))
             assertSees(told(R.string.vo2_how_limits))
-            val page = still().map { "page: $it" }
+            val page = (still() + heldCharts()).map { "page: $it" }
             tap(told(R.string.vo2_exercise))
             assertSees(told(R.string.vo2_ask))
             tab + page + still().map { "sheet: $it" }

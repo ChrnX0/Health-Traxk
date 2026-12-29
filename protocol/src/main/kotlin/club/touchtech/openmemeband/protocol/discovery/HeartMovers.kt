@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.protocol.discovery
 
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
-import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.PULLED_IN_SD
@@ -73,6 +72,9 @@ public object HeartMovers {
     /** Less than one beat between two days says nothing. */
     private const val STEP = 1.0
 
+    /** Something else is usually there with a thing when it is in this much of its moments, and in so much less of the same hours without it. */
+    private const val USUALLY = 0.5
+
     /** The parts that [course] tells of: quarters of an hour. */
     private const val QUARTER_MIN = 15
     private const val MOST_QUARTERS = 12
@@ -89,8 +91,11 @@ public object HeartMovers {
         /** Whether it counts for what is told of all of them: it has [by], and its day isn't marked as unusual. */
         val counts: Boolean,
     ) {
+        /** What the screens print of [range]. */
+        public val whole: IntRange? get() = range?.integers()
+
         /** Where [pulse] falls, both as printed. */
-        public val position: PersonalRange.Position? get() = if (pulse == null) null else range?.integers()?.position(pulse)
+        public val position: PersonalRange.Position? get() = if (pulse == null) null else whole?.position(pulse)
     }
 
     public data class Found(
@@ -104,7 +109,13 @@ public object HeartMovers {
         val alone: Int,
         /** Newest first. */
         val moments: List<Moment>,
-    )
+    ) {
+        /** Whether there is a difference to tell. */
+        public val told: Boolean get() = answer == Answer.HIGHER || answer == Answer.LOWER
+
+        /** Whether this difference may be due to an [other] thing that was there too. It isn't when that one makes none of its own, or the opposite one. */
+        public fun mayBeDueTo(other: Found): Boolean = told && (other.answer == Answer.UNKNOWN || other.answer == answer)
+    }
 
     /** How the pulse goes from an hour before to an hour after, by how far it is above what is usual at that hour. A part that too few days tell of is null. */
     public data class Course(
@@ -138,30 +149,11 @@ public object HeartMovers {
         Days(pulse, unusual, calendar).course(moments)
 
     /**
-     * What else was there in at least half of the moments of [one], the most often first, with the share of them that it was there in. Any of it could be what
-     * made the difference.
+     * What else is usually there with [one], the most often first, with the share of its moments that it was in. Any of it could be what makes the difference.
+     * What is there nearly as often at those hours of the other days can't be, for it is on both sides.
      */
-    public fun <K> along(things: Map<K, List<Span>>, one: K): List<Pair<K, Double>> {
-        val moments = joined(things.getValue(one).sortedBy { it.start })
-        if (moments.isEmpty()) return emptyList()
-        return things.entries.filter { it.key != one }.mapNotNull { (key, spans) ->
-            val others = joined(spans.sortedBy { it.start })
-            var next = 0
-            val shared = moments.count { moment ->
-                while (next < others.size && others[next].end <= moment.start) next++
-                var seconds = 0L
-                var at = next
-                while (at < others.size && others[at].start < moment.end) seconds += SessionOverlap.shared(moment, others[at++])
-                seconds > 0 && seconds >= minOf(LEAST_MIN * 60L, moment.seconds / 2)
-            }
-            (key to shared.toDouble() / moments.size).takeIf { shared * 2 >= moments.size }
-        }.sortedByDescending { it.second }
-    }
-
-    /** The [spans], sorted, with those that touch as one. */
-    private fun joined(spans: List<Span>): List<Span> = buildList {
-        for (span in spans) if (isNotEmpty() && span.start <= last().end) set(size - 1, Span(last().start, maxOf(last().end, span.end))) else add(span)
-    }
+    public fun <K> along(pulse: PulseWithoutSteps, things: Map<K, List<Span>>, one: K, unusual: Set<Long>, calendar: WorkCalendar): List<Pair<K, Double>> =
+        Days(pulse, unusual, calendar).along(things, one)
 
     /** How much of what set the hour before a moment apart is still there, on average, in the [minutes] that begin [after] minutes into it. */
     private fun stillThere(after: Int, minutes: Int): Double =
@@ -170,6 +162,16 @@ public object HeartMovers {
     /** Minutes of the pulse, by their place in it. */
     private class Stretch(val from: Int, val until: Int, val span: Span) {
         val length: Int get() = until - from
+    }
+
+    /** Whether something that was there in these stretches, which are in order, was there for enough of [one], or for as many minutes [later]. */
+    private fun List<Stretch>.with(one: Stretch, later: Int = 0): Boolean {
+        val from = one.from + later
+        val until = one.until + later
+        var shared = 0
+        var next = binarySearchBy(from + 1) { it.until }.let { if (it < 0) -it - 1 else it }
+        while (next < size && this[next].from < until) shared += minOf(until, this[next].until) - maxOf(from, this[next++].from)
+        return shared > 0 && shared >= minOf(LEAST_MIN, one.length / 2)
     }
 
     /** The average [pulse] of any stretch in one step. */
@@ -272,6 +274,20 @@ public object HeartMovers {
                 quarters { it.until },
                 minutes,
             )
+        }
+
+        fun <K> along(things: Map<K, List<Span>>, one: K): List<Pair<K, Double>> {
+            val ones = stretches(things.getValue(one))
+            without.outside(ones, AFTER_MIN)
+            val told = ones.map { it to hold(it, all, before = true) }.filter { (_, held) -> held.moment.counts }
+            if (told.isEmpty()) return emptyList()
+            return things.entries.filter { it.key != one }.mapNotNull { (key, moments) ->
+                val there = stretches(moments)
+                val share = told.count { (at, _) -> there.with(at) }.toDouble() / told.size
+                if (share < USUALLY) return@mapNotNull null
+                val otherwise = told.map { (at, held) -> held.others.count { there.with(at, (it - held.day) * DAY_MIN) }.toDouble() / held.others.size }.average()
+                (key to share).takeIf { share - otherwise >= USUALLY }
+            }.sortedByDescending { it.second }
         }
 
         /** The [moments] by their minutes, in order, with those that touch as one and without what is outside of all that was read. */

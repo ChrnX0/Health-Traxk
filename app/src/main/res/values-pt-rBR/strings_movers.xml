@@ -43,15 +43,20 @@
     <!-- As listas -->
     <string name="movers_speeds">Acelera</string>
     <string name="movers_calms">Acalma</string>
-    <string name="movers_same">Não muda</string>
-    <string name="movers_scale">Zero é o seu normal nessa hora. A barra mostra onde a diferença deve estar.</string>
+    <string name="movers_same">Quase sem diferença</string>
+    <string name="movers_scale">Diferença em bpm. Zero é o seu normal nessa hora, e a barra mostra onde ela deve estar.</string>
     <string name="movers_days_of">%1$d\u00A0de\u00A0%2$d\u00A0dias</string>
     <string name="movers_always">quase todo dia nessa hora</string>
+    <!-- Embaixo de um compromisso: "Sempre com Ana, Bia e mais 5". -->
+    <string name="movers_always_with">Sempre com %1$s</string>
+    <string name="movers_and_more">mais %1$d</string>
     <string name="movers_seldom">A pulseira mede o batimento a cada %1$d\u00A0min. Com uma medição por minuto, diferenças pequenas aparecem em menos dias, mas é o que mais gasta bateria.</string>
     <string name="movers_latest">Últimos momentos</string>
     <string name="movers_latest_note">Cada um é uma vez só, e pode ser acaso.</string>
     <string name="movers_all">Tudo o que foi comparado</string>
-    <string name="movers_all_sub">%1$,d\u00A0sem diferença e %2$,d\u00A0ainda sem resposta</string>
+    <string name="movers_all_sub">%1$,d\u00A0quase sem diferença e %2$,d\u00A0ainda sem resposta</string>
+    <string name="movers_search">Buscar pelo nome</string>
+    <string name="movers_search_none">Nada encontrado para “%1$s”.</string>
     <string name="movers_topic_all">Tudo</string>
     <string name="movers_topic_events">Compromissos</string>
     <string name="movers_topic_people">Pessoas</string>
@@ -138,7 +143,7 @@
     <string name="movers_quicker">Seu coração bate %1$s mais rápido</string>
     <string name="movers_slower">Seu coração bate %1$s mais devagar</string>
     <string name="movers_told_note">Comparado com o seu normal na mesma hora. Pela conta de %1$s, a diferença deve ser de %2$s.</string>
-    <string name="movers_no_change">Não muda o seu batimento</string>
+    <string name="movers_no_change">Quase sem diferença no seu batimento</string>
     <string name="movers_no_change_note">Pela conta de %1$s, a diferença deve ser de %2$s, pouco para notar</string>
     <string name="movers_open_note">Pela conta de %1$s, a diferença deve ser de %2$s, e pode ser acaso. Com mais dias, essa faixa diminui.</string>
     <string name="movers_few_note">Aconteceu em %1$s que dá para comparar, e são precisos %2$d</string>
@@ -151,6 +156,7 @@
     <string name="movers_part_before">%1$s antes</string>
     <string name="movers_part_during">%1$s depois do começo</string>
     <string name="movers_part_after">%1$s depois do fim</string>
+    <string name="movers_legend_difference">Diferença em bpm</string>
     <string name="movers_legend_usual">Seu normal nessa hora</string>
     <string name="movers_legend_margin">Onde a diferença deve estar</string>
     <string name="movers_along">Costuma vir junto</string>
@@ -163,6 +169,7 @@
     <string name="movers_name_example">Escritório, academia…</string>
     <string name="movers_map">Ver no mapa</string>
     <string name="movers_map_sub">Abre em outro app, que recebe o lugar sem o nome</string>
+    <string name="movers_map_none">Nenhum app de mapas instalado</string>
     <string name="movers_leave">Deixar de fora</string>
     <string name="movers_leave_q">Deixar %1$s de fora? O que foi anotado é apagado, e nada mais é anotado nem comparado.</string>
     <string name="movers_leave_person_q">Deixar %1$s de fora? As mensagens e as chamadas de apps anotadas são apagadas, e nada mais é anotado nem comparado: nem mensagens, nem chamadas, nem compromissos.</string>

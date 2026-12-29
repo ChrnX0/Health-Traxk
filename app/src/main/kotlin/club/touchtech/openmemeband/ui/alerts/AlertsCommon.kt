@@ -132,9 +132,8 @@ internal fun rememberDenied(): Set<Access> {
     return remember(resume) { Access.entries.filterNot { it.given(context) }.toSet() }
 }
 
-fun Context.openSafely(intent: Intent) {
-    runCatching { startActivity(intent) }
-}
+/** Opens it, or tells that this phone has nothing to open it with. */
+fun Context.openSafely(intent: Intent): Boolean = runCatching { startActivity(intent) }.isSuccess
 
 fun Context.openAppInfo() =
     openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))

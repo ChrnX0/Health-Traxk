@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.movers
 
+import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -31,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.discovery.Estimate
-import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.HeartMovers
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.rangeText
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -90,11 +91,28 @@ private val Kind.word: Int
 /** "Ana", "Lugar das 8:00 às 18:00", "Ouvir música". */
 @Composable
 internal fun Mover.called(): String =
-    name ?: hours?.let { (from, until) -> stringResource(R.string.movers_place_hours, clockText(from), clockText(until)) } ?: stringResource(thing.kind.word)
+    name?.replace(IN_A_NUMBER, HOLD) ?: hours?.let { (from, until) -> stringResource(R.string.movers_place_hours, clockText(from), clockText(until)) } ?: stringResource(thing.kind.word)
+
+/** Isn't seen, and keeps what comes after the dash of a phone number in one line with it. */
+internal const val HOLD = "\uFEFF"
+private val IN_A_NUMBER = Regex("(?<=\\d-)(?=\\d)")
 
 /** "Ao telefone", or null where [called] says it already. */
 @Composable
 internal fun Mover.about(): String? = if (name == null) null else stringResource(thing.kind.word)
+
+/** "Chamadas, músicas e lugares", as the phone's language puts a list together. */
+@Composable
+internal fun listed(all: List<String>): String = ListFormatter.getInstance(uiLocale()).format(all)
+
+/** "Ana e Bia", or "Ana, Bia e mais 5". */
+@Composable
+private fun List<Mover>.named(): String {
+    val names = map { it.called() }
+    return listed(if (size <= MOST_NAMED) names else names.take(MOST_NAMED - 1) + stringResource(R.string.movers_and_more, size - MOST_NAMED + 1))
+}
+
+private const val MOST_NAMED = 3
 
 internal val Mover.route: Route get() = Route.HeartMover(thing.kind, thing.key)
 
@@ -137,9 +155,6 @@ internal fun signed(beats: Int): String = if (beats == 0) "0" else (if (beats < 
 @Composable
 internal fun difference(beats: Double): String = stringResource(R.string.disc_unit_bpm, signed(beats.roundToInt()))
 
-/** Whether there is a difference to tell. */
-internal val HeartMovers.Found.told: Boolean get() = answer == Answer.HIGHER || answer == Answer.LOWER
-
 /** Both ends of where the difference should be, in whole beats. Of one that is [told], the margin leaves zero out, also once it is rounded. */
 internal fun Estimate.ends(told: Boolean): Pair<Int, Int> {
     val (from, until) = low.roundToInt() to high.roundToInt()
@@ -155,18 +170,21 @@ internal fun Estimate.margin(told: Boolean = false): String {
 
 /** "82 bpm". */
 @Composable
-internal fun beatsText(pulse: Double): String = stringResource(R.string.today_bpm_value, pulse.roundToInt())
+internal fun beatsText(pulse: Double): String = beatsText(pulse.roundToInt())
+
+@Composable
+private fun beatsText(pulse: Int): String = stringResource(R.string.today_bpm_value, pulse)
 
 /** "Acima do seu normal: 64 a 78 bpm", or null while too few days tell what that is. */
 @Composable
 internal fun HeartMovers.Moment.place(): String? {
-    val usual = range ?: return null
+    val usual = whole ?: return null
     val where = when (position) {
         Position.ABOVE -> R.string.trends_hrv_above
         Position.BELOW -> R.string.trends_hrv_below
         else -> R.string.trends_hrv_within
     }
-    return stringResource(R.string.disc_usual_hours_range, stringResource(where), rangeText(beatsText(usual.start), beatsText(usual.endInclusive)))
+    return stringResource(R.string.disc_usual_hours_range, stringResource(where), rangeText(beatsText(usual.first), beatsText(usual.last)))
 }
 
 // ------------------------------------------------------------------ The chart of differences
@@ -230,8 +248,9 @@ internal fun BeatsLine(beats: Beats, explained: Boolean = true) = Column(Modifie
 
 /** One of the things with what was found of it: how much where there is a difference to tell, and always where it should be. */
 @Composable
-internal fun MoverRow(mover: Mover, beats: Beats, onClick: () -> Unit) {
+internal fun MoverRow(line: Line, beats: Beats, onClick: () -> Unit) {
     val c = Omb.colors
+    val mover = line.mover
     val by = mover.found.by
     val told = mover.found.told
     Column(
@@ -244,6 +263,7 @@ internal fun MoverRow(mover: Mover, beats: Beats, onClick: () -> Unit) {
                 Column {
                     WholeText(mover.called(), style = Omb.text.rowTitle, color = c.text)
                     WholeLines(mover.facts(), style = Omb.text.rowSub, color = c.textSecondary)
+                    if (line.with.isNotEmpty()) Text(stringResource(R.string.movers_always_with, line.with.named()), style = Omb.text.rowSub, color = c.textSecondary)
                 }
             }
         }

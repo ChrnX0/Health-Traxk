@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -231,6 +232,7 @@ class ScreenTour {
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
+                step == "moments" -> LivedDays(app).moments()
                 step == "omron" -> omron(app)
                 step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
                 step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
@@ -583,7 +585,7 @@ class ScreenTour {
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
 
     private fun route(name: String): Route {
-        val (kind, arg) = (name.split(":") + "").take(2)
+        val (kind, arg) = (name.split(":", limit = 2) + "").take(2)
         return when (kind) {
             "Sleep" -> Route.Sleep()
             "Metric" -> Route.MetricDetail(Metric.valueOf(arg))
@@ -601,6 +603,7 @@ class ScreenTour {
             // By how many days ago it ended.
             "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
             "Omron" -> Route.Omron(OmronModel.valueOf(arg))
+            "HeartMover" -> Route.HeartMover(LifeThing.Kind.valueOf(arg.substringBefore(':')), arg.substringAfter(':'))
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }

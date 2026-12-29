@@ -1020,7 +1020,7 @@ abstract class RealApp {
             send(MotionEvent.ACTION_MOVE, on.y + step * i)
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-        held()
+        heldCharts()
         send(MotionEvent.ACTION_UP, on.y + step * 8)
         ShadowChoreographer.setPaused(false)
         settle(400)
@@ -1135,6 +1135,34 @@ abstract class RealApp {
             if (now == null || now == said.lastOrNull()) return said
             said += now
         }
+    }
+
+    /** What the charts in sight say while a finger is on them, where the edge of a card cuts it off. It may lie over the title of its card and over the chart. */
+    protected fun cutTips(): List<String> {
+        val bubbles = parts().filter { SemanticsProperties.LiveRegion in it.config && inWindow(it) }.associateBy(::words)
+        val told = nodes().filter { SemanticsActions.CustomActions in it.config && inWindow(it) }.mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+        return told.map { it.replace('\u00a0', ' ').replace("\uFEFF", "") }
+            .filter { tip -> bubbles[tip]?.let { it.size.height > it.boundsInRoot.height + 1 || it.size.width > it.boundsInRoot.width + 1 } == true }
+            .map { "cuts what a chart says: '$it'" }
+    }
+
+    /** For each chart of this page, what makes it tell its next value, as under a finger. */
+    protected fun nextValues() = nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }
+
+    /** What is wrong with the texts of this page only while a finger is on one of its charts, and with what the chart says then. Afterwards no finger is on any. */
+    protected fun heldCharts(): List<String> {
+        val bad = badTexts().toSet()
+        val charts = nextValues()
+        assertTrue("no chart to hold among ${texts().take(20)}", charts.isNotEmpty())
+        val found = charts.flatMap {
+            it.action()
+            settle(240)
+            badTexts() - bad + cutTips()
+        }
+        // Four seconds after the last touch the bubble goes away. Until then it lies over the page that is looked at next.
+        DelayClock.giveTime(4_100)
+        settle(240)
+        return found.distinct().map { "with a chart held $it" }
     }
 
     companion object {

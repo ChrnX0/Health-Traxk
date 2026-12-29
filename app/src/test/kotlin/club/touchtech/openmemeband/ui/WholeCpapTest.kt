@@ -146,6 +146,7 @@ class WholeCpapTest : RealCpap() {
         tap(word(R.string.ux_how_it_works))
         assertSees(word(R.string.cpap_note_doctor))
         look(says)
+        if (events) heldCharts().forEach { found += "with '${word(says)}' it $it" }
         back()
     }
 

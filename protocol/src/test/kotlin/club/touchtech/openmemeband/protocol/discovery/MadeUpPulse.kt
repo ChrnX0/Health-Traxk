@@ -85,5 +85,7 @@ internal class MadeUpPulse(val days: Int, private val chance: Random? = null, va
 
     fun of(moments: List<Span>, unusual: Set<LocalDate> = emptySet(), every: Int = 1): HeartMovers.Found = of(mapOf("it" to moments), unusual, every).getValue("it")
 
+    fun along(things: Map<String, List<Span>>, one: String): List<Pair<String, Double>> = HeartMovers.along(pulse(), things, one, emptySet(), calendar)
+
     fun course(moments: List<Span>, every: Int = 1): HeartMovers.Course = HeartMovers.course(pulse(every), moments, emptySet(), calendar)
 }

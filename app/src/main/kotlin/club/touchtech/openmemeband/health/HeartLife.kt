@@ -31,8 +31,16 @@ internal class HeartLife private constructor(
     /** How the pulse goes from an hour before one of them to an hour after. */
     fun course(thing: LifeThing): HeartMovers.Course = HeartMovers.course(pulse, life.things.getValue(thing), unusual, calendar)
 
-    /** What else was usually there with it, and how often. */
-    fun along(thing: LifeThing): List<Pair<LifeThing, Double>> = HeartMovers.along(life.things, thing)
+    /**
+     * What else was usually there with it and may be what makes its difference, and how often. That a meeting comes with meetings, or a place with being out,
+     * says nothing.
+     */
+    fun along(thing: LifeThing): List<Pair<LifeThing, Double>> {
+        val own = found.getValue(thing)
+        if (!own.told) return emptyList()
+        val all = HeartMovers.along(pulse, life.things, thing, unusual, calendar).filter { (one, _) -> own.mayBeDueTo(found.getValue(one)) }
+        return all.filter { (one, share) -> one.kind != thing.kind.whole && all.none { (other, often) -> other.kind.whole == one.kind && often >= share } }
+    }
 
     /** The pulse that was read, and until when. */
     private class Read(val pulse: PulseWithoutSteps, val until: Long)

@@ -350,13 +350,50 @@ class HeartMoversTest {
         val things = mapOf(
             "meeting" to meetings,
             "coffee" to meetings.take(9).map { Span(it.start - 600, it.start + 600) },
-            "messages" to meetings.take(6).map { Span(it.start + 1_200, it.start + 2_400) } + life.span(1, "10:00", "11:00"),
+            "messages" to meetings.take(6).map { Span(it.start + 1_200, it.start + 2_400) },
             "a minute" to meetings.map { Span(it.start, it.start + 60) },
             "seldom" to meetings.take(5),
             "after" to meetings.map { Span(it.end, it.end + 3_600) },
         )
-        assertEquals(listOf("coffee" to 0.75, "messages" to 0.5), HeartMovers.along(things, "meeting"))
-        assertEquals("meeting" to 6 / 7.0, HeartMovers.along(things, "messages").first())
-        assertEquals(emptyList(), HeartMovers.along(mapOf("it" to emptyList(), "other" to meetings), "it"))
+        assertEquals(listOf("coffee" to 0.75, "messages" to 0.5), life.along(things, "meeting"))
+        assertEquals("meeting" to 1.0, life.along(things, "messages").first())
+        assertEquals(emptyList(), life.along(mapOf("it" to emptyList(), "other" to meetings), "it"))
+    }
+
+    @Test
+    fun `what is there at that hour on the other days too makes no difference between them`() {
+        val life = MadeUpPulse(84)
+        val meetings = life.mondays()
+        fun mornings(vararg on: Int) = (0 until 84).filter { it % 7 in on }.map { life.span(it, "08:00", "12:00") }
+        val things = mapOf(
+            "meeting" to meetings,
+            // On every workday, on four of the five, and on the day of the meeting and one more.
+            "office" to mornings(0, 1, 2, 3, 4),
+            "radio" to mornings(0, 1, 2, 3),
+            "music" to mornings(0, 1),
+            // A workday isn't held against days off, whatever there is on them.
+            "friend" to mornings(0, 5, 6),
+        )
+        assertEquals(listOf("music" to 1.0, "friend" to 1.0), life.along(things, "meeting"))
+    }
+
+    @Test
+    fun `only the moments that something is told of say what else was there`() {
+        val life = MadeUpPulse(84)
+        val meetings = life.mondays()
+        // The band was off in the first ones, which were with somebody else.
+        meetings.take(8).forEach { life.lose(it) }
+        assertEquals(listOf("now" to 1.0), life.along(mapOf("meeting" to meetings, "then" to meetings.take(8), "now" to meetings.drop(8)), "meeting"))
+    }
+
+    @Test
+    fun `a difference may be due to what else makes the same one, or to what nobody can tell of yet`() {
+        fun found(answer: Answer) = HeartMovers.Found(answer, null, 0, 0, emptyList())
+        for (own in Answer.entries) {
+            val due = Answer.entries.filter { found(own).mayBeDueTo(found(it)) }.toSet()
+            val told = own == Answer.HIGHER || own == Answer.LOWER
+            assertEquals(told, found(own).told)
+            assertEquals(if (told) setOf(own, Answer.UNKNOWN) else emptySet(), due)
+        }
     }
 }

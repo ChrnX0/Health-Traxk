@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Group
 import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
 import club.touchtech.openmemeband.protocol.discovery.StayPoints
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.alerts.openSafely
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
@@ -60,6 +61,7 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,7 @@ private class More(val course: HeartMovers.Course, val along: List<Pair<Mover, D
 @Composable
 internal fun HeartMoverScreen(route: Route.HeartMover, model: HeartMoversViewModel = viewModel()) {
     val navigator = nav
+    val messages: AppMessages = viewModel()
     val context = LocalContext.current
     val zone = currentZone()
     val state = model.seen()
@@ -98,7 +101,12 @@ internal fun HeartMoverScreen(route: Route.HeartMover, model: HeartMoversViewMod
             else -> {
                 val found = mover.found
                 card("answer") { Said(found) }
-                mover.spot?.let { spot -> card("place") { PlaceTools(mover.name != null, onName = { naming = true }) { context.openSafely(mapOf(spot)) } } }
+                mover.spot?.let { spot ->
+                    card("place") {
+                        val none = stringResource(R.string.movers_map_none)
+                        PlaceTools(mover.name != null, onName = { naming = true }) { if (!context.openSafely(mapOf(spot))) messages.show(none) }
+                    }
+                }
                 more?.course?.takeIf { it.drawn }?.let { course -> card("course") { CourseCard(course) } }
                 others("along", R.string.movers_along, more?.along.orEmpty(), note = R.string.movers_along_note) { (other, share) ->
                     FigureRow(
@@ -108,7 +116,7 @@ internal fun HeartMoverScreen(route: Route.HeartMover, model: HeartMoversViewMod
                 }
                 val same = s.movers.values.filter { thing.kind.group == Group.PERSON && it.thing.key == thing.key && it.thing.kind != thing.kind }
                 val beats = Beats.of(same.mapNotNull { it.found.by })
-                others("person", R.string.movers_person, same) { other -> MoverRow(other, beats) { navigator.turnTo(other.route) } }
+                others("person", R.string.movers_person, same) { other -> MoverRow(Line(other), beats) { navigator.turnTo(other.route) } }
                 val times = found.moments.filter { it.pulse != null }
                 if (times.isNotEmpty()) {
                     card("times") { SectionTitle(stringResource(R.string.movers_times)) }
@@ -209,7 +217,10 @@ private fun PlaceTools(named: Boolean, onName: () -> Unit, onMap: () -> Unit) = 
 private fun naming(named: Boolean): Int = if (named) R.string.movers_rename else R.string.movers_name
 
 /** For whichever app of the phone shows maps. */
-private fun mapOf(spot: StayPoints.Place) = Intent(Intent.ACTION_VIEW, "geo:${spot.lat},${spot.lon}?q=${spot.lat},${spot.lon}".toUri())
+private fun mapOf(spot: StayPoints.Place): Intent {
+    val at = String.format(Locale.ROOT, "%.5f,%.5f", spot.lat, spot.lon)
+    return Intent(Intent.ACTION_VIEW, "geo:$at?q=$at".toUri())
+}
 
 @Composable
 private fun NameDialog(now: String, onDismiss: () -> Unit, onName: (String) -> Unit) {

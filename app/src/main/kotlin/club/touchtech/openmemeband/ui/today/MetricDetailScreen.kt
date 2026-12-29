@@ -63,6 +63,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -1024,12 +1025,19 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
     }
 }
 
+/** How the numbers of a [ScoreAxis] are written: the first and the last of them reach to its edges. */
+internal val scoreStyle get() = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
+
+/** How wide a [ScoreAxis] with these [marks] is. */
+@Composable
+internal fun scoreWidth(marks: List<String>): Dp = labelWidth(marks, scoreStyle).coerceAtLeast(26.dp)
+
 /** The scale beside a day's chart, top to bottom: 0 to 100 unless told otherwise. */
 @Composable
-internal fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
-    val style = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
+internal fun ScoreAxis(marks: List<String> = listOf("100", "50", "0"), height: Dp = 140.dp) {
+    val style = scoreStyle
     Column(
-        Modifier.height(140.dp).width(labelWidth(marks, style).coerceAtLeast(26.dp)),
+        Modifier.height(height).width(scoreWidth(marks)),
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End,
     ) {

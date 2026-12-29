@@ -53,7 +53,7 @@ class WholeDiaryTest : WholeTexts() {
             val night = still()
             go(Route.Discoveries)
             assertUnder(longest, "100%")
-            night + still().map { "in Descobertas: $it" }
+            night + (still() + heldCharts()).map { "in Descobertas: $it" }
         }
     }
 

@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.movers
 
-import android.icu.text.ListFormatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -52,7 +51,6 @@ import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.shortDate
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 
@@ -79,12 +77,13 @@ internal fun HeartMoversScreen(model: HeartMoversViewModel = viewModel()) {
         item(key = "answer") { Answer(s, on) }
         val missing = MomentSource.entries.filter { it in on && it.access in denied }
         if (missing.isNotEmpty()) item(key = "access") { AccessBanner(missing) { asking = it } }
-        val beats = Beats.of((s.faster + s.calmer).mapNotNull { it.found.by })
-        titledRows("faster", R.string.movers_speeds, s.faster, last = { BeatsLine(beats) }) { _, one -> MoverRow(one, beats) { open(one) } }
-        titledRows("calmer", R.string.movers_calms, s.calmer, last = { BeatsLine(beats, explained = s.faster.isEmpty()) }) { _, one -> MoverRow(one, beats) { open(one) } }
+        val (faster, calmer) = s.told.faster to s.told.calmer
+        val beats = Beats.of((faster + calmer).mapNotNull { it.found.by })
+        titledRows("faster", R.string.movers_speeds, faster, last = { BeatsLine(beats) }) { _, one -> MoverRow(one, beats) { open(one.mover) } }
+        titledRows("calmer", R.string.movers_calms, calmer, last = { BeatsLine(beats, explained = faster.isEmpty()) }) { _, one -> MoverRow(one, beats) { open(one.mover) } }
         if (s.every >= SELDOM_MIN) item(key = "seldom") { Seldom(s.every) { navigator.push(Route.SettingsSub(SettingsPage.HEART_RATE)) } }
         titledRows("latest", R.string.movers_latest, s.latest, last = { LatestNote() }) { _, one -> LatestRow(one) { open(one.mover) } }
-        if (s.movers.isNotEmpty()) item(key = "all") { All(s) { navigator.push(Route.HeartMoversAll) } }
+        if (s.told.any) item(key = "all") { All(s.told) { navigator.push(Route.HeartMoversAll) } }
         sources(on, denied, turn = model::turn, ask = { asking = it })
         if (s.noted.any) item(key = "noted") { Footnote(told(s.noted)) }
         if (s.leftOut.isNotEmpty()) item(key = "left-out") { LeftOuts(s.leftOut) { model.takeBack(it) } }
@@ -113,17 +112,17 @@ internal fun HeartMoversScreen(model: HeartMoversViewModel = viewModel()) {
 private fun Answer(s: MoversState, on: Set<MomentSource>) = when {
     on.isEmpty() -> EmptyCard(stringResource(R.string.movers_none_on), stringResource(R.string.movers_none_on_sub))
     s.every == 0 -> EmptyCard(stringResource(R.string.movers_no_pulse), stringResource(R.string.movers_no_pulse_sub))
-    s.compared == 0 -> EmptyCard(stringResource(R.string.movers_open), stringResource(R.string.movers_need))
+    s.told.compared == 0 -> EmptyCard(stringResource(R.string.movers_open), stringResource(R.string.movers_need))
     else -> {
-        val faster = s.faster.size
-        val calmer = s.calmer.size
+        val faster = s.told.faster.size
+        val calmer = s.told.calmer.size
         val title = when {
             faster > 0 && calmer > 0 -> stringResource(R.string.movers_both, counted(R.plurals.movers_faster, faster), counted(R.plurals.movers_and_calmer, calmer))
             faster > 0 -> counted(R.plurals.movers_faster, faster)
             calmer > 0 -> counted(R.plurals.movers_calmer, calmer)
             else -> stringResource(R.string.movers_none_told)
         }
-        Answered(title, counted(R.plurals.movers_compared, s.compared))
+        Answered(title, counted(R.plurals.movers_compared, s.told.compared))
     }
 }
 
@@ -133,10 +132,6 @@ private fun AccessBanner(missing: List<MomentSource>, ask: (MomentSource) -> Uni
     Tone.INFO, Indicator.KEY, counted(R.plurals.movers_access, missing.size), listed(missing.map { stringResource(it.title) }),
     stringResource(R.string.alerts_allow), onAction = { ask(missing.first()) },
 )
-
-/** "Chamadas, músicas e lugares", as the phone's language puts a list together. */
-@Composable
-private fun listed(all: List<String>): String = ListFormatter.getInstance(uiLocale()).format(all)
 
 @Composable
 private fun Seldom(every: Int, change: () -> Unit) = RowGroup {
@@ -162,8 +157,8 @@ private fun LatestNote() =
     Text(stringResource(R.string.movers_latest_note), Modifier.padding(vertical = 12.dp), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 
 @Composable
-private fun All(s: MoversState, onClick: () -> Unit) = RowGroup {
-    row { NavRow(stringResource(R.string.movers_all), stringResource(R.string.movers_all_sub, s.alike.size, s.unknown.size), R.drawable.ic_straighten, onClick = onClick) }
+private fun All(told: Told, onClick: () -> Unit) = RowGroup {
+    row { NavRow(stringResource(R.string.movers_all), stringResource(R.string.movers_all_sub, told.alike.size, told.unknown.size), R.drawable.ic_straighten, onClick = onClick) }
 }
 
 // ------------------------------------------------------------------ Where it comes from
