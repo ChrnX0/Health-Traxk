@@ -586,6 +586,7 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
+        Route.NightSounds -> Unit
         Route.Cpap -> CpapScreen()
         is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.Omron -> OmronScreen(route.model)

@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
+import club.touchtech.openmemeband.sounds.NightListening
 import club.touchtech.openmemeband.tv.TvFeature
 import java.io.File
 import java.time.LocalDateTime
@@ -207,6 +208,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
         },
     )
+
+    /** What the phone's own microphone hears at night. It stops by itself in the morning, which the band helps to tell. */
+    internal val nightSounds = NightListening(context, health.store, asleep = {
+        bandState.look()
+        bandState.state.value?.asleep
+    })
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(context, connection, scope) { edit, outcome -> settingMemory.noted(BandListKeys.VIBRATIONS, edit, outcome) }
     val widgets = WidgetsFeed(connection, scope)

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Os sons da noite: ronco, tosse, voz e barulho, ouvidos pelo microfone do próprio celular. -->
+<resources>
+    <string name="sounds_title">Sons da noite</string>
+
+    <!-- Notificações -->
+    <string name="sounds_channel">Enquanto o celular ouve a noite, e como ela foi</string>
+    <string name="sounds_listening">Ouvindo a noite</string>
+    <string name="sounds_listening_sub">Desde %1$s. O som não é guardado.</string>
+    <string name="sounds_stop_short">Parar</string>
+    <string name="sounds_over_up">Sua noite foi ouvida</string>
+    <string name="sounds_over_early">O app parou de ouvir</string>
+    <string name="sounds_over_long">Passaram 12 horas.</string>
+    <string name="sounds_over_battery">A bateria chegou a %1$d%%.</string>
+    <string name="sounds_over_microphone">O app ficou sem o microfone.</string>
+    <string name="sounds_over_cut">O Android fechou o app.</string>
+    <string name="sounds_told">De %1$s a %2$s: %3$s de ronco.</string>
+    <string name="sounds_told_none">De %1$s a %2$s: nenhum ronco.</string>
+    <string name="sounds_again">Voltar a ouvir</string>
+    <string name="sounds_refused">Sem o microfone</string>
+    <string name="sounds_refused_sub">Toque para liberar o microfone e comece de novo.</string>
+
+    <!-- Página dos dados -->
+    <string name="sounds_with_sleep_deleted">O ronco, a tosse e os barulhos que o celular ouviu à noite também são apagados.</string>
+</resources>

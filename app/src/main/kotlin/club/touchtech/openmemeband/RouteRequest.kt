@@ -30,6 +30,9 @@ object RouteRequest {
     const val DRIVE_BACKUP = "club.touchtech.openmemeband.OPEN_DRIVE_BACKUP"
     const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
 
+    /** Opens the page and no more: the microphone is only ever turned on by the app's own buttons. */
+    const val NIGHT_SOUNDS = "club.touchtech.openmemeband.OPEN_NIGHT_SOUNDS"
+
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
 
@@ -86,6 +89,7 @@ object RouteRequest {
             DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
             STRENGTH -> session(intent)?.let(Route::StrengthSession) ?: Route.StrengthLog
             PRESSURE -> Route.OtherAppMetric("pressure")
+            NIGHT_SOUNDS -> Route.NightSounds
             else -> null
         }
         if (tab == null && route == null) return

@@ -17,6 +17,10 @@ import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.fit.TrackFiles
+import club.touchtech.openmemeband.protocol.sound.HeardMinute
+import club.touchtech.openmemeband.protocol.sound.HeardSound
+import club.touchtech.openmemeband.protocol.sound.NoiseSource
+import club.touchtech.openmemeband.protocol.sound.SoundKind
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -133,6 +137,27 @@ class HealthDataExportTest {
         val same = json().getJSONArray("cpap_events").let { a -> List(a.length()) { a.getJSONObject(it) } }
         assertEquals(listOf(false, true, false), same.map { it.isNull("local_time") })
         assertEquals("$evening", json().getJSONArray("cpap_nights").getJSONObject(0).getString("local_time"))
+    }
+
+    @Test
+    fun `what the phone heard goes out in words and counts, with why it stopped`() {
+        val bed = at(1, "23:00")
+        val sounds = listOf(
+            HeardSound(SoundKind.SNORE, 0, 4, 12), HeardSound(SoundKind.SNORE, 12, 4, 12), HeardSound(SoundKind.SNORE, 24, 4, 12), HeardSound(SoundKind.COUGH, 60, 2, 30),
+            HeardSound(SoundKind.NOISE, 80, 3, 20, NoiseSource.DOG), HeardSound(SoundKind.NOISE, 90, 3, 20, NoiseSource.DOG), HeardSound(SoundKind.NOISE, 99, 3, 20, NoiseSource.RAIN),
+            HeardSound(SoundKind.NOISE, 120, 3, 20),
+        )
+        store.putHeard(bed, offset(bed), 1, listOf(HeardMinute(bed, -70, 240, sounds), HeardMinute(bed + 60, null, 0, emptyList())))
+        store.endListening(bed, ListeningEnd.UP)
+        val told = csv()
+        fun sheet(name: String) = told.getValue(name).map { it.split(",") }.let { lines -> lines.drop(1).map { lines.first().zip(it).toMap() } }
+        val night = sheet("sound_nights").single()
+        assertEquals(listOf("up", "60", "9", "1"), listOf("ended_name", "heard", "snored", "coughs").map { night[it] })
+        assertEquals("${today.minusDays(1)} 23:00", night["local_time"]!!.replace('T', ' ').take(16))
+        val (first, second) = sheet("sound_minutes")
+        assertEquals(listOf("3", "1", "0", "4", "dog rain"), listOf("snores", "coughs", "voices", "noises", "noise_names").map { first[it] })
+        assertEquals(listOf("0", "0", "0", "0", ""), listOf("snores", "coughs", "voices", "noises", "noise_names").map { second[it] })
+        assertEquals("up", json().getJSONArray("sound_nights").getJSONObject(0).getString("ended_name"))
     }
 
     @Test

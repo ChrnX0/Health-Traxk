@@ -74,6 +74,9 @@ sealed interface Route : Serializable {
     /** One of them, by its key in `RecordingStore`. */
     data class NightRecording(val key: String) : Route
 
+    /** The snores, the coughs and the noises that the phone hears at night, and the button that has it listen. */
+    data object NightSounds : Route
+
     /** The account of the CPAP's maker, and the nights that came from it. */
     data object Cpap : Route
 
