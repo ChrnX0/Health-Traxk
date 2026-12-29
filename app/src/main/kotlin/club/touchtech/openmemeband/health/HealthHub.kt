@@ -18,11 +18,13 @@ import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -34,7 +36,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -82,8 +83,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     )
 
     /** The workout going on, whoever began it. There is only one: the band has room for no more. */
-    val workout: StateFlow<PhoneGps.State> = combine(gps.state, phone.state) { wrist, own -> own.live ?: wrist }
-        .stateIn(scope, SharingStarted.Eagerly, gps.state.value)
+    val workout: StateFlow<PhoneGps.State> = joined(gps.state, phone.state) { wrist, own -> own.live ?: wrist }
 
     /** Hears how the heart settles once one is over. */
     private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
@@ -479,5 +479,20 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val LIVE_QUIET_MS = 10_000L
         const val LIVE_OLD_MS = 20_000L
         const val LIVE_ASK_AGAIN_MS = 30_000L
+    }
+}
+
+/**
+ * What [join] makes of two states, worked out whenever someone asks. A `stateIn` has the old answer until a coroutine of its own had its
+ * turn, and what goes by the first answer, such as a rule that ends with the workout, would act on it.
+ */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private fun <A, B, T> joined(a: StateFlow<A>, b: StateFlow<B>, join: (A, B) -> T): StateFlow<T> = object : StateFlow<T> {
+    override val value: T get() = join(a.value, b.value)
+    override val replayCache: List<T> get() = listOf(value)
+
+    override suspend fun collect(collector: FlowCollector<T>): Nothing {
+        combine(a, b) { one, other -> join(one, other) }.distinctUntilChanged().collect(collector)
+        awaitCancellation()
     }
 }

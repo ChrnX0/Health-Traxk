@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
@@ -281,7 +280,7 @@ private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewMo
     val c = Omb.colors
     val navigator = nav
     val first = Period.WEEK.startOf(date)
-    val week by remember(first) { active.week(first) }.collectAsStateWithLifecycle(remember(first) { active.cachedWeek(first) })
+    val week by stateOf(first, { active.cachedWeek(first) }) { active.week(first) }
     val day = week?.days?.firstOrNull { it.date == date }?.minutes
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.ActiveMinutes(date)) }) {
         TileTitle(R.drawable.ic_directions_run, stringResource(R.string.active_title), c.move, c.text, opens = true)

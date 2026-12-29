@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -51,7 +52,9 @@ class FindAndSilent(
     val phoneRinging: StateFlow<Boolean> = _phoneRinging.asStateFlow()
 
     private var player: MediaPlayer? = null
-    private var savedAlarmVolume: Int? = null
+
+    /** How loud the alarm was before the phone rang at its loudest. Written down before it is raised: Android may close the app while it rings. */
+    private val kept = context.getSharedPreferences("find_phone", Context.MODE_PRIVATE)
     private var ringTimeout: Job? = null
     private var bandTimeout: Job? = null
 
@@ -61,6 +64,11 @@ class FindAndSilent(
 
     fun start() {
         createChannel()
+        if (kept.contains(ALARM)) {
+            LogBook.i("Finding phone: the app was closed while it rang")
+            lowerAlarm(unlessTouched = true)
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        }
         runCatching {
             ContextCompat.registerReceiver(context, stopReceiver, IntentFilter(ACTION_FOUND_PHONE), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
@@ -131,11 +139,7 @@ class FindAndSilent(
         LogBook.i("Finding phone: ringing")
         // Before the first sound, which plays as an alarm: PhoneAlarmClock would take it for the phone's.
         _phoneRinging.value = true
-        val audio = context.getSystemService(AudioManager::class.java)
-        runCatching {
-            savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-            audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-        }
+        raiseAlarm()
         player = ringSounds(context).firstNotNullOfOrNull(::play)
         runCatching { context.vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
         showNotification()
@@ -172,14 +176,30 @@ class FindAndSilent(
         runCatching { player?.release() }
         player = null
         runCatching { context.vibrator().cancel() }
-        savedAlarmVolume?.let { v ->
-            runCatching { context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, v, 0) }
-        }
-        savedAlarmVolume = null
+        lowerAlarm()
         _phoneRinging.value = false
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         LogBook.i("Finding phone: stopped${if (tellBand) " on the phone" else " on the band"}")
         if (tellBand) connection.send(Alerts.findPhoneStopped(), "found phone")
+    }
+
+    @SuppressLint("ApplySharedPref") // the app may be closed at any moment after this
+    private fun raiseAlarm() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        runCatching {
+            kept.edit().putInt(ALARM, audio.getStreamVolume(AudioManager.STREAM_ALARM)).commit()
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+        }
+    }
+
+    /** [unlessTouched]: some time went by, and whoever changed it meanwhile wants it as it is. */
+    private fun lowerAlarm(unlessTouched: Boolean = false) {
+        val before = kept.getInt(ALARM, -1)
+        if (before < 0) return
+        val audio = context.getSystemService(AudioManager::class.java)
+        val loudest = audio.getStreamVolume(AudioManager.STREAM_ALARM) == audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        if (loudest || !unlessTouched) runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, before, 0) }
+        kept.edit().remove(ALARM).apply()
     }
 
     private fun createChannel() {
@@ -234,6 +254,7 @@ class FindAndSilent(
     private companion object {
         const val CHANNEL_ID = "find_phone"
         const val NOTIFICATION_ID = 20
+        const val ALARM = "alarm"
         const val ACTION_FOUND_PHONE = "club.touchtech.openmemeband.FOUND_PHONE"
         const val FIND_PHONE_TIMEOUT_MS = 60_000L
         const val FIND_BAND_UI_TIMEOUT_MS = 30_000L

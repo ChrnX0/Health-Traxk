@@ -9,6 +9,9 @@ import org.junit.Assert.assertTrue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
+import org.junit.After
 
 /** The app after days in which the band measured light and movement. */
 abstract class LitDays : RealUse() {
@@ -61,4 +64,28 @@ abstract class LitDays : RealUse() {
     }.also { slept(at(23), at(0, date = day.plusDays(1))) }
 
     protected fun says(text: String) = assertExactly(text)
+
+    /** Free once the other one, who has the database for itself, is told to go. */
+    private var goes = CountDownLatch(0)
+    private var other: Thread? = null
+
+    /** Someone else has the database for so long that nothing can be read, as after an update that changes it. */
+    protected fun busyDatabase() {
+        val database = app.features.health.store.writableDatabase
+        val has = CountDownLatch(1)
+        goes = CountDownLatch(1)
+        other = thread {
+            database.beginTransaction()
+            has.countDown()
+            goes.await()
+            database.endTransaction()
+        }
+        has.await()
+    }
+
+    @After
+    fun freeDatabase() {
+        goes.countDown()
+        other?.join()
+    }
 }

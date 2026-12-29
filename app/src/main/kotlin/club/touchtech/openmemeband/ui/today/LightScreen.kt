@@ -105,8 +105,7 @@ internal fun LightScreen(day: LocalDate?, vm: LightViewModel = viewModel()) {
 private fun DayPage(vm: LightViewModel, date: LocalDate, today: LocalDate, onDay: (LocalDate) -> Unit, features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val day = lightDayOf(date, vm)
-    val weeksFlow = remember(date) { vm.weeks(date) }
-    val weeks by weeksFlow.collectAsStateWithLifecycle(remember(date) { vm.cachedWeeks(date) })
+    val weeks by stateOf(date, { vm.cachedWeeks(date) }) { vm.weeks(date) }
     val band by features.bandSettings.collectAsStateWithLifecycle()
     val measuring = band[SettingKind.LIGHT_AND_MOVEMENT]?.let { LightMovementSettings.read(it).enabled }
     // The hour under way, when this day has one.
