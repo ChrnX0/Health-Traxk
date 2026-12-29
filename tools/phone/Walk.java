@@ -1,26 +1,18 @@
 package com.healthtraxk.walk;
 
 import android.accessibilityservice.AccessibilityService;
-import android.accessibilityservice.AccessibilityServiceInfo;
-import android.app.Activity;
-import android.app.Instrumentation;
-import android.app.UiAutomation;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +31,7 @@ import java.util.regex.Pattern;
  * goes straight to some pages, to show them.
  * walk.py installs both, starts it and judges what it says.
  */
-public class Walk extends Instrumentation {
+public class Walk extends Hand {
     /** What leads out of a page instead of further in. */
     private static final String OUT = "(?i)(voltar|back|fechar.*|close.*|alça do painel|drag handle)";
     /** What would leave the pages after it with nothing to show. */
@@ -50,26 +42,33 @@ public class Walk extends Instrumentation {
     private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|caixa de diálogo|dialog|escolha o ano|pick the year)";
     /** What it calls a message that stays for some seconds over whatever is open. */
     private static final String MESSAGE = "(?i)(alerta|alert)";
+    /** The longest that one stays, and a little more. */
+    private static final long MESSAGE_MS = 12_000;
     /** A day or a month, by name. */
     private static final String DATE = "(?iu)\\b(?:(?:segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
             + "|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
             + "|january|february|march|april|june|july|august|september|october|november|december|hoje|ontem|amanhã|today|yesterday|tomorrow"
             + "|(?:seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)\\b\\.?)";
+    /** What the app says while it is at something that ends by itself, such as reading what the band has or putting an app on it. */
+    private static final String BUSY = "(?iu)(abrindo|aguardando|autenticando|avisando|baixando|buscando|calculando|carregando|conectando|conferindo|confirmando"
+            + "|consultando|continuando|entrando|enviando|esperando|excluindo|exportando|falando|gravando|importando|iniciando|instalando|lendo|montando|pedindo"
+            + "|preparando|processando|procurando|recebendo|reconectando|relendo|removendo|restaurando|salvando|sincronizando|trazendo|trocando|verificando)\\b.*";
+    /** How long the walk waits for it. */
+    private static final long BUSY_MS = 20_000;
+    /** What a card says that tells how something with the band ended, and that goes away by itself, as a message does. */
+    private static final String ENDED = "(?iu)(instalação concluída|não foi possível instalar|mostrador definido|installed|couldn.t install|face set)";
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
     /** Of a page: nobody knows where the app is, or it closed. */
     private static final int LOST = -1;
 
-    private String app;
     private List<String> tabs;
     /** The ways to the pages that were asked for, when it isn't to press everything. */
     private List<String> ways;
     private long until;
     private boolean kills;
-    private UiAutomation ui;
     private PrintWriter trees;
-    private File out;
 
     /** The page in front and those under it, the tab first. */
     private final List<String> open = new ArrayList<>();
@@ -83,46 +82,26 @@ public class Walk extends Instrumentation {
     private final Map<Integer, String> windows = new HashMap<>();
     private int presses, lost, closed, kept, changed, moved, notKept, lying, pairs;
     private String process = "";
-    /** What the screen shows, as of the last look at it. */
-    private List<AccessibilityNodeInfo> shown = new ArrayList<>();
 
     @Override
-    public void onCreate(Bundle given) {
-        super.onCreate(given);
-        app = given.getString("app");
+    String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
         String see = given.getString("see", "").trim();
         ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
-        start();
-    }
-
-    @Override
-    public void onStart() {
-        Bundle end = new Bundle();
-        try {
-            ui = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
-            AccessibilityServiceInfo info = ui.getServiceInfo();
-            info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
-            ui.setServiceInfo(info);
-            out = new File(getContext().getExternalFilesDir(null), "walk");
-            out.mkdirs();
-            trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
-            long began = SystemClock.elapsedRealtime();
-            if (ways.isEmpty()) walk();
-            else see();
-            trees.close();
-            try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
-                for (String one : pressed) all.println(one);
-            }
-            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d%n",
-                    pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
-            finish(Activity.RESULT_OK, end);
-        } catch (Throwable error) {
-            end.putString(REPORT_KEY_STREAMRESULT, "FAILED " + Log.getStackTraceString(error));
-            finish(Activity.RESULT_CANCELED, end);
+        long began = SystemClock.elapsedRealtime();
+        trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
+        if (ways.isEmpty()) walk();
+        else see();
+        trees.close();
+        // Pages that close at a press, as a sheet does, have something left after four rounds.
+        unfinished.forEach((page, path) -> say("LEFT with something to press: " + page + " <- " + String.join(" > ", path)));
+        try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
+            for (String one : pressed) all.println(one);
         }
+        return String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d",
+                pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000);
     }
 
     private void walk() throws Exception {
@@ -220,10 +199,7 @@ public class Walk extends Instrumentation {
     /** Opens the app anew on a tab. */
     private boolean open(String tab) throws Exception {
         for (int i = 0; i < 3; i++) {
-            // One of the things to press is the language.
-            sh("cmd locale set-app-locales " + app + " --user 0 --locales pt-BR");
-            sh("am start -W --activity-clear-task -n " + app + "/club.touchtech.openmemeband.MainActivity");
-            calm();
+            anew();
             process = pid();
             for (int wait = 0; wait < 10; wait++) {
                 for (AccessibilityNodeInfo node : shown) {
@@ -324,12 +300,17 @@ public class Walk extends Instrumentation {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
-        // What the last press asked for may still be on its way.
+        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band.
         still(1, 0);
+        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; busy() && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
+        // A message covers the page, and the card that says how it ended has its place on it: neither is there when the person comes back.
+        for (long late = SystemClock.elapsedRealtime() + MESSAGE_MS; (message() || says(ENDED)) && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
+        boolean busy = busy();
         List<String> had = seen();
+        had.removeIf(text -> text.matches(BUSY));
         Map<String, Integer> stood = places();
         String began = first();
         Bitmap before = ui.takeScreenshot();
@@ -357,7 +338,8 @@ public class Walk extends Instrumentation {
         int at = where();
         if (at == depth) {
             kept++;
-            if (!compare(here, had, stood, typed, path)) both(before);
+            // What was still going on had its place on the page, and says nothing of where the page is.
+            if (!compare(here, had, busy ? Map.of() : stood, typed, path)) both(before);
             return depth;
         }
         notKept++;
@@ -386,37 +368,61 @@ public class Walk extends Instrumentation {
         say("  its pictures: " + name);
     }
 
-    /** Says what of the page came back other than it was: its place, its day, what was written on it. Gives back whether it is the same. */
+    /** Whether the page says that the app is at something. */
+    private boolean busy() {
+        return says(BUSY);
+    }
+
+    private boolean says(String what) {
+        for (String text : seen()) if (text.matches(what)) return true;
+        return false;
+    }
+
+    /** What of the page in front is other than it was: its place, its day, what was written on it. */
+    private final class Difference {
+        final List<String> gone, came = seen();
+        final int by;
+        final boolean forgot, other, elsewhere;
+
+        Difference(List<String> had, Map<String, Integer> stood, boolean typed) {
+            gone = new ArrayList<>(had);
+            came.forEach(gone::remove);
+            had.forEach(came::remove);
+            forgot = typed && gone.contains(TYPED);
+            // A time that went on or a list one row further is no other page.
+            other = gone.size() * 2 > had.size();
+            by = by(stood, places());
+            // A line that is a little longer now pushes those under it down.
+            elsewhere = Math.abs(by) > screen().height() / 20;
+        }
+
+        boolean matters() {
+            return forgot || other || elsewhere;
+        }
+    }
+
+    /** Says how the page came back. Gives back whether it is the same. */
     private boolean compare(String here, List<String> had, Map<String, Integer> stood, boolean typed, List<String> path) {
-        List<String> gone = new ArrayList<>();
-        // What the page reads from storage comes some moments after it.
-        for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
-            int before = gone.size();
-            gone.clear();
-            gone.addAll(had);
-            seen().forEach(gone::remove);
-            if (gone.isEmpty()) break;
-            same = gone.size() == before ? same + 1 : 0;
+        long began = SystemClock.elapsedRealtime();
+        Difference now = new Difference(had, stood, typed);
+        // What the page reads from storage comes some moments after it. What it reads from the band comes only once the app has reached the band again.
+        for (int same = 0; now.matters() ? SystemClock.elapsedRealtime() - began < BUSY_MS : same < 3 && !now.gone.isEmpty(); ) {
             SystemClock.sleep(200);
             calm();
+            int before = now.gone.size();
+            now = new Difference(had, stood, typed);
+            same = now.gone.size() == before ? same + 1 : 0;
         }
-        boolean forgot = typed && gone.contains(TYPED);
-        if (forgot) {
+        if (now.forgot) {
             notKept++;
             say("NOT KEPT what was typed on " + here + " <- " + String.join(" > ", path));
         }
-        // A time that went on or a list one row further is no other page.
-        boolean other = gone.size() * 2 > had.size();
-        if (other) changed++;
-        int by = by(stood, places());
-        // A line that is a little longer now pushes those under it down.
-        boolean elsewhere = Math.abs(by) > screen().height() / 20;
-        if (elsewhere) moved++;
-        List<String> came = seen();
-        had.forEach(came::remove);
-        say((other ? "CHANGED " : elsewhere ? "MOVED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + (elsewhere ? " | by " + by : "")
-                + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
-        return !other && !elsewhere && !forgot;
+        if (now.other) changed++;
+        if (now.elsewhere) moved++;
+        say((now.other ? "CHANGED " : now.elsewhere ? "MOVED " : "KEPT ") + here + " | " + (had.size() - now.gone.size()) + " of " + had.size() + " texts"
+                + (now.elsewhere ? " | by " + now.by : "") + some(" | not: ", now.gone) + (now.other ? some(" | but: ", now.came) : "")
+                + String.format(Locale.ROOT, " | after %.1f s", (SystemClock.elapsedRealtime() - began) / 1000.0));
+        return !now.matters();
     }
 
     /** Where each text in view stands. One that is there twice says nothing of where the page is. */
@@ -493,11 +499,6 @@ public class Walk extends Instrumentation {
         return sh("pidof " + app).trim();
     }
 
-    private void click(AccessibilityNodeInfo node) {
-        node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        calm();
-    }
-
     /** Says yes to the home screen that asks whether to put a widget on it. */
     private void accept() {
         for (AccessibilityNodeInfo node : pressable()) {
@@ -506,26 +507,6 @@ public class Walk extends Instrumentation {
                 return;
             }
         }
-    }
-
-    // What is in front
-
-    private void look() {
-        List<AccessibilityNodeInfo> all = new ArrayList<>();
-        for (int i = 0; i < 20 && all.isEmpty(); i++) {
-            AccessibilityNodeInfo root = ui.getRootInActiveWindow();
-            if (root != null) gather(root, all);
-            else SystemClock.sleep(100);
-        }
-        shown = all;
-    }
-
-    private String front() {
-        return shown.isEmpty() ? "nothing" : String.valueOf(shown.get(0).getPackageName());
-    }
-
-    private boolean inApp() {
-        return front().equals(app);
     }
 
     /** An open menu hangs over its page. It closes with the app, and only the page is there again. */
@@ -539,18 +520,25 @@ public class Walk extends Instrumentation {
         return home != null && front().equals(home.activityInfo.packageName);
     }
 
-    /** What tells one page from another. What is still being drawn has no words yet, or some of the page before it: they count once they are there twice. */
+    /**
+     * What tells one page from another. What is still being drawn has no words yet, or some of the page before it: they count once they are there twice.
+     * A message covers the title of the window that it is over, which gets its name once the message is gone.
+     */
     private String name() {
         String before = "";
-        for (int wait = 0; wait < 12; wait++) {
+        long late = SystemClock.elapsedRealtime() + MESSAGE_MS;
+        for (int looks = 0; looks < 12; ) {
             String title = title();
             if (!title.isEmpty()) return title;
-            String words = first();
-            if (!words.isEmpty() && words.equals(before)) {
-                if (over()) windows.put(window(), words);
-                return words;
+            if (!over() || !message() || SystemClock.elapsedRealtime() > late) {
+                String words = first();
+                if (!words.isEmpty() && words.equals(before)) {
+                    if (over()) windows.put(window(), words);
+                    return words;
+                }
+                before = words;
+                looks++;
             }
-            before = words;
             SystemClock.sleep(150);
             ui.clearCache();
             look();
@@ -582,43 +570,14 @@ public class Walk extends Instrumentation {
         return false;
     }
 
+    /** Whether a message covers some of what is open. */
+    private boolean message() {
+        for (AccessibilityNodeInfo node : shown) if (clean(node.getPaneTitle()).matches(MESSAGE)) return true;
+        return false;
+    }
+
     private int window() {
         return shown.isEmpty() ? -1 : shown.get(0).getWindowId();
-    }
-
-    private List<AccessibilityNodeInfo> pressable() {
-        List<AccessibilityNodeInfo> found = new ArrayList<>();
-        for (AccessibilityNodeInfo node : shown) if (node.isClickable() && node.isEnabled() && node.isVisibleToUser() && !node.isEditable()) found.add(node);
-        return found;
-    }
-
-    private static void gather(AccessibilityNodeInfo node, List<AccessibilityNodeInfo> into) {
-        into.add(node);
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) gather(child, into);
-        }
-    }
-
-    private static String words(AccessibilityNodeInfo node) {
-        return clean(node.getContentDescription() != null ? node.getContentDescription() : node.getText());
-    }
-
-    private static String clean(CharSequence said) {
-        return said == null ? "" : said.toString().replace('\u00A0', ' ').trim();
-    }
-
-    /** Its words, or those of what is inside it. */
-    private static String label(AccessibilityNodeInfo node) {
-        String own = words(node);
-        if (!own.isEmpty()) return own;
-        StringBuilder all = new StringBuilder();
-        for (int i = 0; i < node.getChildCount() && all.length() < 80; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            String said = child == null ? "" : label(child);
-            if (!said.isEmpty()) all.append(all.length() == 0 ? "" : " | ").append(said);
-        }
-        return all.toString();
     }
 
     /** The same for two rows of one list that differ in the day and in the figures. */
@@ -627,66 +586,8 @@ public class Walk extends Instrumentation {
                 .replaceAll("[0-9]+([.,:][0-9]+)*", "#").replaceAll("[@#][ ,/·a-z]{0,4}(?=[@#])", "");
     }
 
-    private Rect screen() {
-        Rect at = new Rect();
-        if (!shown.isEmpty()) shown.get(0).getBoundsInScreen(at);
-        return at;
-    }
-
-    private static int top(AccessibilityNodeInfo node) {
-        Rect at = new Rect();
-        node.getBoundsInScreen(at);
-        return at.top;
-    }
-
-    /** Shows what is further down the page. */
-    private boolean down() throws Exception {
-        AccessibilityNodeInfo best = null;
-        int largest = 0;
-        for (AccessibilityNodeInfo node : shown) {
-            if (!node.isVisibleToUser() || !node.getActionList().contains(AccessibilityAction.ACTION_SCROLL_DOWN)) continue;
-            Rect at = new Rect();
-            node.getBoundsInScreen(at);
-            if (at.width() * at.height() > largest) {
-                largest = at.width() * at.height();
-                best = node;
-            }
-        }
-        if (best == null || !best.performAction(AccessibilityAction.ACTION_SCROLL_DOWN.getId())) return false;
-        calm();
-        return true;
-    }
-
-    // The rest
-
     private long left() {
         return until - SystemClock.elapsedRealtime();
-    }
-
-    private void calm() {
-        SystemClock.sleep(80);
-        try {
-            ui.waitForIdle(150, 1500);
-        } catch (java.util.concurrent.TimeoutException moving) {
-            // Something on the page is moving, and goes on.
-        }
-        ui.clearCache();
-        look();
-    }
-
-    private String sh(String line) throws Exception {
-        ByteArrayOutputStream said = new ByteArrayOutputStream();
-        try (InputStream from = new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(line))) {
-            from.transferTo(said);
-        }
-        return said.toString("UTF-8");
-    }
-
-    private void say(String line) {
-        Log.i("walk", line);
-        Bundle said = new Bundle();
-        said.putString(REPORT_KEY_STREAMRESULT, line.replace('\n', ' ') + "\n");
-        sendStatus(0, said);
     }
 
     /** Keeps how the page in front is, under the number of the last one opened: a picture, and its texts and buttons. */
@@ -695,14 +596,6 @@ public class Walk extends Instrumentation {
         if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
         write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
         tree(here, path);
-    }
-
-    private void write(Bitmap picture, String name) throws Exception {
-        if (picture == null) return;
-        try (FileOutputStream to = new FileOutputStream(new File(out, name + ".webp"))) {
-            picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 60, to);
-        }
-        picture.recycle();
     }
 
     private void tree(String name, List<String> path) {
