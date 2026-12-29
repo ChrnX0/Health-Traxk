@@ -317,6 +317,8 @@ abstract class RealApp {
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
             assertTrue("the app sent what a Band 10 can't read: ${band.unreadable.sorted()}", band.unreadable.isEmpty())
             assertTrue("the simulated band said what no Band 10 says: ${band.impossible.sorted()}", band.impossible.isEmpty())
+            val endless = band.mostInARow().filter { (message, times) -> times > IN_A_ROW && message != "8/48" }
+            assertTrue("app and band answered each other over and over: $endless", endless.isEmpty())
         }
         // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
         val found = left.getOrThrow()
@@ -1063,6 +1065,9 @@ abstract class RealApp {
         @AfterClass
         @JvmStatic
         fun giveTheInternetBack() = ProxySelector.setDefault(internet)
+
+        /** How often the app has a reason to send the band the same kind of message with nothing else in between, other than where the phone is (8/48). */
+        private const val IN_A_ROW = 30
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")

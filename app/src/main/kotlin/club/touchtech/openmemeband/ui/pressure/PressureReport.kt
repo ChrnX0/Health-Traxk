@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.Report
 import club.touchtech.openmemeband.health.omronSource
+import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure.LeftOut
 import club.touchtech.openmemeband.ui.components.counted

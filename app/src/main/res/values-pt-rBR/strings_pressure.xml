@@ -7,6 +7,9 @@
         <item quantity="other">%1$,d\u00A0medidas</item>
     </plurals>
 
+    <!-- A página sem medida nenhuma: de onde elas vêm -->
+    <string name="bp_none_from">Elas vêm do medidor Omron pareado em Controle, ou de outro app pela Conexão Saúde.</string>
+
     <!-- Uma medida tão alta que não espera a média -->
     <string name="bp_alarm">Pressão muito alta</string>
     <string name="bp_alarm_sub">Descanse 30\u00A0minutos num lugar calmo e meça de novo. Se continuar assim, procure um médico nos próximos dias. Com dor no peito, falta de ar, dor de cabeça forte, fraqueza, confusão ou dificuldade para falar ou enxergar, ligue 192 (SAMU) ou vá a um pronto-socorro agora.</string>
@@ -52,7 +55,7 @@
 
     <!-- Como medir -->
     <string name="bp_how">Como medir em casa</string>
-    <string name="bp_how_days">Por 4\u00A0a\u00A06\u00A0dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 1 ou 2\u00A0minutos entre uma e outra.</string>
+    <string name="bp_how_days">Por 4\u00A0a\u00A06\u00A0dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 2\u00A0minutos entre uma e outra.</string>
     <string name="bp_how_before">Meça antes do café da manhã e antes do jantar, e antes do remédio da pressão, se você toma algum. Depois de comer, espere 2\u00A0horas.</string>
     <string name="bp_how_rest">Nos 30\u00A0minutos antes, não fume, não tome café e não faça exercício. Esvazie a bexiga, sente-se e descanse 5\u00A0minutos.</string>
     <string name="bp_how_sit">Costas apoiadas na cadeira, pernas descruzadas, pés no chão. Não fale enquanto mede, nem entre uma medida e outra.</string>
@@ -79,4 +82,61 @@
     <string name="bp_report_reading">%1$s\u00A0%2$s/%3$s</string>
     <string name="bp_report_before">O que foi medido antes das %1$s conta no dia anterior.</string>
     <string name="bp_report_limit">Pelas diretrizes brasileiras de 2023 e 2025, a média em casa é alta a partir de 130/80. A de 2023 pede pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite, 15 em 5\u00A0dias ou 18 em 6\u00A0dias. Quem avalia é o médico.</string>
+
+    <!-- A semana de medidas: na hora escolhida o celular e a pulseira pedem o que falta medir de manhã ou à noite. O que fazer vem primeiro: fechada, a notificação tem uma linha só, que a letra grande corta. -->
+    <string name="bp_week_remind_channel">Semana de medidas da pressão</string>
+    <string name="bp_week_remind_title">Medir a pressão</string>
+    <string name="bp_week_remind_morning">Meça três vezes. Dia\u00A0%1$d\u00A0de\u00A0%2$d, de manhã.</string>
+    <string name="bp_week_remind_evening">Meça três vezes. Dia\u00A0%1$d\u00A0de\u00A0%2$d, à noite.</string>
+    <plurals name="bp_week_remind_morning_left">
+        <item quantity="one">Falta %1$d\u00A0medida. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
+        <item quantity="many">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
+        <item quantity="other">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, de manhã.</item>
+    </plurals>
+    <plurals name="bp_week_remind_evening_left">
+        <item quantity="one">Falta %1$d\u00A0medida. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
+        <item quantity="many">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
+        <item quantity="other">Faltam %1$d\u00A0medidas. Dia\u00A0%2$d\u00A0de\u00A0%3$d, à noite.</item>
+    </plurals>
+    <string name="bp_week_remind_how">Antes, sente-se e descanse 5\u00A0minutos. Espere 2\u00A0minutos entre uma medida e outra.</string>
+
+    <!-- A semana de medidas na página: a oferta, o que falta medir hoje, os dias e o fim -->
+    <string name="bp_week">Semana de medidas</string>
+    <string name="bp_week_why">Para saber se a pressão em casa é alta ou normal, as diretrizes pedem três medidas de manhã e três à noite, de 4\u00A0a\u00A06\u00A0dias seguidos. O app acompanha e lembra você na hora.</string>
+    <string name="bp_week_begin">Começar</string>
+    <string name="bp_week_number">Dia\u00A0%1$d\u00A0de\u00A0%2$d</string>
+    <string name="bp_week_begins">Começa %1$s</string>
+    <string name="bp_week_now">Agora: meça três vezes</string>
+    <plurals name="bp_week_now_left">
+        <item quantity="one">Agora: falta %1$d\u00A0medida</item>
+        <item quantity="many">Agora: faltam %1$d\u00A0medidas</item>
+        <item quantity="other">Agora: faltam %1$d\u00A0medidas</item>
+    </plurals>
+    <string name="bp_week_next">Próximas medidas</string>
+    <string name="bp_week_day">%1$s: manhã, %2$d\u00A0de\u00A0%4$d; noite, %3$d\u00A0de\u00A0%4$d</string>
+    <string name="bp_week_read">Ler o medidor</string>
+    <string name="bp_week_pair">Parear o medidor</string>
+    <string name="bp_week_change">Mudar</string>
+    <string name="bp_week_enough">As medidas bastam para a média, que está mais abaixo.</string>
+    <string name="bp_week_done">Concluir</string>
+    <string name="bp_week_missing">Ainda faltam medidas para dizer se a pressão é alta ou normal.</string>
+    <plurals name="bp_week_more">
+        <item quantity="one">Medir mais %1$d\u00A0dia</item>
+        <item quantity="many">Medir mais %1$d\u00A0dias</item>
+        <item quantity="other">Medir mais %1$d\u00A0dias</item>
+    </plurals>
+    <string name="bp_week_too_late">Faltaram medidas, e as que faltam não cabem mais em 7\u00A0dias seguidos.</string>
+    <string name="bp_week_another">Começar outra</string>
+    <string name="bp_week_close">Encerrar</string>
+    <string name="bp_week_change_title">Mudar a semana</string>
+    <string name="bp_week_days">Quantos dias</string>
+    <string name="bp_week_hours">A manhã vai das %1$s às %2$s, e a noite começa às %3$s.</string>
+    <string name="bp_week_remind">Lembrar na hora</string>
+    <string name="bp_week_remind_sub">No celular e na pulseira</string>
+    <string name="bp_week_today">Começa hoje de manhã.</string>
+    <string name="bp_week_tomorrow">Começa amanhã de manhã.</string>
+    <string name="bp_week_save">Salvar</string>
+    <string name="bp_week_end">Encerrar a semana</string>
+    <string name="bp_week_end_question">Encerrar a semana de medidas? As medidas continuam guardadas.</string>
+    <string name="bp_week_leads">Média em casa, gráfico e semana de medidas</string>
 </resources>

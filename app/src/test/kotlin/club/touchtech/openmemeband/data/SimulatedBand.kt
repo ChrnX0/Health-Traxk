@@ -144,6 +144,17 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** "type/subtype", oldest first. */
     val commands = CopyOnWriteArrayList<String>()
 
+    /** How many times each of [commands] came with nothing else in between, at the most. Where app and band answer each other for ever it has no end. */
+    fun mostInARow(): Map<String, Int> = buildMap {
+        var last = ""
+        var times = 0
+        commands.forEach { command ->
+            times = if (command == last) times + 1 else 1
+            last = command
+            put(command, maxOf(times, this[command] ?: 0))
+        }
+    }
+
     /** Requests, as in [commands], that get lost on the way: the band does nothing and says nothing. */
     val deafTo = CopyOnWriteArraySet<String>()
 
@@ -771,7 +782,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
             }
             // The answer is the file itself. The band says nothing about one it no longer has.
-            "8/3" -> r.message(10)?.bytes(2)?.let(memory::file)?.let(::sendFile)
+            "8/3" -> r.message(10)?.bytes(2)?.let(memory::asked)?.let(::sendFile)
             "8/5" -> r.message(10)?.bytes(3)?.let { id ->
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
