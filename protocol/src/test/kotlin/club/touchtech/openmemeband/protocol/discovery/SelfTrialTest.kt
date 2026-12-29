@@ -67,13 +67,15 @@ class SelfTrialTest {
 
     @Test
     fun `what matters of the HRV goes by how much one has without the factor`() {
-        fun answer(usual: Int, less: Double): SelfTrial.Answer {
+        fun result(usual: Int, less: Double): SelfTrial.Result {
             val plan = SelfTrial.plan(NightMetric.HRV, 0, blocks = 8, run = 2, seed = 1)
-            return SelfTrial.evaluate(plan, plan.nights.map { Reading(it.day, usual * (1 + it.day % 3 / 100.0) * if (it.withFactor) 1 - less else 1.0) }).answer
+            return SelfTrial.evaluate(plan, plan.nights.map { Reading(it.day, usual * (1 + it.day % 3 / 100.0) * if (it.withFactor) 1 - less else 1.0) })
         }
         for (usual in listOf(20, 100)) {
-            assertEquals(SelfTrial.Answer.LOWERS, answer(usual, less = 0.15), "of $usual")
-            assertEquals(SelfTrial.Answer.NO_REAL_DIFFERENCE, answer(usual, less = 0.06), "of $usual")
+            val lower = result(usual, less = 0.15)
+            assertEquals(SelfTrial.Answer.LOWERS, lower.answer, "of $usual")
+            assertEquals(usual * 0.101, lower.matters!!, usual * 0.001, "a tenth of what the nights without it had")
+            assertEquals(SelfTrial.Answer.NO_REAL_DIFFERENCE, result(usual, less = 0.06).answer, "of $usual")
         }
     }
 

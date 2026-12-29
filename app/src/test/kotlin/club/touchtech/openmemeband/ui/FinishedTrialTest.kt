@@ -71,7 +71,16 @@ class FinishedTrialTest : WholeTexts() {
         // With or without, one block goes up and the next one down.
         plan.nights.forEach { night(it.day, 50 + (if (it.withFactor == (it.block % 2 == 0)) 9 else 0)) }
         discoveries()
-        assertSaid("""^Não sei: mediu [+−]\d+(,\d)? ms em 12 noites, mas a margem vai de −\d+(,\d)? a \+\d+(,\d)? ms: pode ser nada ou algo que importa\.$""")
+        assertSaid("""^Não sei: mediu [+−]\d+(,\d)? ms em 12 noites, mas a margem vai de −\d+(,\d)? a \+\d+(,\d)? ms: pode ser nada ou algo que importa\. Neste teste, importa a partir de 5(,\d)? ms\.$""")
+    }
+
+    /** For the HRV it is a tenth of one's own, which nobody can know who isn't told. */
+    @Test
+    fun `no difference that matters says from how much on one would`() {
+        atHour(22, 20)
+        plan().let { keep(it); nights(it, with = 60, without = 60) }
+        discoveries()
+        assertSaid("""^Sem diferença que importe: [+−]\d+(,\d)? ms \(margem de [+−]\d+(,\d)? a [+−]\d+(,\d)? ms, em 12 noites\)\. Neste teste, importa a partir de 6(,\d)? ms\.$""")
     }
 
     @Test

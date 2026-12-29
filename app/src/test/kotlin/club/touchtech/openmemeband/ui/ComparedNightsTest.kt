@@ -171,6 +171,18 @@ class ComparedNightsTest : InTheMorning() {
         assertEquals(listOf("Cochilo"), chosen())
     }
 
+    @Test
+    fun `how it is worked out says from how much on a difference can be noticed`() {
+        coffees()
+        look()
+        val least = "Dá para notar uma diferença a partir de 15 min de sono, 2 bpm em repouso ou 10% da sua VFC noturna, por exemplo."
+        for ((opened, card) in listOf("Comparação de 4 semanas", "Comparar noites com e sem").withIndex()) {
+            assertEquals("before the one of $card", opened, texts().count { it == least })
+            explain(card)
+            assertTrue("$card: ${texts()}", await { texts().count { it == least } == opened + 1 })
+        }
+    }
+
     /** The habit whose nights the card shows. */
     private fun chosen() = nodes().dropWhile { words(it) != "Comparar noites com e sem" }.filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words)
 
