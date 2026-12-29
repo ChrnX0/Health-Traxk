@@ -173,14 +173,36 @@ fun TabScreen(
 @Composable
 internal fun CardList(modifier: Modifier, padding: PaddingValues, gap: Dp = 0.dp, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     KeepPlace(state, content)
-    LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap)) { Cards(this).content() }
 }
 
 /** The space between two cards, one under the other or side by side. */
 internal val CARD_GAP = 12.dp
 
-/** A card of a list that has no space between its items, with the one above it. */
-fun LazyListScope.card(key: Any, content: @Composable () -> Unit) = item(key) { Box(Modifier.padding(top = CARD_GAP)) { content() } }
+/** A card of a list that has no space between its items, with the one above it. The first of the list has the edge of the page there. */
+fun LazyListScope.card(key: Any, content: @Composable () -> Unit) {
+    val above = if (comesFirst) 0.dp else CARD_GAP
+    item(key) { Box(Modifier.padding(top = above)) { content() } }
+}
+
+/** The cards of a [list], which know when none has come yet. */
+private class Cards(private val list: LazyListScope) : LazyListScope by list {
+    var none = true
+        private set
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        none = false
+        list.item(key, contentType, content)
+    }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        if (count > 0) none = false
+        list.items(count, key, contentType, itemContent)
+    }
+}
+
+/** Whether what is put in the list now has nothing over it. */
+private val LazyListScope.comesFirst: Boolean get() = (this as? Cards)?.none == true
 
 /** The user picked a font size at which side-by-side text no longer fits: any above Android's first step over the usual one. */
 internal val largeText: Boolean
@@ -482,8 +504,7 @@ private object Page
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
 internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
-    // With no gap, the first card brings more than this by itself.
-    CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = if (gap < CARD_GAP) 0.dp else 4.dp, bottom = 24.dp), gap, state) {
+    CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp), gap, state) {
         content()
         item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
     }
@@ -655,10 +676,11 @@ fun RowGroup(
  * list up while it scrolls. For a list with no space between its items; [gap] is the one above the group.
  */
 fun <T> LazyListScope.rowItems(rows: List<T>, key: (T) -> Any, gap: Dp = 0.dp, row: @Composable (T) -> Unit) {
+    val above = if (comesFirst) 0.dp else gap
     itemsIndexed(rows, key = { _, it -> key(it) }, contentType = { _, _ -> "row" }) { i, it ->
         val top = if (i == 0) GROUP_CORNER else 0.dp
         val bottom = if (i == rows.lastIndex) GROUP_CORNER else 0.dp
-        Column(Modifier.padding(top = if (i == 0) gap else 0.dp).fillMaxWidth().clip(corners(top, top, bottom, bottom)).background(Omb.colors.surfaceContainer)) {
+        Column(Modifier.padding(top = if (i == 0) above else 0.dp).fillMaxWidth().clip(corners(top, top, bottom, bottom)).background(Omb.colors.surfaceContainer)) {
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Omb.colors.surface))
             row(it)
         }
