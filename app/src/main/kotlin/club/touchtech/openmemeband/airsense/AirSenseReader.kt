@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.airsense
 
 import android.content.Context
+import android.os.PowerManager
+import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.MyAirSyncer
@@ -69,6 +71,7 @@ internal class AirSenseReader(
     private val air: AirSenseAir,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val pause: suspend (Long) -> Unit = { delayWithSleep(it) },
     private val now: () -> Instant = Instant::now,
 ) {
     data class State(
@@ -104,6 +107,10 @@ internal class AirSenseReader(
     /** One at a time: the machine has one link. Whoever comes next waits until the one before has let go of it. */
     private val turn = Mutex()
     private var reading: Job? = null
+
+    /** Asleep, the phone would listen for hours instead of a minute, and leave the machine without an answer. */
+    private val awake = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:airsense").apply { setReferenceCounted(false) }
 
     private fun shown(brought: Int?): State =
         memory?.run { State(paired = true, product = product, trouble = trouble, readAt = readAt, brought = brought, left = left, clockAhead = clockAhead) } ?: State()
@@ -235,14 +242,38 @@ internal class AirSenseReader(
         if (memory?.let { due(it, opened) } == true) readNow()
     }
 
+    /**
+     * Whoever just woke up has last night brought without opening the app. The machine may still be on, or say nothing for a while after a night, so it is
+     * looked for a few times more. Nobody who fell asleep again is disturbed.
+     */
+    suspend fun lookForNight() {
+        val up = now().epochSecond
+        readIfDue(opened = true)
+        for (wait in LOOK_AGAIN_MS) {
+            pause(wait)
+            if (asleep() || (memory?.readAt ?: Long.MAX_VALUE) >= up) return
+            readIfDue(opened = true)
+        }
+    }
+
+    /** Nights that were here are gone, and nobody asked for that: all that the machine still has is read again. */
+    @Synchronized
+    fun lost() {
+        val before = memory ?: return
+        stop()
+        remember(before.copy(from = null, readAt = null, triedAt = null))
+        readIfDue()
+    }
+
     private fun due(memory: AirSenseMemory, opened: Boolean): Boolean {
         if (memory.trouble?.unpaired == true || !opened && asleep()) return false
+        // There is nothing new until the next night is over, and whoever has the mask on is left alone.
+        if (memory.left == 0 && settled(memory)) return false
         val gap = when {
             memory.trouble == AirSenseTrouble.TREATING -> Duration.ofMinutes(15)
             // A phone that is out all day doesn't look for it every hour.
             memory.misses > 0 -> if (opened) Duration.ofMinutes(if (memory.misses < 3) 5 else 30) else Duration.ofHours(if (memory.misses < 3) memory.misses.toLong() else 6)
             memory.trouble != null || memory.left > 0 -> if (opened) Duration.ofMinutes(5) else Duration.ofHours(1)
-            settled(memory) -> Duration.ofHours(12)
             opened -> Duration.ofMinutes(30)
             else -> Duration.ofHours(3)
         }
@@ -260,7 +291,14 @@ internal class AirSenseReader(
     fun stop() {
         reading?.cancel()
         reading = null
-        _state.update { it.copy(step = null) }
+        at(null)
+    }
+
+    /** What the reading that is going on is doing, if one is. */
+    private fun at(step: AirSenseStep?) {
+        // From one step to the next, so that no reading that hangs keeps the phone awake all day.
+        if (step != null) awake.acquire(STEP_MS) else if (awake.isHeld) awake.release()
+        _state.update { it.copy(step = step) }
     }
 
     /** Begins a reading as soon as nobody else has the machine. The [link] that it was given is closed however it ends, also when it never began. */
@@ -268,7 +306,7 @@ internal class AirSenseReader(
         val job = scope.launch(io, CoroutineStart.LAZY) { reading(visit) }
         link?.let { job.invokeOnCompletion { _ -> it.close() } }
         reading = job
-        _state.update { it.copy(step = step) }
+        at(step)
         job.start()
     }
 
@@ -343,7 +381,7 @@ internal class AirSenseReader(
         write()
     }
 
-    private fun told(me: Job, step: AirSenseStep?) = synchronized(this) { if (reading === me) _state.update { it.copy(step = step) } }
+    private fun told(me: Job, step: AirSenseStep?) = synchronized(this) { if (reading === me) at(step) }
 
     /** For the log. */
     override fun toString(): String = "AirSense"
@@ -380,6 +418,12 @@ internal class AirSenseReader(
 
         /** Time for the machine to call. It can be silent for a while after a night. */
         private const val LISTEN_MS = 60_000L
+
+        /** After somebody woke up, one after the other. A while after the last of them it is an ordinary morning. */
+        private val LOOK_AGAIN_MS = listOf(6L, 10L, 16L, 30L).map { it * 60_000 }
+
+        /** More than a month of nights takes. */
+        private const val STEP_MS = 10 * 60_000L
 
         /** For another one to call too. */
         private const val OTHERS_MS = 3_000L

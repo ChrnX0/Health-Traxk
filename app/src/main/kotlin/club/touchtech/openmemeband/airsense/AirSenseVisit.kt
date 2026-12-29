@@ -121,7 +121,8 @@ internal class AirSenseVisit(private val session: AirSenseSession, private val s
     }
 
     private suspend fun settings() {
-        val before = store.cpapSettings().lastOrNull()?.applied
+        // Whoever reads all the days again may have lost older changes too.
+        val before = store.cpapSettings().lastOrNull()?.applied?.takeIf { notes.memory.from != null }
         val changes = ArrayList<AirSenseSettings>()
         given(AirSenseSettings.LOG, before?.let(Instant::ofEpochSecond) ?: FIRST) { page -> changes += AirSenseSettings.changes(page); true }
         if (changes.isNotEmpty()) notes.keep({ it }) { store.putCpapSettings(changes) }

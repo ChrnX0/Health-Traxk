@@ -12,9 +12,12 @@ import club.touchtech.openmemeband.health.cpapSettings
 import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.health.deleteCpapRange
 import club.touchtech.openmemeband.health.forgetCpap
+import club.touchtech.openmemeband.health.putCpapSettings
 import club.touchtech.openmemeband.protocol.airsense.AirSensePages
+import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSignal
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSummary
+import club.touchtech.openmemeband.protocol.airsense.PretendPages
 import club.touchtech.openmemeband.protocol.airsense.TherapyMode
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import java.io.File
@@ -49,6 +52,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Pairing with a pretend AirSense 11 and reading its nights: what is asked of it, what is kept, and what never leaves the vault. JUnit 4, for Robolectric. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,7 +98,7 @@ class AirSenseReaderTest {
             machine = near.first()
             air = PretendAirSenseAir(*near)
         }
-        reader = AirSenseReader(context, store, air, backgroundScope, UnconfinedTestDispatcher(testScheduler)) { time() }
+        reader = AirSenseReader(context, store, air, backgroundScope, UnconfinedTestDispatcher(testScheduler), { delay(it) }) { time() }
         reader.onProof = { proofs++ }
     }
 
@@ -575,6 +580,28 @@ class AirSenseReaderTest {
         assertTrue(nights().all { it.breathing != null })
     }
 
+    @Test
+    fun `what a damaged history lost comes again, also when it is found in the middle of a reading`() = runTest {
+        start(machine().apply { sleep(last.minusDays(30)); sleep(last.minusDays(9)); sleep(last); set(last.minusDays(50)); set(last.minusDays(5)) })
+        pair()
+        // The older of the two settings is gone, and so are all the nights.
+        store.forgetCpap()
+        val since = last.minusDays(5).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        store.putCpapSettings(AirSenseSettings.changes(PretendPages.settings(since, 1, mapOf(PretendPages.AUTOSET))))
+        machine.asked.clear()
+        reader.readNow()
+        while (opened().size < 2) delay(5)
+        reader.lost()
+        ended()
+        assertEquals(3, nights().size)
+        assertTrue(nights().all { it.breathing != null })
+        assertEquals(listOf(TherapyMode.AUTOSET, TherapyMode.AUTOSET), store.cpapSettings().map { it.mode })
+        assertEquals(listOf("2000-01-01T00:00:00.000Z"), opened().filter { it.startsWith("Setting") }.map { it.substringAfter(' ') }.distinct().drop(1))
+        reader.forget()
+        reader.lost()
+        assertEquals("with nothing paired there is nothing to ask", AirSenseReader.State(), reader.state.value)
+    }
+
     // --- when ---
 
     /** Whether it looks for the machine by itself so long [after] the last thing that happened here. */
@@ -596,8 +623,51 @@ class AirSenseReaderTest {
         assertTrue("10:30", goes(Duration.ofMinutes(1)))
         assertTrue("13:30, after the noon that ends its day", goes(Duration.ofHours(3)))
         assertFalse("19:30", goes(Duration.ofHours(6), opened = true))
-        assertTrue("1:30", goes(Duration.ofHours(6)))
-        assertTrue("5:00, when the next night can be over", goes(Duration.ofMinutes(210), opened = true))
+        assertFalse("1:30, while the next night goes on", goes(Duration.ofHours(6)))
+        assertFalse("4:59", goes(Duration.ofMinutes(209), opened = true))
+        assertTrue("5:00, when it can be over", goes(Duration.ofMinutes(1)))
+    }
+
+    /** The minutes after the band said that the person is up when the machine was looked for. */
+    private suspend fun TestScope.whenUp(meanwhile: suspend () -> Unit): List<Long> {
+        val up = currentTime
+        val looked = mutableListOf<Long>()
+        val watching = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { reader.state.collect { if (it.step == AirSenseStep.Looking) looked += (currentTime - up) / 60_000 } }
+        val looking = launch { reader.lookForNight() }
+        meanwhile()
+        looking.join()
+        ended()
+        watching.cancel()
+        return looked
+    }
+
+    @Test
+    fun `whoever wakes up has the machine looked for until last night is here`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        machine.sleep(nextMorning())
+        assertEquals("it was there", listOf(0L), whenUp {})
+        assertEquals(2, nights().size)
+
+        val after = last.plusDays(2)
+        began = began.plus(Duration.ofDays(1))
+        machine.sleep(after)
+        machine.treating = true
+        assertEquals("the mask was still on, and then it was silent for a while", listOf(0L, 16L, 32L, 62L), whenUp {
+            delay(20 * 60_000)
+            machine.treating = false
+            air.near.clear()
+            delay(20 * 60_000)
+            air.near += machine
+        })
+        assertEquals(after, nights().last().evening)
+
+        began = began.plus(Duration.ofDays(1))
+        air.near.clear()
+        assertEquals("whoever falls asleep again is left alone", listOf(0L, 6L), whenUp {
+            delay(10 * 60_000)
+            reader.asleep = { true }
+        })
     }
 
     @Test
@@ -616,6 +686,7 @@ class AirSenseReaderTest {
         assertTrue(goes(Duration.ofMinutes(2), opened = true))
         air.near += machine
         assertNull(read())
+        nextMorning()
         air.near.clear()
         read()
         assertFalse(goes(Duration.ofMinutes(3), opened = true))
@@ -666,5 +737,31 @@ class AirSenseReaderTest {
         assertNull("the days came, and the rest didn't", nights().last().breathing)
         assertNull(read())
         assertNotNull(nights().last().breathing)
+    }
+
+    /** Asleep, the phone would listen for hours instead of a minute, and leave the machine without an answer. */
+    @Test
+    fun `the phone stays awake for as long as it reads, and no longer`() = runTest {
+        start(machine().apply { repeat(12) { sleep(last.minusDays(30L * it)) } })
+        val lock = ShadowPowerManager.getLatestWakeLock()
+        val held = mutableListOf<Boolean>()
+        machine.mishap = {
+            // A minute for each question, which makes the whole much longer than any of its steps.
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+            if (it.startsWith("open ") || held.isNotEmpty()) held += lock.isHeld
+            null
+        }
+        pair()
+        assertTrue("$held", held.size > 20 && held.all { it })
+        assertFalse("it was read", lock.isHeld)
+
+        machine.mishap = { null }
+        air.near.clear()
+        reader.readNow()
+        assertTrue("while nobody calls", lock.isHeld)
+        reader.stop()
+        assertFalse("it was stopped", lock.isHeld)
+        read()
+        assertFalse("nobody called", lock.isHeld)
     }
 }
