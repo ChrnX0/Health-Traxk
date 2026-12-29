@@ -206,6 +206,22 @@ class LiveStreamTest : RealUse() {
         assertGone("Postura")
     }
 
+    /** It is the pulse of now that is measured, whatever day the page behind the sheet shows. The person was sent back to today first. */
+    @Test
+    fun `a minute at rest can be measured with another day in view`() {
+        loggedIn()
+        tap("Dia anterior")
+        assertTrue("the band goes on counting aloud", await { ended > 0 })
+        tap("Medir em repouso")
+        tap("Começar")
+        val heard = await { sees("Segundos com leitura: 3") }
+        assertTrue("$asked requests: ${texts()}", heard)
+        val before = ended
+        tap("Cancelar")
+        tap("Cancelar")
+        assertTrue("the band goes on counting aloud for nobody", await { ended > before })
+    }
+
     @Test
     fun `a request that got lost is made again`() {
         band.deafTo += "8/45"

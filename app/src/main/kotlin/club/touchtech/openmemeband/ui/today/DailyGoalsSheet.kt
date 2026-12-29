@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.bandsettings.ReorderRow
 import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -143,13 +144,11 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
             if (SettingKind.GOAL_ALERT !in unsupported) row {
                 SwitchListRow(
                     stringResource(R.string.today_goals_buzz),
-                    stringResource(
-                        when {
-                            !connected -> R.string.today_goals_buzz_connect
-                            buzz == null -> R.string.today_goals_buzz_reading
-                            else -> R.string.today_goals_buzz_sub
-                        },
-                    ),
+                    when {
+                        !connected -> awayText(R.string.today_goals_buzz_connect)
+                        buzz == null -> stringResource(R.string.today_goals_buzz_reading)
+                        else -> stringResource(R.string.today_goals_buzz_sub)
+                    },
                     checked = buzz == true, enabled = connected && buzz != null, icon = R.drawable.ic_vibration,
                 ) { buzz = it }
             }

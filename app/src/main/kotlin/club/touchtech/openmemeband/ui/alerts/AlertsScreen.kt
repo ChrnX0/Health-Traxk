@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.alerts
 
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import androidx.annotation.DrawableRes
@@ -390,7 +391,7 @@ fun AlertsScreen() {
 private fun BandScreenRow(title: Int, subtitle: Int, checked: Boolean, connected: Boolean, @DrawableRes icon: Int = R.drawable.ic_watch, onChange: (Boolean) -> Unit) {
     SwitchListRow(
         stringResource(title),
-        stringResource(if (connected) subtitle else R.string.today_goals_buzz_connect),
+        if (connected) stringResource(subtitle) else awayText(R.string.today_goals_buzz_connect),
         checked = checked,
         enabled = connected,
         icon = icon,

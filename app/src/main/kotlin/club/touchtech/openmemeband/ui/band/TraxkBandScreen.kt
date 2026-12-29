@@ -33,7 +33,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.workouts.whenText
 
 class TraxkBandViewModel(application: Application) : BandScreenViewModel(application) {
-    fun open() = say(if (hub.traxk.openOnBand()) R.string.traxk_band_opening else R.string.band_not_connected)
+    fun open() = if (hub.traxk.openOnBand()) say(R.string.traxk_band_opening) else sayAway()
 }
 
 @StringRes

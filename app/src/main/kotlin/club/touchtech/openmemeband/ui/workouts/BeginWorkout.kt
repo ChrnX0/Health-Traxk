@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.health.PhoneWorkout.Place
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -55,6 +56,7 @@ import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
+import club.touchtech.openmemeband.ui.settings.bandOnTheWay
 import club.touchtech.openmemeband.ui.settings.hasPermission
 import club.touchtech.openmemeband.ui.settings.openAppDetails
 import club.touchtech.openmemeband.ui.settings.openSafely
@@ -110,9 +112,12 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
         }
         Footnote(stringResource(R.string.begin_keep_near))
         Column {
-            val problem = if (connected) state.failure else R.string.begin_no_band
+            val problem = if (connected) state.failure?.let { stringResource(it) } else awayText(R.string.begin_no_band)
+            val soon = !connected && bandOnTheWay()
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                if (problem != null) Text(stringResource(problem), Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = Omb.colors.error)
+                if (problem != null) {
+                    Text(problem, Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = if (soon) Omb.colors.textSecondary else Omb.colors.error)
+                }
             }
             SheetFoot(stringResource(if (waiting) R.string.begin_waiting else R.string.begin_go), { health.phone.begin(sport) }, enabled = connected && !waiting) { Cancel(onDismiss) }
         }

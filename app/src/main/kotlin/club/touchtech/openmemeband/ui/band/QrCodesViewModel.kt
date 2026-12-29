@@ -85,7 +85,7 @@ class QrCodesViewModel(application: Application) : BandScreenViewModel(applicati
     fun reorder(ids: List<String>) = qr.reorder(ids)
 
     fun showOnBand(code: SavedCode) {
-        say(if (qr.showOnBand(code.id)) R.string.qrc_shown else R.string.band_not_connected)
+        if (qr.showOnBand(code.id)) say(R.string.qrc_shown) else sayAway()
     }
 
     val full: Boolean get() = qr.full
