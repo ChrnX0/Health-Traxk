@@ -55,6 +55,7 @@ class WholeUpdatesTest : WholeTexts() {
                     is UpdateStep.Held -> when (step.by) {
                         UpdateHold.WORKOUT -> R.string.upd_held_workout
                         UpdateHold.WALK -> R.string.upd_held_walk
+                        UpdateHold.LISTENING -> R.string.upd_held_listening
                         UpdateHold.SENDING -> R.string.upd_held_sending
                     }
                     is UpdateStep.Failed -> FAILURES.getValue(step.why)

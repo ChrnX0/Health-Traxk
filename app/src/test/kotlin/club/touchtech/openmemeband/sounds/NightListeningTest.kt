@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.BatteryManager
 import android.os.PowerManager
+import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.health.FullHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.Listening
 import club.touchtech.openmemeband.health.ListeningEnd
@@ -119,6 +121,18 @@ class NightListeningTest {
         assertEquals(changes + 1, store.changes.value)
         assertFalse(microphone.open)
         assertEquals(before, context.filesDir.walk().toSet() + context.cacheDir.walk())
+    }
+
+    @Test
+    fun `what a full phone couldn't keep is kept once there is room, though the listening is over by then`() {
+        val full = FullHistory(store)
+        full.fill()
+        val night = listen { silent { half -> if (half == 2 * HALVES) listening.stop(ListeningEnd.ASKED) } }
+        assertEquals(emptyList<Listening>(), store.listenings())
+        full.makeRoom()
+        runBlocking { Unsaved.tryAgain() }
+        assertEquals(night.minutes, store.minutesHeard(clock.bed))
+        assertEquals(ListeningEnd.ASKED, store.listenings().single().ended)
     }
 
     @Test
