@@ -60,6 +60,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.TreeSet
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -328,9 +329,9 @@ class HealthConnectExport internal constructor(
     private fun lastWrites(skipping: Boolean): Set<String> =
         if (prefs.getBoolean("last_skip_shared", true) != skipping) emptySet() else prefs.getStringSet("last_writes", emptySet()).orEmpty()
 
-    /** What was deleted here and is to go there too: the sleep or the workouts, by [kind], that began from [from] to [to]. */
-    private class Erased(val kind: RecordKind, val from: Long, val to: Long) {
-        fun toJson(): JSONObject = JSONObject().put("kind", kind.name).put("from", from).put("to", to)
+    /** What was deleted here and is to go there too: of the sleep or the workouts, by [kind], that began from [from] to [to], the records of these [writes]. */
+    private data class Erased(val kind: RecordKind, val from: Long, val to: Long, val writes: Set<String>) {
+        fun toJson(): JSONObject = JSONObject().put("kind", kind.name).put("from", from).put("to", to).put("writes", JSONArray(writes))
     }
 
     /** While a deletion goes on here, nobody can tell what is gone. */
@@ -339,7 +340,11 @@ class HealthConnectExport internal constructor(
 
     private fun erased(): List<Erased> = try {
         JSONArray(prefs.getString("erased", null) ?: "[]").let { all ->
-            List(all.length()) { all.getJSONObject(it).let { o -> Erased(RecordKind.valueOf(o.getString("kind")), o.getLong("from"), o.getLong("to")) } }
+            List(all.length()) { index ->
+                val one = all.getJSONObject(index)
+                val writes = one.getJSONArray("writes")
+                Erased(RecordKind.valueOf(one.getString("kind")), one.getLong("from"), one.getLong("to"), List(writes.length(), writes::getString).toSet())
+            }
         }
     } catch (_: JSONException) {
         emptyList()
@@ -358,7 +363,7 @@ class HealthConnectExport internal constructor(
     internal fun <T> eraseThere(kind: RecordKind, time: LongRange, delete: () -> T): T {
         erasing = true
         return try {
-            noteErased { it + Erased(kind, time.first, time.last) }
+            noteErased { it + Erased(kind, time.first, time.last, if (kind == RecordKind.SLEEP) SLEEP_WRITES else ERASED_WORKOUT_WRITES) }
             delete()
         } finally {
             erasing = false
@@ -375,7 +380,7 @@ class HealthConnectExport internal constructor(
         if (erasing) return false
         return try {
             // One after the other, also when one of them couldn't go.
-            asked.map { if (it.kind == RecordKind.SLEEP) withdrawErasedSleep(writes, it) else withdrawErasedWorkouts(writes, it) }.all { it }
+            asked.map { allowed(it, writes) }.map { if (it == null) true else if (it.kind == RecordKind.SLEEP) withdrawErasedSleep(it) else withdrawErasedWorkouts(it) }.all { it }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
@@ -384,14 +389,26 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    private suspend fun withdrawErasedSleep(writes: Set<String>, asked: Erased): Boolean {
-        // Without the permission for it nothing can be deleted there: it waits.
-        if (!can(writes, SleepSessionRecord::class)) return true
+    /**
+     * What of [asked] can go now. Without the permission for a kind nothing of it can be deleted there: that is noted by itself, and waits for the
+     * permission. The workouts wait whole for their own, for it is by them that the rest is found.
+     */
+    private fun allowed(asked: Erased, writes: Set<String>): Erased? {
+        val workout = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+        val now = asked.writes.intersect(writes)
+        if (now.isEmpty() || (workout in asked.writes && workout !in now)) return null
+        if (now == asked.writes) return asked
+        val going = asked.copy(writes = now)
+        noteErased { all -> all.flatMap { if (it == asked) listOf(going, it.copy(writes = it.writes - now)) else listOf(it) } }
+        return going
+    }
+
+    private suspend fun withdrawErasedSleep(asked: Erased): Boolean {
         val deleted = deletedSleeps(store.readableDatabase)
         val from = (asked.from - 2 * 86_400).coerceAtLeast(0)
         val to = asked.to + 2 * 86_400
         suspend fun <T : Record> erase(type: KClass<T>, part: String, stored: Collection<Long>, end: (T) -> Long): Boolean {
-            if (!can(writes, type)) return true
+            if (!can(asked.writes, type)) return true
             val gone = HealthConnectSources.readAll(client(), type, from, to, context.packageName) { record ->
                 HealthConnectReplaced.start(record, part)?.takeIf { start ->
                     // The night's figures are named after the session they were worked out for, which can begin a little off the one shown.
@@ -405,41 +422,44 @@ class HealthConnectExport internal constructor(
             erase(HeartRateVariabilityRmssdRecord::class, "hrv", store.hrv(from, to).mapTo(HashSet()) { it.start }) { it.time.epochSecond },
             erase(RespiratoryRateRecord::class, "breathing", store.breathing(from, to).mapTo(HashSet()) { it.start }) { it.time.epochSecond },
         ).all { it }
-        if (done) noteErased { all -> all.filterNot { it.kind == asked.kind && it.from == asked.from && it.to == asked.to } }
+        if (done) noteErased { it - asked }
         return done
     }
 
     /** The day's own steps, distance, calories and pulse were cut around each workout, so they are sent again without it. The newest first, some weeks at a time. */
-    private suspend fun withdrawErasedWorkouts(writes: Set<String>, asked: Erased): Boolean {
-        if (!can(writes, ExerciseSessionRecord::class)) return true
+    private suspend fun withdrawErasedWorkouts(asked: Erased): Boolean {
+        val writes = asked.writes
         val stored = store.workoutsIn(asked.from, asked.to + 1).mapTo(HashSet()) { it.start }
         suspend fun <T : Record> there(type: KClass<T>, part: String) = HealthConnectSources.readAll(client(), type, asked.from, asked.to + 2 * 86_400, context.packageName) { record ->
             HealthConnectReplaced.start(record, part)?.takeIf { it in asked.from..asked.to && it !in stored }
         }
-        // The VO₂ max is there by itself when another app has the workout.
-        val gone = (there(ExerciseSessionRecord::class, "workout") + if (can(writes, Vo2MaxRecord::class)) there(Vo2MaxRecord::class, "vo2") else emptyList()).toSortedSet()
+        val deleted = deletedWorkouts(store.readableDatabase).associateBy { it.start }
+        // The VO₂ max is there by itself when another app has the workout. With the workouts already gone, what waited for its permission is found by its own name.
+        val named = if (can(writes, ExerciseSessionRecord::class)) WORKOUT_PARTS.filterKeys { it == ExerciseSessionRecord::class || it == Vo2MaxRecord::class } else WORKOUT_PARTS
+        val gone = named.filterKeys { can(writes, it) }.flatMapTo(TreeSet()) { (type, part) -> there(type, part) }
+        if (!can(writes, ExerciseSessionRecord::class)) gone += deleted.keys.filter { it in asked.from..asked.to && it !in stored }
         // Up to the last of them, for a band whose clock ran ahead.
         val now = maxOf(System.currentTimeMillis() / 1000, gone.maxOrNull() ?: 0L)
         val amounts = writes.intersect(AMOUNT_WRITES)
-        val deleted = deletedWorkouts(store.readableDatabase).associateBy { it.start }
-        var to = asked.to
+        var left = asked
         for (range in HealthExportWindow.ranges(now, now, gone.toList()).asReversed()) {
             val some = gone.filter { it in range }
             if (some.isEmpty()) continue
             if (amounts.isNotEmpty()) {
-                // What only the workout told of, for which the band has no minutes, has nothing to take its place.
-                amountsThere(HealthConnectHours.Amount.NAMES.keys.filter { can(amounts, it) }, range.first, range.last + 1).orEmpty()
-                    .filter { there -> some.any { start -> deleted[start]?.let { it.start <= there.span.start && there.span.end <= it.end } == true } }
-                    .groupBy({ it.type }, { it.id }).forEach { (type, ids) -> withdraw(client(), type, ids) }
+                // What only the workout told of, for which the band has no minutes, has nothing to take its place. Nothing else would find it once the workout is gone.
+                val own = amountsThere(HealthConnectHours.Amount.NAMES.keys.filter { can(amounts, it) }, range.first, range.last + 1) ?: return false
+                val went = own.filter { there -> some.any { start -> deleted[start]?.let { it.start <= there.span.start && there.span.end <= it.end } == true } }
+                    .groupBy({ it.type }, { it.id }).map { (type, ids) -> withdraw(client(), type, ids).size == ids.size }
+                if (false in went) return false
                 write(amounts, range.first, range.last + 1)
             }
             // Last, for it is by them that this is found again if it stops halfway. What stays there waits by itself.
             withdrawWorkouts(writes, some)
-            val next = range.first - 1
-            noteErased { all -> all.map { if (it.kind == asked.kind && it.from == asked.from && it.to == to) Erased(it.kind, it.from, next) else it } }
-            to = next
+            val next = left.copy(to = range.first - 1)
+            noteErased { all -> all.map { if (it == left) next else it } }
+            left = next
         }
-        noteErased { all -> all.filterNot { it.kind == asked.kind && it.from == asked.from && it.to == to } }
+        noteErased { it - left }
         return true
     }
 
@@ -1380,6 +1400,10 @@ class HealthConnectExport internal constructor(
         /** What goes, or how it goes, by whether another app has the workout. */
         private val BY_WORKOUT = AMOUNTS + HeartRateRecord::class + SERIES
         private val AMOUNT_WRITES = HealthConnectHours.Amount.NAMES.keys.mapTo(HashSet()) { HealthPermission.getWritePermission(it) }
+
+        /** What a night and a workout deleted here take with them there. */
+        private val SLEEP_WRITES = setOf(SleepSessionRecord::class, HeartRateVariabilityRmssdRecord::class, RespiratoryRateRecord::class).mapTo(HashSet()) { HealthPermission.getWritePermission(it) }
+        private val ERASED_WORKOUT_WRITES = AMOUNT_WRITES + WORKOUT_PARTS.keys.map { HealthPermission.getWritePermission(it) }
         private val EXERCISE_WRITES = setOf(HealthPermission.getWritePermission(ExerciseSessionRecord::class), HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE)
 
         /** Everything the app may ask for; [wanted] is what this phone knows. The cycle import asks for its own. */

@@ -152,7 +152,8 @@ class HealthConnectErasedTest {
         assertEquals(ofNight(daysAgo(40)), sleep())
         connect.onCall = {}
         export = opened()
-        assertEquals(AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        // Nothing new to send: only what was still to go.
+        assertEquals(AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
         assertEquals(emptySet<String>(), sleep() + workouts())
         assertEquals(AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
     }
@@ -174,6 +175,43 @@ class HealthConnectErasedTest {
         connect.permissions.replaceGrantedPermissions(all)
         export.exportAutomatically(hasPending = true)
         assertEquals(emptySet<String>(), sleep())
+    }
+
+    @Test
+    fun `what waits for its own permission goes when that comes back`() = runBlocking {
+        night(daysAgo(2))
+        workout(daysAgo(3))
+        sendAll()
+        val all = connect.permissions.getGrantedPermissions()
+        val taken = listOf(HeartRateVariabilityRmssdRecord::class, ElevationGainedRecord::class, DistanceRecord::class)
+        connect.permissions.replaceGrantedPermissions(all - taken.map { HealthPermission.getWritePermission(it) }.toSet())
+        records.delete(RecordKind.SLEEP, RecordTime.ALL, export)
+        records.delete(RecordKind.WORKOUTS, RecordTime.ALL, export)
+        assertEquals(AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        assertEquals(setOf("hrv-${daysAgo(2) - 120}", "climb-${daysAgo(3)}"), sleep() + workouts())
+        assertTrue(connect.there<DistanceRecord>().isNotEmpty())
+        connect.permissions.replaceGrantedPermissions(all)
+        export = opened()
+        export.exportAutomatically(hasPending = true)
+        assertEquals(emptySet<String>(), sleep() + workouts())
+        assertEquals("the distance only the workout told of", 0, connect.there<DistanceRecord>().size)
+        assertEquals(AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    @Test
+    fun `a workout stays to be found while an amount only it told of can't go`() = runBlocking {
+        workout(daysAgo(3))
+        sendAll()
+        assertTrue(connect.there<DistanceRecord>().isNotEmpty())
+        records.delete(RecordKind.WORKOUTS, RecordTime.ALL, export)
+        connect.onCall = { call -> check(call.takesBack.none { "-dist-" in it }) { "busy" } }
+        assertEquals(AutomaticResult.RETRY, export.exportAutomatically(hasPending = false))
+        assertEquals(ofWorkout(daysAgo(3)), workouts())
+        connect.onCall = {}
+        // Nothing new to send: only what was still to go.
+        assertEquals(AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+        assertEquals(emptySet<String>(), workouts())
+        assertEquals(0, connect.there<DistanceRecord>().size)
     }
 
     @Test
