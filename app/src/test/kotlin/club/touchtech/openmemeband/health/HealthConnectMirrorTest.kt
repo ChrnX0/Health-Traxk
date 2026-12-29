@@ -247,6 +247,54 @@ class HealthConnectMirrorTest {
         assertEquals(listOf(79.0), rows("weight").map { it.value })
     }
 
+    /** As after a long time without the app. Android still takes the token, but its log of changes no longer goes back to it. */
+    @Test
+    fun `what other apps did over a month ago comes in too, once the app is opened again`() = runBlocking {
+        now -= 45 * 86_400
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"))) }
+        val mirror = mirror()
+        mirror.pull()
+        now += 86_400
+        connect.from(scale) {
+            deleteRecords(WeightRecord::class, emptyList(), listOf("b"))
+            insertRecords(listOf(weight(79.0, "c")))
+        }
+        now += 33 * 86_400
+        connect.forgetChanges(connect.changes())
+        mirror.pull()
+        assertEquals(setOf(80.0, 79.0), rows("weight").map { it.value }.toSet())
+    }
+
+    /** It took the first page of what came since the last one, and what is behind that page is as old as before. */
+    @Test
+    fun `a read that stopped halfway doesn't count as the last one`() = runBlocking {
+        now -= 45 * 86_400
+        val mirror = mirror()
+        mirror.pull()
+        connect.fake.pageSizeGetChanges = 2
+        now += 86_400
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"), weight(82.0, "c"))) }
+        now += 20 * 86_400
+        var calls = 0
+        connect.onCall = { if (++calls == 2) throw IllegalStateException("busy") }
+        mirror.pull()
+        assertEquals("the first page is kept", 2, rows("weight").size)
+        now += 20 * 86_400
+        connect.forgetChanges(connect.changes())
+        mirror.pull()
+        assertEquals(setOf(80.0, 81.0, 82.0), rows("weight").map { it.value }.toSet())
+    }
+
+    @Test
+    fun `a read that found nothing new counts as the last one`() = runBlocking {
+        now -= 10 * 86_400
+        val mirror = mirror()
+        mirror.pull()
+        now += 10 * 86_400
+        mirror.pull()
+        assertEquals(now * 1000, mirror.state.value.lastReadMillis)
+    }
+
     @Test
     fun `frequent kinds keep ninety days`() = runBlocking {
         fun steps(id: String, at: Long) = StepsRecord(Instant.ofEpochSecond(at), null, Instant.ofEpochSecond(at + 60), null, 50, Metadata.manualEntry(id, 1))

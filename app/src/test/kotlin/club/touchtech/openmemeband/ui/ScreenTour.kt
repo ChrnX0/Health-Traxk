@@ -216,6 +216,7 @@ class ScreenTour {
                 step == "routine" -> routine(app)
                 step == "stronger" -> stronger(app)
                 step == "going" -> going(app)
+                step == "hearts" -> hearts(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
@@ -378,6 +379,13 @@ class ScreenTour {
         val now = System.currentTimeMillis() / 1000
         app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
         app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
+    }
+
+    /** The strength workout of yesterday at noon with its heart rate, and the session of its nine sets. Around the sixth one the band read nothing. */
+    private fun hearts(app: OpenMemeBandApp) {
+        val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        val noted = app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, null, 135, 118, 122)
+        app.putSession(noted, "Supino reto" to "w12x20 8x60 8x60 7x60", "Remada curvada" to "10x50 10x50 9x50", "Rosca direta" to "12x12.5 11x12.5")
     }
 
     /**

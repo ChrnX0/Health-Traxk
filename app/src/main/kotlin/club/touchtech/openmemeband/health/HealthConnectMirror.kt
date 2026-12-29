@@ -100,8 +100,14 @@ class HealthConnectMirror internal constructor(
     private suspend fun read(kind: ExternalKind, install: String, history: Boolean) {
         val client = access.clientInTurn()
         val here = store.externalRead(kind.key)?.takeIf { it.install == install }
-        // Access to older data, once given, is worth one more full read.
-        val whole = here == null || (history && !here.history) || !follow(client, kind, here)
+        val whole = when {
+            here == null -> true
+            // Access to older data, once given, is worth one more full read.
+            history && !here.history -> true
+            // Android's log of changes goes back 32 days. It takes an older token all the same, and doesn't say what it leaves out.
+            now() - here.at > RECENT_DAYS * DAY -> true
+            else -> !follow(client, kind, here)
+        }
         if (kind.keepDays != null && store.trimExternal(kind.key, now() - kind.keepDays * DAY) > 0) changed = true
         if (whole) readAll(client, kind, install, history, here)
     }
@@ -136,7 +142,9 @@ class HealthConnectMirror internal constructor(
                     gone -= id
                 }
             }
-            store.changeExternal(kind.key, rows.values.toList(), gone.toList(), from.copy(token = answer.nextChangesToken, at = now()))
+            // What comes after this page is as old as before, until the last one is here.
+            val at = if (answer.hasMore) from.at else now()
+            store.changeExternal(kind.key, rows.values.toList(), gone.toList(), from.copy(token = answer.nextChangesToken, at = at))
             if (rows.isNotEmpty() || gone.isNotEmpty()) changed = true
             if (!answer.hasMore) return true
             token = answer.nextChangesToken

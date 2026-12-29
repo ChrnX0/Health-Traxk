@@ -121,14 +121,14 @@ class OpenDuringASyncTest : InTheMorning() {
     }
 
     @Test
-    fun `a set has the pulse that the band sends later`() {
+    fun `a set has the heart rate that the band sends later`() {
         val start = at("08:00")
-        StrengthLogStore.change(app, start) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, start + 300)) }
+        StrengthLogStore.change(app, start) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, start + 180)) }
         see(Route.StrengthSession(start))
-        assertSees("sem leitura de batimentos")
-        sync { store.putMinutes(offset, listOf(MinuteSample(start + 240, heartRate = 128))) }
-        assertSees("128 bpm")
-        assertGone("sem leitura de batimentos")
+        assertSees("Com um treino registrado no mesmo horário")
+        sync { store.putLifts(start, 128) }
+        assertSees("até 128 bpm")
+        assertGone("Com um treino registrado no mesmo horário")
     }
 
     @Test

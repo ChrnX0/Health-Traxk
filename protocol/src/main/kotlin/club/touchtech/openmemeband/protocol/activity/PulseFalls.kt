@@ -34,55 +34,23 @@ public data class PulseFalls(
     public companion object {
         public const val MIN_RESTS: Int = 4
 
-        private val POSSIBLE = 25..250
         private const val MINUTE_S = 60
-
-        /** Readings further apart than this leave a hole in between. */
-        private const val MAX_GAP_S = 10
 
         /** How many beats up or down make a turn, and how many a rest takes in its minute. */
         private const val TURN_BPM = 10
         private const val LEAST_BPM = 10
 
-        /** The seconds before and after each one that say with it what the heart rate was. */
-        private const val AROUND_S = 2
-
         /** From the [rates] of a workout between [from] and [to] (Unix s). Null when too little of it was read closely. */
         public fun of(rates: HeartRates, from: Long, to: Long): PulseFalls? {
             if (to <= from) return null
-            val stretches = stretches(rates, from, to)
+            val stretches = rates.stretches(from, to)
             if (stretches.none { it.seconds >= MINUTE_S }) return null
             val rests = stretches.flatMap(::rests)
             return MetricQuality.of((stretches.sumOf { it.seconds } * 100 / (to - from)).toInt(), rests.size, minimum = 0)
                 .takeIf { it.usable }?.let { PulseFalls(rests, it) }
         }
 
-        /** Readings with no hole between them. */
-        private class Stretch(val times: LongArray, val bpm: IntArray) {
-            val seconds = times.last() - times.first()
-        }
-
-        private fun stretches(rates: HeartRates, from: Long, to: Long): List<Stretch> {
-            val places = (rates.placeOf(from) until rates.placeOf(to + 1)).filter { rates.bpm[it] in POSSIBLE }
-            val cuts = listOf(0) + (1 until places.size).filter { rates.times[places[it]] - rates.times[places[it - 1]] > MAX_GAP_S } + places.size
-            return cuts.zipWithNext().filter { (begin, end) -> end > begin }.map { (begin, end) ->
-                Stretch(LongArray(end - begin) { rates.times[places[begin + it]] }, IntArray(end - begin) { rates.bpm[places[begin + it]] }).smoothed()
-            }
-        }
-
-        /** Each reading as the middle one of those around it, its two neighbours at least: one odd second is no peak. */
-        private fun Stretch.smoothed() = Stretch(
-            times,
-            IntArray(bpm.size) { i ->
-                var first = (i - 1).coerceAtLeast(0)
-                while (first > 0 && times[i] - times[first - 1] <= AROUND_S) first--
-                var last = (i + 1).coerceAtMost(bpm.lastIndex)
-                while (last < bpm.lastIndex && times[last + 1] - times[i] <= AROUND_S) last++
-                bpm.copyOfRange(first, last + 1).apply { sort() }.let { it[it.size / 2] }
-            },
-        )
-
-        private fun rests(s: Stretch): List<Rest> {
+        private fun rests(s: HeartRates.Stretch): List<Rest> {
             val found = mutableListOf<Rest>()
             var falling = false
             var high = 0
@@ -106,9 +74,9 @@ public data class PulseFalls(
         }
 
         /** The minute in which the heart rate fell the most between two places of [s]; null without a whole one, or with too small a fall. */
-        private fun steepest(s: Stretch, from: Int, to: Int): Rest? {
+        private fun steepest(s: HeartRates.Stretch, from: Int, to: Int): Rest? {
             // Right after a hole nothing says how high the fall began.
-            if (s.times[from] - s.times[0] < MAX_GAP_S) return null
+            if (s.times[from] - s.times[0] < HeartRates.MAX_GAP_S) return null
             var best: Rest? = null
             var later = from
             for (i in from..to) {
