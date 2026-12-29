@@ -139,7 +139,7 @@ class AreaScreenTest : RealOverview() {
         // What one of its numbers opens isn't named again.
         val pages = mapOf(
             HealthArea.SLEEP to listOf("Gravação da noite" to Route.NightRecordings, "Descobertas" to Route.Discoveries, "Lembrete do diário de sono" to Route.SettingsSub(SettingsPage.DIARY_REMINDER)),
-            HealthArea.HEART to listOf("Descobertas" to Route.Discoveries),
+            HealthArea.HEART to listOf("O que mexe com o seu coração" to Route.HeartMovers, "Descobertas" to Route.Discoveries),
             HealthArea.PRESSURE to listOf("Medidor de pressão Omron" to Route.Omron(OmronModel.PRESSURE)),
             HealthArea.BREATHING to listOf("Gravação da noite" to Route.NightRecordings),
             HealthArea.MOVEMENT to listOf("Luz e movimento" to Route.LightMovement(), "Comparar fontes" to Route.SettingsSub(SettingsPage.COMPARE_SOURCES)),

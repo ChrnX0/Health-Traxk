@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.MomentSource
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.bandsettings.otherCities
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.movers.access
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.omron.icon
@@ -529,6 +531,16 @@ internal object ControlCatalog {
             key = PhoneSettings.SEND_GOALS, value = { onOff(it.s.sendGoalsToBand) },
         ),
         ControlItem("life_modes", R.string.mode_title, ControlGroup.YOU, R.drawable.ic_event_note, R.string.control_words_mode, Opens.Screen(Route.LifeModes), value = { stringResource(R.string.mode_row_sub) }),
+        ControlItem(
+            "heart_movers", R.string.movers_title, ControlGroup.YOU, R.drawable.ic_favorite, R.string.control_words_movers, Opens.Screen(Route.HeartMovers),
+            value = { f -> stringResource(R.string.movers_sources_on, MomentSource.entries.count { it in f.s.moments && it.access !in f.denied }, MomentSource.entries.size) },
+        ),
+        momentItem(MomentSource.CALENDAR, R.drawable.ic_calendar_today, R.string.control_words_movers_calendar),
+        momentItem(MomentSource.CALLS, R.drawable.ic_phone, R.string.control_words_movers_calls),
+        momentItem(MomentSource.MESSAGES, R.drawable.ic_sms, R.string.control_words_movers_messages),
+        momentItem(MomentSource.MUSIC, R.drawable.ic_music_note, R.string.control_words_movers_music),
+        momentItem(MomentSource.APPS, R.drawable.ic_apps, R.string.control_words_movers_apps),
+        momentItem(MomentSource.PLACES, R.drawable.ic_gps_fixed, R.string.control_words_movers_places),
         ControlItem("goal_pauses", R.string.control_goal_pauses, ControlGroup.YOU, R.drawable.ic_pause, R.string.control_words_goal_pauses, Opens.Screen(Route.GoalPauses), listed = false),
 
         // ---------------------------------------------------------------- Connection and data
@@ -600,6 +612,11 @@ internal object ControlCatalog {
         id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null,
         visible: (ControlFacts) -> Boolean = { true }, missing: Int = R.string.control_missing,
     ) = ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, visible = visible, missing = missing, flip = phoneFlip(key))
+
+    /** What the pulse is compared with. */
+    private fun momentItem(source: MomentSource, icon: Int, words: Int) = PhoneSettings.moment(source).let { key ->
+        phoneValue("moments_" + source.name.lowercase(Locale.ROOT), changeTitle(key), ControlGroup.YOU, icon, words, key, Route.HeartMovers, blocked = without(source.access) { source in it.moments })
+    }
 
     private fun phoneValue(
         id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null, blocked: (ControlFacts) -> Boolean = { false },

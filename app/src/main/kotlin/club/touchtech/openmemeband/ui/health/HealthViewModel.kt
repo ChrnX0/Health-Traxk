@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.health
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import android.os.Bundle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -511,9 +512,17 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** With [there], what was sent of them leaves Health Connect too: at once, or as soon as it can. */
     internal fun deleteRecords(kind: RecordKind, time: RecordTime, there: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            val gone = records.delete(kind, time, hub.healthConnect.takeIf { there })
-            if (there) HealthConnectWorker.enqueue(getApplication())
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, gone))
+            val app = getApplication<Application>()
+            val said = try {
+                val gone = records.delete(kind, time, hub.healthConnect.takeIf { there })
+                if (there) HealthConnectWorker.enqueue(app)
+                app.getString(R.string.traxk_delete_done_count, gone)
+            } catch (e: SQLiteException) {
+                // To delete takes room too, for the database first writes down what changes. And it is with a full phone that one comes here.
+                LogBook.w("Records weren't deleted (${e.javaClass.simpleName})")
+                app.getString(R.string.traxk_delete_failed)
+            }
+            tell(said)
         }
     }
 

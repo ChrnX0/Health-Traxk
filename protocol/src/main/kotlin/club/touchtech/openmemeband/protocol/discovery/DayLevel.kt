@@ -11,6 +11,16 @@ import kotlin.math.roundToInt
 /** The whole numbers inside a range: what the screens print of it, beside numbers that are printed whole too. */
 public fun ClosedRange<Double>.integers(): IntRange = ceil(start).toInt()..floor(endInclusive).toInt()
 
+/** Where [value] falls, both as printed, so that 74 never reads "above" a range that ends at 74. */
+internal fun IntRange.position(value: Double): PersonalRange.Position {
+    val printed = value.roundToInt()
+    return when {
+        printed < first -> PersonalRange.Position.BELOW
+        printed > last -> PersonalRange.Position.ABOVE
+        else -> PersonalRange.Position.WITHIN
+    }
+}
+
 /**
  * A number that is read all day long, such as the stress, against what is usual. The average of a day moves with the hours it was read in, down
  * with the night and up with the afternoon, so a day is held against the same hours of the days before it, of work or off as it is.
@@ -31,16 +41,9 @@ public data class DayLevel(
     public val whole: IntRange?
         get() = range?.integers()
 
-    /** Where [value] falls, both as printed, so that 74 never reads "above" a range that ends at 74. Null while there is no [range]. */
+    /** Where [value] falls, both as printed. Null while there is no [range]. */
     public val position: PersonalRange.Position?
-        get() = whole?.let {
-            val printed = value.roundToInt()
-            when {
-                printed < it.first -> PersonalRange.Position.BELOW
-                printed > it.last -> PersonalRange.Position.ABOVE
-                else -> PersonalRange.Position.WITHIN
-            }
-        }
+        get() = whole?.position(value)
 
     public companion object {
         /** Fewer hours than this say nothing of a day. */
