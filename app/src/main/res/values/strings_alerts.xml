@@ -16,11 +16,11 @@
     <!-- Sections -->
     <string name="alerts_when_to_buzz">When to buzz</string>
     <string name="alerts_when_off">Notifications are off</string>
-    <string name="alerts_when_off_sub">What you choose here counts once they are on.</string>
+    <string name="alerts_when_off_sub">What you choose here counts once they are on</string>
     <string name="alerts_screen_off">Only when the screen is off</string>
     <string name="alerts_screen_off_sub">Skip while you use the phone</string>
     <string name="alerts_clear_phone">Clear on phone too</string>
-    <string name="alerts_clear_phone_sub">Clearing a notification on the band also clears it on the phone.</string>
+    <string name="alerts_clear_phone_sub">Clearing a notification on the band also clears it on the phone</string>
     <string name="alerts_quiet">Quiet hours</string>
     <string name="alerts_quiet_sub">%1$s–%2$s\u00A0· priority apps still get through</string>
     <string name="alerts_quiet_off_sub">Priority apps still get through</string>
@@ -29,8 +29,8 @@
     <string name="alerts_app_rules">App rules</string>
     <string name="alerts_on_screen">On the band’s screen</string>
     <string name="alerts_emoji_names">Emojis by name</string>
-    <string name="alerts_emoji_names_sub">The band has a drawing for only 100 emojis. The others go as [cake]</string>
-    <string name="alerts_emoji_names_off_sub">The band has a drawing for only 100 emojis. The others are left out</string>
+    <string name="alerts_emoji_names_sub">The band has a drawing for only 100 emojis. The others go as [cake].</string>
+    <string name="alerts_emoji_names_off_sub">The band has a drawing for only 100 emojis. The others are left out.</string>
     <!-- Shown on the wrist in the place of the message; %1$s is the name of this page -->
     <string name="alerts_codes_on_band">Android hid this text. To see codes here, open %1$s in the app.</string>
     <!-- What the wrist lacks until the band is registered with Android; codes, only since Android 15 -->

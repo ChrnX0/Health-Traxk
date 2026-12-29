@@ -69,7 +69,7 @@ class NightRecordingScreenTest : RealRecordings() {
         open()
         go(Route.NightRecording(night.key))
         assertSees("Pode faltar o fim da noite")
-        assertSees("Um dia depois de você acordar, a pulseira ainda não tinha fechado esta gravação.")
+        assertSees("Um dia depois de você acordar, a pulseira ainda não tinha fechado esta gravação")
         assertFalse(sees("próxima sincronização"))
     }
 

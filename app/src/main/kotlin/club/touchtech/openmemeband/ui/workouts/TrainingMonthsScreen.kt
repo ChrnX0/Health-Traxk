@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -84,7 +85,7 @@ private fun MonthPage(
     val hearts = remember(vm, workouts, first, zone) { if (level) vm.heartByMonth(workouts, first, zone) else null }?.collectAsStateWithLifecycle(null)?.value
     PageCards {
         if (inside.isEmpty()) {
-            item(key = "empty") { DetailCard { Text(stringResource(R.string.months_empty, MONTHS), style = Omb.text.cardTitle, color = Omb.colors.text) } }
+            item(key = "empty") { EmptyCard(stringResource(R.string.months_empty, MONTHS), stringResource(R.string.months_empty_text)) }
             return@PageCards
         }
         // Kilometres of a run and of a ride add up to nobody's distance.

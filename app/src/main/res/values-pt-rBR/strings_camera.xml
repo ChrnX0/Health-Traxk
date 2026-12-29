@@ -15,9 +15,9 @@
     <string name="camera_button_by_hand_sub">Dá para ligar pelos ajustes de Bluetooth do celular</string>
     <string name="camera_button_by_hand">Pelos ajustes do celular</string>
     <!-- “Dispositivo de entrada” is Android's own name for it, bluetooth_profile_hid in its SettingsLib. -->
-    <string name="camera_button_step_gear">Nos ajustes de Bluetooth do celular, toque na engrenagem ao lado da pulseira.</string>
+    <string name="camera_button_step_gear">Nos ajustes de Bluetooth do celular, toque na engrenagem ao lado da pulseira</string>
     <string name="camera_button_step_on">Ligue “Dispositivo de entrada”, que pode ter outro nome no seu celular. Se já estiver ligado, desligue e ligue de novo.</string>
-    <string name="camera_button_step_missing">Se a opção não aparecer, volte aqui com a pulseira por perto e abra os ajustes de novo.</string>
+    <string name="camera_button_step_missing">Se a opção não aparecer, volte aqui com a pulseira por perto e abra os ajustes de novo</string>
     <string name="camera_button_keep_paired">Não desfaça o pareamento da pulseira para isso.</string>
     <string name="camera_button_settings">Abrir os ajustes de Bluetooth</string>
     <string name="camera_button_test">Testar aqui</string>
@@ -33,7 +33,7 @@
     <string name="camera_button_where">Onde fica na pulseira</string>
     <string name="camera_button_where_main">App %1$s, na lista de apps</string>
     <string name="camera_button_where_rare">App %1$s, na pasta “%2$s”</string>
-    <string name="camera_button_where_hidden">O app %1$s está oculto. Toque para mostrar</string>
+    <string name="camera_button_where_hidden">O app %1$s está oculto. Toque para mostrar.</string>
     <!-- “Métodos de disparo” is Samsung's name for it: https://www.samsung.com/br/support/mobile-devices/how-do-i-take-a-selfie-with-the-front-camera/ -->
     <string name="camera_button_note_key">O botão da pulseira aperta a tecla de volume do celular, como um controle de selfie. Funciona em qualquer app de câmera que fotografe por essa tecla. Com outro app aberto, ele mexe no volume.</string>
     <string name="camera_button_note_zoom">Se a câmera der zoom ou mudar o volume em vez de fotografar, mude nela o que a tecla de volume faz. Num Samsung: configurações da câmera, “Métodos de disparo”.</string>

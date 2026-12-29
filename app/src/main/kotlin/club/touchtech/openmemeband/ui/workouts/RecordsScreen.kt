@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Kind
 import club.touchtech.openmemeband.protocol.activity.latest
 import club.touchtech.openmemeband.protocol.features.SportBests
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -103,7 +104,7 @@ fun RecordsScreen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel =
     PushedScreen(stringResource(R.string.records_title), onBack = { n.back() }) {
         if (records == null || exercises == null) return@PushedScreen
         val sports = records.sports.filter { it.of.records.isNotEmpty() }
-        if (sports.isEmpty() && exercises.isEmpty()) item(key = "empty") { NoRecords() }
+        if (sports.isEmpty() && exercises.isEmpty()) item(key = "empty") { EmptyCard(stringResource(R.string.records_empty_title), stringResource(R.string.records_empty)) }
         val ofSport = sports.mapNotNull { it.latest() }.maxOrNull()?.let(byStart::get)
         val ofExercise = exercises.mapNotNull { e -> e.records.latest()?.let { it to e } }.maxByOrNull { it.first }
         if (records.unread > 0) {
@@ -140,12 +141,6 @@ fun RecordsScreen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel =
             Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
-}
-
-@Composable
-private fun NoRecords() = Card {
-    CardHead(stringResource(R.string.records_empty_title), null, R.drawable.ic_trophy, Omb.colors.energy)
-    Text(stringResource(R.string.records_empty), style = Omb.text.body, color = Omb.colors.textSecondary)
 }
 
 /** The last record: when it was set, [what] it is of and the numbers in [cells]. */

@@ -115,13 +115,13 @@
     <string name="settings_conn_history_row">Recent connections</string>
     <string name="settings_conn_history_connected">Connected</string>
     <string name="settings_conn_history_disconnected">Disconnected</string>
-    <string name="settings_conn_history_empty">No connection events recorded yet.</string>
+    <string name="settings_conn_history_empty">No connection events recorded yet</string>
 
     <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
     <string name="traxk_morning_notif_title">Morning sleep notification</string>
-    <string name="traxk_morning_notif_on">Shows a summary when a new night arrives from the band.</string>
-    <string name="traxk_morning_notif_need_perm">Allow notifications to get the summary.</string>
-    <string name="traxk_morning_notif_off">Off\u00A0· turn it on to get a short summary of each night.</string>
+    <string name="traxk_morning_notif_on">Shows a summary when a new night arrives from the band</string>
+    <string name="traxk_morning_notif_need_perm">Allow notifications to get the summary</string>
+    <string name="traxk_morning_notif_off">Off\u00A0· turn it on to get a short summary of each night</string>
 
     <string name="traxk_sleep_cmp_exclude_atypical">Leave out unusual nights</string>
     <string name="traxk_sleep_cmp_include_atypical">Count unusual nights too</string>
@@ -296,15 +296,14 @@
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
     <string name="phase9_report_limits">Some records may be missing, and a day without a record doesn’t tell why. This isn’t a diagnosis.</string>
     <string name="phase9_report_sleep_limit">Each day shows the longest sleep that ended on it, without the naps.</string>
-    <string name="phase9_report_with_source">%1$s\u00A0· source: %2$s</string>
-    <string name="phase9_report_source_import">Mi Fitness import</string>
-    <string name="phase9_report_source_band">band sync</string>
+    <string name="phase9_report_night_imported">%1$s\u00A0· from Mi Fitness</string>
+    <string name="phase9_report_source_band">Source: the band’s own record.</string>
+    <string name="phase9_report_source_both">Source: the band’s own record, except for the nights marked “from Mi Fitness”.</string>
     <string name="phase9_report_no_average">None of the chosen nights tells how long you slept.</string>
     <string name="phase9_report_average">Average: %1$s a night, over %2$s.</string>
     <string name="phase9_report_trend">In the first half: %1$s a night (%2$s). In the second: %3$s (%4$s).</string>
     <string name="phase9_report_gap">No record of this night</string>
     <string name="phase9_report_no_duration">Recorded, without the time asleep</string>
-    <string name="phase9_report_duration">%1$s recorded</string>
     <string name="phase9_report_day">%1$s: %2$s</string>
     <string name="phase9_report_workout_summary">%1$s; %2$s across %3$s with duration.</string>
     <string name="phase9_report_workout_limit">Only the workouts kept in the app are here. A day without one doesn’t prove that there was none.</string>
@@ -325,10 +324,10 @@
 
     <!-- Phase 10: lock of sensitive data (085) and optional comparison of AI providers (053). -->
     <string name="phase10_lock_title">Lock health data</string>
-    <string name="phase10_lock_on">Opening the app and exporting measurements ask for biometrics or the screen lock.</string>
+    <string name="phase10_lock_on">Opening the app and exporting measurements ask for biometrics or the screen lock</string>
     <string name="phase10_lock_off">Off. Ask for biometrics or the screen lock to open the app and export measurements.</string>
-    <string name="phase10_lock_unavailable">Set up a screen lock in Android settings to use this.</string>
-    <string name="phase10_lock_inactive">Inactive: this phone no longer has a screen lock.</string>
+    <string name="phase10_lock_unavailable">Set up a screen lock in Android settings to use this</string>
+    <string name="phase10_lock_inactive">Inactive: this phone no longer has a screen lock</string>
     <string name="phase10_lock_prompt_title">Health-Traxk</string>
     <string name="phase10_lock_prompt_open">Unlock to see your health data</string>
     <string name="phase10_lock_prompt_export">Confirm to export your measurements</string>
@@ -357,7 +356,7 @@
     <string name="band_state_off">Not being worn</string>
     <string name="band_state_asleep">The band detects you asleep</string>
     <string name="gaps_screen_on">Light up the band\'s screen</string>
-    <string name="gaps_screen_on_sub">Turns the screen on when an alert arrives.</string>
+    <string name="gaps_screen_on_sub">Turns the screen on when an alert arrives</string>
     <string name="gaps_goal_shown_title">Goal on the band\'s screen</string>
     <string name="gaps_goal_shown_sub">Choose which goal the band shows along with the others</string>
     <string name="gaps_goal_moving">Moving time</string>
@@ -466,7 +465,7 @@
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">The cards you swipe through on the band, in this order. Drag the handle, or long-press a card, to move it.</string>
     <string name="widgets_full">The band already has all %1$d it can hold. Take one off to add another.</string>
-    <string name="widgets_no_others">It didn’t say which other widgets it has.</string>
+    <string name="widgets_no_others">It didn’t say which other widgets it has</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
     <string name="sleep_to_band_section">Sleep on the band</string>
     <string name="sleep_to_band_title">Send last night to the band</string>
@@ -477,7 +476,7 @@
     <string name="set_hr_irregular_sub">The band does the check. It isn’t a diagnosis.</string>
     <string name="set_spo2_frequency">How often</string>
     <string name="set_stand_pause">Pause the reminders</string>
-    <string name="set_stand_pause_sub">Every day between these times, for at least an hour.</string>
+    <string name="set_stand_pause_sub">Every day between these times, for at least an hour</string>
     <string name="band_shots_section">Screenshots</string>
     <string name="band_shots_title">Save the band’s screenshots</string>
     <string name="band_shots_sub">Experimental. Fetches screenshots taken on the band and saves them in the gallery, under Pictures/Health-Traxk.</string>
@@ -514,7 +513,7 @@
     <string name="traxk_zones_max_hr">Maximum heart rate</string>
     <string name="traxk_zones_resting_hr">Resting heart rate</string>
     <string name="traxk_zones_past">Use for earlier workouts too</string>
-    <string name="traxk_zones_past_sub">Off: earlier workouts keep the zones they had.</string>
+    <string name="traxk_zones_past_sub">Off: earlier workouts keep the zones they had</string>
     <string name="traxk_zones_remove">Remove these zones</string>
     <string name="traxk_zones_counted_own">By your zones, saved: %1$s</string>
     <string name="traxk_plan_title">Training calendar</string>
@@ -601,7 +600,7 @@
     <string name="traxk_symptom_rest">Resting heart rate</string>
     <string name="traxk_symptom_workout">Workout time</string>
     <string name="traxk_symptom_few">Needs %1$d\u00A0days with it and %2$d without that have a reading</string>
-    <string name="traxk_symptom_medians">With it: %1$s (%2$s). Without: %3$s (%4$s)</string>
+    <string name="traxk_symptom_medians">With it: %1$s (%2$s)\u00A0· without: %3$s (%4$s)</string>
     <string name="traxk_symptom_compare_note">Each number is the middle value of the last %1$d\u00A0days. A difference here doesn’t show what causes what.</string>
     <string name="traxk_symptom_note">The diary stays on this phone and in your backups. It doesn’t replace medical advice: for strong or lasting symptoms, talk to a health professional.</string>
     <string name="traxk_tip_title">Tips I’m trying</string>
@@ -862,7 +861,7 @@
     <string name="traxk_band_state_drain">Battery use</string>
     <string name="traxk_band_state_rate">Average use</string>
     <string name="traxk_band_state_rate_sub">%1$s%% a day, over %2$s\u00A0days of use</string>
-    <string name="traxk_band_state_rate_none">Not enough data yet: it takes a day of use and 5% of battery.</string>
+    <string name="traxk_band_state_rate_none">Not enough data yet: it takes a day of use and 5% of battery</string>
     <string name="traxk_band_state_left">Time left at this pace</string>
     <string name="traxk_band_state_left_sub">About %1$s\u00A0days</string>
     <string name="traxk_band_state_charged">Last charge seen</string>
@@ -1120,7 +1119,7 @@
     <string name="traxk_file_upload_other">The band answered a different upload</string>
     <string name="traxk_file_sending">Sending</string>
     <string name="traxk_file_going_on">Going on from where it stopped</string>
-    <string name="traxk_file_busy">The band is busy; try again in a moment</string>
+    <string name="traxk_file_busy">The band is busy. Try again in a moment.</string>
     <string name="traxk_file_no_room_one">Not enough room on the band. Delete a face and try again.</string>
     <string name="traxk_file_no_room">Not enough room on the band. Delete some faces and try again.</string>
     <string name="traxk_file_low_battery">The band\'s battery is too low</string>
@@ -1141,7 +1140,8 @@
     <string name="traxk_adjust_pick">Pick the time</string>
     <string name="sleep_in_parts">In %1$d stretches, the longest %2$s</string>
     <string name="sleep_same_day">Sleep of %1$s</string>
-    <string name="sleep_no_stages_period">The nights here came without sleep stages, so how long you slept isn’t known.</string>
+    <string name="sleep_no_stages_title">Nights without sleep stages</string>
+    <string name="sleep_no_stages_period">Without them, how long you slept isn’t known.</string>
     <string name="traxk_report_no_grade">no grade given</string>
     <string name="traxk_symptom_ahead">This time hasn’t come yet. Pick when it started.</string>
     <string name="traxk_pause_already">These days are already paused.</string>

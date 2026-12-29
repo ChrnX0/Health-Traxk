@@ -354,6 +354,6 @@ class TurnedPhoneTest : RealApp() {
     }
 
     private companion object {
-        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar"
+        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar."
     }
 }

@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.clock
 import club.touchtech.openmemeband.ui.workouts.km
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -194,12 +195,11 @@ private fun refusal(reason: TrackFileException.Reason): Int = when (reason) {
 
 @Composable
 private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> Unit) {
-    val context = LocalContext.current
     val a = found.activity
     // Its name, time and distance are the ones its page will have: the pauses in the file don't count there.
     val w = remember(a) { TrackImport.workout(a) }
     val parts = listOfNotNull(
-        dateTime(context, a.start * 1000),
+        whenText(a.start),
         clock(w.seconds()),
         w.shownDistance()?.let { stringResource(R.string.workouts_value_km, km(it)) },
         if (a.hasRoute) stringResource(R.string.traxk_tracks_with_route) else null,
@@ -255,7 +255,7 @@ internal fun CompareSourcesPage(health: HealthViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.traxk_sources_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_sources_body)) }
         if (!available) {
-            item { Footnote(stringResource(R.string.h_hc_missing)) }
+            item { NoHealthConnect() }
             return@PushedScreen
         }
         item {

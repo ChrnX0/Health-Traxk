@@ -161,6 +161,6 @@ class EndedByAndroidTest : LitDays() {
         /** A window begins with two ways to close it, and its title. */
         const val TITLE = 3
 
-        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar"
+        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar."
     }
 }

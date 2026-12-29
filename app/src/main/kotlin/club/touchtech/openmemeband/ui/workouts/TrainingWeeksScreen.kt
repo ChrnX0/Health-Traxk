@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.MINUT
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Position
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -188,7 +189,7 @@ private fun WeekPage(
     PageCards {
         val p = page ?: return@PageCards
         if (p.weeks.all { it.workouts.isEmpty() }) {
-            item(key = "empty") { DetailCard { Text(stringResource(R.string.weeks_empty, p.weeks.size), style = Omb.text.cardTitle, color = Omb.colors.text) } }
+            item(key = "empty") { EmptyCard(stringResource(R.string.weeks_empty, p.weeks.size), stringResource(R.string.weeks_empty_text)) }
             return@PageCards
         }
         val measures = p.measures

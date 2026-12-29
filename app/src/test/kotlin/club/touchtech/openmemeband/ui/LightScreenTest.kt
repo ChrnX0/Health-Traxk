@@ -493,7 +493,7 @@ class LightScreenTest : LitDays() {
         says("A pulseira só mede luz e movimento com a opção abaixo ligada.")
         assertFalse(sees("Duas semanas"))
         assertFalse("no hour to show nor to put in words", texts().any { it == "Movimento" || it == "Ver em texto" })
-        says("Medir luz e movimento Gasta mais bateria; quanto, ainda não foi medido.")
+        says("Medir luz e movimento Gasta mais bateria; quanto, ainda não foi medido")
         tap("Medir luz e movimento")
         assertSees("A pulseira lê a luz que chega ao pulso")
     }

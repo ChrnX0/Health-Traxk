@@ -59,6 +59,10 @@ abstract class Sheets : WholeTexts() {
         val bare = texts.filter { it.laid().layoutInput.style.textAlign != TextAlign.Center && page.plain(it.boundsInRoot.left, it.boundsInRoot.top + it.laid().getLineBottom(0) / 2) }
         // What is said of a field stands under it, on the line of its words.
         val astray = bare.filter { text -> text.left != 24f && fields.none { text.left == 40f && (text.boundsInRoot.top - it.boundsInRoot.bottom) / dp in 0f..12f } }.map { "'${words(it).take(50)}' begins at ${it.left} dp" }
+        // Two that find no room beside each other stand as far apart as all else on the sheet.
+        val crowded = fields.sortedBy { it.boundsInRoot.top }.zipWithNext().filter { (one, next) ->
+            (next.boundsInRoot.top - one.boundsInRoot.bottom) / dp in 0f..<15f && texts.none { it.boundsInRoot.center.y in one.boundsInRoot.bottom..next.boundsInRoot.top }
+        }.map { (one, next) -> "'${name(next)}' stands ${(next.boundsInRoot.top - one.boundsInRoot.bottom) / dp} dp under '${name(one)}'" }
         // Several of a few words each are pills, with a check for each one that is on.
         val loose = all.filter { SemanticsProperties.ToggleableState in it.config && !(it.config[SemanticsProperties.Role] == Role.Checkbox && it.boundsInRoot.height / dp < 40) }.filter { row ->
             val y = row.boundsInRoot.center.y
@@ -81,7 +85,7 @@ abstract class Sheets : WholeTexts() {
             ways.any { line -> abs(line.first().left - 24) > 1 || abs(line.last().right - end) > 1 } -> "the ways out go from ${ways.map { it.first().left }} to ${ways.map { it.last().right }} dp"
             else -> null
         }
-        return listOfNotNull(head) + astray + loose + short + listOfNotNull(under)
+        return listOfNotNull(head) + astray + crowded + loose + short + listOfNotNull(under)
     }
 
     private fun sheet(where: String, labels: Array<out String>, foot: List<String>, start: () -> Unit) {
@@ -169,7 +173,7 @@ class BandSheetsTest : Sheets() {
         sheet(Route.WeatherMusic, "Local")
         sheet(Route.WorldClocks, "Adicionar")
         sheet(Route.Vibrations, "Chamada recebida")
-        sheet(Route.Automations, "Quando eu dormir, deixe passar só chamadas.", "Nova regra")
+        sheet(Route.Automations, "Quando eu dormir, deixe passar só chamadas", "Nova regra")
         sheet(Route.DisplayLock, "Criar PIN", foot = listOf("Criar PIN", "Cancelar"))
         // The Band 10 has no contacts of its own.
         another()
