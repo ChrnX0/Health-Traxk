@@ -221,7 +221,7 @@
     <string name="traxk_delete_choice_warning">What is deleted doesn’t come back. What already went to the Google Drive backup must be deleted there.</string>
     <string name="traxk_delete_there">Delete from Health Connect too</string>
     <string name="traxk_delete_there_on">What this app sent of these records leaves there as well. Other apps’ records stay.</string>
-    <string name="traxk_delete_there_off">What this app already sent stays there.</string>
+    <string name="traxk_delete_there_off">What this app already sent stays there</string>
     <string name="traxk_delete_both_button">Delete from both</string>
     <string name="traxk_delete_done_count">Records deleted: %1$,d.</string>
 

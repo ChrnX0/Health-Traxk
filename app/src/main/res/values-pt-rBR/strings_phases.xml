@@ -222,7 +222,7 @@
     <string name="traxk_delete_choice_warning">O que for apagado não volta. O que já foi ao backup do Google Drive precisa ser apagado lá.</string>
     <string name="traxk_delete_there">Apagar também da Conexão Saúde</string>
     <string name="traxk_delete_there_on">O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.</string>
-    <string name="traxk_delete_there_off">O que este app já enviou continua lá.</string>
+    <string name="traxk_delete_there_off">O que este app já enviou continua lá</string>
     <string name="traxk_delete_both_button">Apagar dos dois lugares</string>
     <string name="traxk_delete_done_count">Registros apagados: %1$,d.</string>
 

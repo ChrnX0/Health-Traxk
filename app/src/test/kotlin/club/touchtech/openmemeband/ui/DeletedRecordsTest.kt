@@ -144,7 +144,7 @@ class DeletedRecordsTest : WholeTexts() {
         tap("Treinos")
         tap("Mais de 90 dias")
         tap("Apagar dados selecionados")
-        assertSees("O que este app já enviou continua lá.")
+        assertSees("O que este app já enviou continua lá")
         tap("Apagar também da Conexão Saúde")
         assertSees("O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.")
         tap("Apagar dos dois lugares")
