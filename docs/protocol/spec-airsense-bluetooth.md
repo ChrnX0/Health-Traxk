@@ -154,7 +154,8 @@ Inside of 2: 1 interval in ms, 2 beginning, 3 end, 4 the numbers. These have a h
 - **Reads the days first**, which is little, and then the logs, with last night before the others.
 - **Reads the last two days again** each time.
 - **Puts the hours right** by how far the machine's clock is from the phone's, and only for nights that ended up to 48 h before the reading: nobody knows how it was before that. With a clock that is more than 15 h off it stores nothing, as nobody would know of which day anything is.
-- **Looks for the machine** when the band says that its wearer woke up, and 6, 16, 32 and 62 min after that until it was read at least 5 min after they got up; when the app is opened; and now and then in the background.
+- **Looks for the machine** when the band says that its wearer woke up, and 6, 16, 32 and 62 min after that until it was read; when the app is opened; and now and then in the background.
+- **Asks again soon after a visit that began less than 5 min after the mask came off**, or while the band took its wearer for asleep: the end of the night may not have been written down yet, and until then the page doesn't say that the CPAP wasn't used.
 - **Never keeps, shows or logs where the machine is.** The log `CellularActivityEvents` has, beside what it sent (24) and what failed (25), the mobile network, the cell and the place (60, 61, 87, 108). The app doesn't read it.
 
 In `:protocol`, `airsense/` has the messages, the encryption and the pages; in the app, `airsense/` has the link, the search and the times. `PretendAirSense` plays the machine in the tests, with codes, silence, cut links and logs that it doesn't give.

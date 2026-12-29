@@ -761,6 +761,25 @@ class AirSenseReaderTest {
         assertEquals(470, nights().last().usageMinutes)
     }
 
+    /** The first thing that it tells is what it had written down by then. How long the rest takes changes nothing about that. */
+    @Test
+    fun `however long a reading takes, it came too soon if it began too soon`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        machine.sleep(nextMorning())
+        air.near.clear()
+        val up = currentTime
+        val looking = launch { reader.lookForNight() }
+        delay(4 * 60_000)
+        air.near += machine
+        machine.takes = 9_000
+        assertNull(read())
+        assertTrue("it has to go on for longer than the machine may take to write a night down", currentTime - up > 5 * 60_000)
+        assertEquals(2, nights().size)
+        assertTrue(reader.state.value.early)
+        looking.cancelAndJoin()
+    }
+
     @Test
     fun `a night that may lack its end is read again within the hour also by an app that Android closed meanwhile`() = runTest {
         start(machine().apply { sleep(last) })

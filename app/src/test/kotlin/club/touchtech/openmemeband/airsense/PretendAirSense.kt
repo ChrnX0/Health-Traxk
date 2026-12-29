@@ -15,6 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -118,6 +119,9 @@ internal class PretendAirSense(private val scope: CoroutineScope, val serial: St
     private var opened: Opened? = null
     private var timer: Job? = null
 
+    /** All that it is about to answer to the phone that it has now. */
+    private var visit = SupervisorJob(scope.coroutineContext[Job])
+
     /** A pairing that has begun: what the phone said, and what the machine drew for it. */
     private class Exchange(val theirs: BigInteger, val salt: ByteArray, val mine: BigInteger, val shown: BigInteger, val verifier: BigInteger)
 
@@ -128,8 +132,10 @@ internal class PretendAirSense(private val scope: CoroutineScope, val serial: St
         left()
     }
 
-    /** The phone went away: the machine forgets how far the two were. */
+    /** The phone went away: the machine forgets how far the two were, and answers nobody. It does one thing at a time, so its own thread has to say this. */
     fun left() {
+        visit.cancel()
+        visit = SupervisorJob(scope.coroutineContext[Job])
         held = byteArrayOf()
         exchange = null
         shows = null
@@ -209,7 +215,7 @@ internal class PretendAirSense(private val scope: CoroutineScope, val serial: St
         }
         asked += word
         val wrong = mishap(word)
-        scope.launch {
+        scope.launch(visit) {
             delay(takes)
             when (wrong) {
                 Mishap.SILENCE -> return@launch

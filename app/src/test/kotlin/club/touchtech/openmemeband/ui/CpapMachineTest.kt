@@ -191,6 +191,27 @@ class CpapMachineTest : RealCpap() {
         assertLast("nada de novo")
     }
 
+    /** Until the machine answers, nobody has to stay near it: that is told by the banner of a long reading, which has no button beside it. */
+    @Test
+    fun `a first reading that was cut short is tried again beside what stood in its way`() {
+        bed.slept(ago = 1)
+        bed.machine.mishap = { word -> Mishap.GONE.takeIf { word == "about" } }
+        val pairing = bed.pairing()
+        assertTrue("${bed.reader.state.value}", await { pairing.isCompleted && bed.reader.state.value.run { step == null && trouble != null } })
+        assertNull("it was read", bed.reader.state.value.readAt)
+        page()
+        assertSees("A ligação caiu no meio")
+        bed.reach.away = true
+        tap("Ler agora")
+        assertTrue(last(), await { last() == "Procurando…" })
+        assertTrue(sees("A ligação caiu no meio"))
+        assertFalse("the search is told twice", sees("Procurando o CPAP"))
+        bed.machine.mishap = { null }
+        bed.reach.away = false
+        assertSees("Tempo de uso 7h 30m")
+        assertGone("A ligação caiu no meio")
+    }
+
     @Test
     fun `whatever stands in the way is told, and goes once the machine was read`() {
         bed.slept(ago = 1)

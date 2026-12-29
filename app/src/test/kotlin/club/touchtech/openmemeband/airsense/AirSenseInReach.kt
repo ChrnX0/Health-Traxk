@@ -121,7 +121,7 @@ internal class ShadowAirSenseGatt : ShadowOmronGatt() {
     private var reach: AirSenseInReach? = null
 
     /** The two are connected. */
-    var on = false
+    @Volatile var on = false
         private set
     private var packet = LEAST
     private var searches = 0
@@ -189,9 +189,11 @@ internal class ShadowAirSenseGatt : ShadowOmronGatt() {
         if (reach != null) leave()
     }
 
+    /** For the phone it is over at once. The machine notices when it is done with what it was doing. */
     private fun leave() {
-        if (on) reach!!.machine.left()
+        if (!on) return
         on = false
+        reach!!.let { it.scope.launch { it.machine.left() } }
     }
 
     // --- what the app asks for ---

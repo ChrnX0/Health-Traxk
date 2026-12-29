@@ -339,6 +339,7 @@ class CpapPairingTest : RealCpap() {
     fun `whoever leaves at the code leaves the machine too`() {
         untilTheCode()
         assertTrue(bed.reach.links.any { it.on })
+        type("Código", "40")
         tap("Cancelar")
         assertOnSheet("Parear o CPAP")
         assertTrue("the phone keeps the machine from everybody else", await { bed.reach.links.none { it.on } })
@@ -347,7 +348,7 @@ class CpapPairingTest : RealCpap() {
         assertFalse(bed.reader.state.value.paired)
         tap("Procurar")
         assertCodeAsked()
-        assertEquals("", held("Código"))
+        assertEquals("what is left of the last code is no part of this one", "", held("Código"))
         send()
         assertPaired()
     }
