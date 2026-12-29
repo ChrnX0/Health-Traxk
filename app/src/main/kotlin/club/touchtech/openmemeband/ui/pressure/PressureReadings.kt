@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.pressure
 
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.measuredUntil
+import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -9,16 +10,10 @@ import club.touchtech.openmemeband.ui.settings.Reach
 import club.touchtech.openmemeband.ui.settings.choices
 import club.touchtech.openmemeband.ui.settings.of
 import club.touchtech.openmemeband.ui.settings.reading
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** This row as the averages take it, by the clock of the place where it was measured. */
-internal fun ExternalRow.pressure(phone: ZoneId): HomePressure.Reading =
-    HomePressure.Reading(Instant.ofEpochSecond(start).atZone(clock(phone)).toLocalDateTime(), value, value2 ?: 0.0, value3?.roundToInt(), badlyTaken)
 
 /** The blood pressures of a year up to [today] or, where nothing was measured in it, those of the last ones, however long ago. */
 internal suspend fun HealthViewModel.pressures(today: LocalDate, phone: ZoneId): Pressures = withContext(Dispatchers.Default) {
