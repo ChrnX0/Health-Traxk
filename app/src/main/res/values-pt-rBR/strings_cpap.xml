@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- O CPAP: a conta do myAir de onde vêm as noites dele, e essas noites. -->
 <resources>
-    <string name="cpap_title">CPAP pelo myAir</string>
+    <string name="cpap_title">CPAP ResMed</string>
     <string name="cpap_row_again">Entre de novo para continuar</string>
-    <string name="control_words_cpap">ResMed AirSense myAir apneia do sono máscara aparelho respiração pausas eventos</string>
+    <string name="control_words_cpap">ResMed AirSense 11 myAir apneia do sono máscara vazamento aparelho respiração pausas eventos</string>
 
     <!-- Antes da primeira entrada -->
     <string name="cpap_intro">As noites do seu CPAP da ResMed, aqui e na página do sono: quanto tempo você usou, a hora de cada pausa na respiração e quanto ar escapou da máscara. Sem cartão de memória: tudo vem da conta que você já usa no app myAir.</string>

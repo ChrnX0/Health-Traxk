@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.airsense.AirSenseTrouble
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
@@ -13,18 +14,26 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 
-/** The real app and a myAir account that nobody has, with nights of a CPAP on it, all made up. */
+/** The real app, a myAir account that nobody has and an AirSense 11 that doesn't exist, each with nights of its own, all made up. */
+@OptIn(ExperimentalCoroutinesApi::class)
 abstract class RealCpap : RealRecordings() {
     internal val myAir = PretendMyAir()
     private val internet = MyAirClient.internet
     internal val cpap get() = app.features.health.cpap
+
+    private val beside = lazy { Bedside(app) }
+
+    /** The machine, beside the bed from the first time that a test asks for it. */
+    internal val bed: Bedside by beside
 
     @Before
     fun plugIn() {
@@ -35,6 +44,7 @@ abstract class RealCpap : RealRecordings() {
 
     @After
     fun unplug() {
+        if (beside.isInitialized()) bed.takeAway()
         SoftwareKeyStore.broken = false
         cpap.dropAccount()
         MyAirClient.internet = internet
@@ -87,6 +97,21 @@ abstract class RealCpap : RealRecordings() {
     internal fun signedIn() {
         runBlocking { cpap.signIn(myAir.email, myAir.password) }
         read()
+    }
+
+    /** The machine was paired with this phone before, and all that it keeps came. */
+    internal fun paired() {
+        val pairing = bed.pairing()
+        assertTrue("still pairing: ${bed.reader.state.value}", await { pairing.isCompleted && bed.reader.state.value.step == null })
+        assertNull(pairing.getCompleted())
+        assertNull(bed.reader.state.value.trouble)
+    }
+
+    /** Reads the machine once more. Returns what stood in the way. */
+    internal fun readTheMachine(): AirSenseTrouble? {
+        bed.reader.readNow()
+        assertTrue("still reading: ${bed.reader.state.value}", await { bed.reader.state.value.step == null })
+        return bed.reader.state.value.trouble
     }
 
     /** The first [count] things that the page says after [title]. */

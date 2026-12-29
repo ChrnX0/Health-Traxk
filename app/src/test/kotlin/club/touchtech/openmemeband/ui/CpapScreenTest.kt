@@ -126,7 +126,7 @@ class CpapScreenTest : RealCpap() {
         page()
         signIn()
         assertOnSheet("Digite o código")
-        assertEquals(listOf("CPAP pelo myAir", "Entrar no myAir", "Digite o código"), spoken())
+        assertEquals(listOf("CPAP ResMed", "Entrar no myAir", "Digite o código"), spoken())
         assertEquals(1, myAir.mailed.size)
         type("Código", "000000")
         tap("Confirmar")

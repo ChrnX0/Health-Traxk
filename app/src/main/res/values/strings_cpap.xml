@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The CPAP: the myAir account its nights come from, and those nights. -->
 <resources>
-    <string name="cpap_title">CPAP from myAir</string>
+    <string name="cpap_title">ResMed CPAP</string>
     <string name="cpap_row_again">Sign in again to continue</string>
-    <string name="control_words_cpap">ResMed AirSense myAir sleep apnea mask machine breathing pauses events</string>
+    <string name="control_words_cpap">ResMed AirSense 11 myAir sleep apnea mask leak machine breathing pauses events</string>
 
     <!-- Before the first sign-in -->
     <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask. No memory card needed: it all comes from the account you already use in the myAir app.</string>

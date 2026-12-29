@@ -61,6 +61,9 @@ internal class AirSenseInReach(val machine: PretendAirSense, val scope: Coroutin
     /** How many times Android says that it is busy before it takes the next thing. */
     @Volatile var busyFor = 0
 
+    /** It is unplugged, or too far for anybody to hear it. */
+    @Volatile var away = false
+
     /** Every link that was opened with it. */
     val links = CopyOnWriteArrayList<ShadowAirSenseGatt>()
 
@@ -83,7 +86,7 @@ internal class AirSenseInReach(val machine: PretendAirSense, val scope: Coroutin
         scope.launch {
             while (true) {
                 delay(every)
-                if (links.none { it.on }) call()
+                if (!away && links.none { it.on }) call()
             }
         }
     }
