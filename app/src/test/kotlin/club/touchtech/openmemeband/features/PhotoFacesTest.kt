@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import club.touchtech.openmemeband.data.halves
 import club.touchtech.openmemeband.data.inGallery
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.FaceClock
 import club.touchtech.openmemeband.protocol.features.FaceDesign
@@ -77,7 +78,7 @@ class PhotoFacesTest {
         assertTrue(faces.draft.value!!.photos.isEmpty())
         // Held on its side: what the file calls the top is the right side.
         val photo = halves(Color.RED, Color.BLUE).takenAt("home, 12 Main Street", held = 6)
-        assertEquals(0, faces.add(listOf(inGallery(photo))))
+        assertEquals(PhotoFaces.LeftOut(0), faces.add(listOf(inGallery(photo))))
         val kept = faces.draft.value!!.photos.single()
         assertEquals(900 to 1200, kept.width to kept.height)
         val seen = faces.cut(kept)!!
@@ -111,11 +112,23 @@ class PhotoFacesTest {
     fun `what isn't a photo, or has no room, stays out and is counted`() = runTest {
         val faces = faces()
         val photo = halves(Color.RED, Color.BLUE, 212, 520)
-        assertEquals(2, faces.add(listOf(inGallery(photo), inGallery("no photo".toByteArray()), Uri.parse("content://pictures/gone"), inGallery(photo))))
+        assertEquals(PhotoFaces.LeftOut(2), faces.add(listOf(inGallery(photo), inGallery("no photo".toByteArray()), Uri.parse("content://pictures/gone"), inGallery(photo))))
         assertEquals(2, faces.draft.value!!.photos.size)
-        assertEquals(1, faces.add(List(9) { inGallery(photo) }))
+        assertEquals(PhotoFaces.LeftOut(1), faces.add(List(9) { inGallery(photo) }))
         assertEquals(10, faces.draft.value!!.photos.size)
         assertEquals("each has its own file", 10, folder.listFiles()!!.size)
+    }
+
+    /** Android says only that it isn't done. That the photo stayed out was told, and not that there was something to be done about it. */
+    @Test
+    fun `a photo that finds no room stays out, and none of it stays`() = runTest {
+        val faces = faces()
+        val photo = halves(Color.RED, Color.BLUE, 212, 520)
+        noRoomFor(File(folder, "next.tmp"))
+        assertEquals(PhotoFaces.LeftOut(1, noRoom = true), faces.add(listOf(inGallery(photo))))
+        assertTrue(faces.draft.value!!.photos.isEmpty())
+        assertEquals(emptyList<String>(), folder.list()!!.toList())
+        assertEquals(PhotoFaces.LeftOut(0), faces.add(listOf(inGallery(photo))))
     }
 
     @Test

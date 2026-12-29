@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -19,8 +21,10 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SensitiveLock
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
+import club.touchtech.openmemeband.ui.today.openStorage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -72,6 +76,14 @@ class AppMessages : ViewModel() {
         const val READ_IN_4_S = 60
     }
 }
+
+/** [text], with the way to make some room on the phone. */
+internal fun Context.noRoom(text: Int, args: List<Any> = emptyList(), quantity: Int? = null) =
+    BandMessage(text, args, action = R.string.unsaved_free, quantity = quantity, long = true, onAction = applicationContext::openStorage)
+
+/** What to say of [error]: for lack of room [noRoom], and for anything else [usual]. */
+internal fun Context.failed(error: Throwable, @StringRes usual: Int, @StringRes noRoom: Int = R.string.no_room_to_export): BandMessage =
+    if (error.isNoRoom()) noRoom(noRoom) else BandMessage(usual)
 
 /**
  * Draws the [messages], one at a time. While nobody can see the app nothing is drawn, and the one in turn waits: Compose goes on all the same, and

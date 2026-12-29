@@ -56,6 +56,24 @@ class RestTimesTest {
         RestTimes.next(log + session(3, *exercises), start, at)?.let { (exercise, set) -> "$exercise ${set.reps}x${set.kg}${if (set.warmUp) " warm-up" else ""}" }
 
     @Test
+    fun `nobody rests after a set written down once the session was over`() {
+        val over = StrengthLog.addLater(session(3, "Supino" to listOf(Entry(8, 60.0, start + 60))), "Supino", Entry(8, 60.0, start + 9000))
+        assertNull(RestTimes.last(over))
+        assertNull(RestTimes.next(listOf(before, over), start, over.end))
+        val again = StrengthLog.add(over, "Rosca", Entry(12, 14.0, start + 9000))
+        assertEquals("Rosca", RestTimes.last(again)?.exercise, "until another one is done")
+    }
+
+    @Test
+    fun `nobody rests once they said that they are done`() {
+        val session = session(3, "Supino" to listOf(Entry(8, 60.0, start + 60)))
+        assertEquals("Supino", RestTimes.last(session)?.exercise)
+        val done = StrengthLog.finish(session, start + 80)
+        assertNull(RestTimes.last(done))
+        assertNull(RestTimes.next(listOf(before, done), session.start, start + 60))
+    }
+
+    @Test
     fun `the rest under way is the one after the last set written down, of whichever exercise`() {
         fun last(vararg exercises: Pair<String, List<Entry>>) = RestTimes.last(session(3, *exercises))?.let { (exercise, set) -> "$exercise ${set.reps}" }
         val curl = Entry(12, 14.0, start + 180)

@@ -30,18 +30,18 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
-import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.PartName
-import club.touchtech.openmemeband.ui.today.noteStyle
+import club.touchtech.openmemeband.ui.today.OfPart
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.trends.StageLook
 import club.touchtech.openmemeband.ui.trends.TimeAxis
 import club.touchtech.openmemeband.ui.trends.everyStageLook
+import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.lengthOf
 import club.touchtech.openmemeband.ui.trends.stageLaneHeight
 import java.time.ZoneId
@@ -62,7 +62,7 @@ private const val LEAST = 0.3f
 internal fun ColumnScope.CpapHours(both: CpapWithSleep, zone: ZoneId) {
     val c = Omb.colors
     val placed = both.events.isNotEmpty()
-    val quiet = both.night.timed && both.night.events.isEmpty()
+    val quiet = both.night.timed && !placed && both.night.events.all { it.time != null }
     if (!placed) Text(stringResource(if (quiet) R.string.cpap_quiet else R.string.cpap_untimed), style = Omb.text.body, color = c.text)
     if (!placed && both.mask.isEmpty()) return
     CpapChart(both, zone)
@@ -155,6 +155,17 @@ internal fun LaneNames(names: List<String>, lane: Dp, wide: Dp) = Column(Modifie
     }
 }
 
+/** For how long the mask was on in the night, with its name. Null when the CPAP didn't tell. */
+@Composable
+internal fun CpapWithSleep.useText(): Pair<String, String>? = use?.let { stringResource(if (elsewhere > 0) R.string.cpap_use_night else R.string.cpap_use) to hm(it) }
+
+/** What the CPAP counted besides this night, so that nobody misses it here or adds it up elsewhere. */
+@Composable
+internal fun Elsewhere(both: CpapWithSleep, color: Color = Omb.colors.textSecondary) {
+    val all = both.night.usageMinutes ?: return
+    if (both.elsewhere > 0) Text(stringResource(R.string.cpap_use_elsewhere, hm(both.elsewhere), hm(all)), style = Omb.text.rowSub, color = color)
+}
+
 /** How many events began in each stage and for how long the mask was on in it, and those that belong to none. */
 @Composable
 private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -169,11 +180,14 @@ private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(vertic
 
 /** What the CPAP counted in one part of a night. [color] is the one that part has in the chart above, where it may be a [line]. */
 @Composable
-internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = BothEnds(
-    Modifier.saidAsOne(),
-    start = { PartName(name, color, line) },
-    end = { Text(value, style = noteStyle(), color = Omb.colors.textSecondary) },
-)
+internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = OfPart(color, line) {
+    // With large text the events go under the name, and begin where it does.
+    BothEnds(
+        Modifier.weight(1f),
+        start = { WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text) },
+        end = { Text(value, style = Omb.text.note, color = Omb.colors.textSecondary) },
+    )
+}
 
 /** "2 events in 1h 30m": [count] of them, and for how many [seconds] the mask was on there, null when nobody knows. */
 @Composable

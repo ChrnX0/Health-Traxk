@@ -63,7 +63,7 @@ class WholePressureTest : WholeMeasures() {
             tap(told(R.string.ux_explain))
             val explained = with("explained", R.string.bp_how_arm, R.string.bp_calc_out)
             tap(told(R.string.hcx_days_365))
-            val year = with("a year", R.string.bp_by_week)
+            val year = with("a year", R.string.bp_by_week) + heldCharts()
             tap(clinic)
             val few = with("too few", R.string.bp_so_far_high, R.string.bp_measured, R.string.bp_whole_days)
             tap(once)

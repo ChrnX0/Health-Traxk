@@ -124,7 +124,7 @@ class TakenWithoutAWordTest : RealApp() {
         start(SimulatedBand.ANOTHER)
         band.writes = Answers.NO
         save("179")
-        assertSees("Perfil: a pulseira recusou")
+        assertSees("Perfil e metas: a pulseira recusou")
         back()
         tap("Controle")
         tap("Você e suas metas")

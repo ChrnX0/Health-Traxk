@@ -47,6 +47,19 @@ internal class AppCall(
             return notice.category == Notification.CATEGORY_CALL && notice.fullScreenIntent != null
         }
 
+        /** The notice says that somebody is on the line. */
+        fun goesOn(notice: Notification): Boolean {
+            val type = notice.extras.getInt(NotificationCompat.EXTRA_CALL_TYPE)
+            if (type != 0) return type == NotificationCompat.CallStyle.CALL_TYPE_ONGOING
+            return notice.category == Notification.CATEGORY_CALL && notice.fullScreenIntent == null && notice.flags and Notification.FLAG_ONGOING_EVENT != 0
+        }
+
+        /** Who is at the other end. In the style of a call Android itself writes it there. */
+        private fun nameOn(notice: Notification): String? = notice.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() }
+
+        /** Who is on the line, for sure: without the style of a call the title may as well say that there is one. */
+        fun withWhom(notice: Notification): String? = nameOn(notice).takeIf { notice.extras.getInt(NotificationCompat.EXTRA_CALL_TYPE) != 0 }
+
         fun declineOf(notice: Notification): PendingIntent? = button(notice, NotificationCompat.EXTRA_DECLINE_INTENT)
 
         /** The call that [sbn] says is ringing. The phone's own comes another way, with its number. */
@@ -55,8 +68,7 @@ internal class AppCall(
             if (!rings(notice) || sbn.packageName == context.packageName || sbn.packageName in phoneApps(context)) return null
             return AppCall(
                 app = context.appLabel(sbn.packageName),
-                // In the style of a call Android itself writes there who calls.
-                name = notice.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() },
+                name = nameOn(notice),
                 answer = button(notice, NotificationCompat.EXTRA_ANSWER_INTENT),
                 decline = declineOf(notice),
             )

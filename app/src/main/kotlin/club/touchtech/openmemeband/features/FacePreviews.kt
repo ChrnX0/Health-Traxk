@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import android.graphics.Bitmap
+import club.touchtech.openmemeband.data.drawn
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.FaceImage
@@ -111,7 +114,7 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
         }
         val list = JSONArray()
         choices.forEach { list.put(JSONObject().put("name", it.style.name).put("colours", JSONArray(it.style.colours))) }
-        if (write(styleDir, "$id.json") { it.write(list.toString().toByteArray()) } == null) return
+        if (write(styleDir, "$id.json") { it.writeText(list.toString()) } == null) return
         LogBook.i("Face file has ${choices.size} styles, ${choices.count { it.picture != null }} with a picture")
         _styles.update { it + (id to choices) }
     }
@@ -131,38 +134,36 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
         }.toMap()
 
     private fun forgetStyles(id: String) {
-        styleDir.listFiles { f -> f.name == "$id.json" || f.name.startsWith("$id-") }.orEmpty().forEach { it.delete() }
         _styles.update { it - id }
+        styleDir.listFiles { f -> f.name == "$id.json" || f.name.startsWith("$id-") }.orEmpty().forEach { it.delete() }
     }
 
     /** Saves the icon inside [rpk] for [packageName]; false when it has none. Call off the main thread. */
     fun saveAppIcon(packageName: String, rpk: ByteArray): Boolean {
         if (!isPackage(packageName)) return false
         val png = BandFilesFormat.appIcon(rpk) ?: return false
-        val file = write(appDir, "$packageName.png") { it.write(png) } ?: return false
+        val file = write(appDir, "$packageName.png") { it.writeBytes(png) } ?: return false
         _apps.update { it + (packageName to Picture(file)) }
         return true
     }
 
     fun hasAppIcon(packageName: String): Boolean = packageName in _apps.value
 
-    /** Forgets the pictures and the styles of [id], after the face left the band. */
+    /** Forgets the pictures and the styles of [id], after the face left the band. What stands for it when its style has no picture goes first. */
     fun deleteFace(id: String) {
         if (!isFaceId(id)) return
+        _faces.update { it - id }
         forgetStyles(id)
         File(faceDir, "$id.png").delete()
-        _faces.update { it - id }
     }
 
     private fun draw(dir: File, key: String, image: FaceImage): File? {
         val bitmap = Bitmap.createBitmap(image.argb, image.width, image.height, Bitmap.Config.ARGB_8888)
-        return write(dir, "$key.png") { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.also { bitmap.recycle() }
+        return write(dir, "$key.png") { file -> file.drawn { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.also { bitmap.recycle() }
     }
 
-    private inline fun write(dir: File, name: String, body: (java.io.OutputStream) -> Unit): File? = runCatching {
-        dir.mkdirs()
-        val tmp = File(dir, "$name.tmp")
-        tmp.outputStream().use(body)
+    private inline fun write(dir: File, name: String, body: (File) -> Unit): File? = runCatching {
+        val tmp = File(dir, "$name.tmp").withFolder().orNothing(body)
         val out = File(dir, name)
         if (!tmp.renameTo(out)) {
             out.delete()

@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
+import club.touchtech.openmemeband.ui.overview.HealthFacts
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodViewModel
 import club.touchtech.openmemeband.ui.trends.SleepViewModel
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -93,6 +95,21 @@ class LongPeriodsTest : RealApp() {
         val month = today.minusMonths(2).withDayOfMonth(1)
         val sleep = model<SleepViewModel>()
         assertNoMore("sleep", asked(sleep.period(Period.WEEK, month)), asked(sleep.period(Period.MONTH, month)))
+    }
+
+    /** The tab Health joins eight weeks of everything. Only the lowest pulse asks once for each night, whose minutes take as long to read all at once. */
+    @Test
+    fun `the health as a whole asks for its weeks at once`() {
+        fun asked(day: LocalDate): Pair<Long, Int> {
+            val before = store.operations()
+            val known = HealthFacts.read(app, store, null, 180, day, zone).known
+            return store.operations() - before to known.first { it.kind.key == "sleep" }.days.size
+        }
+        val (few, begun) = asked(today.minusDays(170))
+        // Not today, which asks how much of the last workout is still to recover from.
+        val (many, whole) = asked(today.minusDays(2))
+        assertEquals("nights", listOf(21, 56), listOf(begun, whole))
+        assertNoMore("the health as a whole", few, many - 2 * (whole - begun))
     }
 
     @Test

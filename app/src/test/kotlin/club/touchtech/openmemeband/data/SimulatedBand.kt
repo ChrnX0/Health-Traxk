@@ -253,13 +253,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** It wants the days off of this year and of the next, as it does when a day has gone by since it was last told. */
     fun askForDaysOff() = LocalDate.now().year.let { year -> listOf(year, year + 1) }.forEach { year -> send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, year))) } }
 
-    /** Id and the alarm's own message. The id is its place in the band's list, 0 to 9: see [place]. */
-    val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
+    /** Id and the alarm's own message. The id is its place in the band's list, 0 to 9: see [place]. A test may look at it while the app changes it. */
+    val alarms = CopyOnWriteArrayList(listOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false)))
 
     /** The alarm that rings on it now. */
     val alarmPage = BandAlarmPage(this)
-    val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
-    val clocks = mutableListOf("C173")
+    val tasks = CopyOnWriteArrayList(listOf(1 to task("Pagar a conta de luz")))
+    val clocks = CopyOnWriteArrayList(listOf("C173"))
 
     /** The look of an [editable] one can be chosen among its [styles]. One that is [builtIn] came with the band, which also says that it can be removed. */
     class Face(
@@ -980,8 +980,10 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         val free = (0 until ALARMS).firstOrNull { place -> place == out || alarms.none { it.first == place } }
         if (free == null || out != null && alarms.none { it.first == out }) return send(17, subtype, body = told(3))
         write(17, subtype, ok = told(free), no = told(3)) {
-            alarms.removeAll { it.first == out }
+            // Whoever looks meanwhile finds one of the two.
+            val old = alarms.filter { it.first == out }
             alarms += free to kept(asked)
+            alarms.removeAll(old)
         }
     }
 

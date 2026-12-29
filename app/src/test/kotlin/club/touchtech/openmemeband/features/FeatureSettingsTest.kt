@@ -39,6 +39,7 @@ class FeatureSettingsTest {
         followPhoneDnd = true, appRules = mapOf("com.chat" to AppRule(onlyIf = listOf("urgente"), priority = true)), themeMode = ThemeMode.DARK, highContrast = true,
         reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, sendRecordsToBand = true, phoneUseAtBedtime = false, bandScreenshots = true,
         hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "light", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true, todayTone = false,
+        moments = setOf(MomentSource.CALENDAR, MomentSource.PLACES),
     )
 
     /** So a scale's weight from before the app was there doesn't take its place, and one from after does. */

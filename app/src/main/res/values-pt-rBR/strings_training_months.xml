@@ -26,7 +26,7 @@
     <string name="mheart_one">Com outro mês de %1$d\u00A0corridas, o app compara os dois.</string>
     <string name="mheart_few">Faltam corridas para comparar os meses</string>
     <string name="mheart_few_note">Um mês precisa de %1$d\u00A0corridas de 15\u00A0minutos ou mais, em ritmo parecido com %2$s.</string>
-    <string name="mheart_no_resting">Falta o seu batimento em repouso, que vem de uma noite com a pulseira.</string>
+    <string name="mheart_no_resting">Falta a sua frequência em repouso, que vem de uma noite com a pulseira.</string>
     <string name="mheart_chart">Corridas levadas a %1$s</string>
     <plurals name="mheart_runs">
         <item quantity="one">%1$d\u00A0corrida</item>

@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.FeltEffortStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.bodyReadings
@@ -12,6 +14,8 @@ import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Message
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -20,6 +24,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -56,13 +61,13 @@ class DeletedRecordsTest : WholeTexts() {
         listOf(1L, 100).forEach(::workout)
         page()
         tap("Últimos 7 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 2 registros?")
         assertSees("Sono · Últimos 7 dias")
         tap("Cancelar")
         tap("Treinos")
         tap("Mais de 90 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
         assertSees("Treinos · Mais de 90 dias")
         tap("Apagar deste celular")
@@ -75,12 +80,12 @@ class DeletedRecordsTest : WholeTexts() {
     fun `where there is nothing to delete nothing is asked`() {
         night(daysAgo = 40)
         page()
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Nenhum registro para apagar nesta escolha.")
         assertGone("Apagar deste celular")
         tap("Tudo")
         assertGone("Nenhum registro para apagar nesta escolha.")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
     }
 
@@ -94,7 +99,7 @@ class DeletedRecordsTest : WholeTexts() {
         notes.edit().putString("rating_${today.minusDays(3).toEpochDay()}", "TIRED").putStringSet("tags_${today.minusDays(4).toEpochDay()}", setOf("chá")).commit()
         page()
         tap("Diário matinal")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 4 registros?")
         assertSees("Diário matinal · Últimos 30 dias")
         tap("Apagar deste celular")
@@ -106,7 +111,7 @@ class DeletedRecordsTest : WholeTexts() {
         ConnectionHistoryStore.record(app, connected = true)
         val lines = ConnectionHistoryStore.list(app).size
         tap("Histórico de conexão")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees(if (lines == 1) "Apagar 1 registro?" else "Apagar $lines registros?")
         assertGone("Histórico de conexão · ")
         tap("Apagar deste celular")
@@ -125,7 +130,7 @@ class DeletedRecordsTest : WholeTexts() {
         }
         page()
         tap("Peso, altura e pressão")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 2 registros?")
         assertSees("Peso, altura e pressão · Últimos 30 dias")
         tap("Apagar deste celular")
@@ -143,7 +148,7 @@ class DeletedRecordsTest : WholeTexts() {
         page()
         tap("Treinos")
         tap("Mais de 90 dias")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("O que este app já enviou continua lá")
         tap("Apagar também da Conexão Saúde")
         assertSees("O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.")
@@ -152,7 +157,7 @@ class DeletedRecordsTest : WholeTexts() {
         assertEquals(listOf(1L), workouts())
         tap("Sono")
         tap("Tudo")
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar dos dois lugares")
         tap("Apagar também da Conexão Saúde")
         tap("Apagar deste celular")
@@ -166,8 +171,74 @@ class DeletedRecordsTest : WholeTexts() {
         TourHealthConnect.turnOn(app)
         night(daysAgo = 1)
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar dos dois lugares")
+        }
+    }
+
+    /** It is on this phone alone, so the question speaks of no other place where it would have to be deleted. */
+    @Test
+    fun `what was noted around the person goes by its time too`() {
+        val log = MomentLog.get(app)
+        listOf(1L, 5, 40).forEach { log.message("chat", Message(at(9, 0, today.minusDays(it)), "Ana", crowd = false)) }
+        log.writableDatabase.execSQL("INSERT INTO places VALUES (1, -23.56, -46.65)")
+        log.writableDatabase.execSQL("INSERT INTO visits VALUES (?, ?, 1)", arrayOf<Any>(at(14, 0, today.minusDays(1)), at(15, 0, today.minusDays(1))))
+        log.namePlace(1, "Oficina")
+        page()
+        tap("Pessoas, apps e lugares")
+        tap("Últimos 7 dias")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 3 registros?")
+        assertSees("Pessoas, apps e lugares · Últimos 7 dias")
+        assertSees("A agenda e as chamadas do telefone continuam no Android.")
+        assertGone("precisa ser apagado lá")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 3.")
+        assertEquals(listOf(40L), log.messages().map { ago(it.at) })
+        assertEquals("a place with a name stays known", listOf<String?>("Oficina"), log.places().map { it.name })
+        tap("Tudo")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 1 registro?")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 1.")
+        assertTrue(!log.noted().any)
+        assertEquals("with all of it go the names too", emptyList<String?>(), log.places().map { it.name })
+    }
+
+    /** Whoever has a full phone comes here to make some room, and to delete takes some too. The app closed at this. */
+    @Test
+    fun `where a full phone has no room to delete, all stays as it was and the page says why`() {
+        workout(daysAgo = 1)
+        val done = store.workouts().single().let { Span(it.start, it.end) }
+        FeltEffortStore.rate(app, done, 7)
+        val log = MomentLog.get(app).apply { message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false)) }
+        page()
+        val databases = listOf(store, log).map { it.writableDatabase }
+        databases.forEach { it.execSQL("PRAGMA query_only = true") }
+        try {
+            for (kind in listOf("Treinos", "Pessoas, apps e lugares")) {
+                tap(kind)
+                tap("Apagar os dados escolhidos")
+                tap("Apagar deste celular")
+                assertSees("Não foi possível apagar. Se o celular estiver sem espaço, libere um pouco e tente de novo.")
+                pass(Duration.ofSeconds(12))
+                assertGone("Não foi possível apagar.")
+            }
+        } finally {
+            databases.forEach { it.execSQL("PRAGMA query_only = false") }
+        }
+        assertEquals(listOf(1L), workouts())
+        assertEquals(listOf(done), FeltEffortStore.given(app).map { it.workout })
+        assertEquals(1, log.messages().size)
+    }
+
+    @Test
+    fun `the question about what was noted is whole at any text size`() {
+        MomentLog.get(app).message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false))
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
+            tap("Pessoas, apps e lugares")
+            tap("Apagar os dados escolhidos")
+            assertSees("Apagar 1 registro?")
         }
     }
 
@@ -182,7 +253,7 @@ class DeletedRecordsTest : WholeTexts() {
         rotate()
         assertSees("Gerenciar e apagar dados")
         assertEquals(listOf("Treinos", "Mais de 90 dias"), picked())
-        tap("Apagar dados selecionados")
+        tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
         rotate()
         assertSees("Apagar 1 registro?")
@@ -198,11 +269,11 @@ class DeletedRecordsTest : WholeTexts() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
             tap("Diário matinal")
             tap("Mais de 90 dias")
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Nenhum registro para apagar nesta escolha.")
             assertWhole("nothing to delete at $it")
             tap("Últimos 30 dias")
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar 1 registro?")
         }
     }

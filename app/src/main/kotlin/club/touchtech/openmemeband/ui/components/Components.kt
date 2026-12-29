@@ -15,6 +15,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,7 +68,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +93,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -108,6 +112,7 @@ import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.ofSize
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -149,7 +154,7 @@ object OmbShapes {
 // ------------------------------------------------------------------ Screens
 
 /**
- * A tab root (Today, Trends, Workouts, Band): a lazy column under the status bar, with the
+ * A tab root (Today, Trends, Health, Workouts, Band): a lazy column under the status bar, with the
  * designs' 16 dp side gutter. The tab's own header is the first item.
  */
 @Composable
@@ -228,6 +233,7 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
 
 /** What stands where there is nothing to show: what is missing and, in [notes] under it, what brings it or why it isn't there. */
 @Composable
+@NonSkippableComposable
 fun EmptyCard(title: String, vararg notes: String?) {
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
@@ -260,15 +266,25 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
 /** [start] and [end] at the two ends of a line; [end] goes under it when large text leaves no room for both. */
 @Composable
 fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(modifier.mayWrap().fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(end = 12.dp)) { start() }
         end()
     }
 }
 
+/** A [name] and the [mark] beside it, which goes in the next line where there is no room for both. */
+@Composable
+internal fun NameWithMark(mark: (@Composable () -> Unit)?, name: @Composable () -> Unit) {
+    FlowRow(Modifier.mayWrap(), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        name()
+        mark?.invoke()
+    }
+}
+
 /**
  * [side] at the right of [texts], or [below] them when a word of theirs, or with [oneLine] a line, would be split to make room for it. A side that
- * [leads], a figure for example, stands at their left, or above them.
+ * [leads], a figure for example, stands at their left, or above them. Without [beside] the last line of the texts stands on the line of the side, as words
+ * beside a figure do.
  */
 @Composable
 fun TextWithSide(
@@ -276,7 +292,7 @@ fun TextWithSide(
     gap: Dp = 12.dp,
     below: Dp = 4.dp,
     oneLine: Boolean = false,
-    beside: Alignment.Vertical = Alignment.CenterVertically,
+    beside: Alignment.Vertical? = Alignment.CenterVertically,
     under: Alignment.Horizontal = Alignment.End,
     leads: Boolean = false,
     side: @Composable () -> Unit,
@@ -292,8 +308,20 @@ fun TextWithSide(
 internal fun TextWithAction(modifier: Modifier = Modifier, action: @Composable () -> Unit, texts: @Composable () -> Unit) =
     TextWithSide(modifier, below = 8.dp, oneLine = largeText, under = Alignment.Start, side = action, texts = texts)
 
+/** The parts of a tile [spacing] apart, and the last one at its foot where the tile beside it is taller. A spacer that pushes it down brings a gap of its own. */
+@Immutable
+internal data class LastAtFoot(override val spacing: Dp) : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { i, size ->
+            outPositions[i] = if (i > 0 && i == sizes.lastIndex) maxOf(top, totalSize - size) else top
+            top += size + spacing.roundToPx()
+        }
+    }
+}
+
 private data class SidePolicy(
-    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical, val under: Alignment.Horizontal, val leads: Boolean,
+    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical?, val under: Alignment.Horizontal, val leads: Boolean,
 ) : MultiContentMeasurePolicy {
     private fun <T> List<List<T>>.parts() = if (leads) this[1].single() to this[0].singleOrNull() else this[0].single() to this[1].singleOrNull()
 
@@ -311,15 +339,20 @@ private data class SidePolicy(
         val taken = if (split) maxOf(text.width, end.width) else text.width + aside
         val width = if (constraints.hasBoundedWidth && !leads) constraints.maxWidth else maxOf(taken, constraints.minWidth)
         val tall = end?.height ?: 0
-        val height = if (split) text.height + below.roundToPx() + tall else maxOf(text.height, tall)
+        // On one line, the one whose line is higher begins further down.
+        val down = if (beside == null && end != null) end[LastBaseline] - text[LastBaseline] else 0
+        val room = maxOf(text.height, tall)
+        val textTop = beside?.align(text.height, room) ?: maxOf(down, 0)
+        val endTop = beside?.align(tall, room) ?: maxOf(-down, 0)
+        val height = if (split) text.height + below.roundToPx() + tall else maxOf(textTop + text.height, endTop + tall)
         return layout(width, height) {
             // A screen reader joins them in the order in which they are placed.
-            if (leads) end?.placeRelative(0, if (split) 0 else beside.align(tall, height))
-            text.placeRelative(if (leads && !split) aside else 0, if (!split) beside.align(text.height, height) else if (leads) height - text.height else 0)
+            if (leads) end?.placeRelative(0, if (split) 0 else endTop)
+            text.placeRelative(if (leads && !split) aside else 0, if (!split) textTop else if (leads) height - text.height else 0)
             when {
                 leads -> Unit
                 split -> end.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall)
-                else -> end?.placeRelative(width - end.width, beside.align(tall, height))
+                else -> end?.placeRelative(width - end.width, endTop)
             }
         }
     }
@@ -738,10 +771,7 @@ fun ListRow(
                 when {
                     mark == null -> name()
                     markAtEnd -> BothEnds(start = name, end = mark)
-                    else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        name()
-                        mark()
-                    }
+                    else -> NameWithMark(mark, name)
                 }
                 if (!subtitle.isNullOrEmpty()) WholeLines(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
@@ -976,7 +1006,7 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(16.dp), tint = content)
-        Text(text, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = content)
+        Text(text, style = Omb.text.note, color = content)
     }
 }
 
@@ -1058,10 +1088,11 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                 }
+                // The title says the same number, with what it is of.
                 if (count != null) Text(
-                    count,
+                    count, Modifier.forTheEye(),
                     // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
-                    style = Omb.text.figureS.copy(fontSize = with(LocalDensity.current) { 13.dp.toSp() }),
+                    style = Omb.text.figureS.ofSize(13.dp),
                     color = mark,
                 )
             }
@@ -1131,7 +1162,7 @@ fun StatusBanner(
             Column {
                 WholeText(title, style = Omb.text.tileLabel, color = fg)
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = fg)
-                if (under) Box(Modifier.padding(top = 8.dp)) { button() }
+                if (under && action != null) Box(Modifier.padding(top = 8.dp)) { button() }
             }
         }
     }
@@ -1177,7 +1208,6 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
  * A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. It has no [title] where that would be the
  * one of its page again, and no note either where the state row says where the thing is kept.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BandCard(
     title: String?, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
@@ -1189,10 +1219,7 @@ fun BandCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (title == null) note() else TextWithSide(Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start, side = note) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-                mark?.invoke()
-            }
+            NameWithMark(mark) { WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text) }
         }
         content()
     }
@@ -1217,6 +1244,7 @@ fun FoldGroup(
 
 /** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. Outside a card it takes [onPage]. */
 @Composable
+@NonSkippableComposable
 fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
@@ -1226,7 +1254,7 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
             Modifier.inLine().heightIn(min = 36.dp).clip(OmbShapes.button).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.padding(BUTTON_SIDE, BUTTON_OVER),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.note, color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
         if (open) notes.forEach { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
@@ -1236,5 +1264,5 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
 /** Plain secondary text, e.g. a footnote under a group. */
 @Composable
 fun Footnote(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary, modifier = modifier.onPage())
+    Text(text, style = Omb.text.footnote, color = Omb.colors.textSecondary, modifier = modifier.onPage())
 }

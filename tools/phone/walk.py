@@ -40,14 +40,16 @@ BAND, KEY, ORDERS = "Xiaomi Smart Band 10 BB01", "00112233445566778899aabbccddee
 RECORDED = 595
 # What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
 # app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
-FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
+FORGETS = {"Entrar no myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
 # What Hoje says once a damaged history was brought back.
 MENDED = "O seu histórico foi recuperado"
 # What it says while the phone has no room for what was changed, the pile that fills the phone, and where something always fits: in its memory.
 FULL, PILE, SHELF = "O celular está sem espaço", "/data/local/tmp/pile", "/mnt/walk"
+# Where WorkManager writes down what the app leaves for later.
+PLANS = "no_backup/androidx.work.workdb"
 # What people choose is kept in files of three kinds. On a full phone one choice of each kind is made, by these ways, and lands in these files.
 CHOICES = {
-    "Treinos > Planejar > Planejar treino > Salvar": "files/training_plan.json",
+    "Treinos > Calendário > Planejar treino > Salvar": "files/training_plan.json",
     "Controle > Clima e música > Mostrar °F na pulseira": "files/datastore/features.preferences_pb",
     "Controle > Conexão > Economizar bateria ao sincronizar": "shared_prefs/activity_sync.xml",
 }
@@ -96,10 +98,16 @@ def close(phone):
 def stored(phone, folder):
     """The app's database as it is now, with the app closed."""
     close(phone)
-    database = folder / "health.db"
-    phone.adb("pull", f"{HOME}/databases/health.db", database)
-    phone.adb("pull", f"{HOME}/databases/health.db-journal", f"{database}-journal")
-    return database
+    return pulled(phone, folder, "databases/health.db")
+
+
+def pulled(phone, folder, name):
+    """A database of the app and what it hasn't written into it yet."""
+    for part in ("", "-journal", "-wal"):
+        here = folder / (Path(name).name + part)
+        here.unlink(missing_ok=True)
+        phone.adb("pull", f"{HOME}/{name}{part}", here)
+    return folder / Path(name).name
 
 
 def nights(database):
@@ -157,8 +165,18 @@ def readable(crash, mapping):
     return done.stdout if done.returncode == 0 else f"{crash}\n(its lines are R8's: {done.stderr[-400:]})"
 
 
-def works(phone, out):
-    """On the next day, has Android run every work that the app left for later, and opens the app. Gives back the works that broke."""
+def called(phone):
+    """The app's works that Android is going to call: the space and the number of each. And all that Android tells of works."""
+    waiting = phone.sh("dumpsys jobscheduler")
+    # One of WorkManager's has the name of its space before the number of the app. Its own name and its space come before the app's too.
+    return dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ \S*?{re.escape(APP)}/", waiting)), waiting
+
+
+def run(phone):
+    """
+    On the next day, has Android run every work that the app left for later. Gives back since when, how many Android knew of, how many began, what
+    WorkManager said of them, the whole log and what Android told of them before.
+    """
     # WorkManager sends back a work whose time has not come, whatever Android says. The hour is worked out here: Android's shell counts in 32 bits.
     tomorrow = int(phone.sh("date +%s")) + 26 * 3600
     phone.sh(f"settings put global auto_time 0; cmd alarm set-time {tomorrow * 1000}")
@@ -166,10 +184,7 @@ def works(phone, out):
         raise SystemExit("the emulator's clock did not move to the next day")
     since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
     time.sleep(5)
-    waiting = phone.sh("dumpsys jobscheduler")
-    (out / "jobs.txt").write_text(waiting, encoding="utf-8")
-    # One of WorkManager's has the name of its space before the number of the app. Its own name and its space come before the app's too.
-    found = dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ \S*?{re.escape(APP)}/", waiting))
+    found, waiting = called(phone)
     for space, job in found:
         phone.sh(f"cmd jobscheduler run -f {'-n ' + space if space else ''} {APP} {job}")
     begun = -1
@@ -180,8 +195,66 @@ def works(phone, out):
         begun = sum("Starting work for" in line for line in mine)
         if before == begun <= sum(bool(re.search("Worker result|failed because|was cancelled", line)) for line in mine):
             break
+    return since, len(found), begun, mine, said, waiting
+
+
+def planned(phone, folder):
+    """How what the app left for later stands, by the name of each: done, waiting for Android to call it, or forgotten, for as long as the app stays open."""
+    # At the same moment, as the app is open. What is copied goes into the phone's memory.
+    there = f"{SHELF}.plans"
+    phone.sh(f"rm -f {there}*; for part in '' -wal; do cp {HOME}/{PLANS}$part {there}$part; done")
+    for part in ("", "-wal"):
+        (folder / f"plans{part}").unlink(missing_ok=True)
+        phone.adb("pull", f"{there}{part}", folder / f"plans{part}")
+    known = {int(job) for _, job in called(phone)[0]}
+    with contextlib.closing(sqlite3.connect(folder / "plans")) as plans:
+        return {name: "done" if state in (2, 3, 5) else "waits" if state == 0 and job in known else "forgotten" for name, state, job in plans.execute(
+            "select name, state, system_id from workname join workspec on id = workname.work_spec_id left join systemidinfo on systemidinfo.work_spec_id = id")}
+
+
+def unwritten(phone, folder):
+    """
+    Has Android run what the app left for later while the phone has no room: WorkManager can't write down then what it did, nor what it is asked. The
+    app has to stay open, and with room again it has to have everything planned without being started anew. Gives back what went wrong.
+    """
+    def plans(seconds, *names):
+        since = time.monotonic()
+        while True:
+            now = planned(phone, folder)
+            took = time.monotonic() - since
+            missing = [name for name in {*now, *names} if now.get(name, "forgotten") == "forgotten"]
+            if not missing and now or took > seconds:
+                return [name for name, how in now.items() if how == "waits"], missing, took
+            time.sleep(2)
+
+    # What it writes goes first into a file beside its own, which it fills from the beginning again and again. One that has been long there would
+    # have room for all of this: it goes into the other one, and is gone.
+    close(phone)
+    with contextlib.closing(sqlite3.connect(pulled(phone, folder, PLANS))) as old:
+        old.execute("pragma wal_checkpoint(truncate)")
+    phone.adb("push", folder / Path(PLANS).name, f"{SHELF}.plans")
+    phone.sh(f"cat {SHELF}.plans > {HOME}/{PLANS}; rm -f {HOME}/{PLANS}-wal {HOME}/{PLANS}-shm")
+    phone.open()
+    names, never, _ = plans(60)
+    before = phone.sh(f"pidof {APP}").split()
+    with filled(phone):
+        _, asked, begun, _, said, _ = run(phone)
+    refused = sum(bool(re.search("SQLITE_FULL|disk is full", line)) for line in said.splitlines())
+    after = phone.sh(f"pidof {APP}").split()
+    phone.sh(f"input keyevent KEYCODE_HOME; sleep 1; am start -W -n {SCREEN}")
+    _, gone, took = plans(90, *names)
+    print(f"works on a full phone: {asked} asked for, {begun} begun, {refused} lines of the log say that there was no room; "
+          f"{took:.0f} s later {len(names) - len(gone)} of {len(names)} are planned: {', '.join(sorted(names))}", flush=True)
+    return [f"{name} was not even planned before" for name in never] + [f"{name} is not planned any more" for name in gone] + (
+        [] if before and before == after else ["the app was closed as its works ran"])
+
+
+def works(phone, out):
+    """On the next day, has Android run every work that the app left for later, and opens the app. Gives back the works that broke."""
+    since, asked, begun, mine, said, waiting = run(phone)
+    (out / "jobs.txt").write_text(waiting, encoding="utf-8")
     (out / "works.txt").write_text(said, encoding="utf-8")
-    print(f"the next day, {since}: {len(found)} works asked for, {begun} begun", flush=True)
+    print(f"the next day, {since}: {asked} works asked for, {begun} begun", flush=True)
     for line in sorted({re.sub(r"^.*? WM-\w+\s*: |\bid=[0-9a-f-]+, ", "", line) for line in mine}):
         print("  ", line[:200], flush=True)
     print("opens on that day:", phone.open(), flush=True)
@@ -268,6 +341,10 @@ def full(phone, out, seconds):
     def kept():
         return set(phone.sh(f"cd {HOME} && md5sum files/*.json files/datastore/* shared_prefs/*").splitlines())
 
+    def since(then):
+        return sorted({line.split()[-1] for line in kept() - then})
+
+    first = kept()
     with filled(phone):
         print("opens on a full phone:", phone.open(), flush=True)
         said = hand(phone, "Walk", None, tabs=",".join(TABS), seconds=seconds, choices=";".join(CHOICES))
@@ -277,13 +354,15 @@ def full(phone, out, seconds):
         before = kept()
     phone.sh(f"input keyevent KEYCODE_HOME; sleep 1; am start -W -n {SCREEN}")
     gone, took = waited(phone, 90, lambda page: TABS[0] in page and FULL not in page)
-    written = sorted({line.split()[-1] for line in kept() - before})
+    written, changed = since(before), since(first)
     print(f"a full phone: {len(written)} files written within {took:.0f} s of having room again: {', '.join(written)}", flush=True)
+    # What the app or Android throws away meanwhile leaves room for a moment, and a small file may fit there before the pile takes it.
+    print(f"found room all the same: {', '.join(file for file in CHOICES.values() if file in changed and file not in written) or 'none'}", flush=True)
     return [wrong for wrong, right in {
         "nobody came to the end of the walk": any(line.startswith("END") for line in said),
         "Hoje doesn't say that there is no room": told,
         "Hoje still says it with room again": gone,
-        **{f"what was changed by {way} wasn't written afterwards": file in written for way, file in CHOICES.items()},
+        **{f"what was changed by {way} was never written": file in changed for way, file in CHOICES.items()},
     }.items() if not right] + [line for line in said if line.startswith(("NOT PRESSED", "CLOSED"))]
 
 
@@ -380,7 +459,7 @@ def walked(phone, given, look):
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
         wrong = strained(given.out) if given.band else []
         lost = [] if given.see else damaged(phone, given.out, folder)
-        stuck = [] if given.see else full(phone, given.out, given.seconds // 3)
+        stuck = [] if given.see else unwritten(phone, folder) + full(phone, given.out, given.seconds // 3)
         broke = [] if given.see else works(phone, given.out)
         database = stored(phone, folder)
         after = nights(database)

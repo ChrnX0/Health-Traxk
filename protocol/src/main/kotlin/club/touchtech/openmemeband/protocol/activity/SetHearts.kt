@@ -20,7 +20,7 @@ public object SetHearts {
 
     /** The highest of each set of [session], by its [StrengthLog.Entry.at]. Without a time of its own, or with less than half of it read, a set has none. */
     public fun of(session: StrengthLog.Session, rates: HeartRates): Map<Long, Int> {
-        val times = session.exercises.flatMap { it.sets }.filter { !it.estimated }.map { it.at }.distinct().sorted()
+        val times = session.exercises.flatMap { it.sets }.filter { it.timed }.map { it.at }.distinct().sorted()
         if (times.isEmpty()) return emptyMap()
         val read = rates.stretches(times.first() - BEFORE_S, times.last() + AFTER_S)
         return times.indices.mapNotNull { i ->

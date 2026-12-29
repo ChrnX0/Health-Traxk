@@ -8,6 +8,10 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.net.Uri
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.drawn
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.JsonFile
 import club.touchtech.openmemeband.health.objects
@@ -105,15 +109,27 @@ class PhotoFaces(
 
     fun change(edit: (PhotoDraft) -> PhotoDraft) = _draft.update { it?.let(edit) }
 
-    /** Takes a copy of each of [pictures], as many as there is room for. Returns how many stayed out. */
-    suspend fun add(pictures: List<Uri>): Int = withContext(io) {
+    /** How many [pictures] stayed out, and whether it was the phone that had [noRoom] for them. */
+    data class LeftOut(val pictures: Int, val noRoom: Boolean = false)
+
+    /** Takes a copy of each of [pictures], as many as the face takes. */
+    suspend fun add(pictures: List<Uri>): LeftOut = withContext(io) {
         draft.filterNotNull().first()
-        pictures.count { picture ->
+        var noRoom = false
+        val out = pictures.count { picture ->
             files.withLock {
-                val photo = if (draft.value!!.photos.size < PhotoFace.MOST) runCatching { copy(picture) }.onFailure { LogBook.w("A photo for the face can't be read (${it.javaClass.simpleName})") }.getOrNull() else null
+                val photo = if (draft.value!!.photos.size < PhotoFace.MOST) {
+                    runCatching { copy(picture) }.onFailure {
+                        LogBook.w("A photo for the face can't be copied (${it.javaClass.simpleName})")
+                        noRoom = noRoom || it.isNoRoom()
+                    }.getOrNull()
+                } else {
+                    null
+                }
                 photo?.let { change { draft -> draft.copy(photos = draft.photos + it) } } == null
             }
         }
+        LeftOut(out, noRoom)
     }
 
     private fun copy(picture: Uri): FacePhoto {
@@ -129,14 +145,9 @@ class PhotoFaces(
             drawColor(Color.BLACK)
             drawBitmap(bitmap, 0f, 0f, null)
         }
-        folder.mkdirs()
         val photo = FacePhoto("${UUID.randomUUID()}.jpg", whole.width, whole.height)
-        val file = File(folder, photo.file)
-        val done = runCatching { file.outputStream().use { whole.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) } }.getOrDefault(false)
-        if (!done) {
-            file.delete()
-            error("The copy wasn't written")
-        }
+        val copy = File(folder, "next.tmp").withFolder().orNothing { file -> file.drawn { whole.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) } }
+        check(copy.renameTo(File(folder, photo.file))) { "The copy wasn't kept" }
         return photo
     }
 

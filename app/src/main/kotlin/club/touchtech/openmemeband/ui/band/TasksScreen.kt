@@ -40,7 +40,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -235,7 +234,7 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
             groups.take(shown).forEach { group ->
                 val r = group.first()
                 val copies = stringResource(R.string.band_dupes_group, group.size)
-                TextWithSide(gap = 8.dp, side = { Text(copies, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary) }) {
+                TextWithSide(gap = 8.dp, side = { Text(copies, style = Omb.text.tag, color = c.textSecondary) }) {
                     Column {
                         TaskTitle(r, Omb.text.chip, if (r.title.isBlank()) c.textSecondary else c.text)
                         taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
@@ -262,8 +261,8 @@ private fun NextUpCard(t: BandTask, onTick: ((Boolean) -> Unit)?, onClick: () ->
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.band_next_up).uppercase(), style = Omb.text.eyebrow, color = c.onSunContainer)
-            TaskTitle(t, Omb.text.cardTitle.copy(fontSize = 24.sp), c.onSunContainer)
-            reminderWhen(t, longRepeat = true)?.let { Text(it, style = Omb.text.rowTitle.copy(fontSize = 15.sp), color = c.onSunContainer) }
+            TaskTitle(t, Omb.text.hero, c.onSunContainer)
+            reminderWhen(t, longRepeat = true)?.let { Text(it, style = Omb.text.rowTitle, color = c.onSunContainer) }
         }
         if (onTick != null) TickBox(t.done, onTick)
     }

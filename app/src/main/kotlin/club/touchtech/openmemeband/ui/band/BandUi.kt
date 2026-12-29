@@ -48,8 +48,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -76,20 +74,6 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-
-// ------------------------------------------------------------------ Type
-
-/** Figure sizes the band screens use beyond the shared scale. */
-internal object BandType {
-    /** Alarm times in the list: 44 / Bricolage 800. */
-    val alarmTime = Omb.text.figureXL.copy(fontSize = 44.sp, lineHeight = 1.045.em, letterSpacing = (-0.025).em)
-
-    /** The home clock on World clocks: 56. */
-    val homeTime = Omb.text.figureXL.copy(fontSize = 56.sp, lineHeight = 1.036.em, letterSpacing = (-0.025).em)
-
-    /** The time in the alarm editor: 64. */
-    val editorTime = Omb.text.figureXL.copy(fontSize = 64.sp, lineHeight = 1.2.em, letterSpacing = 0.sp)
-}
 
 // ------------------------------------------------------------------ Messages
 
@@ -261,7 +245,7 @@ internal fun CapacityChip(text: String) {
         Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.textSecondary)
+        Text(text, style = Omb.text.tag, color = Omb.colors.textSecondary)
     }
 }
 
@@ -291,7 +275,7 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) = Bo
                 Text(
                     letter,
                     Modifier.forTheEye(),
-                    style = Omb.text.tileLabel.copy(fontWeight = if (on) Omb.text.tileLabel.fontWeight else Omb.text.meta.fontWeight),
+                    style = Omb.text.tileLabel,
                     color = if (on) c.onPrimaryContainer else c.textSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -321,6 +305,6 @@ internal fun IconChip(text: String, @DrawableRes icon: Int?, container: Color, c
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(12.dp), tint = content)
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = content)
+        Text(text, style = Omb.text.tag, color = content)
     }
 }

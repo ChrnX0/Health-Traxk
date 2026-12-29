@@ -71,6 +71,7 @@ class WholeNamesTest : WholeTexts() {
             go(Route.OtherAppMetric("pressure"))
             assertSees("Segundo número")
             assertWhole("the pressure at $size")
+            assertEquals("the pressure at $size", emptyList<String>(), heldCharts())
         }
     }
 
@@ -88,7 +89,7 @@ class WholeNamesTest : WholeTexts() {
             val (together, monitor) = listOf(R.string.omron_together, R.string.omron_monitor).map(::told)
             go(Route.OtherAppMetric("pressure"))
             assertSees(together)
-            still().map { "together: $it" } + listOf(monitor, other).flatMap { who ->
+            (still() + heldCharts()).map { "together: $it" } + listOf(monitor, other).flatMap { who ->
                 tap(who)
                 still().map { "$who: $it" }
             }

@@ -5,8 +5,8 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import club.touchtech.openmemeband.data.plan
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,9 +32,8 @@ class HistoryCheck(context: Context, parameters: WorkerParameters) : CoroutineWo
 
         fun schedule(context: Context) {
             val idle = Constraints.Builder().setRequiresCharging(true).setRequiresDeviceIdle(true).build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "history_check", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<HistoryCheck>(1, TimeUnit.DAYS).setConstraints(idle).build(),
-            )
+            val daily = PeriodicWorkRequestBuilder<HistoryCheck>(1, TimeUnit.DAYS).setConstraints(idle).build()
+            context.plan("history_check") { enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, daily) }
         }
     }
 }

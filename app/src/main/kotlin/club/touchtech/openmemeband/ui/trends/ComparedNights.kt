@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -41,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.CHOOSABLE
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -152,6 +155,7 @@ private fun ComparedCard(@StringRes title: Int, content: @Composable ColumnScope
 
 /** What [found] tells of two periods, in the [words] for them. The [names] that each has of its own go where the words have a place for them. */
 @Composable
+@NonSkippableComposable
 private fun PeriodsCompared(found: Habits.Found, words: Periods, vararg names: String) {
     val c = Omb.colors
     val nights = listOf(found.with, found.without).map { counted(R.plurals.count_nights, it.size) }
@@ -229,6 +233,7 @@ private fun amounts(habit: String, more: Int, less: Int): String? = when (habit)
 
 /** What is told, or that there is [none] of it, and then what is alike and what the nights can't tell. [pair] says what each side had, by the [names] of the two. */
 @Composable
+@NonSkippableComposable
 private fun Differences(found: Habits.Found, @StringRes pair: Int, @StringRes none: Int, @StringRes unknown: Int, vararg names: String) {
     if (found.told.isEmpty()) Text(stringResource(none), style = Omb.text.body, color = Omb.colors.text)
     found.told.forEach { ToldDifference(it, pair, *names) }
@@ -238,6 +243,7 @@ private fun Differences(found: Habits.Found, @StringRes pair: Int, @StringRes no
 
 /** What else sets the two sides apart, each on a [line] of its own under [title], by the [names] of the two. */
 @Composable
+@NonSkippableComposable
 private fun Others(@StringRes title: Int, @StringRes line: Int, others: List<Habits.Other>, vararg names: String) {
     if (others.isEmpty()) return
     Text(stringResource(title), style = Omb.text.rowSub, color = Omb.colors.text)
@@ -249,6 +255,7 @@ private fun Others(@StringRes title: Int, @StringRes line: Int, others: List<Hab
 
 /** "Tempo de sono: 40 min a menos", with what each side had, and between what the difference should be. The numbers written add up. */
 @Composable
+@NonSkippableComposable
 private fun ToldDifference(difference: Habits.Difference, @StringRes pair: Int, vararg names: String) {
     val measure = difference.measure
     val by = measure.inUnits(difference.by.value)
@@ -350,9 +357,9 @@ private fun Measure.label(): Int = when (this) {
     Measure.AWAKE -> R.string.day_stage_awake
     Measure.BEDTIME -> R.string.traxk_patterns_bedtime
     Measure.BEDTIME_OFF -> R.string.traxk_sleep_cmp_off
-    Measure.RESTING_HR -> R.string.ux_vital_resting
-    Measure.HRV -> R.string.ux_vital_hrv
-    Measure.SPO2 -> R.string.ux_vital_oxygen
+    Measure.RESTING_HR -> NightMetric.RESTING_HR.title
+    Measure.HRV -> NightMetric.HRV.title
+    Measure.SPO2 -> NightMetric.SPO2.title
     Measure.RATING -> R.string.traxk_sleep_rating
     Measure.ENERGY -> R.string.traxk_diary_energy
 }

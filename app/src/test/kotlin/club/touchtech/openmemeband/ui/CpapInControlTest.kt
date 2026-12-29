@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import club.touchtech.openmemeband.airsense.AirSenseTrouble
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.MyAirSyncer
@@ -10,12 +11,17 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The CPAP in Controle: what its row says, where it leads, how the search finds it and what becomes of its nights with the sleep that is deleted. */
+/**
+ * The CPAP in Controle, which its nights come from by two ways, the machine itself and the myAir account: what its row says, where it leads, how the
+ * search finds it and what becomes of its nights with the sleep that is deleted.
+ */
 class CpapInControlTest : RealCpap() {
     private fun connection() {
         tap("Controle")
@@ -89,10 +95,73 @@ class CpapInControlTest : RealCpap() {
     }
 
     @Test
+    fun `with the machine paired it is on, whoever is signed in to myAir`() {
+        open()
+        connection()
+        assertRow("Desativado")
+        paired()
+        assertRow("Ativado")
+        signedIn()
+        assertRow("Ativado")
+        runBlocking { cpap.signOut() }
+        settle(1200)
+        assertRow("Ativado")
+        runBlocking { bed.reader.forget() }
+        assertRow("Desativado")
+    }
+
+    @Test
+    fun `once the machine takes another phone, the row asks to pair it again, also with somebody signed in to myAir`() {
+        signedIn()
+        paired()
+        bed.machine.knows = null
+        assertEquals(AirSenseTrouble.FORGOTTEN, readTheMachine())
+        open()
+        connection()
+        assertRow("Pareie de novo para continuar")
+        assertFalse(row(), "Ativado" in row())
+    }
+
+    @Test
+    fun `when the machine only wasn't found there is nothing to do about it here`() {
+        paired()
+        bed.reach.away = true
+        bed.reader.readNow()
+        assertTrue(await { bed.reader.state.value.trouble == AirSenseTrouble.NOT_FOUND })
+        open()
+        connection()
+        assertRow("Ativado")
+    }
+
+    @Test
+    fun `each way has to prove itself, and the seal is there while one that is in use hasn't`() {
+        fun assertSealed(sealed: Boolean) {
+            val right = await { row().isNotEmpty() && ("em teste" in row()) == sealed }
+            assertTrue("${if (sealed) "no" else "a"} seal in '${row()}'", right)
+        }
+        open()
+        connection()
+        paired()
+        assertRow("Ativado")
+        settle(1200)
+        assertTrue("a pairing alone proves nothing", "em teste" in row())
+        bed.slept(ago = 1)
+        assertNull(readTheMachine())
+        assertSealed(false)
+        signedIn()
+        assertSealed(true)
+        runBlocking { cpap.signOut() }
+        assertSealed(false)
+        runBlocking { bed.reader.forget() }
+        assertRow("Desativado")
+        assertSealed(true)
+    }
+
+    @Test
     fun `the search finds it by what people call it`() {
         open()
         tap("Controle")
-        for (word in listOf("cpap", "apneia", "airsense", "resmed", "myair", "máscara")) {
+        for (word in listOf("cpap", "apneia", "airsense", "airsense 11", "resmed", "myair", "máscara", "vazamento")) {
             type("Buscar qualquer ajuste", word)
             val shown = await { row().isNotEmpty() }
             assertTrue("not found by '$word': ${texts()}", shown)
@@ -106,7 +175,7 @@ class CpapInControlTest : RealCpap() {
         val too = "As noites do CPAP do mesmo período também"
         fun asked(of: String, how: String) {
             tap(of)
-            tap("Apagar dados selecionados")
+            tap("Apagar os dados escolhidos")
             assertSees("Apagar $how?")
             settle(600)
         }
@@ -134,6 +203,6 @@ class CpapInControlTest : RealCpap() {
     }
 
     private companion object {
-        const val NAME = "CPAP pelo myAir"
+        const val NAME = "CPAP ResMed"
     }
 }

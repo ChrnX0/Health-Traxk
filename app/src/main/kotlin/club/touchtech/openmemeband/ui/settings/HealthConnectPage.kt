@@ -337,23 +337,23 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
 /** The name of what goes out, by its key in [HealthConnectExport.typeStatuses]. */
 @StringRes
 internal fun healthMetricLabel(key: String): Int = when (key) {
-    "steps" -> R.string.traxk_hc_type_steps
-    "distance" -> R.string.traxk_hc_type_distance
-    "active kcal" -> R.string.traxk_hc_type_active_kcal
-    "heart rate" -> R.string.traxk_hc_type_hr
-    "resting HR" -> R.string.traxk_hc_type_rhr
-    "SpO2" -> R.string.traxk_hc_type_spo2
-    "sleep" -> R.string.traxk_hc_type_sleep
-    "workout" -> R.string.traxk_hc_type_workout
+    "steps" -> R.string.hcx_k_steps
+    "distance" -> R.string.hcx_k_distance
+    "active kcal" -> R.string.hcx_k_active_kcal
+    "heart rate" -> R.string.h_heart_rate
+    "resting HR" -> R.string.trends_resting_hr
+    "SpO2" -> R.string.today_blood_oxygen
+    "sleep" -> R.string.hcx_k_sleep
+    "workout" -> R.string.hcx_k_exercise
     "route" -> R.string.traxk_hc_type_route
-    "VO₂ max" -> R.string.traxk_hc_type_vo2
-    "HRV" -> R.string.traxk_hc_type_hrv
+    "VO₂ max" -> R.string.hcx_k_vo2
+    "HRV" -> R.string.hcx_k_hrv
     "speed" -> R.string.traxk_hc_type_speed
     "cadence" -> R.string.traxk_hc_type_cadence
-    "climb" -> R.string.traxk_hc_type_climb
-    "breathing" -> R.string.traxk_hc_type_breathing
-    "intensity" -> R.string.traxk_hc_type_intensity
-    "planned" -> R.string.traxk_hc_type_planned
+    "climb" -> R.string.h_ascent
+    "breathing" -> R.string.truth_breathing
+    "intensity" -> R.string.hcx_k_intensity
+    "planned" -> R.string.hcx_k_planned
     "mindfulness" -> R.string.traxk_hc_type_mindfulness
     "weight" -> R.string.hcx_k_weight
     "height" -> R.string.hcx_k_height

@@ -13,8 +13,10 @@ import club.touchtech.openmemeband.data.settingsFile
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FeltEffortStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
@@ -66,6 +68,43 @@ class FullPhoneTest : RealUse() {
         settle(3_000)
         assertTrue(stored(), "${mine.start}" in stored())
         assertGone("O celular está sem espaço")
+    }
+
+    /** What the phone notes by itself is in a database, which can't be changed either while there is no room. */
+    @Test
+    fun `the name of a place and whom to leave out are kept too where nothing can be noted`() {
+        LivedDays(app).run {
+            pulse()
+            moments()
+        }
+        open(height = 9_000)
+        go(Route.HeartMover(Kind.PLACE, "${LivedDays.UNNAMED}"))
+        val noted = MomentLog.get(app).writableDatabase
+        ShadowFullDisk.full = true
+        noted.execSQL("PRAGMA query_only = true")
+        try {
+            tap("Dar um nome a este lugar")
+            type("Nome do lugar", "Academia da praia")
+            tap("Salvar")
+            assertExactly("Academia da praia")
+            go(Route.HeartMover(Kind.ARTIST, "marisa monte"))
+            tap("Deixar de fora")
+            tap("Deixar de fora")
+            go(Route.HeartMovers)
+            assertSees("Deixados de fora Marisa Monte")
+            assertGone("Marisa Monte Música")
+            go(Tab.TODAY)
+            assertSees("O celular está sem espaço")
+        } finally {
+            noted.execSQL("PRAGMA query_only = false")
+        }
+        val file = File(app.filesDir, "moment_choices.json")
+        assertFalse("Academia" in file.readText())
+        ShadowFullDisk.full = false
+        leave()
+        comeBack()
+        settle(3_000)
+        assertEquals(listOf(true, true), listOf("Academia da praia", "Marisa Monte").map { it in file.readText() })
     }
 
     private fun isOn() = app.features.state.value.musicOn

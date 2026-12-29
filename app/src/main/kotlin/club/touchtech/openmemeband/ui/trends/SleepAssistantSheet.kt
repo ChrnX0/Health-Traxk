@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.AssistantWording
@@ -229,8 +230,8 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                 SleepReportExport.shareWorkspace(context, payload)
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (_: Exception) {
-                error = resources.getString(R.string.traxk_ai_failed)
+            } catch (failure: Exception) {
+                error = resources.getString(if (failure.isNoRoom()) R.string.no_room_to_export else R.string.traxk_export_failed)
             }
         }
     }
@@ -360,9 +361,9 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
 }
 
 private fun SleepReportExport.Category.label(): Int = when (this) {
-    SleepReportExport.Category.HEART_RATE -> R.string.traxk_ai_cat_heart
-    SleepReportExport.Category.HRV -> R.string.traxk_ai_cat_hrv
-    SleepReportExport.Category.OXYGEN -> R.string.traxk_ai_cat_oxygen
+    SleepReportExport.Category.HEART_RATE -> R.string.h_heart_rate
+    SleepReportExport.Category.HRV -> R.string.trends_hrv_title
+    SleepReportExport.Category.OXYGEN -> R.string.today_blood_oxygen
     SleepReportExport.Category.SCORE -> R.string.traxk_ai_cat_score
     SleepReportExport.Category.STAGES -> R.string.traxk_ai_cat_stages
 }

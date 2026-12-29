@@ -27,6 +27,22 @@ import org.json.JSONArray
 /** Where the weather comes from. */
 data class WeatherPlace(val name: String, val latitude: Double, val longitude: Double)
 
+/** Where the app gets to know what goes on around the person: see [MomentNotes]. */
+enum class MomentSource {
+    CALENDAR,
+    CALLS,
+    MESSAGES,
+    MUSIC,
+    APPS,
+    PLACES,
+    ;
+
+    companion object {
+        /** Where the phone is, day and night, is for the person to turn on. */
+        val FIRST: Set<MomentSource> = entries.toSet() - PLACES
+    }
+}
+
 data class FeatureState(
     val notificationsOn: Boolean = false,
     /** Packages whose notifications go to the band. Empty means none. */
@@ -101,6 +117,8 @@ data class FeatureState(
     val todayList: Boolean = false,
     /** The colour behind Today's conclusion follows the hour. */
     val todayTone: Boolean = true,
+    /** What the pulse is held against. */
+    val moments: Set<MomentSource> = MomentSource.FIRST,
 ) {
     fun ruleFor(packageName: String): AppRule = appRules[packageName] ?: AppRule()
 
@@ -167,6 +185,8 @@ class FeatureSettings(private val context: Context) {
             p[TODAY_CLASSIC] = new.todayClassic
             p[TODAY_LIST] = new.todayList
             p[TODAY_TONE] = new.todayTone
+            // As what is other than at first, so that one that comes with a later version isn't off already.
+            p[MOMENTS_TURNED] = MomentSource.entries.filter { (it in new.moments) != (it in MomentSource.FIRST) }.mapTo(HashSet()) { it.name }
         }
     }
 
@@ -214,6 +234,7 @@ class FeatureSettings(private val context: Context) {
         todayClassic = p[TODAY_CLASSIC] == true,
         todayList = p[TODAY_LIST] == true,
         todayTone = p[TODAY_TONE] != false,
+        moments = MomentSource.entries.filterTo(LinkedHashSet()) { (it in MomentSource.FIRST) != (it.name in p[MOMENTS_TURNED].orEmpty()) },
     )
 
     private fun encodeProfile(u: UserProfile) = listOf(
@@ -301,5 +322,6 @@ class FeatureSettings(private val context: Context) {
         val TODAY_CLASSIC = booleanPreferencesKey("today_classic")
         val TODAY_LIST = booleanPreferencesKey("today_list")
         val TODAY_TONE = booleanPreferencesKey("today_tone")
+        val MOMENTS_TURNED = stringSetPreferencesKey("moments_turned")
     }
 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -146,22 +145,22 @@ private fun HomeClock(now: ZonedDateTime) {
             .background(c.primary)
             .saidAsOne()
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
-        beside = Alignment.Bottom,
+        beside = null,
         side = {
             Box(
                 Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+                Text(utcOffsetLabel(zone), style = Omb.text.tag, color = c.onPrimary)
             }
         },
     ) {
         Column {
-            Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+            Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.note, color = c.onPrimary)
             // The hour and its AM or PM ask for the room of both, as one word.
-            Row(Modifier.width(IntrinsicSize.Max), verticalAlignment = Alignment.Bottom) {
-                Text(clock.time, style = BandType.homeTime, color = c.onPrimary)
-                if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.figureM, color = c.onPrimary, modifier = Modifier.padding(bottom = 8.dp))
+            Row(Modifier.width(IntrinsicSize.Max)) {
+                Text(clock.time, Modifier.alignByBaseline(), style = Omb.text.figureXXL, color = c.onPrimary)
+                if (clock.amPm != null) Text(" " + clock.amPm, Modifier.alignByBaseline(), style = Omb.text.figureM, color = c.onPrimary)
             }
         }
     }
@@ -180,9 +179,9 @@ private fun ClockRow(code: String, city: City?, now: ZonedDateTime, onRemove: ()
             if (city != null) {
                 val t = now.withZoneSameInstant(city.zone)
                 val clock = clockText(t.hour, t.minute, is24Hour(), locale())
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(clock.time, style = Omb.text.figureL.copy(fontSize = 30.sp), color = c.text)
-                    if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.meta, color = c.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
+                Row {
+                    Text(clock.time, Modifier.alignByBaseline(), style = Omb.text.figureL, color = c.text)
+                    if (clock.amPm != null) Text(" " + clock.amPm, Modifier.alignByBaseline(), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
         }
@@ -227,7 +226,7 @@ private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) 
     val matches = remember(query, cities) { findCities(cities, query) }
     val shown = matches.filter { it.code !in taken }.take(MAX_RESULTS)
     OmbSheet(onDismiss) {
-        SheetHead(stringResource(R.string.band_add_city_title))
+        SheetHead(stringResource(R.string.wc_add))
         SearchField(query, { query = it }, stringResource(R.string.band_search_city))
         if (shown.isEmpty()) {
             // The one city that matches may be left out because it's already on the band.

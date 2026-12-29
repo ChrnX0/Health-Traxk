@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.lineHeight
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
@@ -24,7 +25,6 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
-import androidx.compose.ui.platform.LocalDensity
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.components.TableButton
@@ -85,12 +85,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -289,6 +286,7 @@ private fun LazyListScope.explore(navigator: Navigator) {
     item(key = "discoveries") {
         RowGroup {
             row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
+            row { NavRow(stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub), R.drawable.ic_favorite) { navigator.push(Route.HeartMovers) } }
             row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
             row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
         }
@@ -315,7 +313,7 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundNav(R.drawable.ic_chevron_left, stringResource(R.string.trends_prev_period), enabled = back < pageCount(range) - 1) { onShift(-1) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(dateRange(window.start, window.end), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text, textAlign = TextAlign.Center)
+            Text(dateRange(window.start, window.end), style = Omb.text.cardTitle, color = Omb.colors.text, textAlign = TextAlign.Center)
             Text(
                 // When the band was last read matters for the days still coming in; beside an old period it reads as its age.
                 if (back <= 0) stringResource(R.string.trends_period_sub, periodWhen, syncLine) else periodWhen,
@@ -412,7 +410,7 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
             val nameWidth = labelWidth(rows.map { stringResource(it.goal.kind.label()) }, Omb.text.chip).coerceAtLeast(72.dp)
             // The widest digits a count can have, so none is cut and the rows line up: a 1 is narrower than a 0.
             val counts = (if (range == TrendRange.WEEK) 0..9 else 10..90 step 10).map { stringResource(R.string.trends_goal_count, it, it) }
-            val countStyle = Omb.text.figureS.copy(fontSize = 16.sp)
+            val countStyle = Omb.text.figureS
             val countWidth = labelWidth(counts, countStyle)
             rows.forEach { GoalRow(it, range, nameWidth, countStyle, countWidth) }
         }
@@ -510,7 +508,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, usual: Personal
     ) {
         TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text, opens = true)
         val average = t.average { it.sleepMin }
-        FigureText(average?.let { hm(it) }, Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em), c.text)
+        FigureText(average?.let { hm(it) }, Omb.text.figureXL, c.text)
         AveragePlace(usual, average?.toDouble())
         val scored = scores.filterNotNull()
         val parts = listOfNotNull(
@@ -539,10 +537,10 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val dim = c.sleep.copy(alpha = 0.45f)
     val goalText = stringResource(R.string.trends_goal_hours, goalHours)
     val goal = stringResource(R.string.sleep_goal_label, goalHours)
-    val goalStyle = axisStyle.copy(fontWeight = FontWeight.Bold)
+    val goalStyle = Omb.text.axis
     val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
     // The day letters grow with the font size, so everything above them moves up. Taken from the letters: a height in sp grows less than they do.
-    val line = with(LocalDensity.current) { axisStyle.fontSize.toDp() } * AXIS_LINE
+    val line = lineHeight(Omb.text.axis)
     val labels = 4.dp + line
     Box(Modifier.fillMaxWidth().height(barMax + labels + 4.dp)) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -605,7 +603,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text, opens = true)
-        FigureText(t.dailyAverage { it.steps }?.let { numbers.format(it) }, tileFigure, c.text, told = true)
+        FigureText(t.dailyAverage { it.steps }?.let { numbers.format(it) }, Omb.text.figureL, c.text, told = true)
         TileMeta(stringResource(averageLabel(t) { it.steps }))
         TrendBars(
             t, bars, stringResource(R.string.trends_steps), c.water, { it / max }, height = 56.dp, tile = true, color = { if (it >= goal) c.water else c.water.copy(alpha = 0.4f) },
@@ -632,7 +630,7 @@ private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, on
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text, opens = true)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FigureText(avg?.toString(), tileFigure, c.text, Modifier.alignByBaseline(), told = true)
+            FigureText(avg?.toString(), Omb.text.figureL, c.text, Modifier.alignByBaseline(), told = true)
             if (avg != null) FigureUnit(stringResource(R.string.trends_bpm), Modifier.alignByBaseline())
         }
         TileMeta(stringResource(R.string.truth_daily_average))
@@ -687,7 +685,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val max = maxOf(1, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_stress), c.energy, c.text, opens = true)
-        FigureText(t.average { it.avgStress }?.toString(), tileFigure, c.text, told = true)
+        FigureText(t.average { it.avgStress }?.toString(), Omb.text.figureL, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
         TrendBars(t, bars, stringResource(R.string.trends_stress), c.energy, { it / max }, height = 40.dp, tile = true)
         val highest = t.days.filter { it.avgStress != null }.maxByOrNull { it.avgStress!! }
@@ -702,10 +700,10 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val present = t.days.mapNotNull { it.avgSpo2 }
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text, opens = true)
-        FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, tileFigure, c.text, told = true)
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_blood_oxygen), c.water, c.text, opens = true)
+        FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, Omb.text.figureL, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
-        TrendBars(t, values, stringResource(R.string.trends_spo2), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
+        TrendBars(t, values, stringResource(R.string.today_blood_oxygen), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
             stringResource(R.string.trends_percent, it)
         }
         val text = when {

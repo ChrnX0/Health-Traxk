@@ -35,6 +35,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationClient
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.tasks.Tasks
 import java.io.File
+import java.io.IOException
 import java.lang.reflect.Proxy
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
@@ -196,6 +197,8 @@ class DriveBackupTest : RealApp() {
     private val notices get() = app.getSystemService(NotificationManager::class.java)
 
     /** The phone's notification that the copies stopped. */
+    private val noRoom = IOException("write failed: ENOSPC (No space left on device)")
+
     private fun notice(): Notification? =
         notices.activeNotifications.map { it.notification }.singleOrNull { it.extras.getString("android.title") == "Backup parado" }
 
@@ -494,6 +497,38 @@ class DriveBackupTest : RealApp() {
         pretend.refusal = 503 to "backendError"
         assertEquals(false, upload(Cause.NEW_DATA))
         assertEquals(null, notice())
+    }
+
+    /** The copy is made here before it goes. Called a bad connection, nobody was told: that one mends itself. */
+    @Test
+    fun `a phone without room for the copy is told, and the copy goes once there is some`() {
+        history()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        open()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        pretend.beforeOffer = { throw noRoom }
+        assertFalse("it isn't tried again", upload(Cause.NEW_DATA))
+        val told = "Sem espaço no celular para preparar a cópia. Libere espaço para o próximo backup."
+        assertSees(told)
+        assertEquals(told, notice()?.extras?.getString("android.text"))
+        pretend.beforeOffer = {}
+        assertTrue(upload(Cause.NEW_DATA))
+        assertGone(told)
+        assertNull(notice())
+    }
+
+    @Test
+    fun `a copy that finds no room as it comes back isn't called a bad one`() {
+        history()
+        turnedOn(copiedMinutesAgo = null)
+        assertTrue(upload(Cause.ASKED))
+        pretend.beforeDownload = { throw noRoom }
+        open()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        tap("Restaurar do Drive")
+        type("Senha do backup", PASSWORD)
+        tap("Conferir cópia")
+        assertSees("Sem espaço no celular para restaurar. Nada mudou aqui.")
     }
 
     @Test

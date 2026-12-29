@@ -14,6 +14,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +31,9 @@ class RowsLineUpTest : WholeTexts() {
 
     /** Where [text] begins, in dp. */
     private fun left(text: String): Float = node(text).let { it.boundsInRoot.left / it.layoutInfo.density.density }
+
+    /** How far down the page the letters of [text] stand, those of its last line, in dp. */
+    private fun line(text: String): Float = node(text).let { (it.boundsInRoot.top + it.laid().lastBaseline) / it.layoutInfo.density.density }
 
     /** The colour that [text] stands on. */
     private fun Bitmap.under(text: String): Int = node(text).boundsInRoot.let { getPixel((it.left - 4).toInt(), it.center.y.toInt()) }
@@ -56,7 +61,7 @@ class RowsLineUpTest : WholeTexts() {
         show()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         assertOnItsOwn("Resumo matinal", "Tempo de sono", "Horário de dormir", "Qualidade do registro", "Só a linha principal")
-        assertOnItsOwn("O que conta na sua recuperação", "VFC da noite", "Horas de sono")
+        assertOnItsOwn("O que conta na sua recuperação", "VFC noturna", "Horas de sono")
         assertOnItsOwn("Alertas pessoais", "VFC baixa para você")
         tap("VFC baixa para você")
         assertOnItsOwn("Alertas pessoais", "Das", "Até")
@@ -115,6 +120,50 @@ class RowsLineUpTest : WholeTexts() {
         assertEquals(far[0], far[1], 0.5f)
     }
 
+    /** How far the first three texts of the tile called [name] stand from each other. Its note may have a second line. */
+    private fun gaps(name: String, tile: (SemanticsNode) -> Boolean = { SemanticsActions.OnClick in it.config }): String {
+        val texts = all(generateSequence(node(name)) { it.parent }.first(tile)).filter { SemanticsActions.GetTextLayoutResult in it.config }
+        return "$name: " + texts.take(3).zipWithNext { over, under -> ((under.boundsInRoot.top - over.boundsInRoot.bottom) / over.layoutInfo.density.density).roundToInt() }
+    }
+
+    /** What fills up the shorter of the two brought a gap of its own: the note stood 20 dp under the figure, and the figure 10 dp under the title. */
+    @Test
+    fun `the parts of a tile stand alike far from each other`() {
+        aDay()
+        show()
+        go(Tab.BAND)
+        assertSees("06:30")
+        assertSees("Clássico")
+        assertEquals(listOf("Alarmes: [10, 10]", "Mostradores e apps: [10, 10]"), listOf("Alarmes", "Mostradores e apps").map { gaps(it) })
+        go(Route.MetricDetail(Metric.STRESS, period = Period.WEEK))
+        // The name of this one takes two lines, and the figure beside it stands as far down.
+        assertEquals("Dia com menor estresse: [6, 6]", gaps("Dia com menor estresse") { tile -> all(tile).count { SemanticsActions.GetTextLayoutResult in it.config } == 3 })
+    }
+
+    private fun assertOnOneLine(vararg pairs: Pair<String, String>) {
+        val off = pairs.map { (figure, words) -> "$words: ${line(words) - line(figure)}" }.filter { it.substringAfterLast(": ").toFloat().absoluteValue > 0.5f }
+        assertEquals("these stand off the line of their figure", emptyList<String>(), off)
+    }
+
+    /** They were lifted from its foot by eye: "bpm às 21:50" hung 4 dp under its figure, and "de 12 h" stood 2.5 dp over it. */
+    @Test
+    fun `the words beside a figure stand on its line`() {
+        aDay()
+        show(twelve = true)
+        go(Route.MetricDetail(Metric.STEPS))
+        assertOnOneLine("6.300" to "de 8.000 passos", "0" to "de 12 h")
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        val pulse = written().first { it.startsWith("bpm às ") }
+        assertOnOneLine(written().let { it[it.indexOf(pulse) - 1] } to pulse)
+        go(Route.Alarms)
+        assertOnOneLine("6:30" to " AM")
+        tap("6:30")
+        assertOnOneLine("6:30" to " AM")
+        go(Route.WorldClocks)
+        val here = written().first { it.trim() in listOf("AM", "PM") }
+        assertOnOneLine(written().let { it[it.indexOf(here) - 1] } to here)
+    }
+
     /** The way to the strength log stood under "Humor", between the moods and what the band has. */
     @Test
     fun `the strength log is no mood`() {
@@ -131,7 +180,7 @@ class RowsLineUpTest : WholeTexts() {
         show()
         go(Route.AppRulesList)
         val (text, button) = node("Primeiro escolha os apps para definir regras para cada um.") to node("Escolher apps")
-        assertEquals(TextAlign.Center, laid(words(text)).layoutInput.style.textAlign)
+        assertEquals(TextAlign.Center, text.laid().layoutInput.style.textAlign)
         assertEquals(button.boundsInRoot.center.x, text.boundsInRoot.center.x, 2f)
     }
 

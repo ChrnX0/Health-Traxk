@@ -65,9 +65,9 @@
         <item quantity="other">Mais %1$d treinos</item>
     </plurals>
     <plurals name="active_estimated">
-        <item quantity="one">%1$d\u00A0min foi estimado pelos passos e pelo batimento, porque a pulseira não mandou a intensidade dele.</item>
-        <item quantity="many">%1$d\u00A0min foram estimados pelos passos e pelo batimento, porque a pulseira não mandou a intensidade deles.</item>
-        <item quantity="other">%1$d\u00A0min foram estimados pelos passos e pelo batimento, porque a pulseira não mandou a intensidade deles.</item>
+        <item quantity="one">%1$d\u00A0min foi estimado pelos passos e pelo batimento, porque a pulseira não enviou a intensidade dele.</item>
+        <item quantity="many">%1$d\u00A0min foram estimados pelos passos e pelo batimento, porque a pulseira não enviou a intensidade deles.</item>
+        <item quantity="other">%1$d\u00A0min foram estimados pelos passos e pelo batimento, porque a pulseira não enviou a intensidade deles.</item>
     </plurals>
     <string name="active_by_week">Semana a semana</string>
     <string name="active_by_week_spoken">Minutos ativos das últimas %1$d\u00A0semanas</string>

@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.today
 
 import android.os.SystemClock
 import android.provider.Settings
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -46,11 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -64,7 +57,6 @@ import club.touchtech.openmemeband.protocol.features.Vibration
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
-import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -73,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.WholeScreen
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -259,23 +252,13 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
 
 /** A black screen at the lowest brightness; a tap or Back brings the breathing screen back, still counting. */
 @Composable
-private fun DarkCover(onReveal: () -> Unit) = OwnWindow(onReveal) {
+private fun DarkCover(onReveal: () -> Unit) = WholeScreen(onReveal, brightness = 0.01f) {
     val label = stringResource(R.string.dark_breath_reveal)
-    Dialog(onReveal, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.let { w ->
-                w.attributes = w.attributes.apply { screenBrightness = 0.01f }
-                w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                WindowCompat.getInsetsController(w, w.decorView).hide(WindowInsetsCompat.Type.systemBars())
-            }
-        }
-        Box(
-            Modifier.fillMaxSize().background(Color.Black)
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = label, role = Role.Button, onClick = onReveal)
-                .semantics { contentDescription = label },
-        )
-    }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = label, role = Role.Button, onClick = onReveal)
+            .semantics { contentDescription = label },
+    )
 }
 
 @Composable

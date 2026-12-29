@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.putWorkoutFields
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -73,16 +74,15 @@ class DetailPagesTest : RealApp() {
         assertExactly("80")
     }
 
-    /** Opens the calories of yesterday, when a workout went from ten to eleven, and more was spent from two to three. */
-    private fun openWorkoutDay() {
-        val yesterday = today.minusDays(1)
-        val start = midnight(yesterday) + 36_000
-        day(yesterday, "active_kcal" to 900)
-        repeat(60) { minute(start + it * 60, "active_kcal" to 5) }
+    /** Opens the calories of [on], when a strength workout went from ten to eleven at [kcal] a minute, and from two to three ten a minute were spent without one. */
+    private fun openWorkoutDay(kcal: Int = 5, on: LocalDate = today.minusDays(1)) {
+        val start = midnight(on) + 36_000
+        day(on, "active_kcal" to 900)
+        repeat(60) { minute(start + it * 60, "active_kcal" to kcal) }
         repeat(60) { minute(start + 14_400 + it * 60, "active_kcal" to 10) }
         put("workouts", "start" to start, "end_ts" to start + 3600, "tz" to offset(start), "sport" to 308, "file_subtype" to 8, "duration_s" to 3600, "kcal" to 300)
         open()
-        go(Route.MetricDetail(Metric.CALORIES, yesterday))
+        go(Route.MetricDetail(Metric.CALORIES, on))
         assertSees("Treino de força")
     }
 
@@ -110,6 +110,16 @@ class DetailPagesTest : RealApp() {
     fun `the hours of a workout say what they are`() {
         openWorkoutDay()
         assertExactly("Horas com treino")
+    }
+
+    /** "Pico de 14:00" was a peak as large as its hour, and an hour with a workout stood there without a word. */
+    @Test
+    fun `the strongest hour is told as an hour, with its workout and without one`() {
+        openWorkoutDay()
+        assertExactly("Pico às 14:00")
+        dropScreen()
+        openWorkoutDay(kcal = 12, on = today.minusDays(2))
+        assertExactly("Pico às 10:00 · Treino de força")
     }
 
     /** How far the strongest dot of a column is from the one it begins with, as the eye tells colours apart: 1 is the same, and 3 is what a drawing needs. */
@@ -221,7 +231,7 @@ class DetailPagesTest : RealApp() {
     fun `the first night of variability counts as one`() {
         val end = midnight(today.minusDays(1)) + 6 * 3600
         put("sleep", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "light_min" to 420, "is_nap" to 0)
-        put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to 40.0, "windows" to 60, "used" to 60)
+        put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to 40.0, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         open()
         tap("Histórico")
         assertSees("1 noite até agora")
@@ -234,11 +244,11 @@ class DetailPagesTest : RealApp() {
             val end = midnight(today.minusDays(i)) + 6 * 3600
             put("sleep", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "light_min" to 420, "is_nap" to 0)
             val ms = if (i == 1L) 34.0 else 34.0 + i % 5 * 3
-            put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to ms, "windows" to 60, "used" to 60)
+            put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to ms, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         }
         open()
         go(Route.Discoveries)
-        val said = Regex("VFC: 34 ms\\. No seu normal: (\\d+) a (\\d+) ms")
+        val said = Regex("VFC noturna: 34 ms\\. No seu normal: (\\d+) a (\\d+) ms")
         assertTrue("${texts()}", await { texts().any { said in it } })
         val (low, high) = texts().firstNotNullOf(said::find).destructured
         back()

@@ -46,7 +46,7 @@ internal fun DeveloperPage(setup: SetupViewModel = viewModel()) {
 
     PushedScreen(stringResource(R.string.settings_developer_hub_title), onBack = { navigator.back() }) {
         settingsSection(R.string.settings_dev_section_troubleshooting) {
-            row { ShareLogsRow() }
+            row { ReportRow() }
         }
 
         settingsSection(R.string.settings_dev_section_protocol) {
@@ -65,10 +65,10 @@ internal fun DeveloperPage(setup: SetupViewModel = viewModel()) {
 }
 
 @Composable
-private fun ShareLogsRow() {
+private fun ReportRow() {
     val navigator = nav
     SettingsNavRow(
-        stringResource(R.string.share_logs),
+        stringResource(R.string.traxk_report_title),
         stringResource(R.string.settings_share_logs_sub),
         icon = R.drawable.ic_ios_share,
         iconContainer = Omb.colors.primaryContainer,

@@ -108,6 +108,7 @@
     </plurals>
     <string name="bp_week_next">Next measurements</string>
     <string name="bp_week_day">%1$s: morning, %2$d\u00A0of\u00A0%4$d; evening, %3$d\u00A0of\u00A0%4$d</string>
+    <string name="bp_week_alone">The app reads the monitor by itself after each measurement.</string>
     <string name="bp_week_read">Read the monitor</string>
     <string name="bp_week_pair">Pair the monitor</string>
     <string name="bp_week_change">Change</string>

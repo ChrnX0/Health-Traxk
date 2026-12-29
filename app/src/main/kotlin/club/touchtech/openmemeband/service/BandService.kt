@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -86,8 +87,8 @@ class BandService : Service() {
             val notifications = getSystemService(NotificationManager::class.java)
             manager.link.collect { state ->
                 // Idle/Failed mean we're about to stop; posting then would leave an orphaned notification.
-                // During a workout its notification stands in for this one.
-                if (state !is LinkState.Idle && state !is LinkState.Failed && WorkoutNotification.current.value == null) {
+                // Another one may stand in for this one.
+                if (state !is LinkState.Idle && state !is LinkState.Failed && standIn() == null) {
                     notifications.notify(NOTIFICATION_ID, buildNotification(state))
                 }
             }
@@ -100,7 +101,7 @@ class BandService : Service() {
             }
         }
         scope.launch {
-            WorkoutNotification.current.map { it != null }.distinctUntilChanged().collect { showForeground() }
+            combine(WorkoutNotification.current, HomeWalkService.current) { workout, walk -> (workout != null) to (walk != null) }.distinctUntilChanged().collect { showForeground() }
         }
         scope.launch {
             runUntilNoStartIsWaiting({ manager.runUntilStopped() }, { stopSelfResult(lastStartId) })
@@ -133,12 +134,16 @@ class BandService : Service() {
     private var locationMode = false
     private var lastStartId = 0
 
-    /** One notification at a time: the workout's while there is one, else the connection's. */
+    /** The notification of a workout or of a walk of six minutes, while there is one, and its number. */
+    private fun standIn(): Pair<Notification, Int>? = WorkoutNotification.current.value?.let { it to WorkoutNotification.ID }
+        ?: HomeWalkService.current.value?.let { it to HomeWalkService.ID }
+
+    /** One lasting notification at a time: the one that stands in for the connection's, or else that. */
     private fun showForeground() {
-        val workout = WorkoutNotification.current.value
-        if (workout == null) {
+        val other = standIn()
+        if (other == null) {
             enterForeground(buildNotification(manager.link.value))
-        } else if (enterForeground(workout, WorkoutNotification.ID)) {
+        } else if (enterForeground(other.first, other.second)) {
             getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
     }

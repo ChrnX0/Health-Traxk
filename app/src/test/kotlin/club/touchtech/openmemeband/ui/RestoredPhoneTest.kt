@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.edit
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.BackupEntries
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.features
@@ -20,6 +21,7 @@ import club.touchtech.openmemeband.health.HealthIngest
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.before18
 import club.touchtech.openmemeband.health.breathing
+import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.nightFile
 import club.touchtech.openmemeband.health.putRaw
 import club.touchtech.openmemeband.ui.nav.Route
@@ -112,6 +114,24 @@ class RestoredPhoneTest : RealUse() {
         assertEquals(1, checks())
     }
 
+    /** From before the app looked at what it copied. What the band sent is in the backup too, and has most of what was on the page. */
+    @Test
+    fun `a backup with a damaged page comes back, and the band's files fill the gap`() {
+        val now = System.currentTimeMillis() / 60_000 * 60
+        for (at in now - 2 * 86_400..now step 60) band.memory.minutes[at] = BandMinute(steps = 12, heartRate = 71)
+        useAtRest()
+        val minutes = { app.features.health.store.counts("minutes").values.sum() }
+        assertTrue(await { minutes() > 2_000 })
+        settle(5_000)
+        val whole = minutes()
+        backUp()
+        assertTrue(BackupEntries.damage(copy) > 0)
+        restore(another = true)
+        open()
+        assertSees("O seu histórico foi recuperado")
+        assertTrue("${minutes()} of $whole", await { minutes() == whole })
+    }
+
     @Test
     fun `an older backup does not bring back what was turned off since`() {
         useAtRest()
@@ -146,7 +166,7 @@ class RestoredPhoneTest : RealUse() {
     }
 
     @Test
-    fun `the nights of an older backup come back with their breathing, not with the number that once passed for it`() {
+    fun `the nights of an older backup come back with their own breathing and variability, not with what once passed for them`() {
         useAtRest()
         val once = app.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
         assertTrue(await { once.getBoolean(WORKED_OUT, false) })
@@ -154,6 +174,9 @@ class RestoredPhoneTest : RealUse() {
         val file = nightFile(start, moves = listOf(3_600)) { 14.0 }
         app.features.health.store.putRaw(file)
         HealthIngest(app.features.health.store).ingest(file)
+        fun variability() = app.features.health.store.hrv(0, Long.MAX_VALUE).map { it.rmssd }
+        val varied = variability()
+        assertEquals(1, varied.size)
         once.edit(commit = true) { remove(WORKED_OUT) }
         backUp()
         fromBefore18()
@@ -164,6 +187,8 @@ class RestoredPhoneTest : RealUse() {
         fun nights() = app.features.health.store.breathing(0, Long.MAX_VALUE)
         val right = await { nights().singleOrNull()?.let { abs(it.rate - 14.0) < 0.3 } == true }
         assertTrue("${nights()}", right)
+        val alike = await { variability() == varied }
+        assertTrue("${variability()}, not $varied", alike)
     }
 
     private companion object {

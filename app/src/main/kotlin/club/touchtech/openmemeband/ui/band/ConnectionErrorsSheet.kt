@@ -37,8 +37,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
@@ -180,7 +178,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
             ) {
                 TextWithSide(below = 8.dp, leads = true, side = { IndicatorDisc(Indicator.LINK_OFF, c.onRoseContainer, c.surface) }) {
                     Column {
-                        WholeText(stringResource(errorTitle(current)), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onRoseContainer)
+                        WholeText(stringResource(errorTitle(current)), style = Omb.text.hero, color = c.onRoseContainer)
                         attempts.lastTriedAt?.let { at ->
                             val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
                             val time = clockText(t.hour, t.minute, is24Hour(), locale()).toString()
@@ -193,12 +191,12 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                         }
                     }
                 }
-                Text(stringResource(errorNote(current)), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight, lineHeight = 1.43.em), color = c.onRoseContainer)
+                Text(stringResource(errorNote(current)), style = Omb.text.body, color = c.onRoseContainer)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (current != LinkError.DISCONNECTED && current != LinkError.PROTOCOL) {
                         PillButton(stringResource(fixLabel(current)), { onFix(current) }, Modifier.heightIn(min = 40.dp), container = c.onRoseContainer, content = c.roseContainer)
                     }
-                    PillButton(stringResource(R.string.share_logs), shareLogs, Modifier.heightIn(min = 40.dp), style = PillStyle.OUTLINED, content = c.onRoseContainer)
+                    PillButton(stringResource(R.string.traxk_report_share), shareLogs, Modifier.heightIn(min = 40.dp), style = PillStyle.OUTLINED, content = c.onRoseContainer)
                 }
             }
         }
@@ -234,7 +232,7 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
     val c = Omb.colors
     val action = when (e) {
         LinkError.DISCONNECTED -> null
-        LinkError.PROTOCOL -> stringResource(R.string.share_logs)
+        LinkError.PROTOCOL -> stringResource(R.string.traxk_report_share)
         LinkError.UNSUPPORTED -> stringResource(R.string.band_details)
         else -> stringResource(fixLabel(e))
     }
@@ -249,12 +247,12 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
         Box(Modifier.size(10.dp).rotate(45f).clip(RoundedCornerShape(2.dp)).background(c.onRoseContainer.copy(alpha = 0.6f)))
         TextWithAction(
             Modifier.weight(1f),
-            action = { if (action != null) Text(action, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.primary) },
+            action = { if (action != null) Text(action, style = Omb.text.note, color = c.primary) },
         ) {
             Column {
                 Text(stringResource(errorTitle(e)), style = Omb.text.rowTitle, color = c.text)
-                Text(stringResource(errorSub(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.textSecondary)
-                if (expanded) Text(stringResource(errorNote(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.text, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(errorSub(e)), style = Omb.text.rowSub, color = c.textSecondary)
+                if (expanded) Text(stringResource(errorNote(e)), style = Omb.text.rowSub, color = c.text, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

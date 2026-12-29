@@ -37,7 +37,7 @@ class WholeFeltEffortTest : WholeTexts() {
             tap(told(R.string.sheet_handle))
             explain(told(R.string.felt_title), told(R.string.ux_explain))
             assertSees(told(R.string.felt_how_limits))
-            asked + numbers + change + still().map { "card: $it" }
+            asked + numbers + change + (still() + heldCharts()).map { "card: $it" }
         }
     }
 

@@ -124,7 +124,7 @@ class PhoneGps(
         }
     }
 
-    private val location = WorkoutGps(context, scope, ::onFix)
+    private val location = WorkoutGps(context, scope, onFix = ::onFix)
     private var replied = false
 
     /** Whether the band was last told that no place is found yet. */
@@ -824,7 +824,7 @@ class PhoneGps(
         // Where the phone was while a page was only open is part of no workout.
         if (!_state.value.running) return
         scope.launch(io) {
-            store.putRoute(0, listOf(HealthStore.Point(fix.time, fix.lat, fix.lon, fix.altitudeM, fix.accuracyM?.toDouble())), source = 1)
+            store.whenRoom { putRoute(0, listOf(HealthStore.Point(fix.time, fix.lat, fix.lon, fix.altitudeM, fix.accuracyM?.toDouble())), source = 1) }
         }
     }
 

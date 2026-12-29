@@ -10,7 +10,7 @@ import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page and over their list, in a session, while one rests too, and the sheets of a set and of a goal, among the records and on a workout's. */
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page and over their list, in a session, while one rests or once it is over too, and the sheets of a set and of a goal, among the records and on a workout's. */
 class WholeExercisesTest : WholeTexts() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
@@ -32,15 +32,16 @@ class WholeExercisesTest : WholeTexts() {
             assertSees(told(R.string.lift_by_reps))
             tap(told(R.string.ux_explain))
             assertSees("Brzycki")
-            val exercise = still().map { "exercise: $it" }
+            val exercise = (still() + heldCharts()).map { "exercise: $it" }
             go(Route.StrengthExercise(ALONE))
             assertSees(told(R.string.lift_set_reps))
             val alone = still().map { "body weight: $it" }
-            go(Route.StrengthSession(noon(0)))
+            go(Route.StrengthSession(System.currentTimeMillis() / 1000))
             assertSees(ALONE)
             val fresh = still().map { "new session: $it" }
             go(Route.StrengthSession(noon(20)))
             assertSees(told(R.string.lift_page))
+            tap(told(R.string.later_more))
             type(told(R.string.traxk_strength_exercise), LONG)
             assertSees("1.000".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,000")
             val session = still().map { "session: $it" }
@@ -72,7 +73,7 @@ class WholeExercisesTest : WholeTexts() {
             assertSees(told(R.string.heavier_how_app))
             val goal = still().map { "goal: $it" }
             tap(told(R.string.sheet_handle))
-            go(Route.StrengthSession(noon(0)))
+            go(Route.StrengthSession(System.currentTimeMillis() / 1000))
             type(told(R.string.traxk_strength_exercise), LONG)
             assertSees("1.017,8".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,017.8")
             up + goal + still().map { "session: $it" }
@@ -98,7 +99,7 @@ class WholeExercisesTest : WholeTexts() {
             go(Route.StrengthExercise(LONG))
             explain(told(R.string.gain_title), told(R.string.ux_explain))
             assertSees(told(R.string.gain_how_year))
-            val up = still().map { "up: $it" }
+            val up = (still() + heldCharts()).map { "up: $it" }
             go(Route.StrengthExercise(ALONE))
             explain(told(R.string.gain_title), told(R.string.ux_explain))
             assertSees(told(R.string.gain_how_limits_body))
@@ -125,7 +126,7 @@ class WholeExercisesTest : WholeTexts() {
             val session = still().map { "session: $it" }
             go(Route.Workout(noon(20)))
             assertSees(told(R.string.seth_session_sub))
-            session + still().map { "workout: $it" }
+            session + (still() + heldCharts()).map { "workout: $it" }
         }
     }
 
@@ -137,16 +138,51 @@ class WholeExercisesTest : WholeTexts() {
         atEverySize {
             go(Route.StrengthLog)
             assertSees(told(R.string.going_title))
+            assertSees(told(R.string.going_end))
             val going = still().map { "going on: $it" }
             go(Route.StrengthSession(now - 1_800))
             val join = told(R.string.join_with).substringBefore("%")
             assertSees(join)
+            assertSees(told(R.string.going_end))
             val session = still().map { "session: $it" }
             tap(join)
             assertSees(told(R.string.join_q))
             val asked = still().map { "asked: $it" }
             tap(told(R.string.cancel))
             going + session + asked
+        }
+    }
+
+    @Test
+    fun `the sets that are written down once their workout was over`() {
+        val now = System.currentTimeMillis() / 1000
+        // As many alike as came in a row the last time are written down with one tap.
+        app.putSession(noon(10), LONG to List(12) { "200x998.75" }.joinToString(" "))
+        app.features.health.store.putStrength(noon(3), 3_000)
+        app.features.health.store.putStrength(now - 3_700, 700)
+        app.putSession(now - 3_600, ALONE to "200", LONG to "200x998.75")
+        fun twelve(id: Int, vararg more: Any) = activity.resources.getQuantityString(id, 12, 12, *more).replace('\u00a0', ' ')
+        atEverySize {
+            go(Route.StrengthLog)
+            assertSees(told(R.string.later_workout).substringAfter("s "))
+            val log = still().map { "log: $it" }
+            go(Route.Workout(noon(3)))
+            assertSees(told(R.string.later_none))
+            val asked = still().map { "asked for: $it" }
+            tap(told(R.string.later_write))
+            assertSees(told(R.string.later_over))
+            type(told(R.string.traxk_strength_exercise), LONG)
+            assertSees(twelve(R.plurals.later_add))
+            val none = still().map { "none yet: $it" }
+            tap(twelve(R.plurals.later_add))
+            assertSees(twelve(R.plurals.later_added, LONG))
+            val written = still().map { "written down: $it" }
+            tap(told(R.string.band_undo))
+            assertGone(told(R.string.band_undo))
+            go(Route.StrengthSession(now - 3_600))
+            tap(told(R.string.later_more))
+            assertSees(told(R.string.later_training))
+            log + asked + none + written + still().map { "one more: $it" }
         }
     }
 

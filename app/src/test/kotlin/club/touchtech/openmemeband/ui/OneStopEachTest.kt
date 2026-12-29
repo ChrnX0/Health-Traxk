@@ -345,8 +345,10 @@ class OneStopEachTest : WholeTexts() {
         tap("Nova tarefa")
         assertEquals(listOf("Tarefas", "Nova tarefa"), spoken())
         tap("Início")
+        assertHeard("Escolha a data")
         assertHeard("Digitar a data")
         tap("Digitar a data")
+        assertHeard("Digite a data")
         assertHeard("Escolher no calendário")
     }
 
@@ -378,7 +380,7 @@ class OneStopEachTest : WholeTexts() {
         show()
         go(Route.MetricDetail(Metric.SPO2, today))
         assertHeard("Média de hoje, 96%")
-        assertHeard("Medição de SpO₂ na pulseira, Hoje, 09:00, 97%")
+        assertHeard("Medição de oxigênio na pulseira, Hoje, 09:00, 97%")
         go(Route.MetricDetail(Metric.STRESS, today))
         assertHeard("Medição de estresse na pulseira, Hoje, 09:00, 34")
         go(Route.OtherAppMetric("weight"))
