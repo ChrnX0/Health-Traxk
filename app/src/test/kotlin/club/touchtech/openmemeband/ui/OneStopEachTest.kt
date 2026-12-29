@@ -317,7 +317,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.SettingsSub(SettingsPage.CONNECTION))
         tap("Conexões recentes")
         assertSees("Apagar histórico")
-        assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("\\d.*\\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
+        assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("(Hoje|Ontem), \\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
     }
 
     /** What a screen reader says by itself as something opens. Of a node that is covered Android isn't told. */
