@@ -23,6 +23,8 @@ import org.junit.Test
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /**
  * A phone nobody touches sleeps, and delay() stands still with it. Whatever the app counts that way is as old as the night in the
@@ -92,8 +94,9 @@ class WakingUpTest : RealUse() {
         ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
     }
 
-    /** The night is there within a minute, which is before any other sync is due. */
+    /** The night is there within a minute, which is before any other sync is due. What the band sends by itself is lost on the way. */
     private fun assertWakingUpIsHeard() {
+        band.bedtime.handsOver = false
         sleepWell()
         band.sleep(false)
         var seconds = 0
@@ -119,6 +122,64 @@ class WakingUpTest : RealUse() {
         connected()
         assertTrue("no sync after the login: ${syncer.status.value}", await { loginSynced })
         assertWakingUpIsHeard()
+    }
+
+    /** The band hands it over by itself. The app only asks some seconds later. */
+    @Test
+    fun `last night is here before the app asks for it`() {
+        fallAsleep()
+        sleepWell()
+        band.deafTo += "8/3"
+        val before = band.commands.size
+        band.sleep(false)
+        assertNightArrives()
+        assertTrue("the band doesn't know that the app has it: ${band.commands.drop(before)}", await { "8/5" in band.commands.drop(before) })
+    }
+
+    /** They dozed off once more within that hour, with the wrist too restless for the band to say anything of it. */
+    @Test
+    fun `the night that the band closes an hour later is here without anyone asking for it`() {
+        fallAsleep()
+        assertWakingUpIsHeard()
+        band.bedtime.handsOver = true
+        assertTrue("the sync goes on: ${syncer.status.value}", await { !syncer.status.value.running })
+        val night = band.memory.sleep.single()
+        val whole = night.copy(stages = night.stages + (0 to 10) + (1 to 15))
+        band.memory.sleep = listOf(whole)
+        // Whatever sync comes in that hour gets no file, so only the band's own doing can bring this one.
+        band.deafTo += "8/3"
+        val before = band.commands.size
+        val arrived = await { app.features.health.store.sleeps(0, Long.MAX_VALUE).any { it.lightMin == 60 + 120 + 115 + 15 } }
+        assertTrue("${app.features.health.store.sleeps(0, Long.MAX_VALUE)}, asked ${band.commands.drop(before)}", arrived)
+    }
+
+    /** Reading all the files again keeps the store for itself, for a minute or more with years of data. */
+    @Test
+    fun `a sync waits for the store as long as that takes`() {
+        useAtRest()
+        assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null && !syncer.status.value.running })
+        sleepWell()
+        val before = band.commands.size
+        band.answerMs = 1_000
+        syncer.sync(background = true)
+        assertTrue("asked ${band.commands.drop(before)}", await { "8/2" in band.commands.drop(before) })
+        val held = CountDownLatch(1)
+        val free = CountDownLatch(1)
+        thread { app.features.health.store.tx { held.countDown(); free.await() } }
+        try {
+            held.await()
+            assertTrue("asked ${band.commands.drop(before)}", await { "8/3" in band.commands.drop(before) })
+            // A file that doesn't come is waited for less than that.
+            repeat(30) {
+                DelayClock.giveTime(500)
+                settle(180)
+            }
+            assertTrue("it didn't wait: ${syncer.status.value}", syncer.status.value.running)
+        } finally {
+            free.countDown()
+        }
+        assertTrue("${syncer.status.value}", await { !syncer.status.value.running })
+        assertEquals("1 of 1 files", syncer.status.value.lastResult)
     }
 
     /** Kept to compare it with the night that the band wrote down. The phone slept too, so nothing on it noticed the time go by. */
