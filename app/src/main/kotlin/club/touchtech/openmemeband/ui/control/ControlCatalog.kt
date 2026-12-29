@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.alerts.Access
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.bandsettings.otherCities
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -542,7 +543,7 @@ internal object ControlCatalog {
         // Its row in the group is a card of its own, below the others.
         ControlItem(
             "erase", R.string.band_erase_row, ControlGroup.CONNECTION, R.drawable.ic_delete_outline, R.string.control_words_erase, Opens.EraseBand, listed = false,
-            value = { stringResource(if (it.connected) R.string.band_erase_row_sub else R.string.band_connect_to_erase) },
+            value = { if (it.connected) stringResource(R.string.band_erase_row_sub) else awayText(R.string.band_connect_to_erase) },
         ),
 
         // ---------------------------------------------------------------- The app

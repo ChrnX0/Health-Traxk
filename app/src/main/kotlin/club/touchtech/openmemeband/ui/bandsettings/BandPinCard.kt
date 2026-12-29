@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.features.pinFromHere
 import club.touchtech.openmemeband.protocol.features.BandPin
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Explain
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.ui.control.pinStatus
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.settings.BodyNote
+import club.touchtech.openmemeband.ui.settings.bandOnTheWay
 import club.touchtech.openmemeband.ui.theme.Omb
 
 private val SettingRecords.pinOnItsWay: Boolean get() = lastChange(BandPins.KEY)?.outcome == SettingOutcome.WAITING
@@ -132,7 +134,7 @@ private fun PinSheet(edit: PinEdit, lock: OffWristLock?, connected: Boolean, rec
         Column(Modifier.fillMaxWidth().saidAsOne().saidWhenChanged(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (own != null) StatusText(pinLine(own), Modifier.tellsEndOf(BandPins.KEY, vm))
             if (!connected) {
-                BodyNote(stringResource(R.string.band_not_connected), error = true)
+                BodyNote(awayText(R.string.band_not_connected), error = !bandOnTheWay())
             } else if (lock == null) {
                 BodyNote(stringResource(R.string.alerts_state_reading))
             } else if (own == null) {
