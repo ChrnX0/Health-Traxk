@@ -2,6 +2,10 @@
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
     <string name="ready_part">%1$d out of 100\u00A0· %2$d%% of the score</string>
+    <!-- "48 ms · your usual 45 to 62 ms", "6h 40m · your usual 7h 00m to 7h 50m on working days" -->
+    <string name="ready_measured">%1$s\u00A0· your usual %2$s</string>
+    <string name="ready_form">Form the day before: %1$s</string>
+    <string name="ready_recovery_left">Recovery %1$d\u00A0h left</string>
     <string name="ready_ask">Does this match how you feel?</string>
     <string name="ready_better">I feel better</string>
     <string name="ready_same">It matches</string>

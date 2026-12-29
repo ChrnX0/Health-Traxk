@@ -2,6 +2,10 @@
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
     <string name="ready_part">%1$d de 100\u00A0· %2$d%% da pontuação</string>
+    <!-- "48 ms · seu normal 45 a 62 ms", "6h 40m · seu normal 7h 00m a 7h 50m em dias de trabalho" -->
+    <string name="ready_measured">%1$s\u00A0· seu normal %2$s</string>
+    <string name="ready_form">Forma física na véspera: %1$s</string>
+    <string name="ready_recovery_left">Faltam %1$d\u00A0h de recuperação</string>
     <string name="ready_ask">Bate com o que você sente?</string>
     <string name="ready_better">Estou melhor</string>
     <string name="ready_same">Bate</string>

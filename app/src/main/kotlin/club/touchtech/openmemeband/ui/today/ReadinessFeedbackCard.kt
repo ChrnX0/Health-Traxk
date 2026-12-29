@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.protocol.activity.Readiness
@@ -41,22 +40,24 @@ import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What each input was worth this morning and how much of the score it makes up, so the number can be checked. */
+/** What each input was worth this morning and how much of the score it makes up, with what was [measured] under it, so the number can be checked. */
 @Composable
-internal fun ReadinessParts(score: Readiness.Score) {
+internal fun ReadinessParts(score: Readiness.Score, measured: @Composable (Readiness.Factor) -> String?) {
     val c = Omb.colors
     val total = score.parts.sumOf { it.weight }.coerceAtLeast(1)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         score.parts.forEach { part ->
             val name = stringResource(readinessFactorName(part.factor))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // With enlarged text the score goes under the name instead of squeezing it.
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(name, style = Omb.text.meta, color = c.text)
@@ -73,6 +74,7 @@ internal fun ReadinessParts(score: Readiness.Score) {
                             .background(if (part.score < Readiness.LOW_PART) c.onSunContainer.copy(alpha = 0.7f) else c.primary),
                     )
                 }
+                measured(part.factor)?.let { WholeText(it, style = Omb.text.rowSub, color = c.textSecondary) }
             }
         }
     }
@@ -91,10 +93,9 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
     val messages: AppMessages = viewModel()
     val day = date.toEpochDay()
     val changes by ReadinessFeedbackStore.changes.collectAsStateWithLifecycle()
-    val counting by GuidancePrefs.changes.collectAsStateWithLifecycle()
     val answer = remember(changes, day) { ReadinessFeedbackStore.answer(context, day) }
     // With the edition of the answers that it came of. The one before stays in sight until the new one is there.
-    val found by produceState<Pair<Long, ReadinessFeedback.Outcome>?>(null, changes, counting) {
+    val found by produceState<Pair<Long, ReadinessFeedback.Outcome>?>(null, changes) {
         value = withContext(Dispatchers.IO) { changes to ReadinessFeedbackStore.outcome(context) }
     }
 

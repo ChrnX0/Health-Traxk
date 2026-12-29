@@ -15,7 +15,9 @@ import kotlin.math.roundToInt
  * - **Resting heart rate up** on your usual is a long-used, if noisier, marker of fatigue,
  *   illness or overreaching (Buchheit 2014, "Monitoring training status with HR measures",
  *   Front Physiol 5:73), so it weighs less.
- * - **Sleep**: the night's sleep score (duration, stages, wake-ups), as it is.
+ * - **Sleep**: how many spreads last night's time asleep is from the middle of your usual. A night longer than
+ *   one's own usual goes with a more alert morning (Vallat et al. 2022, Nat Commun 13:7116), and on real mornings
+ *   this told the better one more often than hours that are the same for everybody (docs/motor-de-descobertas.md).
  * - **Recent training**: form (fitness − fatigue, Banister's model, see [FitnessFatigue]) as a share
  *   of fitness, the same acute-versus-chronic load idea as the acute:chronic workload ratio
  *   (Gabbett 2016, Br J Sports Med 50:273). Without settled form, the band's own recovery time
@@ -50,14 +52,15 @@ public object Readiness {
 
     /**
      * One morning's inputs. [hrvMs] is last night's RMSSD and [hrvUsual] what was usual on that morning;
-     * both are needed. [formShare] is form ÷ fitness at the end of yesterday, only once
+     * both are needed. [sleepMinutes] is the time asleep of the whole night, naps apart. [formShare] is form ÷ fitness at the end of yesterday, only once
      * [FitnessFatigue.zone] gives a zone; [recoveryHours] is the band's recovery time still left, used
      * only without [formShare].
      */
     public data class Inputs(
         val hrvMs: Double?,
         val hrvUsual: PersonalRange?,
-        val sleepScore: Int? = null,
+        val sleepMinutes: Int? = null,
+        val sleepUsual: PersonalRange? = null,
         val restingHr: Int? = null,
         val restingUsual: PersonalRange? = null,
         val formShare: Double? = null,
@@ -65,7 +68,7 @@ public object Readiness {
     ) {
         /** These inputs with [factors] left out by the user; [Factor.HRV] always stays, as there is no score without it. */
         public fun without(factors: Set<Factor>): Inputs = copy(
-            sleepScore = sleepScore.takeUnless { Factor.SLEEP in factors },
+            sleepMinutes = sleepMinutes.takeUnless { Factor.SLEEP in factors },
             restingHr = restingHr.takeUnless { Factor.RESTING_HR in factors },
             formShare = formShare.takeUnless { Factor.LOAD in factors },
             recoveryHours = recoveryHours.takeUnless { Factor.LOAD in factors },
@@ -89,7 +92,9 @@ public object Readiness {
         val hrvUsual = inputs.hrvUsual ?: return null
         val parts = buildList {
             add(Part(Factor.HRV, hrvPart(hrv, hrvUsual), weights.getValue(Factor.HRV)))
-            inputs.sleepScore?.let { add(Part(Factor.SLEEP, sleepPart(it), weights.getValue(Factor.SLEEP))) }
+            val slept = inputs.sleepMinutes
+            val sleepUsual = inputs.sleepUsual
+            if (slept != null && sleepUsual != null) add(Part(Factor.SLEEP, sleepPart(slept, sleepUsual), weights.getValue(Factor.SLEEP)))
             val resting = inputs.restingHr
             val restingUsual = inputs.restingUsual
             if (resting != null && restingUsual != null) add(Part(Factor.RESTING_HR, restingPart(resting, restingUsual), weights.getValue(Factor.RESTING_HR)))
@@ -116,9 +121,10 @@ public object Readiness {
     /** The same as [hrvPart] with the sign turned round: a higher resting heart rate is worse. */
     public fun restingPart(restingHr: Int, usual: PersonalRange): Int = part(-usual.deviation(restingHr.toDouble()))
 
-    private fun part(deviation: Double): Int = (75 + 25 * deviation).roundToInt().coerceIn(0, 100)
+    /** The same as [hrvPart]: a shorter night than usual is worse. */
+    public fun sleepPart(minutes: Int, usual: PersonalRange): Int = part(usual.deviation(minutes.toDouble()))
 
-    public fun sleepPart(sleepScore: Int): Int = sleepScore.coerceIn(0, 100)
+    private fun part(deviation: Double): Int = (75 + 25 * deviation).roundToInt().coerceIn(0, 100)
 
     /**
      * 100 down to −10 % (fresh or training as usual), falling to 70 at −30 % (the edge of

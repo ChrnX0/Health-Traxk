@@ -58,7 +58,8 @@ class StringsTest {
             "traxk_pattern_sleep_reference", "traxk_pattern_rest_reference", "traxk_pattern_hrv_reference", "traxk_pattern_method",
         )
         val short = listOf(
-            "disc_usual_intro", "readiness_chip_hrv", "readiness_chip_resting_hr", "readiness_reason_hrv", "readiness_reason_resting_hr", "readiness_reason_none",
+            "disc_usual_intro", "ready_measured", "readiness_reason_hrv", "readiness_reason_resting_hr", "readiness_reason_none",
+            "readiness_reason_sleep", "readiness_reason_sleep_work", "readiness_reason_sleep_off",
             "trends_readiness_note", "info_readiness_what", "traxk_pattern_sleep_short", "traxk_pattern_rest_high", "traxk_pattern_hrv_low",
             "traxk_sleep_pattern_short", "traxk_sleep_pattern_long", "traxk_sleep_pattern_similar", "traxk_sleep_briefing_reference",
             "traxk_morning_sleep_short", "traxk_morning_sleep_long", "traxk_morning_sleep_on_target", "traxk_morning_evidence_sleep",

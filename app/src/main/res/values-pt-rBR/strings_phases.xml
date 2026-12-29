@@ -804,7 +804,7 @@
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
     <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há pontuação.</string>
     <string name="traxk_ready_hrv">VFC da noite</string>
-    <string name="traxk_ready_sleep">Pontuação do sono</string>
+    <string name="traxk_ready_sleep">Horas de sono</string>
     <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
     <string name="traxk_ready_weight">%1$d%% da pontuação com os ajustes atuais</string>

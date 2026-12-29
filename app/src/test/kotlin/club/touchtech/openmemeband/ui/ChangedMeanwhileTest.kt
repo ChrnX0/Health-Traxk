@@ -220,7 +220,7 @@ class ChangedMeanwhileTest : RealApp() {
     fun `two parts of the recovery score are both left out`() {
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        together("Pontuação do sono", "Frequência em repouso")
+        together("Horas de sono", "Frequência em repouso")
         assertEquals(setOf(Factor.SLEEP, Factor.RESTING_HR), GuidancePrefs.leftOut(app))
     }
 

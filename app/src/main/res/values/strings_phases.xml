@@ -803,7 +803,7 @@
     <string name="traxk_ready_choose">What counts in your recovery</string>
     <string name="traxk_ready_choose_sub">Leave out what doesn’t represent you. The other parts keep their proportions, and past days are worked out again. HRV always counts: without it there is no score.</string>
     <string name="traxk_ready_hrv">Night HRV</string>
-    <string name="traxk_ready_sleep">Sleep score</string>
+    <string name="traxk_ready_sleep">Hours asleep</string>
     <string name="traxk_ready_resting">Resting heart rate</string>
     <string name="traxk_ready_load">Recent training</string>
     <string name="traxk_ready_weight">%1$d%% of the score today’s settings give</string>

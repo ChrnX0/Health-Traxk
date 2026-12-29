@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.DiscoveryStore
-import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
@@ -211,8 +210,12 @@ class RareButtonsTest : RealApp() {
         twoWeeks { short -> if (short) Felt.WORSE else Felt.SAME }
         open()
         tap(s(R.string.ux_dial_recovery))
+        // Of 30, 35 and 15: no training was recorded, and the other three share its part.
+        fun shares() = texts().mapNotNull { Regex("de 100 · (\\d+)% da pontuação").find(it)?.groupValues?.get(1)?.toInt() }
+        assertTrue("${shares()}", await { shares() == listOf(38, 44, 19) })
         val offer = s(R.string.ready_offer, 6, 14)
         assertSees(offer)
+        assertSees("Passar 20 pontos de peso de “VFC da noite” para “Horas de sono”")
         tap(s(R.string.ready_not_now))
         assertGone(offer)
         assertSees(answers(R.plurals.ready_left, 14))
@@ -225,6 +228,7 @@ class RareButtonsTest : RealApp() {
         settle(600)
         assertGone(offer)
         assertTrue(before != ReadinessFeedbackStore.weights(app))
+        assertTrue("the score on the page goes by them: ${shares()}", await { shares() == listOf(13, 69, 19) })
         tap(s(R.string.band_undo))
         assertTrue(await { before == ReadinessFeedbackStore.weights(app) })
         // Taken once more, and the sheet closed: it can still be undone, now from the page.
@@ -253,9 +257,6 @@ class RareButtonsTest : RealApp() {
         assertSees(answers(R.plurals.ready_looked, 14, 14, 14))
         // Every morning a little better than the number says so of no input.
         twoWeeks { Felt.BETTER }
-        assertSees(answers(R.plurals.ready_looked, 14, 0, 14))
-        // An input that no longer counts leaves the line as it is: the other three are still there.
-        GuidancePrefs.changeLeftOut(app) { setOf(Factor.SLEEP) }
         assertSees(answers(R.plurals.ready_looked, 14, 0, 14))
     }
 
