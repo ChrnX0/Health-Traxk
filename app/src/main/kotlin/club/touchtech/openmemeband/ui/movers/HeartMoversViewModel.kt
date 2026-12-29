@@ -5,7 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.MomentSource
-import club.touchtech.openmemeband.features.appLabel
+import club.touchtech.openmemeband.features.appLabelOrNull
 import club.touchtech.openmemeband.health.HeartLife
 import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.PhoneDay
@@ -53,7 +53,7 @@ class HeartMoversViewModel(application: Application) : AndroidViewModel(applicat
         features.moments.upToNow()
         val app = getApplication<Application>()
         val zone = ZoneId.systemDefault()
-        return MoversState.of(HeartLife.of(app, features.health.store, log, on, zone), log, app::appLabel, zone)
+        return MoversState.of(HeartLife.of(app, features.health.store, log, on, zone), log, app::appLabelOrNull, zone)
     }
 
     /** The page is back in sight, with [now] what Android doesn't allow. */

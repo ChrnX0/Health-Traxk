@@ -181,23 +181,28 @@ class DeletedRecordsTest : WholeTexts() {
     fun `what was noted around the person goes by its time too`() {
         val log = MomentLog.get(app)
         listOf(1L, 5, 40).forEach { log.message("chat", Message(at(9, 0, today.minusDays(it)), "Ana", crowd = false)) }
+        log.writableDatabase.execSQL("INSERT INTO places VALUES (1, -23.56, -46.65)")
+        log.writableDatabase.execSQL("INSERT INTO visits VALUES (?, ?, 1)", arrayOf<Any>(at(14, 0, today.minusDays(1)), at(15, 0, today.minusDays(1))))
+        log.namePlace(1, "Oficina")
         page()
         tap("Pessoas, apps e lugares")
         tap("Últimos 7 dias")
         tap("Apagar os dados escolhidos")
-        assertSees("Apagar 2 registros?")
+        assertSees("Apagar 3 registros?")
         assertSees("Pessoas, apps e lugares · Últimos 7 dias")
         assertSees("A agenda e as chamadas do telefone continuam no Android.")
         assertGone("precisa ser apagado lá")
         tap("Apagar deste celular")
-        assertSees("Registros apagados: 2.")
+        assertSees("Registros apagados: 3.")
         assertEquals(listOf(40L), log.messages().map { ago(it.at) })
+        assertEquals("a place with a name stays known", listOf<String?>("Oficina"), log.places().map { it.name })
         tap("Tudo")
         tap("Apagar os dados escolhidos")
         assertSees("Apagar 1 registro?")
         tap("Apagar deste celular")
         assertSees("Registros apagados: 1.")
         assertTrue(!log.noted().any)
+        assertEquals("with all of it go the names too", emptyList<String?>(), log.places().map { it.name })
     }
 
     /** Whoever has a full phone comes here to make some room, and to delete takes some too. The app closed at this. */

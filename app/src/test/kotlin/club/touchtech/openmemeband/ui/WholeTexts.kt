@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.provider.Settings
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SimulatedBand

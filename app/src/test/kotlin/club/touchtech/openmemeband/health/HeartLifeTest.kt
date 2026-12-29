@@ -144,6 +144,24 @@ class HeartLifeTest {
     }
 
     @Test
+    fun `what is always there with it but makes no difference at other times isn't told as its reason`() {
+        lived(faster = board())
+        for (back in 1..DAYS) {
+            if (back in each) {
+                calendar.events += Event("Diretoria", at("10:00", back), at("11:00", back))
+                log.played("com.music", Played(span(back, "10:00", "11:00"), "Marisa Monte"))
+                log.message("com.chat", Message(at("10:10", back), "Bia"))
+            }
+            if (back % 3 != 1) log.played("com.music", Played(span(back, "14:00", "20:00"), "Marisa Monte"))
+        }
+        val life = life(CALENDAR, MESSAGES, MomentSource.MUSIC)
+        assertEquals(Answer.HIGHER, life.one(Kind.MEETING).answer)
+        assertEquals(Answer.ALIKE, life.one(Kind.ARTIST).answer)
+        assertEquals(listOf(Kind.WROTE), life.along(LifeThing(Kind.MEETING, "diretoria")).map { it.first.kind })
+        assertEquals("nothing is the reason of what makes no difference", emptyList<Any>(), life.along(LifeThing(Kind.ARTIST, "marisa monte")))
+    }
+
+    @Test
     fun `each source brings its own, and only while it is on`() {
         lived()
         for (back in each) {

@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.PhoneCalendar.Event
+import club.touchtech.openmemeband.data.PhoneCalendar.Guest
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.MomentSource
@@ -30,12 +31,14 @@ import club.touchtech.openmemeband.ui.LivedDays.Companion.LONG
 import club.touchtech.openmemeband.ui.LivedDays.Companion.MARISA
 import club.touchtech.openmemeband.ui.LivedDays.Companion.OFFICE
 import club.touchtech.openmemeband.ui.LivedDays.Companion.RAFAEL
+import club.touchtech.openmemeband.ui.LivedDays.Companion.SOCIAL
 import club.touchtech.openmemeband.ui.LivedDays.Companion.UNNAMED
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -131,7 +134,7 @@ class HeartMoversPageTest : RealUse() {
         val found = account(Kind.MEETING, "diretoria")
         val by = checkNotNull(found.by)
         val row = rows("Acelera").first { it.says.startsWith("$BOARD ") }
-        assertTrue(row.says, "Compromisso · ${found.days} dias " in row.says)
+        assertTrue("where it should be is said beside its bar, once: ${row.says}", "Compromisso · ${found.days} dias Sempre com $CARLOS e Fernanda " in row.says)
         assertEquals(Triple(by.value.roundToInt(), by.low.roundToInt(), by.high.roundToInt()), Triple(row.by, row.from, row.until))
         tap(BOARD)
         assertExactly(
@@ -159,6 +162,33 @@ class HeartMoversPageTest : RealUse() {
         assertEquals(Route.HeartMover(Kind.MEETING, "diretoria"), top)
         back()
         assertEquals(Route.HeartMoversAll, top)
+        // Nobody else is at this one.
+        go(Route.HeartMover(Kind.MEETING, LifeMoments.keyOf(LONG)))
+        assertSees("mais rápido")
+        assertGone("Compromissos da agenda")
+    }
+
+    @Test
+    fun `what comes along goes by its own name, and not once more as one of its kind`() {
+        page(Route.HeartMover(Kind.APP, BANK)) {
+            for (one in MomentLog.get(app).used()) if (one.app == BANK) calendar.events += Event("Fechamento", one.span.start, one.span.end)
+        }
+        assertEquals(listOf("Fechamento Compromisso 100%"), list("Costuma vir junto").filter { it.endsWith("%") })
+        assertFalse("the account knows it", account().found.keys.none { it.kind == Kind.MEETINGS })
+    }
+
+    @Test
+    fun `three names have room beside a meeting, and of more than that the first two are told`() {
+        fun LivedDays.met(title: String, from: String, until: String, vararg guests: String) {
+            calendar.events += Event(title, at(from, 3), at(until, 3), guests = guests.map { Guest("${it.lowercase()}@example.com", it) })
+        }
+        page(Route.HeartMoversAll) {
+            met("Conselho", "20:10", "20:40", "Caio", "Davi", "Elisa")
+            met("Assembleia", "21:00", "21:45", "Flora", "Gil", "Helena", "Ivo")
+        }
+        val open = list("Ainda não dá para dizer")
+        assertTrue("$open", "Conselho Compromisso · 1 de 5 dias Sempre com Caio, Davi e Elisa" in open)
+        assertTrue("$open", "Assembleia Compromisso · 1 de 5 dias Sempre com Flora, Gil e mais 2" in open)
     }
 
     @Test
@@ -257,6 +287,21 @@ class HeartMoversPageTest : RealUse() {
     }
 
     @Test
+    fun `the last time is the last one that has a reading`() {
+        page {
+            // Off the wrist at the newer one of the two.
+            val newest = calendar.events.filter { it.title == "Dentista" }.maxOf { it.start }
+            app.features.health.store.run {
+                writableDatabase.execSQL("DELETE FROM minutes WHERE ts BETWEEN ? AND ?", arrayOf<Any>(newest, newest + 3_600))
+                notifyChanged()
+            }
+        }
+        tap(list("Últimos momentos").first { it.startsWith("Mostrar mais") })
+        val dentist = list("Últimos momentos").filter { it.startsWith("Dentista ") }
+        assertTrue("$dentist", dentist.single().endsWith(" bpm"))
+    }
+
+    @Test
     fun `a person who writes and calls has both on each page`() {
         page(Route.HeartMover(Kind.WROTE, "ana"))
         assertEquals("Ana Ao telefone · 1 de 5 dias", list("A mesma pessoa").first())
@@ -303,6 +348,25 @@ class HeartMoversPageTest : RealUse() {
         type("Buscar pelo nome", "antiga")
         assertExactly("Nada encontrado para “antiga”.")
         assertFalse("the account knows it", account().found.keys.none { it.key == "consulta antiga" })
+    }
+
+    /** A row for it could only say the name of its package, which nobody knows it by. */
+    @Test
+    fun `an app that is no longer on the phone isn't listed, and one left out goes by the name it had`() {
+        page(Route.HeartMoversAll)
+        tap("Banco")
+        repeat(2) { tap("Deixar de fora") }
+        assertSees("Rede social App · ")
+        leave()
+        listOf(BANK, SOCIAL).forEach { shadowOf(app.packageManager).deletePackage(it) }
+        // The account is asked for again once nobody has looked at it for some seconds.
+        pass(Duration.ofSeconds(8))
+        comeBack()
+        assertGone("Rede social")
+        assertFalse("the account knows it", account().found.keys.none { it.key == SOCIAL })
+        assertGone(SOCIAL)
+        go(Route.HeartMovers)
+        assertSees("Deixados de fora Banco")
     }
 
     // ------------------------------------------------------------------ With little or nothing to tell

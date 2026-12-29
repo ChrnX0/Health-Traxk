@@ -98,19 +98,18 @@ internal class MoversState(private val life: HeartLife, val movers: Map<LifeThin
         private val ONE_AT_A_TIME = setOf(Kind.MEETING, Kind.CALLED, Kind.WROTE, Kind.CHAT, Kind.APP, Kind.PLACE, Kind.ARTIST)
         private const val MOST_LATEST = 30
 
-        /** [appName] is what the phone calls an app. Call off the main thread. */
-        fun of(life: HeartLife, log: MomentLog, appName: (String) -> String, zone: ZoneId): MoversState {
+        /** [appName] is what the phone calls an app. One that is gone has no name, and isn't listed. Call off the main thread. */
+        fun of(life: HeartLife, log: MomentLog, appName: (String) -> String?, zone: ZoneId): MoversState {
             val places = log.places().associateBy { it.at.id.toString() }
             // The calendar goes further back than the band: nothing was ever read in what is from before it.
-            val movers = life.found.filterValues { found -> found.moments.any { it.pulse != null } }.mapValues { (thing, found) ->
+            val movers = life.found.filterValues { found -> found.moments.any { it.pulse != null } }.mapNotNull { (thing, found) ->
                 when (thing.kind) {
-                    Kind.APP -> Mover(thing, found, appName(thing.key))
+                    Kind.APP -> appName(thing.key)?.let { Mover(thing, found, it) }
                     Kind.PLACE -> places[thing.key].let { place -> Mover(thing, found, place?.name, if (place?.name == null) usualHours(found.moments, zone) else null, place?.at) }
                     else -> Mover(thing, found, life.names[thing])
                 }
             }
-            val leftOut = log.leftOut().map { if (it.group == Group.APP) it.copy(name = appName(it.key)) else it }
-            return MoversState(life, movers, log.noted(), leftOut)
+            return MoversState(life, movers.associateBy { it.thing }, log.noted(), log.leftOut())
         }
 
         /** From when on, and until when, most of the [moments] go: the middle one of their beginnings and of their lengths, to the quarter of an hour. */

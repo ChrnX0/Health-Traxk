@@ -207,7 +207,7 @@
     <string name="movers_ask_always_why2">You can turn it off whenever you want</string>
 
     <!-- Ways into it: Histórico, the heart's page, Controle -->
-    <string name="movers_row_sub">Events, people, apps, places and music that speed it up or calm it</string>
+    <string name="movers_row_sub">Events, people, apps, places and music</string>
     <string name="movers_sources_on">%1$d\u00A0of\u00A0%2$d sources in use</string>
     <string name="movers_compare_calendar">Compare events with your pulse</string>
     <string name="movers_compare_calls">Compare calls with your pulse</string>

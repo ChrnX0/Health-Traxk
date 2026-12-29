@@ -217,7 +217,7 @@
     <string name="movers_ask_always_why2">Dá para desligar quando quiser</string>
 
     <!-- Caminhos até ela: Histórico, a página do coração, Controle -->
-    <string name="movers_row_sub">Compromissos, pessoas, apps, lugares e músicas que o aceleram ou acalmam</string>
+    <string name="movers_row_sub">Compromissos, pessoas, apps, lugares e músicas</string>
     <string name="movers_sources_on">%1$d\u00A0de\u00A0%2$d fontes em uso</string>
     <string name="movers_compare_calendar">Comparar compromissos com o seu batimento</string>
     <string name="movers_compare_calls">Comparar chamadas com o seu batimento</string>
