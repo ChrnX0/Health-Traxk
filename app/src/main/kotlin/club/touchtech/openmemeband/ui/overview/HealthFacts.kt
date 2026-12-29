@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.HomeTestStore
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.NightHabits
 import club.touchtech.openmemeband.health.ReadinessCalc
@@ -36,8 +37,8 @@ import club.touchtech.openmemeband.health.nightIsOver
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.health.recorded
-import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.vo2s
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
@@ -51,6 +52,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
 import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
 import club.touchtech.openmemeband.protocol.overview.HealthArea
@@ -86,7 +88,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal object OverviewChanges {
     private val said = listOf(
         WellbeingStore.changes, StrengthLogStore.changes, SportZonesStore.changes, FirmwareAnswersStore.changes, GuidancePrefs.changes, ReadinessFeedbackStore.changes,
-        TypedBodyStore.changes,
+        TypedBodyStore.changes, HomeTestStore.changes,
     )
 
     val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }.distinctUntilChanged()
@@ -150,7 +152,7 @@ private class FactsReader(
     private val standings = mutableListOf<Standing>()
 
     fun read(): HealthFacts {
-        val known = (nights() + signals() + scores() + band() + active() + alerts() + vo2() + told() + cpap() + scale() + pressure() + others()).filterNotNull()
+        val known = (nights() + signals() + scores() + band() + active() + alerts() + vo2() + homeTests() + told() + cpap() + scale() + pressure() + others()).filterNotNull()
         given += NightHabits.lately(context, store, today, zone, everyNight = false).differences.map(Change::of)
         return HealthFacts(today, known + before(known.mapTo(HashSet()) { it.kind.key }), given, standings, alert(), newest, history)
     }
@@ -242,6 +244,17 @@ private class FactsReader(
         // Of two in a day the later one, which comes first.
         val byDay = all.distinctBy { dayOf(it.time) }.map { Reading(dayOf(it.time), it.value.toDouble()) }
         return listOf(own(HealthNumbers.VO2, byDay)?.copy(newest = Newest(last.time, dayOf(last.time), last.value.toDouble())))
+    }
+
+    /** What the tests done at home last said: of a day, the longest walk and the longest stand. */
+    private fun homeTests(): List<Known?> {
+        fun best(key: String, all: List<Pair<Long, Double>>) = own(HealthNumbers[key], all.groupBy({ dayOf(it.first) }, { it.second }).mapValues { it.value.max() })
+        val tries = HomeTestStore.tries(context)
+        fun stood(eyes: Eyes) = tries.filter { it.eyes == eyes }.map { it.at to it.seconds }
+        return listOf(
+            best("walk6", HomeTestStore.walks(context).map { it.at to it.walked.metres }),
+            best("balance_open", stood(Eyes.OPEN)), best("balance_closed", stood(Eyes.CLOSED)),
+        )
     }
 
     /** What the person says of themselves. */
