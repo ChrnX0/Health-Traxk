@@ -1,5 +1,11 @@
 package club.touchtech.openmemeband.protocol.ask
 
+import club.touchtech.openmemeband.protocol.activity.ScaleTrend
+import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
+import club.touchtech.openmemeband.protocol.overview.NumberKind
+import kotlin.math.roundToLong
+
 /** What the words of a question mean for each number: which night "ontem" is, what it is counted in, and which side of it is the good one. */
 internal object AskNumbers {
     /** Which day a word for one means. */
@@ -134,8 +140,40 @@ internal object AskNumbers {
     /** Numbers that are told once a day, or as good as that, so that it changes nothing in which part of the day somebody says it was. */
     private val ONCE_A_DAY = setOf("readiness", "energy", "mood")
 
+    /** Whether what a day has of it comes after the night and what was before that, not after what the day itself brings: the pulse asleep, or how somebody woke up. */
+    fun ofTheMorning(key: String): Boolean = get(key).days != Days.DAY || key in ONCE_A_DAY
+
+    /** Those that the overview doesn't have, since a question asks for them all the same. */
+    private val OWN: Map<String, NumberKind> = listOf(
+        NumberKind("light", HealthArea.SLEEP, 15.0),
+        NumberKind("wakeups", HealthArea.SLEEP, 1.0),
+        NumberKind("wake", HealthArea.SLEEP, 15.0, ofClock = true),
+        NumberKind("sleep_hr", HealthArea.HEART, 2.0),
+        NumberKind("hr_min", HealthArea.HEART, 2.0, wholeDay = true),
+        NumberKind("hr_max", HealthArea.HEART, wholeDay = true),
+        HealthNumbers.SYSTOLIC.copy(key = "pressure"),
+        last("bmi"), last("visceral"), last("muscle"),
+    ).associateBy { it.key }
+
+    private fun last(key: String) = NumberKind(key, HealthArea.BODY, told = NumberKind.Told.LATEST, compared = NumberKind.Compared.OWN)
+
+    /** How the days of the number that goes by [key] are held against each other. */
+    fun number(key: String): NumberKind = OWN[key] ?: HealthNumbers.of(key, HealthArea.BODY)
+
     /** Whether a number is of the whole day: which part of it was how is nothing that a day tells. */
     fun ofWholeDays(key: String): Boolean = get(key).let { it.days == Days.DAY && !it.exact } && key !in ONCE_A_DAY && key !in PRESSURES
+
+    /** Numbers whose pages have a decimal, and one that has two. All others are told whole. */
+    private val TENTHS = setOf(
+        "weight", "body_fat", "lean_mass", "body_water", "bone_mass", "bmi", "muscle", "visceral", "breathing", "cpap_events", "body_temp", "skin_temp", "basal_temp", "speed", "mood",
+    )
+
+    /** [value] as the pages write it, for whoever compares it with a limit sees that one. */
+    fun written(key: String?, value: Double): Double = when (key) {
+        null, "height" -> value
+        in TENTHS -> ScaleTrend.tenths(value)
+        else -> value.roundToLong().toDouble()
+    }
 
     /** What is known of the number that goes by [key]. One that nobody told this object of is a number of a day. */
     operator fun get(key: String): Kind = KINDS[key] ?: state(null)

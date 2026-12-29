@@ -52,9 +52,9 @@ internal class Roles(private val main: List<Chunk>) {
 }
 
 /** The words of one question. The days it counts must have been like those of [also] too: "quantas noites dormi mal e bebi". */
-internal class Row(val parts: Parts, val also: List<Parts> = emptyList())
+internal class Phrase(val parts: Parts, val also: List<Parts> = emptyList())
 
-/** Cuts what was asked in one breath into one [Row] for each question, and gives each what it left for the others to say: "passos e calorias de hoje". */
+/** Cuts what was asked in one breath into one [Phrase] for each question, and gives each what it left for the others to say: "passos e calorias de hoje". */
 internal class Clauses(private val parts: Parts) {
     private class Clause(val own: List<Chunk>) {
         val topics = Topics.of(own)
@@ -63,19 +63,19 @@ internal class Clauses(private val parts: Parts) {
         fun all(role: Role): List<Chunk> = roles.all(role)
     }
 
-    fun rows(): List<Row> {
+    fun phrases(): List<Phrase> {
         val clauses = cut().map(::Clause)
         val others = others()
-        if (clauses.size < 2) return others.map { Row(parts.with(parts.main.map { chunk -> chunk.again() }, it)) }
+        if (clauses.size < 2) return others.map { Phrase(parts.with(parts.main.map { chunk -> chunk.again() }, it)) }
         val filled = clauses.indices.map { filled(it, clauses) }
         if (clauses[0].countsDays) {
             val also = clauses.indices.drop(1).filter { !clauses[it].has(Cue.HOW_MUCH, Cue.WHAT, Cue.HOW, Cue.WHY, Cue.WHEN, Cue.WHAT_TIME, *FIGURES) }
             if (also.isNotEmpty()) {
                 val rest = filled.filterIndexed { i, _ -> i !in also }
-                return rest.mapIndexed { i, words -> Row(parts.with(words), if (i == 0) also.map { Parts(emptyList(), clauses[it].conditions(), there = !clauses[it].has(Cue.NOT, Cue.WITHOUT)) } else emptyList()) }
+                return rest.mapIndexed { i, words -> Phrase(parts.with(words), if (i == 0) also.map { Parts(emptyList(), clauses[it].conditions(), there = !clauses[it].has(Cue.NOT, Cue.WITHOUT)) } else emptyList()) }
             }
         }
-        return filled.flatMap { words -> others.map { Row(parts.with(words.map { chunk -> chunk.again(chunk.taken) }, it.map { chunk -> chunk.again() })) } }
+        return filled.flatMap { words -> others.map { Phrase(parts.with(words.map { chunk -> chunk.again(chunk.taken) }, it.map { chunk -> chunk.again() })) } }
     }
 
     // Where one ends and the other begins.

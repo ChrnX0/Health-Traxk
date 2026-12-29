@@ -25,6 +25,9 @@ internal class Calendar(private val now: AskNow) {
         else -> date
     }
 
+    /** The last day of the one that begins on [start], whole. */
+    fun end(grain: Grain, start: LocalDate): LocalDate = start.plus(1, unit(grain)).minusDays(1)
+
     /** The [back]th one before this one, whole. This one goes up to today. */
     fun one(grain: Grain, back: Int = 0): Period {
         val first = start(grain).minus(back.toLong(), unit(grain))

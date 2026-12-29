@@ -1,0 +1,239 @@
+package club.touchtech.openmemeband.protocol.ask
+
+import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.HomePressure
+import club.touchtech.openmemeband.protocol.activity.SleepNeed
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
+import club.touchtech.openmemeband.protocol.overview.Overview
+import club.touchtech.openmemeband.protocol.overview.Standing
+import java.time.DayOfWeek
+
+/**
+ * What the user's history says to a [Question]: numbers, and the days they stand on. It has no words, for those are the page's. Days are counted since 1970,
+ * and a night goes by the one it ended on.
+ */
+public data class Answer(
+    /** As it was answered: what its words left open is filled in. */
+    val question: Question,
+    val said: Said,
+    /** What it stands on. Null where that is told by its parts, or where there is nothing. */
+    val basis: Basis? = null,
+    /** What it looked at, oldest first: a day, a week or a month for each. */
+    val points: List<ExternalDays.Point> = emptyList(),
+    /** The workouts it is about, by when they began in Unix seconds, newest first. */
+    val workouts: List<Long> = emptyList(),
+)
+
+/** So much of what a question is about, in the unit of that. [lower] is the lower one of a blood pressure. */
+public data class Amount(val value: Double, val lower: Double? = null)
+
+/** The days from [first] to [last], and how much is known of them. */
+public data class Basis(
+    val first: Long,
+    val last: Long,
+    /** On how many of them it is known. For workouts, how many there were. */
+    val known: Int,
+    /** How many there were that it could be known of. */
+    val wanted: Int,
+    /** By how many days each app told of it, null being this app's own devices. */
+    val sources: Map<String?, Int> = emptyMap(),
+    /** Whether they were asked for from before anything was known: then [first] is where that begins. */
+    val cut: Boolean = false,
+    /** Whether today is among them, which isn't over. */
+    val open: Boolean = false,
+)
+
+/** What is usual for the user. */
+public data class Normal(
+    /** Between these lie about nine in ten of the days or, where [middle] is there, half of them on each side of it. */
+    val low: Amount?,
+    val high: Amount?,
+    val middle: Double? = null,
+    /** On a day of work, or off, where those are told apart. */
+    val of: DayKind? = null,
+    /** Where what was asked about lies. */
+    val place: PersonalRange.Position? = null,
+    /** Whether it is what is usual for the average of so many days, which moves less than one day. */
+    val average: Boolean = false,
+)
+
+/** One of two times, groups or sports that are held against each other. */
+public data class Side(
+    /** What one day, or one workout, has on average. */
+    val amount: Amount?,
+    /** What they have together, of what adds up. */
+    val total: Double? = null,
+    /** How many days, or workouts, it is of. */
+    val known: Int,
+    val basis: Basis? = null,
+    val sport: String? = null,
+    /** What an hour of it has, for the energy of a sport: some workouts are only longer. */
+    val hourly: Double? = null,
+)
+
+/** One line of a list. What it stands for is the one that isn't null, or the days from [first] to [last]. */
+public data class Row(
+    val first: Long? = null,
+    val last: Long? = null,
+    /** For a night, the day whose evening it began on. */
+    val weekday: DayOfWeek? = null,
+    val sport: String? = null,
+    val part: HomePressure.Part? = null,
+    /** When it began, in Unix seconds. */
+    val workout: Long? = null,
+    val amount: Amount,
+    /** What [amount] adds up to, where that is an average, or the average where it is what adds up. */
+    val also: Double? = null,
+    /** How many days, or workouts, are in it. */
+    val known: Int = 1,
+    /** As [Side.hourly]. */
+    val hourly: Double? = null,
+)
+
+/** A goal of a day, by the key of its number. */
+public data class GoalDay(val key: String, val goal: Double, val has: Double?) {
+    val met: Boolean get() = has != null && has >= goal
+    val left: Double get() = (goal - (has ?: 0.0)).coerceAtLeast(0.0)
+}
+
+public sealed interface Said {
+    /** One number. */
+    public data class One(
+        val how: How,
+        val amount: Amount,
+        /** The day it is of, where it is of one alone. */
+        val day: Long? = null,
+        /** The average of what [amount] adds up, or what adds up to an average. */
+        val also: Double? = null,
+        /** How much of it is of the last four weeks, where it is of a longer time. */
+        val lately: Double? = null,
+        /** Which part it is of the time asleep or, for the time awake, of that and it. */
+        val share: Double? = null,
+        val normal: Normal? = null,
+        /** Against the four weeks before: the difference, and whether it is a sure one. */
+        val moved: Moved? = null,
+        /** Against what is published for everybody. */
+        val standing: Standing? = null,
+        /** As [Side.hourly]. */
+        val hourly: Double? = null,
+    ) : Said
+
+    public enum class How {
+        DAY, AVERAGE, TOTAL, MEDIAN,
+
+        /** The last one there is of what isn't measured every day. */
+        LATEST,
+
+        /** How many there were. */
+        COUNT,
+
+        /** The highest there was. */
+        HIGHEST,
+    }
+
+    public data class Moved(val by: Double, val answer: Habits.Answer)
+
+    /** What is usual, for each kind of day that is told apart. [asked] is what somebody wants to know the place of. */
+    public data class Normals(val normals: List<Normal>, val asked: Amount? = null, val standing: Standing? = null) : Said
+
+    /** Between which numbers nine in ten days lie, and the two ends. */
+    public data class Spread(val low: Double, val high: Double, val least: Row, val most: Row) : Said
+
+    /** So many workouts, and what they come to together. */
+    public data class Trained(
+        val count: Int,
+        val minutes: Double,
+        val metres: Double?,
+        val kcal: Double?,
+        /** How many of them are of the last four weeks, where they are of a longer time. */
+        val lately: Int? = null,
+    ) : Said
+
+    /** Two sides, how much more [one] has than [other], and what that is worth. */
+    public data class Two(
+        val one: Side, val other: Side, val by: Amount?,
+        /** Whether it is more than such days differ from each other anyway. Null where that can't be asked: a day against a day, a sport against a sport. */
+        val answer: Habits.Answer? = null,
+        /** Whether [other] is what the days of [one] would be by those around them that are like them in everything else, and no plain average. */
+        val matched: Boolean = false,
+        /** Whether the two were measured by different devices, which alone can make a difference. */
+        val apart: Boolean = false,
+        /** What the last four weeks did, where the two are further from each other. */
+        val lately: Moved? = null,
+    ) : Said
+
+    /** In the order they were asked for: the best first, or the oldest. */
+    public data class Rows(
+        val rows: List<Row>,
+        /** Those of the other end, where neither is the better one. */
+        val ends: List<Row> = emptyList(),
+        /** How many there are in all. */
+        val of: Int = rows.size,
+        /** So many metres within each workout, wherever in it they were gone the fastest. Null where the rows are of whole ones. */
+        val metres: Double? = null,
+    ) : Said
+
+    /** On [days] of [of] days it was so. */
+    public data class Count(
+        val days: Int, val of: Int,
+        /** The same of the last four weeks. */
+        val lately: Pair<Int, Int>? = null,
+        /** Which ones, newest first. */
+        val list: List<Row> = emptyList(),
+        /** What the limit was, where the question had only a word for it: an [Amount] for everybody, or a goal. Null where it goes by what was usual on each day. */
+        val limit: Amount? = null,
+    ) : Said
+
+    /** The last day it was so, or the first, and how many days [ago]. Null where there was none. [metres] is as in [Rows]. */
+    public data class When(val row: Row?, val ago: Long?, val limit: Amount? = null, val metres: Double? = null) : Said
+
+    /** How many days in a row it is so, and how many it was at most. */
+    public data class Streak(val now: Row?, val longest: Row?, val limit: Amount? = null) : Said
+    public data class Goals(val goals: List<GoalDay>, val days: Int = 1) : Said
+    public data class Left(val goal: GoalDay, val day: Long) : Said
+    public data class Need(val need: SleepNeed, val lately: Double?) : Said
+    public data class Together(val result: TwoMeasures.Result) : Said
+
+    /** What goes along with it, the furthest first, and how many others don't, or can't be told yet. */
+    public data class Causes(val causes: List<Cause>, val alike: List<Which>, val untold: Int, val day: One? = null) : Said
+
+    /** [by] is how much more there is with it. [then] tells whether it was so before the day that was asked about. */
+    public data class Cause(val which: Which, val with: Double, val without: Double, val days: Int, val then: Boolean? = null) {
+        val by: Double get() = with - without
+    }
+
+    /** Several numbers at once. */
+    public data class Report(val numbers: List<Answer>) : Said
+
+    /** The four weeks up to today, as the page of the whole health tells them. */
+    public data class Health(val overview: Overview) : Said
+
+    /** Nothing to answer with. */
+    public data class Nothing(
+        val why: Why,
+        /** The last day it is known on, where it is known at all. */
+        val newest: Row? = null,
+        val has: Int = 0,
+        val needs: Int = 0,
+    ) : Said {
+        public enum class Why {
+            /** It was never measured. */
+            NEVER,
+
+            /** Not in the time that was asked about. */
+            NOT_THEN,
+
+            /** On too few days, [has] of the [needs] it takes. */
+            TOO_FEW,
+
+            /** The user has no such goal. */
+            NO_GOAL,
+
+            /** It has no such thing: nobody tells the distance of a yoga class. */
+            NOT_OF_IT,
+        }
+    }
+}

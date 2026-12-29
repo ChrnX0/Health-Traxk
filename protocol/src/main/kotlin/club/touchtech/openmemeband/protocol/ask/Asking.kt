@@ -8,9 +8,9 @@ import club.touchtech.openmemeband.protocol.ask.Topics.key
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** Makes the question that one [row] of words asks. */
-internal class Asking(private val row: Row, private val now: AskNow, /** Whether no word was left that nobody knows here. */ private val known: Boolean) {
-    private val parts = row.parts
+/** Makes the question that one [phrase] asks. */
+internal class Asking(private val phrase: Phrase, private val now: AskNow, /** Whether no word was left that nobody knows here. */ private val known: Boolean) {
+    private val parts = phrase.parts
     private val all = parts.all
     private val calendar = Calendar(now)
 
@@ -18,14 +18,14 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
     private val spent = HashSet<Chunk>()
 
     fun questions(): List<Question> {
-        val also = row.also.mapNotNull { beside(it)?.which }
+        val also = phrase.also.mapNotNull { beside(it)?.which }
         val beside = if (parts.other.isEmpty()) null else beside(parts)
         val main = Main(if (beside == null && !parts.causes) all else parts.main)
         val question = if (parts.causes) main.causes() else if (beside != null) main.compared(beside) else main.plain()
         return if (question == null) emptyList() else main.settled(question).map { it.copy(only = it.only + also) }
     }
 
-    private val words: List<Chunk> get() = all + row.also.flatMap { it.all }
+    private val words: List<Chunk> get() = all + phrase.also.flatMap { it.all }
 
     /** What no rule took of what says something. */
     fun left(questions: List<Question>): List<Chunk> {
