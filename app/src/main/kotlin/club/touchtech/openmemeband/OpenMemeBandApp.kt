@@ -19,7 +19,7 @@ import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlin.concurrent.thread
 
-class OpenMemeBandApp : Application(), Configuration.Provider {
+open class OpenMemeBandApp : Application(), Configuration.Provider {
     val manager: BandManager by lazy { BandManager(this) }
     val features: FeatureHub by lazy { FeatureHub(this, manager) }
     val lastSeen: LastSeenStore by lazy { LastSeenStore(this, manager.link, manager.connection.batteryReadAt) { manager.connection.readyAddress } }
