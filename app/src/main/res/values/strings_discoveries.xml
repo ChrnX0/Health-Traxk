@@ -99,7 +99,7 @@
     <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d\u00A0nights usually</string>
     <string name="disc_alike_not_cause">They go together. That doesn\'t show that one caused the other; a test on yourself gets closer to that.</string>
     <string name="disc_trial_title">Test on yourself</string>
-    <string name="disc_trial_intro">Does it change your nights? The app draws which nights are with and which are without, and compares at the end. \"I don\'t know\" is a common and fair answer.</string>
+    <string name="disc_trial_intro">Does it change your nights? The app draws which nights are with and which are without, and compares at the end. “I don\'t know” is a common and fair answer.</string>
     <string name="disc_trial_new">Start a test</string>
     <string name="disc_trial_tonight">Tonight: %1$s</string>
     <string name="disc_trial_with">WITH %1$s</string>

@@ -321,6 +321,15 @@ class StringsTest {
         assertEquals("take whenText, or momentText inside a sentence", "", byAndroid.joinToString("\n"))
     }
 
+    /** Seven texts had the straight marks of a keyboard, where all others have “ ”. */
+    @Test
+    fun `a text quotes as a book does`() {
+        val straight = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file -> file.readLines().filter { "\\\"" in it || "&quot;" in it }.map { "$folder/${file.name}: ${it.trim()}" } }
+        }
+        assertEquals("", straight.joinToString("\n"))
+    }
+
     /** A screen reader has no word for a dash. FigureText draws it where there is no figure, and says that there is no data. */
     @Test
     fun `a missing figure is drawn in one place`() {

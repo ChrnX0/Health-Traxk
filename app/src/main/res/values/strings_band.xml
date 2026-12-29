@@ -204,7 +204,7 @@
     <string name="band_face_no_name">No name on the band</string>
     <string name="band_built_in">Built in</string>
     <string name="band_in_use">In use</string>
-    <string name="band_styles_note">The app doesn\'t know this face\'s styles. Pick one on the band itself, or open its file here with \"Face (.bin)\" and they show up.</string>
+    <string name="band_styles_note">The app doesn\'t know this face\'s styles. Pick one on the band itself, or open its file here with “Face (.bin)” and they show up.</string>
     <string name="band_style_number">Style %1$d</string>
     <string name="band_style_of">Style %1$d of %2$d</string>
     <string name="band_style_named_of">%1$s\u00A0· style %2$d of %3$d</string>
