@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
+import club.touchtech.openmemeband.tv.TvFeature
 import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -139,6 +140,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val photoFaces = PhotoFaces(context, scope)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
+    val tv = TvFeature(context, bandApps, scope, proved = { settingMemory.proved(TvFeature.PROOF) })
 
     /** Puts the face of the person's photos on the wrist. */
     fun installPhotoFace() = files.installMade(PhotoFaces.ID, former = photoFaces::tookThePlaceOf) { step ->
@@ -645,6 +647,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         schedule.onDisconnected()
         files.onDisconnected()
         bandApps.onDisconnected()
+        tv.wrist.onDisconnected()
         bandSettings.onDisconnected()
         pins.onDisconnected()
         icons.reset()
@@ -736,7 +739,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + pins.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 

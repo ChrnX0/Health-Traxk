@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.TraxkBandApp
+import club.touchtech.openmemeband.features.carriedApps
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.mediaApp
 import club.touchtech.openmemeband.health.ExternalRow
@@ -55,7 +56,7 @@ import org.robolectric.fakes.RoboCursor
 class WholeNamesTest : WholeTexts() {
     @After
     fun forgetWhatIsCarried() {
-        carried.remove(BundledApps.TRAXK_ASSET)
+        carriedApps.remove(BundledApps.TRAXK_ASSET)
     }
 
     @Test
@@ -162,14 +163,10 @@ class WholeNamesTest : WholeTexts() {
         }
     }
 
-    /** The band apps in this APK, by file. That of the tests may have none: they are built apart. */
-    @Suppress("UNCHECKED_CAST")
-    private val carried get() = BundledApps::class.java.getDeclaredField("loaded").apply { isAccessible = true }.get(BundledApps) as MutableMap<String, Any>
-
     /** The face in use has as long a name as its file can hold, and one of our own apps has a newer version in this APK. */
     @Test
     fun `what is installed on the band has its name whole, also on Controle`() {
-        carried[BundledApps.TRAXK_ASSET] = Result.success(BundledApp(BundledApps.TRAXK_ASSET, AppFile(TraxkBandApp.APP, "Traxk", "1.10.0", 110)))
+        carriedApps[BundledApps.TRAXK_ASSET] = Result.success(BundledApp(BundledApps.TRAXK_ASSET, AppFile(TraxkBandApp.APP, "Traxk", "1.10.0", 110)))
         band.apps += SimulatedBand.QuickApp(TraxkBandApp.APP, "Traxk")
         band.apps += SimulatedBand.QuickApp("com.example.calculator", "Calculadora científica", removable = false)
         band.faces.forEach { it.current = false }

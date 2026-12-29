@@ -7,16 +7,19 @@ Quick apps (`.rpk`) for the Xiaomi Smart Band 10, written for Xiaomi's Vela JS f
 | `nav/` | Navigate (`club.touchtech.openmemeband.nav`) | Google Maps turn-by-turn directions. The phone opens it when directions start; it keeps the screen on and buzzes at each new turn |
 | `qr/` | QR codes (`club.touchtech.openmemeband.qr`) | QR codes and barcodes synced from the phone and kept on the band, so they work with the phone away. While one shows, the screen stays on at full brightness |
 | `traxk/` | Traxk (`club.touchtech.openmemeband.traxk`) | Last night kept on the band, mood notes in two taps, and strength sessions: the exercises in the order of the routine, each set as the last time, warm-ups told apart, and the rest chosen for each exercise. Works with the phone away; notes wait on the band until the phone has them |
+| `tv/` | TV (`club.touchtech.openmemeband.tv`) | A remote control for a TV with Google TV or Android TV: arrows, OK, Back, Home, volume, mute, play/pause and power. The phone passes each touch on over Wi-Fi and answers whether it went |
 
 ## Building
 
 CI builds every app on each run. Nightly, dev and stable builds sign them with our release key (secrets `RPK_SIGN_PRIVATE_PEM` and `RPK_SIGN_CERT_PEM` in the `signing` environment) and attach the `.rpk` files to the release next to the APK; other runs, such as pull requests, use the toolkit's debug key and publish nothing. Keep using the same key: the band may refuse to update an app whose certificate changed.
 
-CI builds the band apps before the APK and copies their `.rpk` into the APK's assets (`bandapps/omb-nav.rpk`, `omb-qr.rpk` and `omb-traxk.rpk`, from the generated folder `app/build/generated/bandapps`, never committed). The app then suggests them under Faces & apps and installs or updates them from there (QR codes and Traxk also from their own screens). A local build has no bundled copy, so it doesn't offer that.
+CI builds the band apps before the APK and copies their `.rpk` into the APK's assets (`bandapps/omb-nav.rpk`, `omb-qr.rpk`, `omb-traxk.rpk` and `omb-tv.rpk`, from the generated folder `app/build/generated/bandapps`, never committed). The app then suggests them under Faces & apps and installs or updates them from there (QR codes, Traxk and TV also from their own screens). A local build has no bundled copy, so it doesn't offer that.
+
+A new app has four places to go in: `tools/build-band-apps.sh`, `publish-apk.yml`, `BundledApps.kt` and `OurApps.kt`, the phone's list of them. `OurAppsTest` fails while one of them lacks it.
 
 To check a change compiles: `npm ci --ignore-scripts && npx aiot build` inside the app's folder.
 
-An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after its build, so a failing test stops CI. Traxk's tests run the compiled page in Node with a fake band and a clock they control (`shared/testing/run-app.mjs`): build first, then `node --test test/*.test.mjs` in `bandapp/traxk`. They prove the logic and the messages, not how the band draws or buzzes. What the apps share has its own tests (`shared/test/`), which run first.
+An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after its build, so a failing test stops CI. Traxk's tests run the compiled page in Node with a fake band and a clock they control (`shared/testing/run-app.mjs`): build first, then `node --test test/*.test.mjs` in `bandapp/traxk`. TV's do the same with a pretend finger, which touches, stays and leaves as each kind of band might tell it. They prove the logic and the messages, not how the band draws or buzzes. What the apps share has its own tests (`shared/test/`), which run first.
 
 ### Texts that show whole
 
@@ -114,6 +117,35 @@ The rules for what comes next live twice, in `ExerciseNames.kt`, `StrengthLog.kt
 The band keeps `cfg`, `night`, `plan`, `out` (notes waiting) and `iron` (the workout under way) in `@system.storage`. The phone remembers the last 500 ids it filed (`files/traxk_band.json`), so a note deleted on the phone doesn't come back when an `ok` gets lost.
 
 The app only buzzes `long` or `short`: Xiaomi's docs list no custom patterns for the Band 10. It never reads the heart rate itself: a developer reports `service.health` restarting the Band 10.
+
+### TV's messages
+
+| Direction | `t` | Fields |
+|---|---|---|
+| band → phone | `hello` | App opened (`v` 1). Answered with `welcome` and `tv` |
+| band → phone | `look` | The remote is on the screen again, or somebody touched "Try again": connect to the TV and tell how it is |
+| phone → band | `tv` | `l` `pt` or `en`; `s` how the TV is: `on`, `off`, `conn` (connecting), or why not: `none` paired, `perm` a permission is missing on the phone, `wifi` the phone is off the Wi-Fi, `away` no answer, `pair` the TV refuses the phone; `a` the names of the paired TVs, at most 6, always with the one in use; `i` its place in `a`; `v`, `m` and `q` its volume, the top of it and 1 when muted, once the TV told them. Sent at each change, at most 5 a second |
+| band → phone | `key` | A touch: `k` which key, `n` its number, `a` when it was made. With `pow` also `was`, 1 or 0, when the wrist showed the TV as on or off |
+| band → phone | `hold` | `k`, `n`, `a`: a finger stays on the key. Said again every 0.5 s, each with its own `n`; without it for 1.2 s the phone lets go |
+| band → phone | `free` | The finger left the key |
+| phone → band | `did` | The answer to the `key` or `hold` of number `n`: with `e`, why it did not go (the words of `s`, or `late`) |
+| band → phone | `pick` | Use the TV at place `i`, called `n`. When the two don't agree any more, the phone changes nothing and sends the list again |
+| band → phone | `bye` | The remote left the screen |
+
+The keys are `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `vu`, `vd`, `mute`, `play` and `pow`.
+
+**No touch is sent twice, and none goes late.** A remote that turns the TV off 20 s after the touch is worse than one that does nothing. So:
+- Each message of the phone brings `p`, its own clock. The band keeps the difference to its clock, from the message that took the least, and tells in `a` when the touch was made, by the phone's clock. The phone throws away what is more than 4 s old, wherever it was kept waiting.
+- Touches made before the phone was heard wait on the band and go with their age.
+- A touch buzzes `short` at once. If it didn't go, nobody answered in 5 s, or the phone went out of reach first, a `long` one follows and the page says why.
+
+**Power is one key for on and off.** With `was` the phone knows what the wearer saw. If the TV isn't so any more, it already is as they wanted: the phone sends nothing, says that it went, and tells how the TV is.
+
+**Which TV.** The name of the one in use stands between the keys. Touching it opens the list, and only the list changes the TV: an accidental touch would send the next keys to a TV in another room.
+
+**Holding needs events never seen on a Band 10.** Only `click` was. `touchstart`, `touchmove`, `touchend` and `touchcancel` are in Xiaomi's documentation and in the program of 3.2.7. `src/common/touch.js` works with `click` alone, and goes on with a key only on a band that was seen to tell that a finger left.
+
+What the phone and the TV say to each other is in [spec-android-tv-remote.md](../docs/protocol/spec-android-tv-remote.md).
 
 ### Google Maps' notification
 
