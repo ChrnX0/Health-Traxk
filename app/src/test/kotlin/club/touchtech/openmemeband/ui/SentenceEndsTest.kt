@@ -32,6 +32,14 @@ class SentenceEndsTest {
         assertEquals("", wronglyEnded(titles))
     }
 
+    /** The words of a rule can be pressed, so it isn't handed over as a title, but it is one, and what it has done is its note. */
+    @Test
+    fun `a rule and what it has done end as a title and its note do`() {
+        val rule = setOf("when", "meeting", "heart").map { "rules_sentence_$it" } + setOf("off", "never", "waiting", "until", "since", "untested", "testing").map { "rules_proof_$it" }
+        assertEquals("in both languages", rule.size * 2, texts { it in rule }.size)
+        assertEquals("", wronglyEnded(rule.toSet()))
+    }
+
     @Test
     fun `a hint and an empty page speak in whole sentences`() {
         val hints = handedTo("HintRow", "text") { 0 }

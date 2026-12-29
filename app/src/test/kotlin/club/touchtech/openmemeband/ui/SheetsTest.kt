@@ -173,7 +173,7 @@ class BandSheetsTest : Sheets() {
         sheet(Route.WeatherMusic, "Local")
         sheet(Route.WorldClocks, "Adicionar")
         sheet(Route.Vibrations, "Chamada recebida")
-        sheet(Route.Automations, "Quando eu dormir, deixe passar só chamadas.", "Nova regra")
+        sheet(Route.Automations, "Quando eu dormir, deixe passar só chamadas", "Nova regra")
         sheet(Route.DisplayLock, "Criar PIN", foot = listOf("Criar PIN", "Cancelar"))
         // The Band 10 has no contacts of its own.
         another()

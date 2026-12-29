@@ -177,7 +177,7 @@ class OneStopEachTest : WholeTexts() {
         rules.edit { listOf(AutomationRule("1", Trigger.WorkoutStarted, Action.LetThrough(Audience.CALLS))) }
         open()
         go(Route.Automations)
-        assertHeard("Quando eu começar um treino, deixe passar só chamadas.")
+        assertHeard("Quando eu começar um treino, deixe passar só chamadas")
         assertHeard("Quando eu começar um treino")
         assertHeard("Excluir a regra: Quando eu começar um treino")
         tap("Quando eu começar um treino")

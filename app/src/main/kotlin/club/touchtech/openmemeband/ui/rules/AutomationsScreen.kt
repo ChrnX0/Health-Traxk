@@ -159,7 +159,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
         // The whole sentence: two rules may begin alike.
         val rule = rules.firstOrNull { it.id == id } ?: return@let
         ConfirmDialog(
-            question = stringResource(R.string.rules_delete_question, rulePieces(rule).joinToString("") { it.text }.trimEnd('.')),
+            question = stringResource(R.string.rules_delete_question, rulePieces(rule).joinToString("") { it.text }),
             confirm = stringResource(R.string.alarms_delete),
             onConfirm = {
                 deleting = null

@@ -45,7 +45,7 @@ class TakenOffRuleTest : RealApp() {
         start()
         assertSees("Quando eu dormir")
         assertNotSees(TAKEN_OFF)
-        tap("Quando eu dormir, deixe passar só chamadas.")
+        tap("Quando eu dormir, deixe passar só chamadas")
         assertSees("Em teste")
         tap("Nova regra")
         assertSees("Quando eu começar um treino")
@@ -85,14 +85,14 @@ class TakenOffRuleTest : RealApp() {
     @Test
     fun `one from before that is off says only that`() {
         start(OFF.copy(enabled = false))
-        assertSees("Desligada.")
+        assertExactly("Desligada")
         assertNotSees(REASON)
     }
 
     @Test
     fun `another band is offered it, and has to prove that it tells`() {
         start(model = SimulatedBand.ANOTHER)
-        tap("Quando eu tirar a pulseira, não deixe passar nada.")
+        tap("Quando eu tirar a pulseira, não deixe passar nada")
         assertSees("Em teste")
         assertSees("carregue a pulseira três vezes")
         assertNotSees(REASON)
