@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Readiness.Factor
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.Felt
@@ -74,7 +75,7 @@ class RareButtonsTest : RealApp() {
     private fun nights(count: Int) = repeat(count) { i ->
         val start = at(today.minusDays(i + 1L), 23, 10)
         sleep(start, 420 + i % 3 * 10)
-        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to 40.0 + i % 5, "windows" to 60, "used" to 60)
+        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to 40.0 + i % 5, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         val midnight = at(today.minusDays(i.toLong()), 0)
         put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000 + i, "resting_hr" to 55 + i % 3, "active_kcal" to 300)
     }
@@ -430,7 +431,7 @@ class RareButtonsTest : RealApp() {
     private fun nightsBut(strained: (Int) -> Boolean) = repeat(80) { i ->
         val start = at(today.minusDays(i + 1L), 23, 10)
         sleep(start, 420 + i % 3 * 10)
-        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to if (strained(i)) 12.0 else 40.0 + i % 5, "windows" to 60, "used" to 60)
+        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to if (strained(i)) 12.0 else 40.0 + i % 5, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         val midnight = at(today.minusDays(i.toLong()), 0)
         put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000, "resting_hr" to if (strained(i)) 85 else 55 + i % 3, "active_kcal" to 300)
     }

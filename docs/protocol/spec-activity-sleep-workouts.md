@@ -198,7 +198,7 @@ The packets are back to back. Each has a 17-byte header. **Note the mixed endian
 |---|---|---|
 | +0 | 4 | magic `FB FA FC FF` |
 | +4 | u8 | header length (17) |
-| +5 | u64 LE | ts. **Seconds** for types 0x10 and 0x11, **nanoseconds** for the others (for example 0x01 and 0x0A). |
+| +5 | u64 LE | ts. **Seconds** for types 0x10, 0x11 and 0x12, **milliseconds** for 0x01 and 0x02, **nanoseconds** for 0x00, 0x0A and 0x0B. All but 0x10 and 0x11 were read in the program of firmware 3.2.7; the types not named here weren't. OpenMemeBand tells the unit by the size of the number. |
 | +13 | u8 | parity / check byte. Not verified. |
 | +14 | u8 | packet type |
 | +15 | u16 **BE** | payload length |
@@ -209,7 +209,7 @@ Packet types:
 | Type | Payload | Meaning |
 |---|---|---|
 | 0x00 | 150 bytes | **movement**, second by second (below) |
-| 0x01 | yes | RR intervals: one u8 per beat, in 10 ms units ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §2.1) |
+| 0x01 | yes | RR intervals: one u8 per beat, in units of 10 ms, which a Band 10 fills in steps of 40 ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §2.1) |
 | 0x02, 0x03 | none | fell asleep / woke up events. For all the "none" types the length field holds a value, not a byte count: the next packet starts right after the 17-byte header. |
 | 0x09 | none | value 1 when more than 400 of the 600 seconds were in one state of the band's own, else 0. Which state isn't known. |
 | 0x0A | 4-byte records | **how still the wrist was** in each stretch without movement (below). **Not breathing.** |

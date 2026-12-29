@@ -43,8 +43,8 @@ public object Readiness {
     /** A part below this can be named as the reason. */
     public const val LOW_PART: Int = 60
 
-    /** One more each time a part is worked out in another way: what was said of a score made the old way tells nothing of the new one. */
-    public const val ACCOUNT: Int = 2
+    /** One more each time a part is worked out in another way, as the night's variability has been: what was said of a score made the old way tells nothing of the new one. */
+    public const val ACCOUNT: Int = 1 + NightlyHrv.ACCOUNT
 
     public enum class Factor { HRV, SLEEP, RESTING_HR, LOAD }
 
