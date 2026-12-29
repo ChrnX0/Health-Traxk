@@ -73,7 +73,10 @@ public sealed interface AirSenseSaid {
         /** How it calls this phone from now on, and its proof that it knows the code too. */
         public val paired: Pair<String, String>? get() = both("clientId", "serverConfirmation")?.takeIf { it.first.length in 1..AirSenseKey.MOST_CLIENT }
 
-        /** What it wants to see answered with the key, and the number that it drew for this visit. */
+        /** The number that it drew for this visit, which goes into what the two seal their messages with. */
+        public val drawn: String? get() = text("nonce")
+
+        /** What it wants to see answered with the key, and what it has [drawn]. */
         public val challenge: Pair<String, String>? get() = both("challenge", "nonce")
 
         /** Whether it took the answer to its challenge. */
@@ -180,6 +183,9 @@ public class AirSenseRound(private val log: String, private val spool: Int) {
 
     /** Where the log goes on after this round, written as the machine wants it back. Null when this was all. */
     public val next: String? get() = if (goesOn) onward ?: told else null
+
+    /** It is all here, and the log goes on, and nobody has said yet where. The machine may say that with its answer, which can come last. */
+    public val unfinished: Boolean get() = goesOn && next == null
 
     private val held = ByteArrayOutputStream()
 

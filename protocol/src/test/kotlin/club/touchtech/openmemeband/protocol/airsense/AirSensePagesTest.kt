@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.protocol.airsense
 
 import club.touchtech.openmemeband.protocol.airsense.PretendPages.packed
-import club.touchtech.openmemeband.protocol.airsense.PretendPages.real
 import club.touchtech.openmemeband.protocol.airsense.PretendPages.stretch
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
@@ -21,7 +20,7 @@ class AirSensePagesTest {
 
     @Test
     fun `a real page of leak gives every stretch, with its hours and its numbers`() {
-        val page = AirSensePages.signals(real("Leak0p5Hz"))
+        val page = AirSensePages.signals(realPage("Leak0p5Hz"))
         assertEquals(0, page.skipped)
         assertEquals(19, page.runs.size)
         val first = page.runs.first()
@@ -48,7 +47,7 @@ class AirSensePagesTest {
 
     @Test
     fun `a real page of the pressure breathed in`() {
-        val page = AirSensePages.signals(real("InspiratoryPressure0p5Hz"))
+        val page = AirSensePages.signals(realPage("InspiratoryPressure0p5Hz"))
         assertEquals(0, page.skipped)
         assertEquals(19, page.runs.size)
         assertEquals(AirSenseSignal.INSPIRATORY_PRESSURE, page.runs.first().signal)
@@ -58,7 +57,7 @@ class AirSensePagesTest {
 
     @Test
     fun `a real page of the air that goes in and out`() {
-        val page = AirSensePages.signals(real("RespiratoryFlow6p25Hz_first4"))
+        val page = AirSensePages.signals(realPage("RespiratoryFlow6p25Hz_first4"))
         assertEquals(0, page.skipped)
         assertEquals(4, page.runs.size)
         val first = page.runs.first()
@@ -77,7 +76,7 @@ class AirSensePagesTest {
 
     @Test
     fun `a real page of the pressure at the mask`() {
-        val page = AirSensePages.signals(real("MaskPressure6p25Hz_first4"))
+        val page = AirSensePages.signals(realPage("MaskPressure6p25Hz_first4"))
         assertEquals(0, page.skipped)
         assertEquals(4, page.runs.size)
         val first = page.runs.first()
@@ -90,14 +89,14 @@ class AirSensePagesTest {
 
     @Test
     fun `a page cut in the middle of a stretch gives the whole ones before it`() {
-        val page = AirSensePages.signals(real("Leak0p5Hz").dropLast(10).toByteArray())
+        val page = AirSensePages.signals(realPage("Leak0p5Hz").dropLast(10).toByteArray())
         assertEquals(18, page.runs.size)
         assertEquals(0, page.skipped)
     }
 
     @Test
     fun `a real page of events gives what each one was, when it ended and for how long`() {
-        val events = AirSensePages.events(real("TherapyEvents-RespiratoryEvents"))
+        val events = AirSensePages.events(realPage("TherapyEvents-RespiratoryEvents"))
         assertEquals(listOf(3, 3, 3, 4, 3, 4, 3, 3), events.map { it.type })
         assertEquals(
             listOf(1793778395375, 1793778434574, 1793782701777, 1793783799777, 1793783853078, 1793789615480, 1793792286882, 1793850319914),
@@ -109,7 +108,7 @@ class AirSensePagesTest {
     // The machine writes an event down when it is over: the moment on the page is its end, as on its memory card.
     @Test
     fun `an event began as long before the moment on the page as it lasted`() {
-        val central = AirSensePages.events(real("TherapyEvents-RespiratoryEvents")).first().breathing()
+        val central = AirSensePages.events(realPage("TherapyEvents-RespiratoryEvents")).first().breathing()
         assertEquals(BreathingEvent("centralApnea", 1793778384, 1793778395, 11), central)
         assertEquals(BreathingEvent.Kind.CENTRAL, central.kind)
     }

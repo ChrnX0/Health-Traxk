@@ -5,6 +5,8 @@ plugins {
 kotlin {
     jvmToolchain(17)
     explicitApi()
+    // What the tests of the app make up too.
+    sourceSets.test { kotlin.srcDir("src/pretend/kotlin") }
 }
 
 dependencies {

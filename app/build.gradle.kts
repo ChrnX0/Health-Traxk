@@ -97,6 +97,8 @@ android {
         }
         // The app's name on the phone.
         getByName("published") { res.directories.add("src/debug/res") }
+        // What the tests of :protocol make up too.
+        getByName("test") { kotlin.directories.add("../protocol/src/pretend/kotlin") }
     }
 
     testOptions {

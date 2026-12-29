@@ -7,6 +7,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -64,8 +65,10 @@ class AirSenseMessagesTest {
     fun `the numbers of a pairing and of a visit are told`() {
         assertEquals("AB" to "CD", answer("""{"serverPk":"AB","salt":"CD"}""").exchange)
         assertNull(answer("""{"serverPk":"AB"}""").exchange)
-        val paired = answer("""{"clientId":"client-0001","serverConfirmation":"EF","nonce":"22"}""").paired
-        assertEquals("client-0001" to "EF", paired)
+        val paired = answer("""{"clientId":"client-0001","serverConfirmation":"EF","nonce":"22"}""")
+        assertEquals("client-0001" to "EF", paired.paired)
+        assertEquals("22", paired.drawn)
+        assertNull(answer("""{"clientId":"client-0001","serverConfirmation":"EF"}""").drawn)
         assertNull(answer("""{"clientId":"","serverConfirmation":"EF"}""").paired)
         assertNull(answer("""{"clientId":"${"c".repeat(33)}","serverConfirmation":"EF"}""").paired)
         assertEquals("11" to "22", answer("""{"challenge":"11","nonce":"22"}""").challenge)
@@ -193,6 +196,18 @@ class AirSenseMessagesTest {
     fun `the hash may be written in either case`() {
         val round = round().apply { add(piece(0, content, "SPOOL_COMPLETE_NO_MORE_DATA", ""","spoolHash":"${hash(content).uppercase()}"""")) }
         assertEquals(AirSenseRound.State.WHOLE, round.state)
+    }
+
+    /** Taken for all that there was, a night would lack its end without anyone being told. */
+    @Test
+    fun `a round that is whole may still have to be told where the log goes on`() {
+        val round = round()
+        assertFalse(round.unfinished)
+        round.add(piece(0, content, "SPOOL_COMPLETE_MORE_DATA_PENDING"))
+        assertTrue(round.unfinished)
+        round.answered(answer("""{"nextSpoolAddress":{"Summary":{"fromDateTime":"$from"}}}"""))
+        assertFalse(round.unfinished)
+        assertFalse(round().apply { add(piece(0, content, "SPOOL_COMPLETE_NO_MORE_DATA")) }.unfinished)
     }
 
     /** They may be left over from a round that was given up. */

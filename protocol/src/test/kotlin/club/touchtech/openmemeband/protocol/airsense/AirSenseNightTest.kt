@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.protocol.airsense
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.cpap.MaskSpan
-import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -21,7 +20,7 @@ class AirSenseNightTest {
     private val off = on + 7 * HOUR + 30 * MINUTE
 
     /** Seven and a half hours at 0.9 events an hour, which are seven of them. */
-    private fun day(sessions: List<Pair<Long, Int>> = listOf(on to 450), ahi: Int = 90, more: ProtoWriter.() -> Unit = {}): AirSenseDay =
+    private fun day(sessions: List<Pair<Long, Int>> = listOf(on to 450), ahi: Int = 90, more: PretendMessage.() -> Unit = {}): AirSenseDay =
         AirSenseSummary.days(PretendPages.day(noon, sessions, ahi = ahi, more = more)).single()
 
     private fun event(type: Int, minute: Int, seconds: Int = 0) = StoredEvent(type, on + minute * MINUTE, seconds * 1000L)

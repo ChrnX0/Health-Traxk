@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.protocol.airsense
 
-import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,27 +54,27 @@ class AirSenseSummaryTest {
 
     @Test
     fun `what the machine doesn't say is missing, not zero`() {
-        val day = AirSenseSummary.days(ProtoWriter().message(2, ProtoWriter().uint(2, noon).uint(5, 300)).toByteArray()).single()
+        val day = AirSenseSummary.days(PretendMessage().message(2, PretendMessage().uint(2, noon).uint(5, 300)).toByteArray()).single()
         assertEquals(300, day.minutes)
         assertEquals(emptyList(), day.sessions)
         assertNull(day.ahi)
         assertNull(day.leak)
         assertNull(day.offset)
         // A set with one of its numbers alone.
-        val leak = ProtoWriter().message(2, ProtoWriter().uint(2, noon).uint(5, 300).message(14, ProtoWriter().uint(4, 44))).toByteArray()
+        val leak = PretendMessage().message(2, PretendMessage().uint(2, noon).uint(5, 300).message(14, PretendMessage().uint(4, 44))).toByteArray()
         assertEquals(Spread(null, 26.4, null), AirSenseSummary.days(leak).single().leak)
     }
 
     @Test
     fun `a day without a beginning is no day`() {
-        assertEquals(emptyList(), AirSenseSummary.days(ProtoWriter().message(2, ProtoWriter().uint(5, 300).uint(7, 90)).toByteArray()))
-        assertEquals(emptyList(), AirSenseSummary.days(ProtoWriter().message(2, ProtoWriter().uint(2, 0L).uint(5, 300)).toByteArray()))
+        assertEquals(emptyList(), AirSenseSummary.days(PretendMessage().message(2, PretendMessage().uint(5, 300).uint(7, 90)).toByteArray()))
+        assertEquals(emptyList(), AirSenseSummary.days(PretendMessage().message(2, PretendMessage().uint(2, 0L).uint(5, 300)).toByteArray()))
     }
 
     @Test
     fun `a field nobody has seen yet changes nothing, and a page that was cut gives the whole days`() {
         val strange = PretendPages.day(noon, listOf(noon to 100)) { uint(77, 5).bytes(78, byteArrayOf(1, 2, 3)).float(79, 1f).double(80, 1.0) }
-        val page = strange + ProtoWriter().uint(9, 42).toByteArray() + PretendPages.day(noon + 86_400_000, listOf(noon + 90_000_000 to 200))
+        val page = strange + PretendMessage().uint(9, 42).toByteArray() + PretendPages.day(noon + 86_400_000, listOf(noon + 90_000_000 to 200))
         assertEquals(listOf(100, 200), AirSenseSummary.days(page).map { it.minutes })
         assertEquals(listOf(100), AirSenseSummary.days(page.copyOf(page.size - 20)).map { it.minutes })
         for (junk in listOf(ByteArray(0), byteArrayOf(0x12, 0x7F, 0x10, 0x01), byteArrayOf(0x12, 5, 0x10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1))) {
