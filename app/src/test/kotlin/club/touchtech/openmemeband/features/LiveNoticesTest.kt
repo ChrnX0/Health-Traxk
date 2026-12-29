@@ -12,6 +12,7 @@ import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LiveCard
 import club.touchtech.openmemeband.data.Message
+import club.touchtech.openmemeband.data.ranking
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.NotificationRef

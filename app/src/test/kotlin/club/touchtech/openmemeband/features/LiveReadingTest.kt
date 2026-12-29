@@ -4,7 +4,6 @@ import android.app.Application
 import android.app.Notification
 import android.app.Notification.Metric
 import android.app.Notification.Metric.TimeDifference
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Person
@@ -20,6 +19,7 @@ import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import club.touchtech.openmemeband.data.HiddenNotices
+import club.touchtech.openmemeband.data.ranking
 import club.touchtech.openmemeband.protocol.features.LiveWords
 import club.touchtech.openmemeband.service.Android17Runner
 import java.time.Duration
@@ -40,7 +40,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.util.ReflectionHelpers
 
 /** Notices as Android and Samsung document them. What an app really writes can only be seen on a phone. */
 abstract class PhoneNotices {
@@ -67,12 +66,6 @@ abstract class PhoneNotices {
     @Suppress("DEPRECATION") // the only public constructor
     protected fun posted(n: Notification, app: String = FOOD, id: Int = 1, at: Long = now) =
         StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), at)
-
-    /** What Android tells of a notice's channel. */
-    protected fun ranking(importance: Int, change: NotificationChannel.() -> Unit = {}): Ranking = Ranking().apply {
-        ReflectionHelpers.setField(this, "mImportance", importance)
-        ReflectionHelpers.setField(this, "mChannel", NotificationChannel("c", "c", importance).apply(change))
-    }
 
     protected val loud: Ranking get() = ranking(NotificationManager.IMPORTANCE_DEFAULT)
 
