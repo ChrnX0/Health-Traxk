@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.tv.TvSearch
 import club.touchtech.openmemeband.tv.TvTrouble
 import club.touchtech.openmemeband.tv.isAt
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -206,7 +207,7 @@ private fun WhichStep(way: TvPairingWay, failure: PairingTrouble?, known: List<S
         way.found.forEach { tv ->
             row {
                 val again = stringResource(R.string.tv_known).takeIf { known.any { it.isAt(tv) } }
-                ListRow(tv.name ?: tv.host, again, onClick = { way.ask(tv) }, leading = { IconTile(R.drawable.ic_tv) })
+                ListRow(tv.name ?: tv.host, again, onClick = { way.ask(tv) }, leading = { IconTile(R.drawable.ic_tv) }, trailing = { Chevron() })
             }
         }
     }
