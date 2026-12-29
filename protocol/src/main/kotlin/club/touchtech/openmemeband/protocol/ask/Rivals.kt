@@ -33,7 +33,7 @@ internal class Rivals private constructor(val rest: List<Chunk>, private val oth
             if (names.size < 2) return null
             val between = said.filter { it.from >= sports.first().to && it.to <= sports.last().from }
             if (!between.has(Cue.OR, Cue.THAN, Cue.COMPARE) && between.none { it.the<Sense.Compare>() != null } && !said.has(Cue.COMPARE)) return null
-            if (said.has(Cue.WITHOUT, Cue.WHY, Cue.WHAT_AFFECTS, Cue.AFFECTS, Cue.RELATION) || Topics.of(said - sports.toSet()).any { !Topics.ofWorkouts(it) }) return null
+            if (said.has(Cue.WITHOUT, Cue.WHY, Cue.WHAT_AFFECTS, Cue.AFFECTS, Cue.RELATION) || Topics.of(said - sports.toSet()).any { it.about !is About.Workouts && !Topics.ofWorkouts(it) }) return null
             val first = Topics.sport(sports.first())
             val gone = between.filter { it.filler || it.any(Cue.OR, Cue.THAN, Cue.AND, Cue.WITH) || it.the<Sense.Compare>() != null } + sports.filter { Topics.sport(it) != first } + said.filter { it.any(Cue.COMPARE, Cue.IF) }
             // What was cut out leaves one sentence.

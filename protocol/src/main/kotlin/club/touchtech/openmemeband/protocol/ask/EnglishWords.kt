@@ -561,6 +561,10 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
         val next = words.getOrNull(chunk.to)?.word
         val after = chunks.drop(i + 1).firstOrNull { !it.filler }
         when {
+            // "Which activity burns the most", but "my activity" is about minutes.
+            said == "activity" && last in setOf("which", "what") -> chunk.means(Sense.Sport(null), Sense.Of(Measure.SPORTS))
+            // "What activities did I do", but "what activities help me sleep".
+            Cue.WHAT_AFFECTS in chunk && said.endsWith("activities") && next in setOf("did", "have", "do") -> chunk.means(Cue.WHAT, Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true))
             // "Ok, how did I sleep?"
             chunk.from == 0 && (said == "ok" || said == "okay") -> chunk.means(Sense.Filler())
             // A day that was hard is one that took much of the heart.

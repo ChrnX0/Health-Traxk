@@ -70,6 +70,8 @@ private fun Lexicon.numbers() {
     say(listOf(Sense.Thing("night_low"), Cue.SMALLEST), "(menor|menores|minima|minimo) $PULSE $ASLEEP")
     say("(menor|minima|minimo) $PULSE (da noite|na noite)") { calendar.night(now.today)?.let { listOf(Sense.Thing("night_low"), Cue.SMALLEST, Sense.Time(it)) } }
     thing("heart_rate", "$PULSE; $PULSE do [meu] coracao; (batimentos|batidas) por minuto")
+    say(listOf(Sense.Thing("heart_rate"), Cue.MORE), "coracao (bate|bateu|batia|batendo|acelera|acelerou) mais [(rapido|forte|acelerado)]")
+    say(listOf(Sense.Thing("heart_rate"), Cue.LESS), "coracao (bate|bateu|batia|batendo) (menos|mais (devagar|lento|calmo))")
     thing("hr_max", "$PULSE (maxima|maximo|maximos|maximas); (pico|picos) (de|do|da) [$MINE] $PULSE; $PULSE de pico; fcmax; fc max")
     say(listOf(Sense.Thing("hr_max"), Cue.GREATEST), "(maior|maiores) $PULSE; $PULSE (mais alta|mais alto|mais altos|mais altas)")
     thing("hr_min", "$PULSE (minima|minimo|minimos|minimas); fcmin; fc min")
@@ -96,7 +98,7 @@ private fun Lexicon.numbers() {
 
     // Moving
     thing("steps", "passos; passo; (numero|contagem|quantidade) de passos; passadas")
-    thing("active", "(minutos|minuto|tempo|horas) (ativos|ativo|ativas|em atividade|de atividade|de atividade fisica|de movimento|em movimento); [(nivel|niveis) de] (atividade|atividades) [(fisica|fisicas)]; ativo; ativa; (sedentario|sedentaria|sedentarismo)")
+    thing("active", "(minutos|minuto|tempo|horas) (ativos|ativo|ativas|em atividade|de atividade|de atividade fisica|de movimento|em movimento); (nivel|niveis) de (atividade|atividades) [(fisica|fisicas)]; atividade [fisica]; ativo; ativa; (sedentario|sedentaria|sedentarismo)")
     say("(sedentario|sedentaria|sedentarismo)") { listOf(Sense.Thing("active"), Cue.LOW) }
     act(Verb.STAND, "({ficar}|{estar}|{passar}) [(em|de)] pe")
     thing("standing", "(hora|horas|tempo|minutos) (em|de) pe; (em|de) pe")
@@ -175,7 +177,7 @@ private fun Lexicon.doings() {
 private fun Lexicon.workouts() {
     say(Sense.Sport(null), "treino; treinos; treinamento; treinamentos; exercicio; exercicios; exercicio fisico; exercicios fisicos; malhacao; ginastica; aula; aulas; sessao; sessoes [de (treino|treinos|exercicio)]")
     say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS)), "esporte; modalidade; atividade fisica; tipo de (treino|exercicio|esporte|atividade)")
-    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true)), "(esportes|modalidades|atividades fisicas) [diferentes]; tipos [diferentes] de (treino|treinos|exercicio|exercicios|esporte|esportes|atividade)")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true)), "(esportes|modalidades|atividades fisicas|atividades) [diferentes]; tipos [diferentes] de (treino|treinos|exercicio|exercicios|esporte|esportes|atividade)")
     say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS), Cue.OF_ALL), "(treino|exercicio|esporte|modalidade|atividade) (favorito|favorita|preferido|preferida)")
     say(listOf(Sense.Sport(null), Sense.Per(Grain.SPORT, each = true)), "(por|cada|em cada|de cada|com cada) (esporte|modalidade|atividade|tipo de (treino|exercicio|esporte|atividade))")
     act(Verb.TRAIN, "{treinar}; {praticar}; [me] {exercitar}; {fazer} [um|algum] (exercicio|exercicios|atividade fisica|ginastica|esporte|esportes)")
@@ -361,7 +363,7 @@ private fun Lexicon.comparing() {
     say(Cue.IN_A_ROW, "seguido; seguidos; seguida; seguidas; consecutivo; consecutivos; consecutiva; consecutivas; em sequencia; [(maior|melhor|minha maior|atual)] (sequencia|sequencias) [(de|em|com)]; em seguida; sem (parar|falhar|falha|interrupcao); direto; streak; ofensiva")
     say(Cue.LAST_TIME, "[(a|na|pela|da)] (ultima vez|ultimas vezes) [(que|q|em que|na qual)]; por ultimo")
     say(Cue.FIRST_TIME, "[(a|na|pela|da)] (primeira vez|primeiras vezes) [(que|q|em que|na qual)]; [(a|o|minha|meu)] (primeira|primeiro)")
-    say(Cue.LAST_ONE, "ultimo; ultima; ultimos; ultimas; mais recente; mais recentes; atual; atuais; recente; recentes; de agora")
+    say(Cue.LAST_ONE, "desde [(o|a)] [(meu|minha)] (ultimo|ultima); ultimo; ultima; ultimos; ultimas; mais recente; mais recentes; atual; atuais; recente; recentes; de agora")
 }
 
 private fun Lexicon.causing() {
@@ -431,6 +433,7 @@ private val BEFORE_NOUNS = setOf(
 )
 private val JUDGES = arrayOf(Cue.GOOD, Cue.BAD, Cue.HIGH, Cue.LOW, Cue.NORMAL, Cue.ENOUGH, Cue.REGULAR)
 private val BEING = setOf("e", "esta", "ta", "estao", "tao", "anda", "andam", "fica", "ficou", "ficam", "estava", "foi", "era", "muito", "mais", "bem", "meio", "pouco", "sempre", "continua", "segue")
+private val DID = setOf("eu", "fiz", "faco", "fazia", "tive", "tenho", "pratiquei", "pratico")
 private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "proteinas", "carboidrato", "carboidratos", "carbo")
 
 /** Tells apart the words that are written alike. */
@@ -459,6 +462,8 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
                 else -> chunk.means(if (Cue.MORE in chunk) Cue.MORE else Cue.LESS, Sense.Act(Verb.WEIGH, Tense.PRESENT))
             }
         }
+        // "Quais atividades fiz", but "quais atividades melhoram meu sono".
+        if (Cue.WHAT_AFFECTS in chunk && words[chunk.to - 1].word == "atividades" && words.getOrNull(chunk.to)?.word in DID) chunk.means(Cue.WHAT, Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true))
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word
         val next = chunks.getOrNull(i + 1)?.let { words[it.from].word }
@@ -471,6 +476,9 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
             Cue.MAKES in chunk && chunk.filler && before?.any(Cue.WHAT_DOES) == true -> chunk.means(Cue.MAKES)
             // "Top 10 noites" are the best of them, "top 10 dias com mais passos" those with the most.
             word == "top" -> chunk.means(if (chunks.any { it != chunk && it.any(Cue.MORE, *Cue.RANKING) }) Sense.Filler() else Cue.BETTER)
+            // "Qual atividade gasta mais energia", but "minha atividade" is about minutes.
+            word == "atividade" && last in setOf("qual", "que") -> chunk.means(Sense.Sport(null), Sense.Of(Measure.SPORTS))
+            word == "energia" && chunks.any { it.the<Sense.Act>()?.verb == Verb.BURN } -> chunk.means(Sense.Thing("active_kcal"))
             // "Ando dormindo mal" is not about walking.
             word in setOf("ando", "andei", "andava") && next?.endsWith("ndo") == true -> chunk.means(Sense.Filler(if (word == "ando") Tense.PRESENT else Tense.PAST))
             // "Quantas calorias como por dia", but "como estou".

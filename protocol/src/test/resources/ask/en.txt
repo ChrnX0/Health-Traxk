@@ -497,3 +497,6 @@ which sport did I spend more time on this year | workouts.time most by=sport @20
 do I spend more time running or cycling | workouts/run.time against with=workouts/ride.time
 do I burn more calories running or swimming > and last month? | workouts/run.energy against with=workouts/swim.energy @11
 how many times did I play tennis this month > and boxing? | workouts/#500 amount @12-01..
+which activity burns the most calories | workouts.energy most by=sport
+what activities did I do this week | workouts each by=sport @12-13..
+days since my last pilates | workouts/#305 last

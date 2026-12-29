@@ -882,3 +882,10 @@ corrida ou natação, qual queima mais calorias? > e musculação? | workouts.en
 qual esporte eu mais faço? > e em novembro? | workouts most by=sport @11
 quantas vezes joguei tênis esse mês? > e boxe? | workouts/#500 amount @12-01..
 quantas vezes joguei tênis esse mês? > e no ano? | workouts/#609 amount @2026-01-01..
+o que pratico mais, corrida ou bicicleta? | workouts/run against with=workouts/ride
+em que esporte meu coração bate mais rápido? | workouts.heart most by=sport
+qual atividade gasta mais energia? | workouts.energy most by=sport
+quais atividades fiz essa semana? | workouts each by=sport @12-13..
+quantos dias desde meu último treino de pernas? | workouts last ~pernas
+quantos dias desde meu último pilates? | workouts/#305 last
+meu coração bate mais rápido quando bebo? | heart_rate groups when=tag:alcohol
