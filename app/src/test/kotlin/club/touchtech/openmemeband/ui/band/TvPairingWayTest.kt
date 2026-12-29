@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.ui.band
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import club.touchtech.openmemeband.protocol.tv.TvDial
 import club.touchtech.openmemeband.tv.FoundTv
+import club.touchtech.openmemeband.tv.Pairing
 import club.touchtech.openmemeband.tv.TvPairer
 import club.touchtech.openmemeband.tv.TvSearch
 import club.touchtech.openmemeband.tv.TvStore
@@ -43,7 +45,9 @@ class TvPairingWayTest {
         }
     }
 
-    private fun TestScope.way() = TvPairingWay(TvPairer(TvStore(RuntimeEnvironment.getApplication()), backgroundScope, { null }, {}) { TvDial { throw ConnectException() } })
+    private var pairer: TvPairer? = null
+
+    private fun TestScope.way() = TvPairingWay(TvPairer(TvStore(RuntimeEnvironment.getApplication()), backgroundScope, { null }, {}) { TvDial { throw ConnectException() } }.also { pairer = it })
 
     @Test
     fun `a TV stays in its row, and new ones come after it`() = runTest {
@@ -98,6 +102,37 @@ class TvPairingWayTest {
         advanceTimeBy(2_100)
         assertEquals(2, looks)
         assertEquals(listOf(sala, quarto), way.found)
+    }
+
+    @Test
+    fun `whoever opens it again begins anew`() = runTest {
+        val way = way()
+        way.open()
+        val look = launch { way.search(network) }
+        told.value = listOf(sala)
+        runCurrent()
+        look.cancel()
+        way.choose(byHand = true)
+        way.address.setTextAndPlaceCursorAtEnd("192.168.0.20")
+        way.ask(sala)
+        way.code.setTextAndPlaceCursorAtEnd("A1B2C3")
+        way.tryCode()
+        assertEquals("A1B2C3", way.tried)
+        way.close()
+        assertEquals(listOf(false, false, emptyList<FoundTv>()), listOf(way.open, way.byHand, way.found))
+        assertEquals(listOf("", "", null), listOf(way.address.text.toString(), way.code.text.toString(), way.tried))
+        assertEquals(Pairing.None, pairer!!.state.value)
+    }
+
+    @Test
+    fun `a TV that is asked again may show the same code again`() = runTest {
+        val way = way()
+        way.ask(sala)
+        way.code.setTextAndPlaceCursorAtEnd("A1B2C3")
+        way.tryCode()
+        way.ask(sala)
+        assertEquals("", way.code.text.toString())
+        assertNull("it would never be tried", way.tried)
     }
 
     @Test

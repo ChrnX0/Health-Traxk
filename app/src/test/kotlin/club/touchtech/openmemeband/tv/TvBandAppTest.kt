@@ -9,14 +9,20 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.tv.TvFault
 import club.touchtech.openmemeband.protocol.tv.TvState
 import java.io.File
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -52,9 +58,9 @@ class TvBandAppTest {
     private fun tv(id: String, name: String) = SavedTv(id, name, "192.168.0.2$id", mac = "AA:BB:CC:DD:EE:0$id", keys = listOf("0$id", "1$id"))
 
     /** The band app on the wrist, as the phone hears it: [ago] is how long a message was on its way. */
-    private inner class Wrist(private val test: TestScope, tvs: List<SavedTv>) {
+    private inner class Wrist(private val test: TestScope, tvs: List<SavedTv>, scope: CoroutineScope = test.backgroundScope) {
         val door = PretendDoor { test.currentTime }
-        val link = BandAppLink(band, test.backgroundScope, MutableStateFlow(listOf(BandApp(TvBandApp.APP, "TV", 1, true, byteArrayOf(1, 2)))))
+        val link = BandAppLink(band, scope, MutableStateFlow(listOf(BandApp(TvBandApp.APP, "TV", 1, true, byteArrayOf(1, 2)))))
         val remote: TvRemote
         val app: TvBandApp
         private var n = 0
@@ -62,8 +68,8 @@ class TvBandAppTest {
         init {
             tvs.forEach(store::keep)
             tvs.firstOrNull()?.let { store.choose(it.id) }
-            remote = TvRemote({ store.read().current }, test.backgroundScope, door)
-            app = TvBandApp(context, link, test.backgroundScope, remote, store, proved = { proofs++ }, clock = ::now)
+            remote = TvRemote({ store.read().current }, scope, door)
+            app = TvBandApp(context, link, scope, remote, store, proved = { proofs++ }, clock = ::now)
         }
 
         fun says(json: String) = link.onBand(Incoming.AppMessage(TvBandApp.APP, json.toByteArray()))
@@ -88,7 +94,16 @@ class TvBandAppTest {
 
         fun states() = told().filter { it.getString("t") == "tv" }.map { it.getString("s") }
 
+        /** The same, each one once however many times in a row it was told. */
+        fun turns() = states().fold(emptyList<String>()) { all, state -> if (all.lastOrNull() == state) all else all + state }
+
         fun answers() = told().filter { it.getString("t") == "did" }.map { it.getInt("n") to it.optString("e") }
+    }
+
+    /** Runs each thing the moment it can, in the middle of whatever made it possible: with several threads it may happen so. */
+    @OptIn(InternalCoroutinesApi::class)
+    private class AtOnce(time: CoroutineDispatcher) : CoroutineDispatcher(), Delay by (time as Delay) {
+        override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
     }
 
     private fun wrist(tvs: List<SavedTv> = listOf(tv("1", "TV da sala")), body: suspend TestScope.(Wrist) -> Unit) = runTest { body(Wrist(this, tvs)) }
@@ -316,6 +331,32 @@ class TvBandAppTest {
         assertEquals("the wrist may have lost what it knew", listOf("on"), wrist.states())
         advanceTimeBy(20_000)
         assertEquals(emptyList<String>(), wrist.states())
+    }
+
+    @Test
+    fun `a wrist that comes back isn't told first how the TV was the last time`() = runTest {
+        val wrist = Wrist(this, listOf(tv("1", "TV da sala")), CoroutineScope(backgroundScope.coroutineContext + AtOnce(StandardTestDispatcher(testScheduler))))
+        wrist.door.fault = TvFault.AWAY
+        wrist.hello()
+        advanceTimeBy(1_000)
+        assertEquals(listOf("conn", "away"), wrist.turns())
+        wrist.says("""{"t":"bye"}""")
+        wrist.door.fault = null
+        wrist.hello()
+        advanceTimeBy(1_000)
+        assertEquals(listOf("conn", "on"), wrist.turns())
+        wrist.says("""{"t":"bye"}""")
+        advanceTimeBy(30_000)
+        wrist.door.fault = TvFault.AWAY
+        wrist.key("up")
+        advanceTimeBy(1_000)
+        assertEquals("nor when a touch is the first that is heard of it", listOf("conn", "away"), wrist.turns())
+        wrist.says("""{"t":"bye"}""")
+        advanceTimeBy(600_000)
+        wrist.door.fault = null
+        wrist.key("up")
+        advanceTimeBy(1_000)
+        assertEquals(listOf("conn", "on"), wrist.turns())
     }
 
     @Test

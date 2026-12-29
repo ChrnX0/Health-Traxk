@@ -73,11 +73,10 @@ class TvBandApp internal constructor(
         val msg = runCatching { JSONObject(payload.decodeToString()) }.getOrNull() ?: return
         val kind = msg.optString("t")
         if (kind == "bye") return leave()
-        val back = !looking()
+        val asks = kind in ASKS || !looking()
         heard = clock()
-        if (back) looks.update { it + 1 }
         when (kind) {
-            "hello", "look" -> look()
+            "hello", "look" -> remote.use()
             "key" -> touch(msg) { key, ms -> remote.press(key, ms, wasOn(msg)) }
             "hold" -> touch(msg) { key, ms -> remote.hold(key, ms) }
             "free" -> remote.letGo()
@@ -85,18 +84,15 @@ class TvBandApp internal constructor(
                 // By its name too: the list may have changed since the wrist got it.
                 val tv = shown(tvs.read()).getOrNull(msg.optInt("i", -1))
                 if (tv != null && context.wristText.name(tv.name) == msg.optString("n")) tvs.choose(tv.id)
-                look()
+                remote.use()
             }
         }
+        // Only now: before the TV is called, the wrist could hear first how it was the last time.
+        if (asks) looks.update { it + 1 }
     }
 
     /** The band is out of reach. */
     fun onDisconnected() = leave()
-
-    private fun look() {
-        remote.use()
-        looks.update { it + 1 }
-    }
 
     private fun leave() {
         heard = null
@@ -167,6 +163,9 @@ class TvBandApp internal constructor(
 
     companion object {
         const val APP = "${BandAppLink.OUR_PREFIX}.tv"
+
+        /** What has everything told again, changed or not. */
+        private val ASKS = setOf("hello", "look", "pick")
         private const val TELL_EVERY_MS = 200L
         private const val MOST_TVS = 6
 

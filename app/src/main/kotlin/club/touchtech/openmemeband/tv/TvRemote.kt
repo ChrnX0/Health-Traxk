@@ -155,7 +155,8 @@ class TvRemote internal constructor(
         leaving?.cancel()
         leaving = scope.launch {
             delay(ms)
-            rest()
+            // A TV that didn't answer has nothing open to end, and goes on being told as such until somebody tries it again.
+            synchronized(this@TvRemote) { if (_state.value !is RemoteState.Failed) rest() }
         }
     }
 

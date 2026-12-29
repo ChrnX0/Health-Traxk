@@ -274,6 +274,22 @@ class TvRemoteTest {
         assertEquals(1, house.tries.size)
     }
 
+    @Test
+    fun `a TV that didn't answer is told as such until somebody tries it again`() = house { house ->
+        house.fault = TvFault.AWAY
+        assertEquals(TvTrouble.AWAY, house.remote.press(TvKey.UP))
+        advanceTimeBy(600_000)
+        assertEquals(RemoteState.Failed(TvTrouble.AWAY), house.remote.state.value, "whoever looks at it would take it for a TV nobody called yet")
+        assertEquals(1, house.tries.size)
+        house.remote.use()
+        assertEquals(RemoteState.Connecting, house.remote.state.value)
+        advanceTimeBy(600_000)
+        assertEquals(RemoteState.Failed(TvTrouble.AWAY), house.remote.state.value)
+        assertEquals(2, house.tries.size)
+        house.remote.rest()
+        assertEquals(RemoteState.Resting, house.remote.state.value, "a TV forgotten has nothing to tell")
+    }
+
     // --- another TV ---
 
     @Test

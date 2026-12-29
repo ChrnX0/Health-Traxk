@@ -78,7 +78,17 @@ class TvRemoteViewModel(application: Application) : BandScreenViewModel(applicat
  * connection stays open. One that doesn't answer is tried again only when the person comes back or asks: each time takes some seconds.
  */
 @Stable
-internal class TvWatch(private val tv: TvFeature) {
+internal class TvWatch(
+    private val barredNow: suspend () -> TvTrouble?,
+    private val hasTv: () -> Boolean,
+    private val state: () -> RemoteState,
+    private val use: () -> Unit,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+) {
+    constructor(tv: TvFeature) : this(
+        { withContext(Dispatchers.IO) { tv.house.barred() } }, { tv.tvs.read().current != null }, { tv.remote.state.value }, { tv.remote.use() },
+    )
+
     /** Whether it looked since the page opened. What was known of the TV before that is old. */
     var looked by mutableStateOf(false)
         private set
@@ -93,14 +103,14 @@ internal class TvWatch(private val tv: TvFeature) {
     suspend fun follow() {
         var used: Long? = null
         while (true) {
-            val no = withContext(Dispatchers.IO) { tv.house.barred() }
-            val now = SystemClock.elapsedRealtime()
-            val state = tv.remote.state.value
+            val no = barredNow()
+            val now = clock()
+            val state = state()
             when {
-                no != null || tv.tvs.read().current == null -> used = null
+                no != null || !hasTv() -> used = null
                 // The network came back before anybody saw that it was gone.
                 used == null || (if (state is RemoteState.Failed) state.why.isOfThePhone else now - used >= STILL_HERE_MS) -> {
-                    tv.remote.use()
+                    use()
                     used = now
                 }
             }
@@ -167,7 +177,7 @@ internal fun TvRemoteScreen(vm: TvRemoteViewModel = viewModel(), files: FacesApp
 
     // Until the first look, what is known of the TV is from another time.
     val now = if (watch.looked) state else RemoteState.Connecting
-    val trouble = (watch.barred ?: (now as? RemoteState.Failed)?.why).takeIf { tvs.current != null }
+    val trouble = watch.barred ?: (now as? RemoteState.Failed)?.why
 
     PushedScreen(stringResource(R.string.tv_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
         if (job != FileJob.Idle && jobFrom == Route.TvRemote) item(key = "job") { JobCard(job, fileName, files::clearResult) }

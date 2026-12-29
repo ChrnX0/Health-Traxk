@@ -29,11 +29,12 @@ internal class PretendHouse(private val lacksPermission: () -> Boolean = { false
     private val asked = AtomicInteger()
     private val seen = AtomicInteger()
     private val looking = AtomicInteger()
+    private val begun = AtomicInteger()
 
     @Volatile
     var barred: TvTrouble? = null
 
-    /** While it isn't null, whatever is spoken to takes until it is down to zero to answer. */
+    /** While it isn't null, whatever is spoken to takes until it is down to zero to answer, and so does the phone that is asked about its network. */
     @Volatile
     var slow: CountDownLatch? = null
 
@@ -45,6 +46,9 @@ internal class PretendHouse(private val lacksPermission: () -> Boolean = { false
 
     /** How many searches are going on. */
     val searches: Int get() = looking.get()
+
+    /** How many there have been. */
+    val searched: Int get() = begun.get()
 
     /** Puts [tv] at [host], where it announces itself by its [name] on the network, or doesn't when it is null. */
     fun put(tv: SimulatedTv, host: String, name: String? = tv.name): SimulatedTv {
@@ -83,10 +87,14 @@ internal class PretendHouse(private val lacksPermission: () -> Boolean = { false
 
     override fun around(): Flow<List<FoundTv>> =
         if (barred() == TvTrouble.PERMISSION) emptyFlow()
-        else announced.dropWhile { it.isEmpty() }.onStart { looking.incrementAndGet() }.onCompletion { looking.decrementAndGet() }
+        else announced.dropWhile { it.isEmpty() }.onStart {
+            begun.incrementAndGet()
+            looking.incrementAndGet()
+        }.onCompletion { looking.decrementAndGet() }
 
     override fun barred(): TvTrouble? {
         seen.incrementAndGet()
+        slow?.await()
         return barred ?: TvTrouble.PERMISSION.takeIf { lacksPermission() }
     }
 
