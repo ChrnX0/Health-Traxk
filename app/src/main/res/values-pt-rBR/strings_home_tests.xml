@@ -139,7 +139,4 @@
     <string name="home_walk_notice_unmeasured">Distância não medida</string>
     <string name="home_walk_notice_unmeasured_short">Sem distância</string>
     <string name="home_walk_notice_unmeasured_text">Toque para tentar de novo. O sinal de satélite falhou na caminhada.</string>
-    <string name="home_walk_notice_not_kept">Caminhada não guardada</string>
-    <string name="home_walk_notice_not_kept_short">Não guardada</string>
-    <string name="home_walk_notice_not_kept_text">Libere espaço no celular. Você andou %1$,d\u00A0metros.</string>
 </resources>

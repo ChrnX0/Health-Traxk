@@ -34,7 +34,6 @@ abstract class NoticeOfAWalk : NoticeInEveryState() {
         "guardando" to notice(Stage.RECOVERY, null, metres = 1_088, pulse = 188),
         "guardada" to notice(Stage.OVER, null, metres = 1_088, end = End.Kept(1_800_000_000)),
         "nao-medida" to notice(Stage.OVER, null, end = End.Unmeasured),
-        "nao-guardada" to notice(Stage.OVER, null, metres = 1_088, end = End.NotKept),
     )
 }
 

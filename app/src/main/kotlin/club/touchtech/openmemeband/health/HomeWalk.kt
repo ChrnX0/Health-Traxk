@@ -4,7 +4,6 @@ import android.content.Context
 import android.location.Location
 import android.os.PowerManager
 import android.os.SystemClock
-import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.hometest.SixMinuteWalk
 import club.touchtech.openmemeband.protocol.hometest.SixMinuteWalk.Cue
@@ -66,9 +65,6 @@ internal class HomeWalk(
 
         /** The satellites, or the taps, didn't tell how far it was. */
         data object Unmeasured : End
-
-        /** It couldn't be written down: the phone is full. */
-        data object NotKept : End
     }
 
     private class Going(val lengthM: Double?, began: Long) {
@@ -306,12 +302,9 @@ internal class HomeWalk(
         val done = WalkDone(going.at!!, walked, result.body, going.lengthM?.let { WalkDone.Course(it, result.lengths ?: 0) })
         going.done = done
         scope.launch(writer) {
-            val end = runCatching { HomeTestStore.save(context, done) }.fold({ End.Kept(done.at) }) {
-                LogBook.w("Home walk: not kept", it)
-                End.NotKept
-            }
+            HomeTestStore.save(context, done)
             synchronized(this@HomeWalk) {
-                going.end = end
+                going.end = End.Kept(done.at)
                 if (going === this@HomeWalk.going) publish(going, SystemClock.elapsedRealtime())
             }
         }
@@ -337,9 +330,7 @@ internal class HomeWalk(
     /** More is known of a walk that was kept. How hard it was may have been said meanwhile, and stays. */
     private fun rewrite(going: Going, done: WalkDone) {
         going.done = done
-        scope.launch(writer) {
-            runCatching { HomeTestStore.change(context, done.at) { done.copy(effort = it.effort) } }.onFailure { LogBook.w("Home walk: not changed", it) }
-        }
+        scope.launch(writer) { HomeTestStore.change(context, done.at) { done.copy(effort = it.effort) } }
     }
 
     private fun drop() {

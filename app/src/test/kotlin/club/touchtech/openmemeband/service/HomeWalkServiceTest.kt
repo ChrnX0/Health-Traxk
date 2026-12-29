@@ -191,14 +191,6 @@ class HomeWalkServiceTest {
     }
 
     @Test
-    fun `a walk that couldn't be kept says how far it was`() {
-        begins(walking())
-        becomes(over(End.NotKept))
-        assertEquals("Caminhada não guardada | Libere espaço no celular. Você andou 586 metros.", words())
-        assertEquals(RouteRequest.WALK_RUN, tapped())
-    }
-
-    @Test
     fun `swiped away it stays away, but the result comes`() {
         begins(walking())
         val swipe = notice!!.deleteIntent

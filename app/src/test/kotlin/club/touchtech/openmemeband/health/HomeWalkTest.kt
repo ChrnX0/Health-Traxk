@@ -6,12 +6,15 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
+import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.HomeWalk.End
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.hometest.WalkDone
 import club.touchtech.openmemeband.protocol.hometest.WalkRun.Stage
 import club.touchtech.openmemeband.service.HomeWalkService
+import java.io.File
 import java.time.Duration
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -283,6 +286,17 @@ class HomeWalkTest {
         assertEquals(Stage.OVER, state?.stage)
         assertEquals(End.Unmeasured, state?.end)
         assertEquals(emptyList<WalkDone>(), kept)
+    }
+
+    @Test
+    fun `on a phone without room the walk is told all the same, and written once there is some`() = runTest {
+        begun()
+        noRoomFor(File(context.filesDir, "home_tests.json.new"))
+        pass(10 + 365, 1.5)
+        assertEquals(End.Kept(kept.single().at), state?.end)
+        assertFalse(File(context.filesDir, "home_tests.json").exists())
+        Unsaved.tryAgain()
+        assertTrue(File(context.filesDir, "home_tests.json").exists())
     }
 
     @Test

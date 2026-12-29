@@ -62,7 +62,6 @@ internal class WalkNotification(private val context: Context) {
         val (titles, text) = when (end) {
             is End.Kept -> listOf(R.string.home_walk_notice_done, R.string.home_walk_notice_done_short) to R.string.home_walk_notice_done_text
             End.Unmeasured -> listOf(R.string.home_walk_notice_unmeasured, R.string.home_walk_notice_unmeasured_short) to R.string.home_walk_notice_unmeasured_text
-            End.NotKept -> listOf(R.string.home_walk_notice_not_kept, R.string.home_walk_notice_not_kept_short) to R.string.home_walk_notice_not_kept_text
         }
         // It comes as the walk ends, and without its time there is more room for the metres.
         setContentTitle(room.title(titles.map { context.getString(it, metres) }, Beside.NOTHING)).says(context.getString(text, metres)).setAutoCancel(true).setShowWhen(false)
