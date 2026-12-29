@@ -34,7 +34,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** What leaves the app in a file is what its pages show: the same day, the same night and the same workout. */
@@ -103,13 +102,13 @@ class ExportsTest : InTheMorning() {
         open()
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
         tap("Exportar em CSV")
-        val first = shared("zip")
+        val first = sharedFile("zip")
         val before = first.readBytes()
         first.inputStream().use { reading ->
             val begun = reading.readNBytes(100)
             night(0, "23:00" to "07:00")
             tap("Exportar em CSV")
-            assertFalse("the night isn't in the next one", before.contentEquals(shared("zip").readBytes()))
+            assertFalse("the night isn't in the next one", before.contentEquals(sharedFile("zip").readBytes()))
             assertArrayEquals(before, begun + reading.readBytes())
         }
     }

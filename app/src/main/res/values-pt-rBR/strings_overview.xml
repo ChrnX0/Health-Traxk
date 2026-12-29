@@ -217,7 +217,7 @@
     <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
     <string name="ov_how_unworn">Sem a pulseira no pulso nada é contado. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento.</string>
     <string name="ov_how_vo2" formatted="false">A classe do seu VO₂ máximo vem da tabela do Cooper Institute. Entre pessoas do mesmo sexo e da mesma idade, Regular começa acima de 40% delas, Bom acima de 60%, Excelente acima de 80% e Superior acima de 95%.</string>
-    <string name="ov_how_night">O aviso da manhã compara cada noite só com as anteriores a ela. Contam juntos o coração em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. Com doença marcada, ele não vem.</string>
+    <string name="ov_how_night">O aviso da manhã compara cada noite só com as anteriores a ela. Contam juntos a frequência em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. Com doença marcada, ele não vem.</string>
     <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 </resources>
