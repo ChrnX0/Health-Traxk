@@ -356,7 +356,8 @@ class RestAlertTest : RealUse() {
 
     @Test
     fun `the rest of the next session goes on, though the one before goes on after all`() {
-        session()
+        // Not of this very second: on a fast machine the next one would begin in it too, and be this same session.
+        session(start - 60)
         set("Supino reto")
         assertRests(90)
         tap("Encerrar")
