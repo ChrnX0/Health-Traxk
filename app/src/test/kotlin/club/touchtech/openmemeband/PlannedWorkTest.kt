@@ -8,25 +8,32 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteFullException
 import android.os.Looper
+import androidx.lifecycle.MutableLiveData
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import androidx.work.impl.ExecutionListener
 import androidx.work.impl.WorkManagerImpl
+import androidx.work.impl.model.WorkGenerationalId
 import androidx.work.impl.utils.ForceStopRunnable
+import androidx.work.impl.utils.futures.SettableFuture
 import club.touchtech.openmemeband.data.FullPlans
 import club.touchtech.openmemeband.data.PlannedWork
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.HistoryCheck
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
@@ -37,6 +44,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -159,6 +167,13 @@ class PlannedWorkTest {
         return plans in waiting.value as Map<*, *>
     }
 
+    /** WorkManager says that the work of this id ended and has to come again. */
+    private fun ended(id: UUID) {
+        val listeners = own.processor.javaClass.getDeclaredField("mOuterListeners").apply { isAccessible = true }.get(own.processor) as List<*>
+        val ours = listeners.filterIsInstance<ExecutionListener>().single { "PlannedWork" in it.javaClass.name }
+        ours.onExecuted(WorkGenerationalId("$id", 0), true)
+    }
+
     /** Each quarter of an hour, and the first time at once. */
     private fun askForRounds() = plans.ask("round") {
         enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<Round>(15, TimeUnit.MINUTES).build())
@@ -213,6 +228,30 @@ class PlannedWorkTest {
     }
 
     @Test
+    fun `a work that comes again by itself leaves nothing to tidy up`() {
+        val rounds = AtomicInteger()
+        Round.during = { rounds.incrementAndGet() }
+        plans.ask("again") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().addTag("again").build()) }
+        askForRounds()
+        await("a round of each") { rounds.get() == 2 }
+        awaitTheEnd()
+        assertEquals(listOf(WorkInfo.State.ENQUEUED) to listOf(WorkInfo.State.ENQUEUED), states("again") to states("round"))
+        assertEquals(2 to false, calls() to owes())
+    }
+
+    @Test
+    fun `a work that can't be looked at counts as left behind`() {
+        plans.ask("later") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, inADay()) }.result.get()
+        val later = own.getWorkInfosForUniqueWork("later").get().single().id
+        FullPlans(own).sql("ALTER TABLE WorkSpec RENAME TO Elsewhere")
+        ended(later)
+        await("it is noted") { owes() }
+        FullPlans(own).sql("ALTER TABLE Elsewhere RENAME TO WorkSpec")
+        tryAgain()
+        assertEquals(Triple(listOf(WorkInfo.State.ENQUEUED), 1, false), Triple(states("later"), calls(), owes()))
+    }
+
+    @Test
     fun `a work that can't even begin comes once there is room`() {
         val rounds = AtomicInteger()
         Round.during = { rounds.incrementAndGet() }
@@ -256,6 +295,26 @@ class PlannedWorkTest {
     }
 
     @Test
+    fun `an earlier word that is written down late doesn't make the last one forgotten`() {
+        val late = SettableFuture.create<Operation.State.SUCCESS>()
+        plans.ask("bedtime") {
+            object : Operation {
+                override fun getState() = MutableLiveData<Operation.State>()
+
+                override fun getResult() = late
+            }
+        }
+        FullPlans(own).fill()
+        assertThrows(ExecutionException::class.java) {
+            plans.ask("bedtime") { enqueueUniqueWork(it, ExistingWorkPolicy.REPLACE, inADay()) }.result.get()
+        }
+        late.set(Operation.SUCCESS)
+        FullPlans(own).makeRoom()
+        tryAgain()
+        assertEquals(listOf(WorkInfo.State.ENQUEUED) to 1, states("bedtime") to calls())
+    }
+
+    @Test
     fun `what was called off on a full phone doesn't come when there is room, though its time has come`() {
         Round.during = { throw AssertionError("it was called off") }
         plans.ask("soon") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().setInitialDelay(1, TimeUnit.SECONDS).build()) }.result.get()
@@ -295,6 +354,9 @@ class PlannedWorkTest {
         }
         plans.ask("long") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().addTag("long").build()) }
         await("the long one") { long.get() == 1 }
+        // As if it had begun again right after its last end.
+        ended(own.getWorkInfosForUniqueWork("long").get().single().id)
+        assertEquals(listOf(WorkInfo.State.RUNNING) to false, states("long") to owes())
         askForRounds()
         await("the first round") { rounds.get() == 1 }
         val round = own.getWorkInfosForUniqueWork("round").get().single().id
