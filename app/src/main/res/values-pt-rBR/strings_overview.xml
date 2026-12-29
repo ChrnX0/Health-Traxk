@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saúde geral: a aba que junta tudo o que o app tem das últimas quatro semanas, seja quem for que mediu, e a página de cada parte da saúde. Os nomes e as unidades do que outros apps contam estão em strings_health_connect.xml, e os das noites em strings_health_traxk.xml. -->
+<resources>
+    <!-- A aba -->
+    <string name="ov_title">Saúde geral</string>
+    <string name="ov_period">Últimas 4\u00A0semanas</string>
+    <string name="ov_reading">Lendo seus dados…</string>
+    <string name="ov_empty_title">Nada medido ainda</string>
+    <string name="ov_empty_body">Esta página junta tudo o que o app sabe de você. Use a pulseira ou traga o que outros apps têm pela Conexão Saúde.</string>
+    <string name="ov_empty_old">O que foi medido antes está na página de cada parte abaixo.</string>
+    <plurals name="ov_head_needs">
+        <item quantity="one">%1$s pede atenção</item>
+        <item quantity="many">%1$s pedem atenção</item>
+        <item quantity="other">%1$s pedem atenção</item>
+    </plurals>
+    <plurals name="ov_head_areas">
+        <item quantity="one">%1$d\u00A0área pede atenção</item>
+        <item quantity="many">%1$d\u00A0áreas pedem atenção</item>
+        <item quantity="other">%1$d\u00A0áreas pedem atenção</item>
+    </plurals>
+    <string name="ov_head_calm">Nada pede atenção</string>
+    <string name="ov_head_learning">Ainda são poucos dias para concluir</string>
+    <string name="ov_head_known">%1$d de %2$d áreas com dados</string>
+    <plurals name="ov_head_changed">
+        <item quantity="one">%1$d\u00A0mudou</item>
+        <item quantity="many">%1$d\u00A0mudaram</item>
+        <item quantity="other">%1$d\u00A0mudaram</item>
+    </plurals>
+
+    <!-- As partes da saúde -->
+    <string name="ov_area_sleep">Sono</string>
+    <string name="ov_area_heart">Coração</string>
+    <string name="ov_area_pressure">Pressão arterial</string>
+    <string name="ov_area_breathing">Respiração</string>
+    <string name="ov_area_movement">Movimento</string>
+    <string name="ov_area_fitness">Condicionamento</string>
+    <string name="ov_area_body">Peso e corpo</string>
+    <string name="ov_area_recovery">Estresse e recuperação</string>
+    <string name="ov_area_metabolism">Glicose e temperatura</string>
+    <string name="ov_area_food">Água e alimentação</string>
+    <string name="ov_area_mind">Bem-estar</string>
+
+    <!-- Como uma parte está -->
+    <string name="ov_state_attention">Pede atenção</string>
+    <string name="ov_state_changed">Mudou em 4\u00A0semanas</string>
+    <string name="ov_state_recommended">Dentro do recomendado</string>
+    <string name="ov_state_steady">Nada se destaca</string>
+    <string name="ov_state_learning">Ainda são poucos dias</string>
+    <string name="ov_state_missing">Sem dados nas últimas 4\u00A0semanas</string>
+
+    <!-- Os números que não têm nome em outro lugar -->
+    <string name="ov_n_heart_rate">Frequência média do dia</string>
+    <string name="ov_n_alerts">Avisos do coração</string>
+    <string name="ov_n_spo2_alerts">Avisos de oxigênio baixo</string>
+    <string name="ov_n_stress_alerts">Avisos de estresse alto</string>
+    <string name="ov_n_systolic">Primeiro número da pressão</string>
+    <string name="ov_n_diastolic">Segundo número da pressão</string>
+    <string name="ov_n_cpap_use">Uso do CPAP</string>
+    <string name="ov_n_cpap_events">Eventos por hora com o CPAP</string>
+    <string name="ov_n_movement">Movimento do braço</string>
+    <string name="ov_n_protein">Proteína</string>
+    <string name="ov_n_carbs">Carboidratos</string>
+    <string name="ov_n_symptoms">Sintomas</string>
+    <string name="ov_u_mmhg">%1$s\u00A0mmHg</string>
+    <string name="ov_u_grams">%1$s\u00A0g</string>
+    <string name="ov_u_of_five">%1$s\u00A0de\u00A05</string>
+    <string name="ov_u_of">%1$d\u00A0de\u00A0%2$d</string>
+    <plurals name="ov_u_days">
+        <item quantity="one">%1$s\u00A0dia</item>
+        <item quantity="many">%1$s\u00A0dias</item>
+        <item quantity="other">%1$s\u00A0dias</item>
+    </plurals>
+
+    <!-- Uma linha para uma parte, sob o nome dela e ao lado do número -->
+    <string name="ov_line_sleep">Média por noite; recomendado: 7\u00A0horas ou mais</string>
+    <string name="ov_line_active">Minutos ativos por semana; recomendado: 150 ou mais</string>
+    <string name="ov_line_pressure_high">Média em casa; alta a partir de 130/80</string>
+    <string name="ov_line_pressure_normal">Média em casa; o normal é abaixo de 130/80</string>
+    <string name="ov_line_pressure_open">Média em casa; faltam medidas para concluir</string>
+    <string name="ov_line_pressure_one">Só uma medida em casa; faltam outras para concluir</string>
+    <string name="ov_line_cpap">Noites com 4\u00A0horas de CPAP; uso regular: 7\u00A0em\u00A0cada\u00A010</string>
+    <string name="ov_line_resting">Coração em repouso; até 99\u00A0bpm é normal</string>
+    <string name="ov_line_oxygen" formatted="false">Oxigênio dormindo; pessoas saudáveis têm cerca de 96%</string>
+    <string name="ov_line_night">A última noite ficou longe do seu normal</string>
+    <string name="ov_line_average">%1$s: média de %2$s</string>
+    <string name="ov_line_days">%1$s: dias em 4\u00A0semanas</string>
+    <string name="ov_line_so_far">%1$s: hoje até agora</string>
+    <string name="ov_line_nothing">Só alguns dias por enquanto</string>
+
+    <!-- O que não pode esperar -->
+    <string name="ov_measured_at">Medida de %1$s: %2$s.</string>
+    <string name="ov_fever">Febre</string>
+    <string name="ov_fever_sub">Procure um médico agora se vier com confusão, dor de cabeça forte, pescoço duro, manchas na pele, falta de ar ou desmaio, ou se passar de 40\u00A0°C. Sem esses sinais, ligue para um médico se durar mais de 2\u00A0dias.</string>
+    <string name="ov_glucose_low">Glicose muito baixa</string>
+    <string name="ov_glucose_low_sub">Coma ou beba 15\u00A0g de açúcar de ação rápida, como meio copo de suco, e meça de novo em 15\u00A0minutos. Se continuar baixa, repita e procure atendimento. Com confusão, convulsão ou desmaio, ligue 192 (SAMU).</string>
+    <string name="ov_glucose_high">Glicose muito alta</string>
+    <string name="ov_glucose_high_sub">Meça de novo, beba água e siga o plano combinado com o seu médico. Com vômito, dor forte na barriga, respiração rápida, sonolência ou confusão, ligue 192 (SAMU) ou vá a um pronto-socorro.</string>
+
+    <!-- O que mudou -->
+    <string name="ov_changes">O que mudou</string>
+    <string name="ov_changes_sub">Últimas 4\u00A0semanas contra as 4\u00A0anteriores</string>
+    <string name="ov_changes_none">Nenhum número mudou com clareza.</string>
+    <plurals name="ov_compared">
+        <item quantity="one">%1$d\u00A0número comparado</item>
+        <item quantity="many">%1$d\u00A0números comparados</item>
+        <item quantity="other">%1$d\u00A0números comparados</item>
+    </plurals>
+    <string name="ov_compared_alike">%1$d sem diferença que dê para notar</string>
+    <string name="ov_compared_unknown">%1$d em que os dias variam demais para saber</string>
+    <string name="ov_changes_all">Ver todos os números comparados</string>
+    <string name="ov_changes_told">Mostrar só o que mudou</string>
+    <string name="ov_plot_less">menos</string>
+    <string name="ov_plot_more">mais</string>
+    <string name="ov_plot_how">Em cada desenho, o ponto é a diferença encontrada, e a linha em volta dele é onde ela deve estar. Dentro da faixa clara, ninguém notaria.</string>
+    <string name="ov_more_than">%1$s a\u00A0mais que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_less_than">%1$s a\u00A0menos que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_for_length">%1$s para o tamanho da noite</string>
+    <string name="ov_more_as_long">%1$s a\u00A0mais que em noites do mesmo tamanho das 4\u00A0semanas anteriores.</string>
+    <string name="ov_less_as_long">%1$s a\u00A0menos que em noites do mesmo tamanho das 4\u00A0semanas anteriores.</string>
+    <string name="ov_later_than">%1$s mais tarde que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_earlier_than">%1$s mais cedo que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_more_in">%1$s a\u00A0mais em %2$s.</string>
+    <string name="ov_less_in">%1$s a\u00A0menos em %2$s.</string>
+    <string name="ov_alike">Sem diferença que dê para notar.</string>
+    <string name="ov_unknown">Varia demais para saber se mudou.</string>
+    <string name="ov_few">Poucos dias para comparar.</string>
+
+    <!-- O que se recomenda a todo adulto -->
+    <string name="ov_advice">O que se recomenda a todo adulto</string>
+    <string name="ov_a_active">Minutos ativos por semana</string>
+    <string name="ov_a_strength">Dias de treino de força por semana</string>
+    <string name="ov_a_pressure">Pressão em casa</string>
+    <string name="ov_a_cpap">Noites com 4\u00A0horas ou mais de CPAP</string>
+    <string name="ov_a_resting">Coração em repouso</string>
+    <string name="ov_a_oxygen">Oxigênio dormindo</string>
+    <string name="ov_goal_sleep">7\u00A0horas ou mais</string>
+    <string name="ov_goal_active">150\u00A0minutos ou mais</string>
+    <string name="ov_goal_strength">2\u00A0dias ou mais</string>
+    <string name="ov_goal_pressure">Abaixo de 130/80</string>
+    <string name="ov_goal_cpap">7\u00A0noites em\u00A0cada\u00A010</string>
+    <string name="ov_v_met">Dentro do recomendado</string>
+    <string name="ov_v_close">Perto do recomendado</string>
+    <string name="ov_v_missed">Abaixo do recomendado</string>
+    <string name="ov_v_unknown">Ainda não dá para saber</string>
+    <string name="ov_v_above">Acima do normal</string>
+    <string name="ov_v_under">Abaixo do normal</string>
+
+    <!-- A página de uma parte -->
+    <string name="ov_said_active">Média de %1$s. Um minuto intenso conta como dois.</string>
+    <string name="ov_said_strength">Média de %1$s. Treino que você não registrou não entra na conta.</string>
+    <string name="ov_said_pressure">Média de %1$s (%2$s).</string>
+    <string name="ov_said_cpap_untold">De %1$s não há registro.</string>
+    <string name="ov_said_resting">Num adulto acordado, o normal vai de 50\u00A0a\u00A099\u00A0bpm. Se continuar assim, procure um médico.</string>
+    <string name="ov_said_oxygen" formatted="false">Pessoas saudáveis têm cerca de 96% dormindo. Confira com um oxímetro de dedo e, se continuar baixo, procure um médico.</string>
+    <string name="ov_said_not_sure">O que foi medido ainda não basta para ter certeza.</string>
+    <string name="ov_said_steady">Nada mudou com clareza em relação às 4\u00A0semanas anteriores.</string>
+    <string name="ov_said_learning">Cada número abaixo já mostra o que foi medido.</string>
+    <string name="ov_mean_of">Média de %1$s</string>
+    <string name="ov_limit_least">Linha tracejada: %1$s, o mínimo recomendado</string>
+    <string name="ov_limit_normal">Linha tracejada: %1$s, onde acaba o normal</string>
+    <string name="ov_limit_told">Linha tracejada: %1$s, onde o app avisa</string>
+    <string name="ov_others">De outras fontes</string>
+    <string name="ov_old">Último registro</string>
+    <string name="ov_lacking">Ainda sem dados</string>
+    <string name="ov_lacking_sub">O que for registrado entra aqui sozinho.</string>
+    <plurals name="count_symptoms">
+        <item quantity="one">%1$d\u00A0sintoma</item>
+        <item quantity="many">%1$d\u00A0sintomas</item>
+        <item quantity="other">%1$d\u00A0sintomas</item>
+    </plurals>
+    <string name="ov_more">Mais sobre isto</string>
+    <string name="ov_from_diary">Do seu diário</string>
+    <string name="ov_from_app">Deste app</string>
+    <string name="ov_links">Mais análises</string>
+
+    <!-- O que traz os dados de uma parte que não tem nenhum -->
+    <string name="ov_bring_sleep">Durma com a pulseira.</string>
+    <string name="ov_bring_wear">Use a pulseira de dia e de noite.</string>
+    <string name="ov_bring_pressure">Meça em casa com um medidor.</string>
+    <string name="ov_bring_breathing">Durma com a pulseira ou traga o CPAP.</string>
+    <string name="ov_bring_movement">Use a pulseira durante o dia.</string>
+    <string name="ov_bring_fitness">Grave um treino.</string>
+    <string name="ov_bring_body">Suba numa balança ou escreva o seu peso.</string>
+    <string name="ov_bring_other">Traga de outro app pela Conexão Saúde.</string>
+    <string name="ov_bring_mind">Responda ao diário matinal do app.</string>
+
+    <!-- Como é calculado -->
+    <string name="ov_how_all">Esta página junta tudo o que o app tem: a pulseira, a balança, o medidor de pressão, o CPAP, o que você escreve e o que outros apps enviam pela Conexão Saúde. Um tipo novo de dado entra sozinho na parte dele.</string>
+    <string name="ov_how_lead">Quando vários medem a mesma coisa, vale quem mediu mais dias, e os aparelhos deste app vêm primeiro a partir de %1$s. Nada é somado entre eles.</string>
+    <string name="ov_how_attention">Uma parte pede atenção quando algo está com certeza abaixo do que se recomenda a todo adulto, ou quando uma medida não pode esperar.</string>
+    <string name="ov_how_mean">As médias juntam todos os dias medidos nas últimas 4\u00A0semanas, e o de hoje só entra depois de acabar quando o número soma o dia inteiro.</string>
+    <string name="ov_how_change">O que mudou é comparado com as 4\u00A0semanas anteriores, dia de trabalho com dia de trabalho e folga com folga, sem os dias que você marcou como incomuns. Cada período precisa de pelo menos %1$s.</string>
+    <string name="ov_how_drawing">Cada desenho mostra os dias das últimas 8\u00A0semanas. O fundo claro marca as 4\u00A0últimas, e a linha cheia é a média.</string>
+    <string name="ov_how_sleep">A Academia Americana de Medicina do Sono recomenda a adultos 7\u00A0horas ou mais de sono por noite (Watson e colegas, 2015).</string>
+    <string name="ov_how_resting">Acordado e em repouso, o normal de um adulto é de 50\u00A0a\u00A099\u00A0bpm (Sociedade Brasileira de Cardiologia, 2022). Dormindo o coração bate mais devagar, por isso aqui só vale o limite de cima.</string>
+    <string name="ov_how_oxygen" formatted="false">Em 350\u00A0pessoas saudáveis, o oxigênio dormindo ficou em 96,5% na média (Gries e Brooks, 1996). A pulseira não é um oxímetro médico, por isso o app só avisa quando a média está com certeza abaixo de 90%.</string>
+    <string name="ov_how_cpap">Uso regular, de 4\u00A0horas ou mais em 7\u00A0de cada 10\u00A0noites, é o que o sistema de saúde dos Estados Unidos pede de quem usa CPAP (American Thoracic Society, 2013).</string>
+    <string name="ov_how_fever">Febre aqui é 37,8\u00A0°C ou mais, o limite para a axila.</string>
+    <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
+    <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
+    <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
+</resources>

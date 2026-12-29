@@ -22,8 +22,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Hearing which TVs announce themselves, which Android 14 does by itself. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" android:maxSdkVersion="33" />
-    <!-- In-app updates from the project's GitHub releases (CI builds only); the system still asks. -->
+    <!-- The app updating itself out of the project's GitHub releases, on a tap. Android asks once more for each version where it sees fit. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Calls on the band: ringing state, caller number and name, reject from the band. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -256,7 +257,7 @@
             tools:ignore="ExportedContentProvider" />
 
         <receiver
-            android:name=".update.InstallResultReceiver"
+            android:name=".update.InstallerReceiver"
             android:exported="false" />
         <receiver
             android:name=".service.WorkoutNotification$Dismissed"

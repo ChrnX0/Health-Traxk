@@ -159,8 +159,8 @@
     <string name="omron_send">Enviar à Conexão Saúde</string>
     <string name="omron_send_missing">Falta permitir: %1$s</string>
     <string name="omron_together">Todos juntos</string>
-    <string name="omron_why_together">Aqui estão juntos o que os seus aparelhos mediram e o que outros apps gravaram, cada medida uma vez só. Nada disso entra nos números, notas ou tendências da pulseira. Só o peso é usado em outro lugar do app: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
-    <string name="omron_why_apart">O que os seus aparelhos mediram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso é usado em outro lugar do app: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
+    <string name="omron_why_together">Aqui estão juntos o que os seus aparelhos mediram e o que outros apps gravaram, cada medida uma vez só. Nada disso entra nos números, notas ou tendências da pulseira. A aba Saúde põe tudo lado a lado e diz de onde veio cada número. Só o peso vai para a pulseira: o último medido vale no seu perfil e nela, até você digitar outro.</string>
+    <string name="omron_why_apart">O que os seus aparelhos mediram fica separado aqui e nunca entra nos números, notas ou tendências da pulseira. A aba Saúde põe tudo lado a lado e diz de onde veio cada número. Só o peso vai para a pulseira: o último medido vale no seu perfil e nela, até você digitar outro.</string>
     <string name="omron_flagged">com aviso do medidor</string>
     <string name="omron_irregular">O medidor notou batimentos irregulares nesta medida. Se isso se repetir, conte ao seu médico.</string>
     <string name="omron_moved">Houve movimento durante a medida, e isso muda o resultado.</string>

@@ -98,6 +98,8 @@ import club.touchtech.openmemeband.ui.ribbon.RibbonLegend
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.update.UpdateCard
+import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -189,12 +191,14 @@ internal fun NewTodayTab(
     val modes = modesToday()
     val mending by HealthStore.get(context).damaged.state.collectAsStateWithLifecycle()
     val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
+    val tellsOfUpdate by context.updater.showsCard.collectAsStateWithLifecycle()
     TabScreen {
         item(key = "date") {
             DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
         unsaved?.let { state -> item(key = "unsaved") { UnsavedCard(state) } }
         mending?.let { state -> item(key = "history") { HistoryCard(state) } }
+        if (tellsOfUpdate) item(key = "update") { UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) } }
         if (newHrvScale == true) item(key = "hrvScale") { NewHrvScaleCard(onExplain = { sheet = TodaySheet.HRV }, vm::closeNewHrvScale) }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
