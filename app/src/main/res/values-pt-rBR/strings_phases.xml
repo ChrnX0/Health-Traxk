@@ -1147,7 +1147,8 @@
     <string name="traxk_adjust_pick">Escolher a hora</string>
     <string name="sleep_in_parts">Em %1$d partes, a maior de %2$s</string>
     <string name="sleep_same_day">Sono de %1$s</string>
-    <string name="sleep_no_stages_period">As noites daqui vieram sem os estágios do sono, então não dá para saber quanto você dormiu.</string>
+    <string name="sleep_no_stages_title">Noites sem os estágios do sono</string>
+    <string name="sleep_no_stages_period">Sem eles não dá para saber quanto você dormiu.</string>
     <string name="traxk_report_no_grade">sem nota</string>
     <string name="traxk_symptom_ahead">Esse horário ainda não chegou. Escolha quando começou.</string>
     <string name="traxk_pause_already">Esses dias já estão pausados.</string>

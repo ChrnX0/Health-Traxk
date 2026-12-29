@@ -68,7 +68,7 @@
     <string name="ux_explore_thirds">Compara o terço de dias mais alto com o terço mais baixo.</string>
     <string name="ux_rules_ready">Prontas para usar</string>
     <string name="ux_rules_ready_sub">Toque para ligar. Depois dá para trocar as palavras.</string>
-    <string name="ux_rules_empty_title">O app decide o que chega ao seu pulso</string>
+    <string name="ux_rules_empty_title">Nenhuma regra ainda</string>
     <string name="ux_symptom_now">O que você está sentindo?</string>
     <string name="ux_symptom_again">Anotar de novo</string>
     <string name="ux_symptom_other">Outro sintoma</string>

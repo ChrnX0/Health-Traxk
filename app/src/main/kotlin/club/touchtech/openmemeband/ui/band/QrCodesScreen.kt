@@ -146,7 +146,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
             if (apps != null && app == null) item(key = "install") { InstallCard(bundled, busy = working) { files.installBundled(bundled, Route.QrCodes) } }
             if (reading) item(key = "reading") { ReadingRow() }
             if (codes.isEmpty()) {
-                item(key = "empty") { EmptyCard() }
+                item(key = "empty") { NoCodes() }
             } else {
                 item(key = CODES) {
                     val reorder = rememberReorderScroll(list, CODES)
@@ -305,7 +305,7 @@ internal fun InstallCard(
 }
 
 @Composable
-private fun EmptyCard() {
+private fun NoCodes() {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(horizontal = 24.dp, vertical = 32.dp),

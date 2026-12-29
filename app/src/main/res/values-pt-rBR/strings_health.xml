@@ -23,9 +23,9 @@
     <string name="today_of_hours">de %1$d\u00A0h</string>
     <string name="today_of_steps">de %1$s passos</string>
     <string name="today_of_km">de %1$d\u00A0km</string>
-    <string name="today_headline_no_goals">Escolha até três metas diárias.</string>
-    <string name="today_headline_nothing_yet">Aguardando as medições da pulseira.</string>
-    <string name="today_headline_no_data">Sem dados neste dia.</string>
+    <string name="today_headline_no_goals">Escolha até três metas diárias</string>
+    <string name="today_headline_nothing_yet">Aguardando as medições da pulseira</string>
+    <string name="today_headline_no_data">Sem dados neste dia</string>
     <string name="today_headline_all_met">Metas do dia atingidas</string>
     <string name="today_headline_past">%1$d de %2$d metas atingidas</string>
     <string name="today_done_calories">Meta de calorias atingida.</string>

@@ -22,7 +22,8 @@
         <item quantity="many">%1$,d\u00A0dias com leitura</item>
         <item quantity="other">%1$,d\u00A0dias com leitura</item>
     </plurals>
-    <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
+    <string name="disc_empty_title">Sem noites ainda</string>
+    <string name="disc_empty">Durma com a pulseira e sincronize. O que o app descobrir nas suas noites aparece aqui.</string>
     <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Seu normal</string>
     <string name="disc_usual_intro">A última noite contra as suas %1$d\u00A0semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>

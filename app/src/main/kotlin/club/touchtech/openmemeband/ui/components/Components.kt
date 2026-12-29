@@ -200,6 +200,18 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
     }
 }
 
+/** What stands where there is nothing to show: what is missing and, in [notes] under it, what brings it or why it isn't there. */
+@Composable
+fun EmptyCard(title: String, vararg notes: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+        notes.forEach { if (it != null) Text(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+    }
+}
+
 /** Two fields side by side, or one under the other where one of [texts], in [style], would be cut or split. [inset] is what a field holds beside its text. */
 @Composable
 internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inset: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {

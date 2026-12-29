@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure.LeftOut
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -217,7 +218,7 @@ private fun SoFar(name: Int, there: Int, needed: Int) = BothEnds(
 /** The averages of each day, or in a year of each week, and what the readings behind them say together. */
 @Composable
 private fun ChartCard(seen: PressureReadings.Seen, reach: Reach) {
-    if (seen.places.isEmpty()) return SettingsCard(stringResource(R.string.hcx_nothing_here)) {}
+    if (seen.places.isEmpty()) return EmptyCard(stringResource(R.string.hcx_nothing_here))
     SettingsCard(null) {
         val average = seen.average
         if (average == null) {

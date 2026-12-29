@@ -107,6 +107,7 @@ import club.touchtech.openmemeband.ui.bandsettings.DragHandle
 import club.touchtech.openmemeband.ui.bandsettings.ReorderColumn
 import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
@@ -791,16 +792,6 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
 /** A day without readings, and where the band was, when it says so. */
 @Composable
 internal fun EmptyDay(d: DayData) {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)
-        if (d.explained) {
-            d.missing.forEach { Text(it.lineText(d.daySeconds), style = Omb.text.body, color = c.textSecondary) }
-        } else {
-            Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
-        }
-    }
+    val why = if (d.explained) d.missing.map { it.lineText(d.daySeconds) } else listOf(stringResource(R.string.h_no_data_body))
+    EmptyCard(stringResource(R.string.h_no_data_title), *why.toTypedArray())
 }

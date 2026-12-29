@@ -235,7 +235,7 @@
     <string name="h_workouts">Workouts</string>
     <string name="h_never_synced">Not synced yet</string>
     <string name="h_no_data_title">Nothing for this day</string>
-    <string name="h_no_data_body">Steps, heart rate, stress and SpO₂ come off the band when it syncs: after connecting, when you open this tab (at most every 5\u00A0minutes) and every hour.</string>
+    <string name="h_no_data_body">The data shows up here after the band syncs.</string>
     <string name="h_steps_of">of %1$s steps</string>
     <string name="h_distance">Distance</string>
     <string name="h_steps_by_hour">Steps by hour</string>

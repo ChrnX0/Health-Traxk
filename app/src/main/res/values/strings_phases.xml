@@ -1141,7 +1141,8 @@
     <string name="traxk_adjust_pick">Pick the time</string>
     <string name="sleep_in_parts">In %1$d stretches, the longest %2$s</string>
     <string name="sleep_same_day">Sleep of %1$s</string>
-    <string name="sleep_no_stages_period">The nights here came without sleep stages, so how long you slept isn’t known.</string>
+    <string name="sleep_no_stages_title">Nights without sleep stages</string>
+    <string name="sleep_no_stages_period">Without them, how long you slept isn’t known.</string>
     <string name="traxk_report_no_grade">no grade given</string>
     <string name="traxk_symptom_ahead">This time hasn’t come yet. Pick when it started.</string>
     <string name="traxk_pause_already">These days are already paused.</string>
