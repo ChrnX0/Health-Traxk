@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,10 +40,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.bandManager
-import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.ui.components.ChartScrub
@@ -73,12 +68,6 @@ import java.util.Locale
 @Composable
 @ReadOnlyComposable
 internal fun uiLocale(): Locale = LocalConfiguration.current.locales[0]
-
-@Composable
-internal fun bandConnected(): Boolean {
-    val link by LocalContext.current.bandManager.link.collectAsStateWithLifecycle()
-    return link is LinkState.Connected
-}
 
 /** "7h 24m" / "28m", as the designs write durations. */
 @Composable

@@ -164,6 +164,7 @@
     <string name="band_reading">Lendo…</string>
     <string name="band_connect_to_read">Conecte para consultar</string>
     <string name="band_not_connected">Pulseira desconectada</string>
+    <string name="band_still_connecting">Conectando à pulseira. Tente de novo em instantes.</string>
     <string name="band_row_alerts">Alertas e chamadas</string>
     <string name="band_row_faces">Mostradores e apps</string>
     <string name="band_row_weather">Clima e música</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Labelled
@@ -55,6 +56,8 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         ),
     ) { mutableStateListOf() }
     var savedAt by remember { mutableLongStateOf(prefs.getLong("started", 0L)) }
+    // Its own, for the page behind it asks for none while it shows another day.
+    LiveWatch(health, connected)
 
     LaunchedEffect(running) {
         while (running) {
@@ -81,7 +84,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
                 posture, enabled = !running && seconds == 0,
             ) { posture = it }
         }
-        if (!connected) BodyNote(stringResource(R.string.phase9_rest_disconnected))
+        if (!connected) BodyNote(awayText(R.string.begin_no_band))
         val done = !running && seconds >= 60
         val summary = if (startedWall > 0L) RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples) else null
         SettingsCard(stringResource(R.string.phase9_rest_timer, seconds)) {

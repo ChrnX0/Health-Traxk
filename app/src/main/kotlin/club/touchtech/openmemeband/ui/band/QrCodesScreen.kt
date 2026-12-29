@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.band
 
-import androidx.annotation.StringRes
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -203,7 +202,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
         EditSheet(
             code = code,
             canShow = app != null && connected,
-            why = if (!connected) R.string.qrc_show_offline else R.string.qrc_show_no_app,
+            why = if (connected) stringResource(R.string.qrc_show_no_app) else awayText(R.string.qrc_show_offline),
             onShow = { vm.showOnBand(code) },
             onSave = { name -> vm.rename(code, name) },
             onDelete = { vm.delete(code) },
@@ -382,7 +381,9 @@ internal fun BandAppGroup(
 // ------------------------------------------------------------------ Sheets
 
 @Composable
-private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun EditSheet(
+    code: SavedCode, canShow: Boolean, why: String, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
+) {
     val c = Omb.colors
     var name by rememberSaveable { mutableStateOf(code.name) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -402,7 +403,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
             enabled = canShow,
             icon = R.drawable.ic_watch,
         )
-        if (!canShow) Footnote(stringResource(why))
+        if (!canShow) Footnote(why)
         SheetFoot(
             stringResource(R.string.qrc_save),
             {

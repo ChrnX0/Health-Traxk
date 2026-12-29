@@ -348,7 +348,9 @@ internal fun FirmwareMapPage() {
 
     PushedScreen(stringResource(R.string.traxk_fwmap_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_fwmap_intro)) }
-        if (firmwares?.isEmpty() == true) item { Footnote(stringResource(R.string.traxk_fwmap_empty)) }
+        if (firmwares?.isEmpty() == true) {
+            item { Footnote(stringResource(if (bandConnected() || bandOnTheWay()) R.string.traxk_fwmap_soon else R.string.traxk_fwmap_empty)) }
+        }
         firmwares?.forEach { firmware ->
             item {
                 val resources = LocalResources.current

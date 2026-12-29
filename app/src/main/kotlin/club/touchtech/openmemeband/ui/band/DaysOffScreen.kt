@@ -192,7 +192,12 @@ internal fun daysOffStatus(vm: DaysOffViewModel): String {
     val onBand = remember(changed) { DaysOffStore.onBand(context) }
     return when (state) {
         DaysOffFeed.State.OFF -> stringResource(R.string.daysoff_state_off)
-        DaysOffFeed.State.UNKNOWN -> stringResource(R.string.daysoff_state_unknown)
+        // The band tells it with its alarms, a moment after it connects.
+        DaysOffFeed.State.UNKNOWN -> when (rememberListPhase(link, ready = true, loaded = false).first) {
+            ListPhase.LOADING -> stringResource(R.string.set_reading)
+            ListPhase.DIDNT_ANSWER -> stringResource(R.string.control_not_answered)
+            else -> awayText(R.string.daysoff_state_unknown)
+        }
         DaysOffFeed.State.NOT_OFFERED -> stringResource(R.string.daysoff_state_not_offered)
         DaysOffFeed.State.WAITING -> stringResource(
             when {

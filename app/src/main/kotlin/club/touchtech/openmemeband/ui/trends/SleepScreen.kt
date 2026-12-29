@@ -42,6 +42,7 @@ import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
@@ -202,7 +203,6 @@ import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.NightLightCard
-import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock

@@ -418,6 +418,7 @@
     <string name="bandsettings_nav_body_missing">O miniapp de navegação não está na pulseira. Instale-o para ver as rotas no pulso.</string>
     <string name="bandsettings_nav_body_unknown">Conecte a pulseira para ver se o Navegação está instalado nela.</string>
     <string name="bandsettings_nav_body_checking">Conferindo se o Navegação está na pulseira.</string>
+    <string name="bandsettings_nav_body_connecting">Assim que conectar, o app confere se o Navegação está na pulseira.</string>
     <string name="bandsettings_nav_body_missing_no_file">O miniapp de navegação está ausente. Instale omb-nav.rpk em Mostradores e apps.</string>
     <string name="bandsettings_nav_body_no_access">Permita o acesso às notificações para o app ler as rotas do Maps.</string>
     <string name="bandsettings_nav_body_off">As rotas não estão sendo enviadas.</string>

@@ -100,6 +100,23 @@ class WeatherInUseTest : RealUse() {
         assertWrist("São Paulo", 31)
     }
 
+    /** "The band is disconnected" left out what comes next: it goes there by itself. */
+    @Test
+    fun `weather fetched with the band away is said to go to it later, and goes`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        go(Route.WeatherMusic)
+        band.carryAway()
+        outOfReach()
+        sky[here] = 31
+        tap("Enviar agora")
+        assertSees("Clima atualizado aqui. Vai para a pulseira quando ela conectar.")
+        assertWrist("São Paulo", 28)
+        band.turnOn()
+        assertWrist("São Paulo", 31)
+    }
+
     @Test
     fun `weather that was switched off is gone from the wrist`() {
         use()

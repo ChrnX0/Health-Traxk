@@ -295,9 +295,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
         TodaySheet.GOALS -> DailyGoalsSheet(vm, onDismiss = close)
         TodaySheet.RESTING -> {
             val link by vm.link.collectAsStateWithLifecycle()
-            val day by health.day.collectAsStateWithLifecycle()
-            val today by health.today.collectAsStateWithLifecycle()
-            RestingSessionSheet(health, link is LinkState.Connected && day == today, onDismiss = close)
+            RestingSessionSheet(health, link is LinkState.Connected, onDismiss = close)
         }
         TodaySheet.ROUTINE -> BedtimeRoutineSheet(health, onDismiss = close)
         TodaySheet.REPORT -> HealthReportSheet(health, onDismiss = close)

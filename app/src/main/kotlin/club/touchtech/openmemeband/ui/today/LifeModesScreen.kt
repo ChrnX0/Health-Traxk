@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -216,7 +217,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     PillButton(
                         stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, enabled = connected && !elsewhere && !busy,
                     )
-                    if (!connected) BodyNote(stringResource(R.string.band_not_connected))
+                    if (!connected) BodyNote(awayText(R.string.band_not_connected))
                     if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
                     TextButton(onClick = { features.changeMode { forget(owed) } }, Modifier.inLine(), enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }

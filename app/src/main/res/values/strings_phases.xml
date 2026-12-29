@@ -269,7 +269,6 @@
     <string name="phase9_rest_posture">Posture</string>
     <string name="phase9_rest_sitting">Sitting</string>
     <string name="phase9_rest_lying">Lying down</string>
-    <string name="phase9_rest_disconnected">Connect the band and select today to start.</string>
     <string name="phase9_rest_timer">%1$d of 60\u00A0seconds</string>
     <string name="phase9_rest_updates">Seconds with a reading: %1$d</string>
     <string name="phase9_rest_start">Start</string>
@@ -376,7 +375,7 @@
     <string name="vib_title">Vibration by type of alert</string>
     <string name="vib_row_sub">For each type of alert, with rhythms you make</string>
     <string name="weather_failed">Couldn’t get the weather. Check the internet and try again.</string>
-    <string name="weather_updated_offline">Weather updated here; not connected to the band.</string>
+    <string name="weather_updated_offline">Weather updated here. It goes to the band when it connects.</string>
     <string name="weather_sent">Weather sent.</string>
     <string name="vib_intro">Pick how the band vibrates for each type of alert. The band has no setting per app.</string>
     <string name="vib_saving">Saving to the band…</string>
@@ -871,6 +870,7 @@
     <string name="traxk_fwmap_row_sub">Features and measurements, by firmware</string>
     <string name="traxk_fwmap_intro">Recorded from real answers, for each model and firmware version this app has connected to.</string>
     <string name="traxk_fwmap_empty">Nothing recorded yet. Connect the band and wait a minute.</string>
+    <string name="traxk_fwmap_soon">Nothing recorded yet. Keep the band connected for a minute.</string>
     <string name="traxk_fwmap_yes">Answered</string>
     <string name="traxk_fwmap_no">Refused or no answer</string>
     <string name="traxk_fwmap_never">Not asked on this model</string>
