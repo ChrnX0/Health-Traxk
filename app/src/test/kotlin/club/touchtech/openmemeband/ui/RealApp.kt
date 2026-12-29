@@ -761,7 +761,11 @@ abstract class RealApp {
         val c = it.config
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
-    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields() + silentTitles()
+
+    /** Titles that whoever goes from one to the next never gets to: what is marked as one has no words of its own. */
+    private fun silentTitles(): List<String> = nodes().filter { SemanticsProperties.Heading in it.config && words(it).isBlank() && it.size.width > 0 }
+        .map { "a title at ${it.boundsInRoot}, after '${before(it)}'" }
 
     private val screenReader by lazy { shadowOf(app.getSystemService(AccessibilityManager::class.java)) }
 

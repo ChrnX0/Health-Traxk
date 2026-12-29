@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes
@@ -148,6 +151,14 @@ abstract class WholeTexts : RealUse() {
 
     /** What is wrong with the texts of this page while no finger is on it. */
     protected fun still(): List<String> = badTexts() + unreadTexts() + scraps()
+
+    /** What is wrong, besides what is [known], with what each chart of this page says while a finger is on it: that lies over the chart, and may hide a part of it. */
+    protected fun badTips(known: Collection<String>): List<String> =
+        nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }.flatMap {
+            it.action()
+            settle(240)
+            badTexts() - known.toSet()
+        }.distinct().map { "with a chart held $it" }
 
     /** In two languages, at each of the [sizes]: what is wrong after each, as [look] tells it. */
     protected fun atEverySize(look: () -> List<String>) {

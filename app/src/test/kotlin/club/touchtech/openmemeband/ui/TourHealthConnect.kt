@@ -33,7 +33,8 @@ internal class TourHealthConnect(context: Context) : HealthConnectAccess(context
     private val permissions = FakePermissionController(grantAll = false).apply {
         replaceGrantedPermissions(HealthConnectExport.PERMISSIONS.filterTo(HashSet()) { "NUTRITION" !in it && "GLUCOSE" !in it && "WRITE_BASAL" !in it })
     }
-    private val fake by lazy { FakeHealthConnectClient(own, permissionController = permissions).also { runBlocking { it.fill() } } }
+    // TOUR_ALONE is for the pages of somebody who has no other app.
+    private val fake by lazy { FakeHealthConnectClient(own, permissionController = permissions).also { if (System.getenv("TOUR_ALONE") == null) runBlocking { it.fill() } } }
 
     override fun client() = if (refuses) error("made up") else fake
     override fun availability() = HealthConnectExport.Availability.AVAILABLE
