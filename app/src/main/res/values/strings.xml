@@ -123,7 +123,9 @@
     <string name="feat_weather_search_button">Search</string>
     <string name="feat_weather_search_failed">Couldn’t search. Check the internet and try again.</string>
     <string name="feat_weather_no_results">No places found.</string>
-    <string name="fa_none">None.</string>
+    <string name="fa_none_sub">What you install appears here.</string>
+    <string name="fa_no_apps">No apps installed</string>
+    <string name="fa_no_faces">No watch faces installed</string>
     <string name="fa_faces">Watch faces</string>
     <string name="fa_use">Use</string>
     <string name="fa_remove">Remove</string>
@@ -132,14 +134,15 @@
     <string name="fa_remove_app_q">Remove “%1$s” from the band?</string>
     <string name="nr_no_rules">No rules</string>
     <string name="wc_title">World clocks</string>
-    <string name="wc_none">No world clocks yet.</string>
+    <string name="wc_none">No world clocks</string>
+    <string name="wc_none_sub">Add a city and see its time on the band.</string>
     <string name="wc_add">Add city</string>
     <string name="wc_remove">Remove</string>
     <string name="rem_weekly">Weekly</string>
     <string name="rem_monthly">Monthly</string>
     <string name="rem_yearly">Yearly</string>
-    <string name="alarms_title">Alarms on the band</string>
-    <string name="alarms_none">No alarms yet.</string>
+    <string name="alarms_none">No alarms on the band</string>
+    <string name="alarms_none_sub">Create one and the band vibrates at that time, even away from the phone.</string>
     <string name="alarms_new">New alarm</string>
     <string name="alarms_edit">Edit alarm</string>
     <string name="alarms_once">Once</string>
@@ -178,6 +181,7 @@
     <string name="prof_goal_alert">Vibrate when a goal is reached</string>
     <string name="prof_invalid">Check the values: height 100–250\u00A0cm, weight 20–300\u00A0kg, and goals above 0 but at most %1$s\u00A0steps, %2$s\u00A0kcal and %3$s\u00A0standing hours.</string>
     <string name="set_hr_title">Heart rate</string>
+    <string name="set_measuring">Measuring</string>
     <string name="set_hr_on">Measure through the day</string>
     <string name="set_hr_interval">How often</string>
     <string name="set_hr_smart">Smart</string>
@@ -186,6 +190,7 @@
     <string name="set_hr_high_sub">When resting above the limit below</string>
     <string name="set_hr_workout_sub">During a workout, above this rate</string>
     <string name="set_hr_low">Alert on low heart rate</string>
+    <string name="set_alert_limit">Limit</string>
     <string name="set_hr_alerts_stopped">Alerts stopped</string>
     <string name="set_hr_alerts_rare">The band gives no high or low heart rate alerts when it measures every %1$d\u00A0min</string>
     <string name="set_hr_alerts_unmeasured">The band gives no high or low heart rate alerts without measuring through the day</string>

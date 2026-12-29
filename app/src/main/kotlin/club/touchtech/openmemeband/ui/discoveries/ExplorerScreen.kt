@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.DataTableSheet
@@ -148,7 +149,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.explore_title), onBack = { navigator.back() }) {
         item(key = "choose") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                EvenColumns(most = 2, gap = 10.dp) {
+                EvenColumns(most = 2, gap = CARD_GAP) {
                     MeasureField(stringResource(R.string.ux_explore_first), first) { picking = 1 }
                     MeasureField(stringResource(R.string.ux_explore_second), second) { picking = 2 }
                 }

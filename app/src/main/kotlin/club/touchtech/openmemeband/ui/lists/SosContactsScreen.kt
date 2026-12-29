@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.ui.band.ListStateCard
 import club.touchtech.openmemeband.ui.band.rememberConnectAction
 import club.touchtech.openmemeband.ui.band.rememberListPhase
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -100,14 +101,14 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
     ) {
         when {
             phase != ListPhase.READY || read == null -> item {
-                ListStateCard(stringResource(R.string.sos_title), phase, onConnect = connect) {
+                ListStateCard(phase, onConnect = connect) {
                     vm.refresh()
                     retry()
                 }
             }
             // The entry row is hidden for such a band, but the search and old links still lead here.
             s == null -> item {
-                BandCard(stringResource(R.string.sos_title)) {
+                BandCard(null, where = null) {
                     BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.alerts_state_not_offered), stringResource(R.string.sos_not_offered_sub), null) {}
                 }
             }
@@ -129,7 +130,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                 item { SectionTitle(stringResource(R.string.sos_contacts)) }
                 item {
                     if (s.contacts.isEmpty()) {
-                        Footnote(stringResource(R.string.sos_no_contacts))
+                        EmptyCard(stringResource(R.string.sos_no_contacts), stringResource(R.string.sos_no_contacts_sub))
                     } else {
                         RowGroup {
                             s.contacts.forEachIndexed { i, contact ->

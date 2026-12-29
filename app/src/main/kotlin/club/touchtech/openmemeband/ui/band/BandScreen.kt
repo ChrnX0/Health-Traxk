@@ -344,7 +344,7 @@ internal fun FacesTile(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         TextWithIcon(R.drawable.ic_nav_band, c.primary, stringResource(R.string.band_row_faces), Omb.text.chip, c.text, Modifier.nameOfCell()) { TileChevron(c.textSecondary) }
-        Row(
+        if (faces != null) Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -352,7 +352,7 @@ internal fun FacesTile(
             if (preview != null || tones.isNotEmpty()) {
                 FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp, tones = tones)
             }
-            if (faces != null) FigureText(
+            FigureText(
                 current?.let { faceName(it) },
                 Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
                 c.text,

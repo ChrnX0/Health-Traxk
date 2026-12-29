@@ -11,7 +11,6 @@ import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureText
-import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -68,11 +67,11 @@ import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.NoDataCard
+import club.touchtech.openmemeband.ui.today.PartLine
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.StatCard
-import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.shortDay
@@ -189,12 +188,9 @@ internal fun LazyListScope.sleepPeriod(
                 }
             }
             val naps: @Composable (Modifier) -> Unit = { m ->
-                StatCard(
-                    R.drawable.ic_bedtime,
-                    stringResource(R.string.sleep_naps),
-                    counted(R.plurals.sleep_naps_count, totalNaps, hm(totalNapMin)),
-                    m,
-                )
+                StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_naps), hm(totalNapMin), m) {
+                    Text(counted(R.plurals.sleep_naps_count, totalNaps), style = Omb.text.meta, color = Omb.colors.textSecondary)
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {
@@ -391,20 +387,11 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages, usual: Map<Slee
     DetailCard {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_complete_stages, counted(R.plurals.count_nights, averages.nights)), style = Omb.text.rowSub, color = c.textSecondary)
-        ShareBar(entries.map { it.second.toFloat() to looks.getValue(it.first).color }, 16.dp, 3.dp, roundEach = false)
+        ShareBar(entries.map { it.second.toFloat() to looks.getValue(it.first).color })
         EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp) {
             entries.forEach { (stage, min) ->
                 val look = looks.getValue(stage)
-                val pct = percents.getValue(stage)
-                val name = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold)
-                Row(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OnFirstLine(name) { Swatch(look.color, size = 14.dp) }
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(look.label), style = name, color = c.text)
-                        Text("${hm(min)}\u00A0· $pct%", style = Omb.text.meta, color = c.textSecondary)
-                        usual[stage]?.let { StagePlace(min, it) }
-                    }
-                }
+                PartLine(stringResource(look.label), look.color, "${hm(min)}\u00A0· ${percents.getValue(stage)}%") { usual[stage]?.let { StagePlace(min, it) } }
             }
         }
         if (usual.isNotEmpty()) Column {

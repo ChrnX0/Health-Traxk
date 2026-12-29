@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -63,7 +64,6 @@ import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TickRow
 import club.touchtech.openmemeband.ui.components.WayOut
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.control.momentText
@@ -217,7 +217,7 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
                             if (s.sent > 0f) {
                                 LinearProgressIndicator({ s.sent }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
                             }
-                            PillButton(stringResource(R.string.cancel), vm::stop, Modifier.inLine(), style = PillStyle.TEXT)
+                            LineButton(stringResource(R.string.cancel), vm::stop)
                         }
                         else -> {
                             BodyNote(stringResource(R.string.traxk_move_send_body))

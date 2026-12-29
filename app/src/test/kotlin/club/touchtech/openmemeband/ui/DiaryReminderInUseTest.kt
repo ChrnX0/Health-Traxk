@@ -215,7 +215,7 @@ class DiaryReminderInUseTest : LitDays() {
         assertFalse(sees(NAME))
         type("Buscar qualquer ajuste", "como dormi")
         assertSees(NAME)
-        assertSees("Até agora, sua pulseira não ofereceu este ajuste.")
+        assertSees("Até agora, sua pulseira não ofereceu este ajuste")
         go(Route.SettingsSub(SettingsPage.SLEEP_TRACKING))
         assertSees("Celular na hora de dormir")
         assertFalse(sees(NAME))

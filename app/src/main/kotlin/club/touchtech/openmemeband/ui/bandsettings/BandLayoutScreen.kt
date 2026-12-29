@@ -32,20 +32,22 @@ import club.touchtech.openmemeband.protocol.features.BandMenu.Place
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.WorkoutList
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.ListName
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NamedList
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BandSettingCard
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
 
@@ -230,46 +232,48 @@ private fun AppMenuEditor(
     current: () -> List<Pair<Int, Place>>?,
     onChange: (List<Pair<Int, Place>>) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.bandsettings_layout_main))
-        ReorderColumn(
-            items = rowsOf(menu, draft),
-            key = { if (it is MenuRow.App) it.index else "rare" },
-            canDrag = { it is MenuRow.App },
-            move = { rows, from, to -> moveApp(menu, rows, from, to) },
-            onChange = { rows -> current()?.let { onChange(draftOf(rows, it)) } },
-            scroll = reorder,
-            container = Omb.colors.surface,
-            divider = Omb.colors.surfaceContainer,
-            shape = OmbShapes.inner,
-        ) { row, r ->
-            when (row) {
-                MenuRow.RareLabel -> SectionTitle(stringResource(R.string.bandsettings_layout_rare), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-                is MenuRow.App -> {
-                    val item = menu.items[row.index]
-                    val name = item.name.ifEmpty { item.code }
-                    val canGo = menu.allows(item, Place.HIDDEN)
-                    val off = { _: Boolean -> hide(current() ?: draft, row.index)?.let(onChange) ?: Unit }
-                    ListRow(
-                        title = name,
-                        subtitle = if (item.locked) stringResource(R.string.bandsettings_layout_locked) else null,
-                        modifier = Modifier.switched(true, canGo, off).moved(name, r),
-                        leading = { DragHandle(r) },
-                        trailing = { OmbSwitch(null, true, off, enabled = canGo) },
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        NamedList(stringResource(R.string.bandsettings_layout_main)) {
+            ReorderColumn(
+                items = rowsOf(menu, draft),
+                key = { if (it is MenuRow.App) it.index else "rare" },
+                canDrag = { it is MenuRow.App },
+                move = { rows, from, to -> moveApp(menu, rows, from, to) },
+                onChange = { rows -> current()?.let { onChange(draftOf(rows, it)) } },
+                scroll = reorder,
+                container = Omb.colors.surface,
+                divider = Omb.colors.surfaceContainer,
+                shape = OmbShapes.inner,
+            ) { row, r ->
+                when (row) {
+                    MenuRow.RareLabel -> ListName(stringResource(R.string.bandsettings_layout_rare), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                    is MenuRow.App -> {
+                        val item = menu.items[row.index]
+                        val name = item.name.ifEmpty { item.code }
+                        val canGo = menu.allows(item, Place.HIDDEN)
+                        val off = { _: Boolean -> hide(current() ?: draft, row.index)?.let(onChange) ?: Unit }
+                        ListRow(
+                            title = name,
+                            subtitle = if (item.locked) stringResource(R.string.bandsettings_layout_locked) else null,
+                            modifier = Modifier.switched(true, canGo, off).moved(name, r),
+                            leading = { DragHandle(r) },
+                            trailing = { OmbSwitch(null, true, off, enabled = canGo) },
+                        )
+                    }
                 }
             }
         }
-        SectionTitle(stringResource(R.string.bandsettings_layout_hidden))
-        val hidden = draft.filter { it.second == Place.HIDDEN }
-        if (hidden.isEmpty()) {
-            Footnote(stringResource(R.string.bandsettings_layout_none))
-        } else {
-            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
-                hidden.forEach { (index, _) ->
-                    row {
-                        val item = menu.items[index]
-                        SwitchListRow(item.name.ifEmpty { item.code }, checked = false) { onChange(show(current() ?: draft, index)) }
+        NamedList(stringResource(R.string.bandsettings_layout_hidden)) {
+            val hidden = draft.filter { it.second == Place.HIDDEN }
+            if (hidden.isEmpty()) {
+                BodyNote(stringResource(R.string.bandsettings_layout_none))
+            } else {
+                RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
+                    hidden.forEach { (index, _) ->
+                        row {
+                            val item = menu.items[index]
+                            SwitchListRow(item.name.ifEmpty { item.code }, checked = false) { onChange(show(current() ?: draft, index)) }
+                        }
                     }
                 }
             }
@@ -301,37 +305,39 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
     val names = list.items.associate { it.index to sportName(it.code) }
     val limit = maxOf(WorkoutList.MAX_SHOWN, list.shownCount)
     val full = shown.size >= limit
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.bandsettings_layout_shown, shown.size, limit))
-        ReorderColumn(
-            items = shown,
-            key = { it },
-            canDrag = { true },
-            move = { order, from, to -> order.toMutableList().apply { add(to, removeAt(from)) } },
-            onChange = onChange,
-            scroll = reorder,
-            container = Omb.colors.surface,
-            divider = Omb.colors.surfaceContainer,
-            shape = OmbShapes.inner,
-        ) { index, r ->
-            val name = names.getValue(index)
-            val canGo = shown.size > 1 && list.canHide(list.items[index])
-            ListRow(
-                title = name,
-                subtitle = if (shown.size == 1) stringResource(R.string.bandsettings_layout_keep_one) else null,
-                modifier = Modifier.switched(true, canGo) { onChange(shown - index) }.moved(name, r),
-                leading = { DragHandle(r) },
-                trailing = { OmbSwitch(null, true, { onChange(shown - index) }, enabled = canGo) },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        NamedList(stringResource(R.string.bandsettings_layout_shown, shown.size, limit)) {
+            ReorderColumn(
+                items = shown,
+                key = { it },
+                canDrag = { true },
+                move = { order, from, to -> order.toMutableList().apply { add(to, removeAt(from)) } },
+                onChange = onChange,
+                scroll = reorder,
+                container = Omb.colors.surface,
+                divider = Omb.colors.surfaceContainer,
+                shape = OmbShapes.inner,
+            ) { index, r ->
+                val name = names.getValue(index)
+                val canGo = shown.size > 1 && list.canHide(list.items[index])
+                ListRow(
+                    title = name,
+                    subtitle = if (shown.size == 1) stringResource(R.string.bandsettings_layout_keep_one) else null,
+                    modifier = Modifier.switched(true, canGo) { onChange(shown - index) }.moved(name, r),
+                    leading = { DragHandle(r) },
+                    trailing = { OmbSwitch(null, true, { onChange(shown - index) }, enabled = canGo) },
+                )
+            }
         }
-        SectionTitle(stringResource(R.string.bandsettings_layout_not_shown))
-        if (full) Footnote(stringResource(R.string.bandsettings_layout_full))
-        val rest = list.items.filter { it.index !in shown }.sortedBy { names.getValue(it.index) }
-        if (rest.isEmpty()) {
-            Footnote(stringResource(R.string.bandsettings_layout_none))
-        } else {
-            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
-                rest.forEach { item -> row { SwitchListRow(names.getValue(item.index), checked = false, enabled = !full) { onChange(shown + item.index) } } }
+        NamedList(stringResource(R.string.bandsettings_layout_not_shown)) {
+            if (full) BodyNote(stringResource(R.string.bandsettings_layout_full))
+            val rest = list.items.filter { it.index !in shown }.sortedBy { names.getValue(it.index) }
+            if (rest.isEmpty()) {
+                BodyNote(stringResource(R.string.bandsettings_layout_none))
+            } else {
+                RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
+                    rest.forEach { item -> row { SwitchListRow(names.getValue(item.index), checked = false, enabled = !full) { onChange(shown + item.index) } } }
+                }
             }
         }
     }

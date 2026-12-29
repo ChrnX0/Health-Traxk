@@ -105,7 +105,7 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
                 ListRow(
                     sportName(sport), stringResource(R.string.begin_change_sport), enabled = !waiting, onClick = { picking = true },
                     leading = SportCodes.byCode(sport)?.let { { IconTile(sportIcon(it)) } },
-                    trailing = { Chevron() },
+                    trailing = { Chevron(on = !waiting) },
                 )
             }
             if (Sports.measuredByGps(sport)) row { GpsRow(health, sport, state.place) }

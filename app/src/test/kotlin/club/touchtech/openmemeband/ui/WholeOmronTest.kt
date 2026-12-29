@@ -82,7 +82,7 @@ class WholeOmronTest : RealOmron() {
         hold(device)
         look(R.string.omron_who)
         tap(word(R.string.omron_user, 1))
-        look(R.string.omron_measured)
+        look(R.string.omron_over_time)
 
         // The second time it is known here, and pressing its button is enough.
         tap(word(R.string.omron_you))
