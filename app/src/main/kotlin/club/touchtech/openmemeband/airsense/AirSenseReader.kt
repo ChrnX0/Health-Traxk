@@ -251,7 +251,8 @@ internal class AirSenseReader(
         readIfDue(opened = true)
         for (wait in LOOK_AGAIN_MS) {
             pause(wait)
-            if (asleep() || (memory?.readAt ?: Long.MAX_VALUE) >= up) return
+            val readAt = synchronized(this) { memory ?: return }.readAt
+            if (asleep() || (readAt ?: 0) >= up) return
             readIfDue(opened = true)
         }
     }

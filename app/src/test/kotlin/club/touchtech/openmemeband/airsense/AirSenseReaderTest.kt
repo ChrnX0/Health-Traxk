@@ -671,6 +671,22 @@ class AirSenseReaderTest {
     }
 
     @Test
+    fun `also when the machine was never read to the end`() = runTest {
+        start(machine().apply { sleep(last) })
+        machine.mishap = { if (it.startsWith("open ")) Mishap.GONE else null }
+        pair()
+        assertNull(reader.state.value.readAt)
+        machine.mishap = { null }
+        nextMorning()
+        machine.treating = true
+        assertEquals(listOf(0L, 16L), whenUp {
+            delay(10 * 60_000)
+            machine.treating = false
+        })
+        assertEquals(1, nights().size)
+    }
+
+    @Test
     fun `a machine that isn't near is looked for less and less, and somebody who opens the app sooner`() = runTest {
         start(machine())
         pair()
