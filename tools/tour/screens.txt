@@ -157,3 +157,14 @@ tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
 tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
 tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
 busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
+atualizar|narrow|update
+atualizar-escuro|narrow night|update:43
+atualizar-grande|narrow big|update:no_room
+atualizar-espera|narrow night|update:workout
+atualizar-permissao|narrow night|update>Atualizar
+atualizar-pagina|tall narrow|update>route:Settings:UPDATES
+atualizar-pagina-escuro|tall narrow night|update:43>route:Settings:UPDATES
+atualizar-pagina-grande|tall narrow big|update:unverified>route:Settings:UPDATES
+atualizar-pagina-cheio|tall narrow night|update:no_room>route:Settings:UPDATES
+atualizado|tall narrow|updated>route:Settings:UPDATES
+atualizado-escuro|tall narrow night|updated>route:Settings:UPDATES

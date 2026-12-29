@@ -11,6 +11,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.Interceptor
 import okhttp3.MediaType
 import okhttp3.OkHttpClient
@@ -156,4 +157,11 @@ internal fun AppUpdater.looksNow() {
         Thread.sleep(2)
     }
     assertTrue("no answer: ${look.value}", answer.isCompleted)
+}
+
+/** Puts the update that is offered at [step], without what it takes to get there. */
+internal fun AppUpdater.putAt(step: UpdateStep) {
+    @Suppress("UNCHECKED_CAST")
+    val offer = AppUpdater::class.java.getDeclaredField("_offer").apply { isAccessible = true }.get(this) as MutableStateFlow<UpdateOffer?>
+    offer.value = offer.value!!.copy(step = step)
 }

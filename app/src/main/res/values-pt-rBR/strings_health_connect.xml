@@ -173,6 +173,7 @@
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
     <string name="hc_privacy_here_nobody">O app não tem servidor, cadastro nem anúncios. Quem o faz não recebe nada disso.</string>
+    <string name="hc_privacy_here_update">Uma vez por dia o app pergunta ao GitHub, onde ele é publicado, qual é a versão mais nova. Nada sobre você, sua saúde ou a pulseira vai junto: como qualquer site, o GitHub vê de que endereço de internet vem a pergunta. Dá para desligar em %1$s, %2$s.</string>
     <string name="hc_privacy_in_title">Vem de outros apps</string>
     <string name="hc_privacy_in_what">Com a sua permissão, o app lê na Conexão Saúde o que outros apps gravaram e guarda uma cópia neste celular: corpo, coração e circulação, sinais vitais, atividade, treinos, sono e mente, alimentação e água.</string>
     <string name="hc_privacy_in_when">Ler com o app fechado e buscar o que tem mais de 30\u00A0dias pedem uma permissão a mais cada. Menstruações só são lidas quando você pede para importar.</string>

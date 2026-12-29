@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.update.UpdateLook
 import club.touchtech.openmemeband.update.UpdateOffer
 import club.touchtech.openmemeband.update.UpdateStep
 import club.touchtech.openmemeband.update.looksNow
+import club.touchtech.openmemeband.update.putAt
 import club.touchtech.openmemeband.updater
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
@@ -46,8 +47,7 @@ class WholeUpdatesTest : WholeTexts() {
 
     /** What is wrong with the texts of the page at each [step] of the update. */
     private fun atEachStep(): List<String> = steps.flatMap { step ->
-        val offer = kept<UpdateOffer?>("_offer")
-        offer.value = offer.value!!.copy(step = step)
+        app.updater.putAt(step)
         settle(300)
         assertSees(
             told(
@@ -66,7 +66,7 @@ class WholeUpdatesTest : WholeTexts() {
     @Test
     fun `on Hoje`() = atEverySize {
         // It tells of it from the moment the app is opened.
-        kept<UpdateOffer?>("_offer").run { value = value!!.copy(step = UpdateStep.Offered) }
+        app.updater.putAt(UpdateStep.Offered)
         assertSees(told(R.string.upd_new))
         atEachStep()
     }
@@ -77,9 +77,9 @@ class WholeUpdatesTest : WholeTexts() {
         val found = atEachStep().toMutableList()
         val offer = kept<UpdateOffer?>("_offer")
         val looks = kept<UpdateLook>("_look")
-        val known = offer.value!!
+        val known = offer.value
         val looked = looks.value
-        offer.value = known.copy(step = UpdateStep.Offered)
+        app.updater.putAt(UpdateStep.Offered)
         // What Android has to allow first.
         tap(told(R.string.upd_update))
         assertSees(told(R.string.upd_perm_title))

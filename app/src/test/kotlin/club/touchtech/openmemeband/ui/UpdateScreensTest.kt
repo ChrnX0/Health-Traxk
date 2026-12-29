@@ -386,7 +386,7 @@ class UpdateScreensTest : RealUse() {
         assertSees("Há uma mais nova. Última procura: ")
         assertSees("Versão 100290")
         assertSees("100 kB para baixar")
-        changes.forEach { assertSees("• $it") }
+        changes.forEach { assertSees(it) }
         github.stuckAt = 60_000
         tap("Atualizar")
         assertSees("60% de 100 kB")
@@ -405,9 +405,9 @@ class UpdateScreensTest : RealUse() {
         openWithIt()
         assertSees("E mais 99 mudanças")
         page()
-        assertSees("• Mudança 20")
+        assertSees("Mudança 20")
         assertSees("E mais 80 mudanças")
-        assertFalse(sees("• Mudança 21"))
+        assertFalse(sees("Mudança 21"))
     }
 
     // ---------------------------------------------------------------- After it
@@ -446,7 +446,7 @@ class UpdateScreensTest : RealUse() {
         assertFalse(sees("Nova versão do app"))
         page()
         assertSees("Health-Traxk 100290")
-        assertUnder("O que veio na última atualização", "• A noite chega antes")
+        assertUnder("O que veio na última atualização", "A noite chega antes")
     }
 
     /** It says nothing of having refused: the app just doesn't come. */

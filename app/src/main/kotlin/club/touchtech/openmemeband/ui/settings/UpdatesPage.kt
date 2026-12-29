@@ -15,12 +15,12 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LineButton
+import club.touchtech.openmemeband.ui.components.ListLine
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
@@ -95,7 +95,7 @@ private fun NewerVersion(offer: UpdateOffer) {
     val update = rememberUpdate()
     val step = offer.step
     SettingsCard(stringResource(R.string.upd_version, offer.info.versionCode)) {
-        BodyNote(stringResource(R.string.upd_size, context.fileSize(offer.info.size)))
+        if (step == UpdateStep.Offered) BodyNote(stringResource(R.string.upd_size, context.fileSize(offer.info.size)))
         Changes(offer.info.changes)
         when (step) {
             is UpdateStep.Downloading -> LinearProgressIndicator(
@@ -130,7 +130,7 @@ private fun NewerVersion(offer: UpdateOffer) {
 private fun Changes(all: List<String>) {
     if (all.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        all.take(CHANGES_SHOWN).forEach { WholeText("•\u00A0$it", style = Omb.text.body, color = Omb.colors.text) }
+        all.take(CHANGES_SHOWN).forEach { ListLine(it) }
         if (all.size > CHANGES_SHOWN) BodyNote(counted(R.plurals.upd_more, all.size - CHANGES_SHOWN))
     }
 }

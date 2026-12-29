@@ -19,6 +19,8 @@ O passo `used` põe no celular o que uma pulseira inventada anotou do próprio u
 
 O passo `tvs` põe na rede do celular três TVs de mentira, com duas já pareadas: a "Sala de estar", que está em uso, e a "Quarto". A terceira, "Escritório", serve para parear. Com `tvs:off` a que está em uso está desligada, com `tvs:away` está fora da tomada, com `tvs:refuses` esqueceu este celular, e com `tvs:nowifi` o celular está fora do Wi-Fi. Com `tvs:none` não há nenhuma pareada. O passo `tvapp` põe o app TV na pulseira inventada.
 
+O passo `update` faz do app uma versão publicada, com outra mais nova à espera, e o abre de novo. Com `update:43` ela está em 43% do download, com `update:installing` sendo instalada, com `update:workout` ou `update:sending` esperando um treino ou um arquivo, e com `update:no_answer`, `no_room`, `wrong_file`, `refused` ou `unverified` ela falhou por esse motivo. No `updated` a nova já está no celular. Os dois valem até o fim do roteiro, então as linhas deles são as últimas. A página é `route:Settings:UPDATES`.
+
 O passo `history:5` deixa o envio de todo o histórico à Conexão Saúde pela metade, com cinco pedaços enviados; em `history:5!`, o seguinte foi recusado. Com `history:steps=5`, é só o dos passos (os nomes dos tipos estão em `METRIC_SPECS`).
 
 ## Notificação do treino

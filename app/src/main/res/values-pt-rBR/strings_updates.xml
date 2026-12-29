@@ -42,7 +42,7 @@
     <string name="upd_retry">Tentar de novo</string>
     <string name="upd_browser">Baixar pelo navegador</string>
     <string name="upd_arrived">O que veio na última atualização</string>
-    <string name="upd_note">Seus dados e ajustes ficam. O app fecha por alguns segundos, e a pulseira reconecta sozinha.</string>
+    <string name="upd_note">Ao atualizar, o app fecha por alguns segundos, e depois a pulseira reconecta sozinha. Seus dados e ajustes ficam.</string>
 
     <string name="upd_done">App atualizado</string>
     <string name="upd_done_open">Toque para abrir</string>

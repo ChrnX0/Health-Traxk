@@ -45,7 +45,7 @@
     <string name="upd_retry">Try again</string>
     <string name="upd_browser">Download in the browser</string>
     <string name="upd_arrived">What came with the last update</string>
-    <string name="upd_note">Your data and settings stay. The app closes for a few seconds, and the band reconnects by itself.</string>
+    <string name="upd_note">During an update the app closes for a few seconds, and then the band reconnects by itself. Your data and settings stay.</string>
 
     <!-- Notification, when Android doesn’t let the new version open by itself -->
     <string name="upd_done">App updated</string>

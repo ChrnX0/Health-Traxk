@@ -36,8 +36,7 @@ android {
                 keyPassword = "android"
             }
         }
-        // The release key exists only as CI secrets (nightly builds in ci.yml, releases in release.yml).
-        // Without it, release builds are unsigned.
+        // For a release build with a key of its own, given by whoever makes it. Without one it is unsigned.
         System.getenv("OMB_RELEASE_KEYSTORE")?.let { path ->
             create("release") {
                 storeFile = file(path)
@@ -79,7 +78,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     sourceSets {
