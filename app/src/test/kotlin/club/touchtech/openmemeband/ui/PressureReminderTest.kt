@@ -115,16 +115,10 @@ class PressureReminderTest : RealUse() {
 
     /** The phone lies there until its alarm rings, at the hour of the plan. */
     private fun rings() {
-        val alarm = alarm()
-        assertNotNull("nothing wakes the phone up", alarm)
+        assertNotNull("nothing wakes the phone up", alarm())
         val now = LocalDateTime.now()
         later(Duration.between(now, PressureWeek.next(reminder.week.value!!.plan, now)!!.at).toMinutes().toInt() + 1)
-        rings(alarm!!)
-    }
-
-    private fun rings(alarm: ShadowAlarmManager.ScheduledAlarm) {
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm)
+        ring(::alarm)
     }
 
     /** That much time goes by with the phone asleep, and then it wakes up for something else. */
@@ -565,7 +559,7 @@ class PressureReminderTest : RealUse() {
     fun `an alarm that rings a moment early waits for the hour`() {
         begins()
         assertWakesAt(today.atTime(7, 0))
-        rings(alarm()!!)
+        ring(::alarm)
         assertNothingTold()
         rings()
         assertTold(MORNING)
