@@ -42,6 +42,20 @@ class BackInReachTest : RealUse() {
         assertTrue("$inThePocket s", inThePocket > 200)
     }
 
+    /** On a busy phone all that ends with a link may end only once the band is back. The rules would wait for it until the next time. */
+    @Test
+    fun `a loss that is told once the band is back doesn't stop the rules`() {
+        use()
+        fun linked() = app.features.automations.view.value?.state?.linked == true
+        assertTrue(await(::linked))
+        app.features.forget()
+        assertTrue("the rules wait for a band that is here", linked())
+        band.carryAway()
+        assertTrue("the rules go on with no band", await { !linked() })
+        band.turnOn()
+        assertTrue("the rules never heard that it is back", await(::linked))
+    }
+
     private fun bluetooth(on: Boolean) {
         shadowOf(app.getSystemService(BluetoothManager::class.java).adapter).setEnabled(on)
         val state = if (on) BluetoothAdapter.STATE_ON else BluetoothAdapter.STATE_OFF

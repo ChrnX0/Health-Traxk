@@ -62,6 +62,19 @@ class WakingUpTest : RealUse() {
         assertSees(formatMinutes(7 * 60 + 25).replace('\u00a0', ' '))
     }
 
+    /** The app wasn't running, and finds the band with someone already looking at the day. */
+    @Test
+    fun `last night doesn't wait for the settings of a band that is found with the app open`() {
+        atHour(8)
+        sleepWell()
+        use()
+        assertNightArrives()
+        assertSees(formatMinutes(7 * 60 + 25).replace('\u00a0', ' '))
+        // The last of the settings, which are read one by one.
+        assertTrue("${band.commands}", await { "8/78" in band.commands })
+        assertTrue("${band.commands}", band.commands.indexOf("8/1") < band.commands.indexOf("8/78"))
+    }
+
     @Test
     fun `last night arrives without opening the app`() {
         morning()
@@ -320,6 +333,26 @@ class WakingUpTest : RealUse() {
     fun `the night is over for the band when the app is opened in the morning`() {
         awakeAt(hour = 7)
         assertFalse("the band goes on recording the night", band.asleep)
+    }
+
+    /** Someone looks at the day at [hour], and the band that takes them for asleep is only found then. */
+    private fun foundAt(hour: Int) {
+        atHour(hour)
+        band.sleep(true)
+        use()
+        assertSyncedAgain(before = 0)
+    }
+
+    @Test
+    fun `the night is over for a band that is found in the morning, with the app open`() {
+        foundAt(hour = 7)
+        assertFalse("the band goes on recording the night", band.asleep)
+    }
+
+    @Test
+    fun `the night goes on for a band that is found in the middle of it, with the app open`() {
+        foundAt(hour = 3)
+        assertTrue("the band takes the night for over", band.asleep)
     }
 
     @Test

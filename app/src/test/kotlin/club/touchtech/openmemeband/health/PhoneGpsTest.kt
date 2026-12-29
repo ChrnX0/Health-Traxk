@@ -1581,6 +1581,39 @@ class PhoneGpsTest {
         }
     }
 
+    /** The band writes the file a while after the end, so it may not be there yet as the link comes back. */
+    @Test
+    fun `a file that comes a moment after the band is back ends one that nobody said goes on`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        gps.onBand(counted(10))
+        gps.onBand(status(1, INDOOR))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onSynced(reconnected = true)
+        assertTrue("without a file it may be paused still", gps.state.value.running)
+        pass(10, gps)
+        wrote(25, kcal = 10)
+        gps.onSynced()
+        assertFalse(gps.state.value.running)
+        assertEquals("it is over, and not out of reach", null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `nor is it taken for another one if that file is seen only minutes later`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        gps.onBand(counted(10))
+        gps.onBand(status(1, INDOOR))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onSynced(reconnected = true)
+        pass(300, gps)
+        wrote(25, kcal = 10)
+        gps.onSynced()
+        assertFalse(gps.state.value.running)
+    }
+
     /** Nobody has checked that the band never lists the file of a workout while it grows. */
     @Test
     fun `a file that may still grow ends nothing after a lost link, neither now nor at the next sync`() = runTest {
