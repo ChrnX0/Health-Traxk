@@ -69,7 +69,10 @@ public enum class Figure {
 
     /** Less time for as much way is the better one. */
     PACE,
-    HEART, CLIMB,
+
+    /** The average beat, and the highest there was. */
+    HEART, PEAK,
+    CLIMB,
 }
 
 public enum class Want {
@@ -174,7 +177,14 @@ public sealed interface Understood {
     /** What was read as another word, which is said too: the first is as it was typed. */
     public val fixed: List<Pair<String, String>>
 
-    public data class Asked(val question: Question, override val unknown: List<String> = emptyList(), override val fixed: List<Pair<String, String>> = emptyList()) : Understood
+    /** All that was asked at once, in the order it was: "passos e calorias de hoje" are two [questions]. */
+    public class Asked internal constructor(
+        public val questions: List<Question>,
+        override val unknown: List<String>,
+        override val fixed: List<Pair<String, String>>,
+        /** The words it was read from, which the next question can go on from. */
+        internal val words: List<Chunk>,
+    ) : Understood
 
     /** Nothing that this app can answer, and [why]. [about] is what it does have on the subject. */
     public data class Refused(val why: Why, val about: About? = null, override val unknown: List<String> = emptyList(), override val fixed: List<Pair<String, String>> = emptyList()) :
@@ -189,6 +199,9 @@ public sealed interface Understood {
 
         /** What hasn't happened yet. */
         FUTURE,
+
+        /** At what time of the day something is, where only its days are kept side by side. */
+        HOUR,
 
         /** Nothing in it is something the app keeps. */
         NOTHING,

@@ -48,6 +48,8 @@ private fun Lexicon.nights() {
     say("(pontuacao|score)") { listOf(Sense.Thing("sleep_score"), Sense.Of(Measure.POINTS)) }
     thing("rating", "(avaliacao|nota) (que|q) [eu] (dei|dou) (para|pra|a|ao|pro|para o|para a) [$MINE] (sono|noite|noites)")
     act(Verb.MOVE, "[me] {mexer} [na cama]; me {mexer} [(dormindo|a noite|de noite|durante o sono|no sono)]")
+    thing("wakeups", "despertares; (numero|quantidade) de despertares; microdespertares; (interrupcao|interrupcoes) [(do|no) [$MINE] sono]")
+    say(listOf(Sense.Thing("sleep"), Cue.NEED), "(divida|deficit|debito|falta|atraso) de [horas de] sono; sono (atrasado|acumulado|em atraso); (devendo|devo) [horas de] sono")
     thing("moves", "(movimentos|movimento|movimentacao|agitacao) (dormindo|no sono|durante o sono|no meu sono|a noite|da noite|na cama)")
     thing("evening_light", "luz antes de dormir; luz a noite antes de dormir")
     thing("night_light", "luz (durante o sono|enquanto durmo|dormindo|de noite|a noite|no quarto|de madrugada)")
@@ -56,7 +58,7 @@ private fun Lexicon.nights() {
 
 private fun Lexicon.numbers() {
     // The heart
-    thing("resting_hr", "$PULSE (de|em|no|do) [meu] repouso; [em] repouso; fcr; frequencia basal; $PULSE (parado|parada); coracao")
+    thing("resting_hr", "$PULSE (de|em|no|do) [meu] repouso; [em] repouso; fcr; frequencia basal; $PULSE (parado|parada); coracao [(bate|batendo|esta batendo|anda batendo|batia|tem batido)]")
     thing("night_low", "$PULSE (minima|minimo|mais baixa|mais baixo) $ASLEEP; minima da noite")
     say(listOf(Sense.Thing("night_low"), Cue.SMALLEST), "(menor|menores|minima|minimo) $PULSE $ASLEEP")
     say("(menor|minima|minimo) $PULSE (da noite|na noite)") { calendar.night(now.today)?.let { listOf(Sense.Thing("night_low"), Cue.SMALLEST, Sense.Time(it)) } }
@@ -117,9 +119,14 @@ private fun Lexicon.numbers() {
 
     // How rested it is
     thing("readiness", "recuperacao; prontidao; [{estar}] (recuperado|recuperada); disposicao fisica")
-    act(Verb.REST, "[me] {descansar}")
+    act(Verb.REST, "[me] {descansar}; [me] {recuperar}")
+    say(
+        listOf(Sense.Thing("readiness"), Cue.HOW),
+        "[{estar}] (pronto|pronta|apto|apta|em condicoes) (para|pra|de) [(um|o|meu)] (treinar|treino|correr|malhar|exercicio|corrida|me exercitar|pedalar); " +
+            "(devo|posso|deveria|poderia|da pra|da para|vale a pena|e bom|e melhor|melhor) [eu] (treinar|correr|malhar|descansar|me exercitar|pegar leve|pegar pesado|pedalar|nadar|fazer exercicio)",
+    )
     say("[{estar}] (descansado|descansada|recuperado|recuperada)") { Sense.Act(Verb.REST, tense) }
-    thing("stress", "[(nivel|niveis) (de|do)] [$MINE] (estresse|stress|estres|tensao); (estressado|estressada|stressado|stressada|tenso|tensa)")
+    thing("stress", "[(nivel|niveis) (de|do)] [$MINE] (estresse|stress|estres|tensao); (estressado|estressada|stressado|stressada|tenso|tensa); estressante; estressantes")
     act(Verb.STRESS, "me {estressar}; {estressar}")
     say(Sense.Thing("stress_alerts"), "(alerta|alertas|aviso|avisos) (de|do) (estresse|stress)")
 
@@ -176,6 +183,7 @@ private fun Lexicon.workouts() {
     sport(Sports.HIKE, "trilha; trilhas")
     say(Sense.Fig(Figure.PACE), "ritmo; pace; velocidade; velocidades")
     say(Sense.Of(Measure.HOURS), "duracao; tempo; hora; horas; demora")
+    say("{durar}") { listOf(Sense.Of(Measure.HOURS), Sense.Told(tense)) }
     say(Sense.Of(Measure.MINUTES), "minuto; minutos; min")
     say(Sense.Of(Measure.KM), "km; kms; quilometro; quilometros; kilometros")
     say(Sense.Of(Measure.METERS), "metro; metros")
@@ -187,8 +195,8 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.TIMES), "vez; vezes")
     say(Sense.Of(Measure.DAYS), "dia; dias; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia")
     say(Sense.Of(Measure.NIGHTS), "noite; noites; a noite; em uma [(unica|so)] noite; numa [(unica|so)] noite")
-    say(Sense.Of(Measure.WEEKS), "semana; semanas; em uma [(unica|so)] semana; numa [(unica|so)] semana")
-    say(Sense.Of(Measure.MONTHS), "mes; meses; em (um|1) [(unico|so)] mes; num [(unico|so)] mes")
+    say(Sense.Of(Measure.WEEKS), "semana; semanas")
+    say(Sense.Of(Measure.MONTHS), "mes; meses")
     say(Sense.Of(Measure.YEARS), "ano; anos")
     say(Sense.Of(Measure.WEEKDAYS), "(dia|dias) da semana")
 }
@@ -200,6 +208,7 @@ private fun Lexicon.notes() {
     tag("late_workout", "({treinar}|{malhar}|{correr}|{exercitar}) (a noite|de noite|tarde|tarde da noite|antes de dormir|no fim do dia); (treino|treinos|exercicio|exercicios|corrida|academia) (a noite|de noite|noturno|noturnos|noturna|tarde|tarde da noite|antes de dormir); {fazer} (exercicio|exercicios) (a noite|de noite|tarde)")
     tag("screen", "[({usar}|{mexer}|{ficar})] [(o|a|no|na|com o)] (celular|tela|telas|televisao|tv|telefone|telinha) [(antes de dormir|a noite|na cama|de noite|tarde|ate tarde|antes de deitar)]")
     tag("travel", "viagem; viagens; {viajar}; (estou|estava) viajando; {estar} fora de casa")
+    say(Sense.Tag("travel", there = false), "em casa; na minha casa")
     tag("illness", "[({estar}|{ficar})] (doente|doentes|gripado|gripada|resfriado|resfriada|mal de saude); doenca; doencas; gripe; resfriado; covid; adoeco; adoeci")
     tag("shift_work", "plantao; plantoes; (mudanca|troca) de turno; turno; turnos; turno da noite; {trabalhar} (a noite|de noite|de madrugada)")
     tag("atypical", "(noite|noites) (atipica|atipicas|estranha)")
@@ -214,14 +223,15 @@ private fun Lexicon.asking() {
     say(Cue.WHAT, "qual; quais; que; q; (a|o|as|os|em|na|no|de|com|para) (qual|quais|que); qual (e|foi|era|sera) [(o|a)]; quais (sao|foram) [(os|as)]; o que (e|foi); qual que e")
     say(listOf(Cue.WHAT, Cue.WHAT_DOES), "o que; oque; o q; oq; quem")
     say(Cue.WHAT_TIME, "horario; horarios; [(a|as)] (que|q) (horas|hora) [(e que|que|foi que)]; [(em|a)] qual (horario|hora); [(em|a)] que horario")
+    say(Cue.HOUR_OF_DAY, "[(em|a)] (que|qual) (horas|hora|horario|parte|periodo|momento|turno) do dia; [(em|a)] (que|qual) (periodo|turno); [(a|na)] hora do dia; [(a|na)] (hora|horario) [(em que|que|q)]")
     say(Cue.WHEN, "quando; qdo; qnd; qndo; quando (e|foi) [que]; em que (momento|epoca|altura|data)")
     say(Cue.IF, "quando; qdo; qnd; qndo; se; caso; sempre que; toda vez que; todas as vezes que; cada vez que; nas vezes (que|em que); enquanto; ao")
     say(listOf(Cue.IF, Sense.Of(Measure.DAYS)), "[(nos|em|os|aos|dos|no|ao|do|o)] (dias|dia) (em que|que|q|de|com|quando|onde|do|da) [eu]")
     say(listOf(Cue.IF, Sense.Of(Measure.NIGHTS)), "[(nas|em|as|das|na|a|da)] (noites|noite) (em que|que|q|de|com|quando|onde|do|da) [eu]")
     say(listOf(Cue.WITHOUT, Sense.Of(Measure.DAYS)), "[(nos|em|os|aos|dos|no|do|o)] (dias|dia) sem")
     say(listOf(Cue.WITHOUT, Sense.Of(Measure.NIGHTS)), "[(nas|em|as|das|na|da|a)] (noites|noite) sem")
-    say(Cue.HOW, "como; cm; como (e|foi|esta|estao|vai|vao|anda|andam|ta|tao|estava|ficou|fica) [que]; como e que (esta|vai|anda|estao|foi); de que (jeito|forma|maneira); a quantas anda")
-    say(Cue.WHY, "(por que|porque|pq|por q|porq) [(motivo|razao|sera que)]; qual (o|a|foi o|foi a|e o|e a) (motivo|causa|razao|explicacao) [(de|do|da)]; o que (causou|aconteceu|houve|explica); (motivo|motivos|razao|causa|causas) (de|do|da|para|pra)")
+    say(Cue.HOW, "o que (aconteceu|houve|esta acontecendo|ta acontecendo) com; como; cm; como (e|foi|esta|estao|vai|vao|anda|andam|ta|tao|estava|ficou|fica) [que]; como e que (esta|vai|anda|estao|foi); de que (jeito|forma|maneira); a quantas anda")
+    say(Cue.WHY, "(por que|porque|pq|por q|porq) [(motivo|razao|sera que)]; qual (o|a|foi o|foi a|e o|e a) (motivo|causa|razao|explicacao) [(de|do|da)]; o que (causou|explica); (motivo|motivos|razao|causa|causas) (de|do|da|para|pra)")
     say(Cue.HOW_LONG_AGO, "(ha|a|faz|fazem|tem) quanto tempo [que]; (ha|a|faz|fazem|tem) (quantos|quantas|qts|qnts) (dias|noites|semanas|meses|anos) [(que|eu)]; quanto tempo (faz|tem|ha) [que]; (quantos|quantas) (dias|noites|semanas|meses) (faz|fazem|tem|ha) [que]; desde quando; (ha|faz) [muito] tempo [que]; faz tempo [que]")
     say(Cue.HOW_OFTEN, "com (que|qual) frequencia; de quanto em quanto tempo; quao (frequentemente|frequente)")
 
@@ -230,7 +240,7 @@ private fun Lexicon.asking() {
     say(Cue.MEDIAN, "mediana; valor mediano; mediano")
     say(Cue.SPREAD, "varia; variam; variou; variaram; variando; variacao; variacoes; oscila; oscilou; oscilacao; oscilam; oscilando; desvio; desvio padrao; amplitude; variar; oscilar")
     say(Cue.SHARE, "[(em|a|o|de)] [que] (porcentagem|percentual|percentagem|proporcao|fracao|parte|parcela) [(de|do|da|dos|das)]; que parte (de|do|da|dos|das); %; por cento")
-    say(Cue.REGULAR, "regular; regulares; constante; consistente; irregular; irregulares; estavel; baguncado")
+    say(Cue.REGULAR, "[sempre] (no|nos|na|nas) (mesmo|mesmos|mesma|mesmas) (horario|horarios|hora|horas); regular; regulares; constante; consistente; irregular; irregulares; estavel; baguncado")
     say(Cue.TREND, "tendencia; tendencias; trajetoria; rumo")
     say(Cue.HISTORY, "evolucao; historico; historia; grafico; graficos; progresso; progressao; serie historica; curva; ao longo (do tempo|dos dias|das semanas|dos meses|do mes|do ano); linha do tempo; tabela; lista; listar; liste; detalhe; detalhes")
     say(Cue.NORMAL, "normal; normais; habitual; habituais; tipico; tipica; tipicos; usual; usuais; padrao; esperado; esperada; dentro (do normal|da media|do esperado|do padrao|da normalidade); de costume; comum; [(e|esta)] normal para mim; normal (para|pra) mim")
@@ -239,8 +249,8 @@ private fun Lexicon.asking() {
     say(Cue.ENOUGH, "suficiente; suficientes; suficientemente; [(o|a)] (suficiente|bastante|necessario|recomendado|ideal); adequado; adequada; direito; que chega; como deveria; como devia")
     say(Cue.GOOD, "bem; bom; boa; bons; boas; otimo; otima; otimos; otimas; saudavel; saudaveis; legal; ok; em ordem; em dia; excelente; satisfatorio; satisfatoria; direitinho; melhorzinho; tranquilo; tranquila")
     say(Cue.BAD, "mal; mau; ruim; ruins; pessimo; pessima; pessimos; pessimas; horrivel; horriveis; terrivel; terriveis; preocupante; fraco; fraca; malzao; mal pra caramba")
-    say(Cue.HIGH, "alto; alta; altos; altas; elevado; elevada; elevados; elevadas; (acima|maior|maiores|mais alto|mais alta|mais) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
-    say(Cue.LOW, "baixo; baixa; baixos; baixas; reduzido; reduzida; baixinho; baixinha; (abaixo|menor|menores|mais baixo|mais baixa|menos) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
+    say(Cue.HIGH, "alto; alta; altos; altas; elevado; elevada; elevados; elevadas; acelerado; acelerada; (acima|maior|maiores|mais alto|mais alta|mais|mais rapido|mais rapida|mais acelerado|mais acelerada|mais forte) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
+    say(Cue.LOW, "baixo; baixa; baixos; baixas; reduzido; reduzida; baixinho; baixinha; (abaixo|menor|menores|mais baixo|mais baixa|menos|mais devagar|mais lento|mais lenta) [(do|da|de|que|que o|do que o|do que a|que a|do que|do que de)] [$MINE] (normal|media|habitual|esperado|costume|usual|padrao|recomendado)")
     say(Cue.MUCH, "muito; muita; muitos; muitas; mto; mta; mt; demais; bastante; tanto; tanta")
     say(Cue.LITTLE, "pouco; pouca; poucos; poucas; pouquinho; quase nada; insuficiente; insuficientes; de menos; mal da")
     say(Cue.LATE, "tarde; muito tarde; tarde demais; tardiamente")
@@ -284,11 +294,11 @@ private fun Lexicon.comparing() {
 
     say(Cue.UP, "subindo; sobe; sobem; subiu; subiram; subido; aumentando; aumenta; aumentam; aumentou; aumentaram; aumentado; crescendo; cresce; cresceu; crescido; elevou; eleva; elevando; disparou; aumentar; subir; crescer; em alta")
     say(Cue.DOWN, "caindo; cai; caem; caiu; cairam; caido; diminuindo; diminui; diminuem; diminuiu; diminuiram; diminuido; baixando; baixa; baixam; baixou; baixaram; baixado; reduzindo; reduz; reduziu; reduziram; reduzido; descendo; desce; desceu; despencou; diminuir; cair; baixar; reduzir; em queda; em baixa")
-    say(Cue.IMPROVES, "melhorando; melhora; melhoram; melhorou; melhoraram; melhorado; melhorar; melhoria; melhorias")
-    say(Cue.WORSENS, "piorando; piora; pioram; piorou; pioraram; piorado; piorar")
+    say(Cue.IMPROVES, "melhorando; melhora; melhoram; melhorou; melhoraram; melhorado; melhorar; melhorei; melhoria; melhorias")
+    say(Cue.WORSENS, "piorando; piora; pioram; piorou; pioraram; piorado; piorar; piorei")
     say(Cue.CHANGES, "mudou; muda; mudam; mudando; mudaram; mudado; mudar; mudanca; mudancas; alterou; alteracao; alteracoes; alterando; alteraram")
 
-    say(Cue.THAN, "do que; que; que o; que a; do que (o|a|os|as|em|no|na|nos|nas); em relacao (a|ao|aos|as); comparado (com|a|ao|as|aos) [(o|a|os|as)]; comparada (com|a|ao|as) [(o|a)]; comparados (com|a|ao|as|aos); comparando (com|a|ao) [(o|a)]; em comparacao (com|a|ao) [(o|a)]; contra [(o|a|os|as)]; vs; versus; frente (a|ao); se comparado (com|a|ao) [(o|a)]")
+    say(Cue.THAN, "do que; que; que o; que a; do que (o|a|os|as|em|no|na|nos|nas); em relacao (a|ao|aos|as); comparado (com|a|ao|as|aos) [(o|a|os|as)]; comparada (com|a|ao|as) [(o|a)]; comparados (com|a|ao|as|aos); comparando (com|a|ao) [(o|a)]; em comparacao (com|a|ao) [(o|a)]; contra [(o|a|os|as)]; vs; versus; x; frente (a|ao); se comparado (com|a|ao) [(o|a)]")
     say(Cue.COMPARE, "compare; comparar; compara; comparacao [(de|do|da|entre)]; comparativo [(de|do|da|entre)]; comparando; diferenca [(de|do|da|entre|dos|das)]; diferencas; diferente; diferentes; confronte; contraste")
     say(Cue.OR, "ou; ou (no|na|nos|nas|em)")
     say(Cue.AND, "e")
@@ -336,8 +346,8 @@ private fun Lexicon.causing() {
     )
     say(listOf(Cue.WHAT_AFFECTS, Cue.IMPROVES), "como [(eu|que eu)] [(devo|posso|poderia|consigo|faco|faco para|faco pra|fazer para|fazer pra)] (melhorar|aumentar|subir|baixar|diminuir|reduzir); (dica|dicas|sugestao|sugestoes|conselho|conselhos) (para|pra) [(melhorar|aumentar|baixar|reduzir|diminuir)]")
     say(listOf(Cue.WHAT_AFFECTS, Cue.HOW), "como [(eu|que eu)] (devo|posso|poderia|consigo|faco|faco para|faco pra|fazer para|fazer pra)")
-    say(Cue.WITH, "com; c; com e sem; junto com; na companhia de; sob [efeito de]")
-    say(Cue.WITHOUT, "sem; s; sem e com; na ausencia de; quando nao; se nao; [(nos|em)] dias (em que|que) nao; [(nas|em)] noites (em que|que) nao")
+    say(Cue.WITH, "com; c; com (e|ou) sem; junto com; na companhia de; sob [efeito de]")
+    say(Cue.WITHOUT, "sem; s; sem (e|ou) com; na ausencia de; quando nao; se nao; [(nos|em)] dias (em que|que) nao; [(nas|em)] noites (em que|que) nao")
     say(Cue.AFTER, "(depois|apos) [(de|do|da|que|dos|das)]; no dia (seguinte|depois) (a|ao|de|do|da)")
     say(Cue.THE_MORE, "quanto mais; quanto menos")
 }
@@ -382,6 +392,7 @@ private val BEFORE_NOUNS = setOf(
     "o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das", "no", "na", "nos", "nas", "em", "ao", "aos", "por", "para", "pra", "pro", "com", "sem", "meu", "minha", "meus", "minhas", "ultimo", "ultima",
     "primeiro", "maior", "menor", "melhor", "pior", "cada", "qual", "que", "esse", "este", "nesse", "neste", "e", "ou", "apos", "algum", "nenhum", "mesmo",
 )
+private val JUDGES = arrayOf(Cue.GOOD, Cue.BAD, Cue.HIGH, Cue.LOW, Cue.NORMAL, Cue.ENOUGH, Cue.REGULAR)
 private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "proteinas", "carboidrato", "carboidratos", "carbo")
 
 /** Tells apart the words that are written alike. */
@@ -390,7 +401,13 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
     val accents = words.any { it.raw != it.word }
     for ((i, chunk) in chunks.withIndex()) {
         val first = words[chunk.from]
-        if (chunk.to == chunk.from + 1 && first.word == "e") chunk.means(*listOf(Cue.AND, Sense.Filler(Tense.IS)).filter { !accents || (it == Cue.AND) == (first.raw == "e") }.toTypedArray())
+        if (chunk.to == chunk.from + 1 && first.word == "e") {
+            val before = chunks.getOrNull(i - 1)
+            val after = chunks.drop(i + 1).firstOrNull { !it.filler }
+            // "Qual e a media", "minha vfc e boa", but "dormi mal e pouco".
+            val verb = before?.any(Cue.WHAT, Cue.HOW, Cue.WHEN, Cue.WHAT_TIME) == true || after?.any(*JUDGES) == true && before?.any(*JUDGES) != true
+            chunk.means(if (if (accents) first.raw != "e" else verb) Sense.Filler(Tense.IS) else Cue.AND)
+        }
         if (first.raw == "à" && Cue.AT_NIGHT in chunk) chunk.means(Cue.AT_NIGHT)
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word

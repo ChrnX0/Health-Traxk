@@ -3,8 +3,8 @@ package club.touchtech.openmemeband.protocol.ask
 import java.text.Normalizer
 import java.util.Locale
 
-/** One word or number of a question. [word] is [raw] as all words are compared: small and without accents. */
-internal class Token(val raw: String, val word: String, val parts: Parts? = null) {
+/** One word or number of a question. [word] is [raw] as all words are compared: small and without accents. With a [pause] a comma came before it, or the like. */
+internal class Token(val raw: String, val word: String, val parts: Parts? = null, val pause: Boolean = false) {
     override fun toString(): String = word
 
     /** What a number was made of. */
@@ -34,6 +34,7 @@ internal object Tokens {
         "'d\\b" to " would", "s'(?=\\s|$)" to "s", "'s\\b" to "", "\\bd'agua\\b" to "de agua",
     ).map { (short, whole) -> Regex(short) to whole }
 
+    private val PAUSE = Regex("[,;:.?!\\n]")
     private const val NUMBER = "\\d+(?:[.,]\\d+)*"
     private val PIECE = Regex(
         "(?<date>\\d{4}-\\d{1,2}-\\d{1,2})(?!\\d)" +
@@ -49,8 +50,11 @@ internal object Tokens {
         val plain = SHORT.fold(plain(text).replace('’', '\'').replace('`', '\'')) { all, (short, whole) -> short.replace(all, whole) }
         // Folding a text one letter at a time would keep its places, but "ﬁ" is two letters: the raw words are told by the plain ones instead.
         val raws = PIECE.findAll(text.lowercase(Locale.ROOT)).map { it.value }.groupBy(::plain)
+        var end = 0
         return PIECE.findAll(plain).map { piece ->
             val word = piece.value
+            val pause = end > 0 && PAUSE.containsMatchIn(plain.substring(end, piece.range.first))
+            end = piece.range.last + 1
             fun named(name: String) = piece.groups[name] != null
             Token(raws[word]?.first() ?: word, word, when {
                 named("date") -> word.split('-').map(String::toInt).let { (year, month, day) -> Token.Parts.Date(year, month, day) }
@@ -59,7 +63,7 @@ internal object Tokens {
                 named("clock") -> word.split(':', 'h').map { part -> part.filter(Char::isDigit).toInt() }.let { (hours, minutes) -> Token.Parts.Hours(hours, minutes) }
                 named("number") -> number(word)?.let(Token.Parts::Number)
                 else -> null
-            })
+            }, pause)
         }.toList()
     }
 

@@ -12,12 +12,12 @@ public class QuestionReader(
 ) {
     private val languages: List<Language> = listOf(portuguese()).sortedByDescending { it.tag == language }
 
-    /** What [text] asks, seen from [now]. [before] is the question it may go on from: "e no mês passado?". */
-    public fun read(text: String, now: AskNow, before: Question? = null): Understood {
+    /** What [text] asks, seen from [now]. [before] is what it may go on from: "e no mês passado?". */
+    public fun read(text: String, now: AskNow, before: Understood.Asked? = null): Understood {
         val words = Tokens.of(text)
         if (words.isEmpty()) return Understood.Refused(Understood.Why.NOTHING)
-        val (cover, language) = languages.map { Cover.of(words, it, now) to it }.minBy { (cover) -> cover.misfit }
-        return Reading(cover, language, now, before).understood()
+        val cover = languages.map { Cover.of(words, it, now) }.minBy { it.misfit }
+        return Reading(cover, now, before).understood()
     }
 
     public companion object {

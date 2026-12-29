@@ -13,8 +13,8 @@ internal sealed interface Sense {
     /** Workouts, of one sport or of any. */
     data class Sport(val name: String?) : Sense
 
-    /** Something that can be noted of a day. */
-    data class Tag(val key: String) : Sense
+    /** Something that can be noted of a day, or that it was not [there]: "em casa" is no travelling. */
+    data class Tag(val key: String, val there: Boolean = true) : Sense
 
     /** What of a workout, or of a sleep. */
     data class Fig(val figure: Figure) : Sense
@@ -36,6 +36,12 @@ internal sealed interface Sense {
 
     /** Some days in a row. */
     data class Time(val period: Period) : Sense
+
+    /** As long as this, whichever days they are: "em um mês". Up to today where nothing else says which. */
+    data class Within(val period: Period) : Sense
+
+    /** The same days one [grain] before, of whatever time was spoken of: "o mesmo período do ano passado". */
+    data class SameTime(val grain: Grain) : Sense
 
     /** Days of a kind. [last] is the last of them, which the same words mean when one tells what was. */
     data class Days(val which: Which, val last: Period? = null) : Sense
@@ -91,6 +97,9 @@ internal enum class Cue : Sense {
 
     /** Parts of the day, which only some numbers are told by. */
     AT_NIGHT, BY_DAY,
+
+    /** "Que horas do dia", "em que parte do dia". Only what is a time of the day can be told so. */
+    HOUR_OF_DAY,
 
     /** What somebody says who has something, or fears it: "estou com". */
     HAVE,
@@ -155,6 +164,11 @@ internal data class Period(
     val night: Boolean = false,
     /** Where the words can also mean the last one of something: "a última noite com menos de 5 horas". */
     val lastOne: Boolean = false,
+
+    /** All the time since then, which the same words mean of what goes on: "durmo mal há 2 meses". */
+    val during: Period? = null,
+    /** Whether a sleep was asked by it, so that whatever else is measured asleep is of that same night: "quanto dormi ontem, e a VFC?". */
+    val slept: Boolean = false,
 ) {
     enum class Kind {
         /** One day. A night asked by it is the one that began on its evening. */
@@ -167,7 +181,21 @@ internal data class Period(
 }
 
 /** Some words in a row, and all that they can mean. */
-internal class Chunk(val from: Int, val to: Int, senses: List<Sense>) {
+internal class Chunk(
+    val from: Int,
+    val to: Int,
+    senses: List<Sense>,
+    /** As it was typed. */
+    val said: String = "",
+    /** Whether there was a comma before it, or what else parts one thing from another. */
+    val pause: Boolean = false,
+    /** Whether it isn't from this question, but from the one it goes on from. */
+    val old: Boolean = false,
+    /** Whether it was said of something else in the same breath, and only taken over here. */
+    val taken: Boolean = false,
+    /** Where it stood in what was typed, whatever was put before it since. */
+    val place: Int = from,
+) {
     var senses: List<Sense> = senses
         private set
     var used: Boolean = false
@@ -177,13 +205,37 @@ internal class Chunk(val from: Int, val to: Int, senses: List<Sense>) {
         this.senses = senses.toList()
     }
 
+    /** Its days are those of a sleep. */
+    fun slept() {
+        senses = senses.map { sense ->
+            when (sense) {
+                is Sense.Time -> Sense.Time(sense.period.copy(slept = true))
+                is Sense.Days -> sense.copy(last = sense.last?.copy(slept = true))
+                else -> sense
+            }
+        }
+    }
+
+    /** The same words not used yet, at the place [from] among others. */
+    fun at(from: Int, old: Boolean = this.old): Chunk = Chunk(from, from + 1, senses, said, pause, old, taken = false, place)
+    fun again(taken: Boolean = false): Chunk = Chunk(from, to, senses, said, pause, old, taken, place)
+    fun meaning(sense: Sense): Chunk = Chunk(from, to, listOf(sense), said, pause, old, taken, place)
+
     inline fun <reified T : Sense> the(): T? = senses.firstNotNullOfOrNull { it as? T }
     operator fun contains(cue: Cue): Boolean = cue in senses
     fun any(vararg cues: Cue): Boolean = cues.any { it in senses }
     val filler: Boolean get() = senses.any { it is Sense.Filler }
 
+    /** The days in a row it tells. */
+    val period: Period? get() = the<Sense.Time>()?.period
+    val time: Boolean get() = period != null
+
+    /** Whether it tells days of a kind. */
+    val kind: Boolean get() = the<Sense.Days>() != null
+    val unit: Measure? get() = the<Sense.Of>()?.unit
+
     /** Whether it speaks of what was, of what is usual or of how something is now. */
     val tenses: List<Tense> get() = senses.mapNotNull { (it as? Sense.Act)?.tense ?: (it as? Sense.Told)?.tense ?: (it as? Sense.Filler)?.tense }
 
-    override fun toString(): String = "$from..$to$senses"
+    override fun toString(): String = "$said$senses"
 }

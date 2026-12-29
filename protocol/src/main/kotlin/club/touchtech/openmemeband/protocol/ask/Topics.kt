@@ -16,7 +16,7 @@ internal fun List<Chunk>.has(vararg cues: Cue): Boolean = any { it.any(*cues) }
 internal fun List<Chunk>.take(vararg cues: Cue): Chunk? = firstOrNull { it.any(*cues) }?.also { it.used = true }
 
 internal fun List<Chunk>.verb(vararg verbs: Verb): Chunk? = firstOrNull { it.the<Sense.Act>()?.verb in verbs }
-internal fun List<Chunk>.counts(vararg units: Measure): Boolean = any { it.the<Sense.Of>()?.unit in units }
+internal fun List<Chunk>.counts(vararg units: Measure): Boolean = any { it.unit in units }
 
 /** Finds what some words of a question speak of. */
 internal object Topics {
@@ -25,8 +25,7 @@ internal object Topics {
 
     /** What a workout has as well as a day. */
     private val FIGURES = mapOf(
-        "active_kcal" to Figure.ENERGY, "total_kcal" to Figure.ENERGY, "distance" to Figure.DISTANCE, "heart_rate" to Figure.HEART, "hr_max" to Figure.HEART, "hr_min" to Figure.HEART,
-        "climb" to Figure.CLIMB,
+        "active_kcal" to Figure.ENERGY, "total_kcal" to Figure.ENERGY, "distance" to Figure.DISTANCE, "heart_rate" to Figure.HEART, "hr_max" to Figure.PEAK, "climb" to Figure.CLIMB,
     )
     private val BODY = setOf("body_fat", "visceral", "muscle", "lean_mass", "bmi", "body_water", "bone_mass")
     private val FOOD = setOf("food", "protein", "carbs")
@@ -36,7 +35,7 @@ internal object Topics {
     val Chunk.key: String? get() = the<Sense.Thing>()?.key
     private val Chunk.verb: Verb? get() = the<Sense.Act>()?.verb
     val Chunk.workout: Boolean get() = the<Sense.Sport>() != null || verb in WORKOUT_VERBS
-    private val Chunk.units: Set<Measure> get() = setOfNotNull(the<Sense.Of>()?.unit, the<Sense.Value>()?.unit)
+    private val Chunk.units: Set<Measure> get() = setOfNotNull(unit, the<Sense.Value>()?.unit)
 
     /** Whether it speaks of something by itself. */
     val Chunk.names: Boolean get() = !filler && (key != null || workout || the<Sense.Tag>() != null || verb.let { it != null && it != Verb.MEASURE && it != Verb.USE })
@@ -46,6 +45,24 @@ internal object Topics {
 
     /** All that [part] speaks of, in its order. Words that say one thing together are one. */
     fun of(part: List<Chunk>): List<Topic> = Search(part).run()
+
+    /** What a number is, where only its unit was said: "quantos dias passei de 10 mil passos". */
+    fun guess(part: List<Chunk>): About? {
+        val units = part.flatMapTo(HashSet()) { it.units }
+        val key = when {
+            Measure.STEPS in units -> "steps"
+            Measure.FLOORS in units -> "floors"
+            Measure.KCAL in units -> "active_kcal"
+            Measure.BPM in units -> "heart_rate"
+            Measure.KG in units -> "weight"
+            units.any(LIQUID::contains) -> "water"
+            // "Meu recorde nos 10 km".
+            units.any(LENGTHS::contains) -> if (part.has(Cue.RECORD, Cue.BETTER, Cue.FASTEST) && part.any { it.the<Sense.Value>()?.unit in LENGTHS }) return About.Workouts(Sports.RUN, Figure.PACE) else "distance"
+            Measure.NIGHTS in units || part.any { it.period?.night == true || Cue.AT_NIGHT in it } -> "sleep"
+            else -> return null
+        }
+        return About.Number(key)
+    }
 
     /** The words of one [part] on their way to what they speak of. */
     private class Search(private val part: List<Chunk>) {
@@ -64,7 +81,7 @@ internal object Topics {
             }
             left.filter { it.the<Sense.Tag>() != null }.groupBy { it.the<Sense.Tag>()!!.key }.forEach { (key, chunks) ->
                 // "Tomei café", "bebi vinho": the verb says nothing more.
-                topic(About.Tag(key), chunks + left.filter { it.verb == Verb.DRINK || it.verb == Verb.USE })
+                topic(About.Tag(key, chunks.first().the<Sense.Tag>()!!.there), chunks + left.filter { it.verb == Verb.DRINK || it.verb == Verb.USE })
             }
             for (chunk in left.toList()) if (chunk in left) verb(chunk)
             // "Quantas horas dormi de sono profundo" is about one of the two.
@@ -107,7 +124,8 @@ internal object Topics {
                         else -> number("sleep", all)
                     }
                 }
-                Verb.WAKE -> number(if (part.counts(Measure.TIMES) && !byClock(part)) "wakeups" else "wake", listOf(chunk))
+                // "Acordei muito essa noite?", but "acordei cansado" is about how rested one is.
+                Verb.WAKE -> if (left.any { it.key == "energy" }) aside(listOf(chunk)) else number(if ((part.counts(Measure.TIMES) || part.has(Cue.MUCH, Cue.LITTLE)) && !byClock(part)) "wakeups" else "wake", listOf(chunk))
                 Verb.DOZE_OFF -> number("until_asleep", listOf(chunk))
                 Verb.STAY_AWAKE -> number("awake", listOf(chunk))
                 Verb.WALK -> {
@@ -152,11 +170,13 @@ internal object Topics {
     }
 
     /** Whether the hour is meant of something that also has a length. */
-    fun byClock(part: List<Chunk>): Boolean = part.has(Cue.WHAT_TIME, Cue.LATER, Cue.EARLIER, Cue.LATE, Cue.EARLY) || part.any { it.the<Sense.Side>() != null } && part.any { it.the<Sense.Clock>() != null } ||
+    fun byClock(part: List<Chunk>): Boolean = part.has(Cue.WHAT_TIME, Cue.HOUR_OF_DAY, Cue.LATER, Cue.EARLIER, Cue.LATE, Cue.EARLY) || part.any { it.the<Sense.Side>() != null } && part.any { it.the<Sense.Clock>() != null } ||
         part.any { chunk -> chunk.senses.any { it is Sense.Between && it.from is Sense.Clock } && chunk.senses.none { it is Sense.Between && it.from is Sense.Value } }
 
     /** What is asked of the workouts. */
     private fun figure(part: List<Chunk>, with: List<Chunk>): Figure? = with.firstNotNullOfOrNull { it.the<Sense.Fig>()?.figure ?: FIGURES[it.key] ?: if (it.verb == Verb.BURN) Figure.ENERGY else null } ?: when {
+        // "Em quanto tempo corri 5 km", "minha melhor corrida de 5 km".
+        part.any { it.the<Sense.Value>()?.unit in LENGTHS } && (part.counts(Measure.HOURS, Measure.MINUTES) || part.has(Cue.BETTER, Cue.WORSE, Cue.RECORD)) -> Figure.PACE
         part.counts(Measure.KM, Measure.METERS, Measure.MILES) -> Figure.DISTANCE
         part.counts(Measure.KCAL) -> Figure.ENERGY
         part.has(Cue.FASTEST, Cue.SLOWEST) -> Figure.PACE
@@ -166,10 +186,17 @@ internal object Topics {
     }
 
     /** The units that only say what the number of [about] is counted in. */
-    fun fits(about: About, unit: Measure): Boolean = when (about) {
-        is About.Number -> AskNumbers[about.key].let { kind -> kind.unit?.let { unit.into(it) } != null || kind.clock && unit == Measure.HOURS } || unit.ofDays || unit == Measure.TIMES || unit == Measure.POINTS
-        is About.Workouts -> unit.ofDays || unit == Measure.TIMES || about.figure != null
-        else -> unit.ofDays || unit == Measure.TIMES
+    fun fits(about: About, unit: Measure): Boolean = unit.ofDays || unit == Measure.TIMES || when (about) {
+        is About.Number -> AskNumbers[about.key].let { kind -> kind.unit?.let { unit.into(it) } != null || kind.clock && unit == Measure.HOURS } || unit == Measure.POINTS
+        is About.Workouts -> when (about.figure) {
+            Figure.TIME, Figure.PACE -> unit.into(Measure.MINUTES) != null || about.figure == Figure.PACE && unit.into(Measure.METERS) != null
+            Figure.DISTANCE, Figure.CLIMB -> unit.into(Measure.METERS) != null
+            Figure.LENGTH -> unit.into(Measure.MINUTES) != null || unit.into(Measure.METERS) != null
+            Figure.ENERGY -> unit == Measure.KCAL
+            Figure.HEART, Figure.PEAK -> unit == Measure.BPM
+            null -> false
+        }
+        else -> false
     }
 }
 

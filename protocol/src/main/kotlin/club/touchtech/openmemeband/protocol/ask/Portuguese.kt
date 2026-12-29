@@ -89,6 +89,7 @@ private fun Lexicon.verbs() {
     forms("viajar", "viajo viaja viajando viajado", "viajei viajou viajava", "viajar viaje")
     forms("cochilar", "cochilo cochila cochilando cochilado", "cochilei cochilou cochilava", "cochilar")
     forms("meditar", "medito medita meditando meditado", "meditei meditou meditava", "meditar")
+    forms("recuperar", "recupero recupera recuperando", "recuperei recuperou recuperava", "recuperar recupere")
     forms("medir", "meco mede medindo medido", "medi mediu", "medir")
     forms("aferir", "afiro afere aferindo aferido", "aferi aferiu", "aferir")
     forms("respirar", "respiro respira respirando", "respirei respirou respirava", "respirar")
@@ -133,6 +134,7 @@ private val MONTHS = listOf("janeiro jan", "fevereiro fev", "marco mar", "abril 
 private val WEEKDAYS = listOf("segunda seg", "terca", "quarta qua", "quinta qui", "sexta sex", "sabado sab", "domingo dom")
 
 private fun Lexicon.times() {
+    val units = mapOf(Grain.WEEK to Measure.WEEKS, Grain.MONTH to Measure.MONTHS, Grain.YEAR to Measure.YEARS)
     slot("@month") { MONTHS.forEachIndexed { i, names -> say(i + 1, names.substringBefore(' ')) } }
     // Short names are months only within a date: "dez" is also ten, and "set" and "mar" other words.
     slot("@mon") { MONTHS.forEachIndexed { i, names -> say(i + 1, names.replace(' ', ';')) } }
@@ -201,13 +203,18 @@ private fun Lexicon.times() {
         calendar.span(tuesday.minusDays(3), tuesday)
     }
     one("[(na|da)] pascoa [@of]") { calendar.day(calendar.holiday(BrazilHoliday.GOOD_FRIDAY, values.getOrNull(0) as Int?).plusDays(2)) }
-    one("ha @n (dias|dia|noites|noite); @n (dias|dia|noites|noite) atras; faz @n (dias|dia)") { calendar.day(now.today.minusDays(at<Int>(0).toLong())) }
-    one("ha @n @units; @n @units atras; faz @n @units") { at<Grain>(1).takeIf { it != Grain.DAY }?.let { calendar.one(it, at(0)) } }
+    one("ha @n @units; @n @units atras; faz @n @units") { calendar.ago(at(0), at(1)) }
+    // "Em um mês" is any one of them, or the last one.
+    say("(em|num|numa) (um|uma|1) [(unico|unica|so)] @unit; (num|numa) [(unico|unica|so)] @unit") { listOfNotNull(Sense.Of(units.getValue(at(0))), calendar.last(1, at(0))?.let(Sense::Within)) }
+    say("(em|durante|ao longo de|dentro de|no periodo de|num periodo de) @n @units") { if (at<Int>(0) == 1) null else calendar.last(at(0), at(1))?.let(Sense::Within) }
 
     one("(na|da|nesta|nessa|desta|dessa|esta|essa|neste|nesse|deste|desse|este|esse|no|do|minha|meu|na minha|no meu|da minha|do meu) @unit [atual]; @unit atual") { calendar.one(at(0)) }
     one("[(na|da)] semana (de|do) @date") { calendar.start(Grain.WEEK, at(0)).let { calendar.span(it, it.plusDays(6), Grain.WEEK) } }
     one("[(nos|dos|os)] primeiros @n dias de @month [@of]") { calendar.month(at(1), values.getOrNull(2) as Int?)?.first?.let { calendar.span(it, it.plusDays(at<Int>(0) - 1L)) } }
-    one("[(na|da|a|no|do|o)] @unit (passada|passado|anterior)") { calendar.one(at(0), 1) }
+    one("[(na|da|a|no|do|o)] @unit (passada|passado)") { calendar.one(at(0), 1) }
+    say("[(na|da|a|no|do|o|que a|que o)] @unit anterior") { listOf(Sense.Time(calendar.one(at(0), 1)), Cue.THE_ONE_BEFORE) }
+    say("[(no|o|do|na|a|da|ao)] (mesmo|mesma|mesmos|mesmas) (periodo|intervalo|tempo|epoca|altura|data|dia|dias|semana) (de|do|da) @unit (passado|passada|anterior)") { Sense.SameTime(at(0)) }
+    one("[(no|o|do|ao)] mesmo mes (de|do) ano (passado|anterior)") { calendar.month(now.today.monthValue, now.today.year - 1) }
     one("[(na|da|a|no|do|o)] @unit (retrasada|retrasado); [(na|da|a|no|do|o)] @unit antes (da passada|do passado)") { calendar.one(at(0), 2) }
     one("[(na|da|a|no|do|o|nesta|neste|nessa|nesse)] (ultima|ultimo) @unit") { calendar.last(1, at(0)) }
     one(
@@ -280,7 +287,7 @@ private fun Lexicon.times() {
     one("[(no|do|o|neste)] (fim|final) de semana passado; [(no|do|o|neste|nesse)] ultimo (fim|final) de semana; [(no|do|o)] fds passado; [(no|do|o)] ultimo fds") { calendar.weekend() }
     one("[(no|do|o)] (fim|final) de semana retrasado") { calendar.weekend(1) }
     days(week, "[(em|nos|os|aos|dos)] dias (de semana|uteis); durante a semana; no meio da semana; em dia (de semana|util); [(em|nos|os|aos|dos)] dias da semana normais; de (segunda|seg) a (sexta|sex)")
-    days(Which.Kind(DayKind.WORK), "[(em|nos|os|aos|dos)] (dia|dias) (de|em|do) [que] trabalho; quando {trabalhar}; [(em|nos|os)] (dia|dias) (em que|que) {trabalhar}")
+    days(Which.Kind(DayKind.WORK), "[(em|nos|os|aos|dos)] (dia|dias) (de|em|do) [que] trabalho; quando {trabalhar}; [(em|nos|os)] (dia|dias) (em que|que) {trabalhar}; no trabalho; trabalhando")
     days(Which.Kind(DayKind.OFF), "[(em|nos|os|aos|dos)] (dia|dias) (de folga|livre|livres|sem trabalho|de descanso); [(nas|as|das|de|na|em)] (folga|folgas); quando (estou de folga|{folgar}); [(em|nos|os)] (dia|dias) (em que|que) nao {trabalhar}")
     days(Which.Holiday, "[(em|nos|os|aos|dos|no|o|do)] (feriado|feriados); [(em|nos)] dias de feriado")
     say("[(as|aos|nas|nos|das|dos|os|toda|todas|todas as|todo|todos|todos os|cada)] @days; (toda|todo|cada) @day; em (dia de|dias de) @day; em @days") { Sense.Days(Which.Weekdays(setOf(at(0)))) }

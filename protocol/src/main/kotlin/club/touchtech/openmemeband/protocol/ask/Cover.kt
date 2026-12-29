@@ -20,7 +20,7 @@ internal class Cover(val words: List<Token>, val chunks: List<Chunk>, /** The pl
             val fixed = ArrayList<Pair<String, String>>()
             val words = typed.map { token ->
                 val word = if (token.parts == null) Typos.fix(token.word, language.lexicon.known, language.real) else null
-                if (word == null) token else Token(token.raw, word).also { fixed += token.raw to word }
+                if (word == null) token else Token(token.raw, word, pause = token.pause).also { fixed += token.raw to word }
             }
             val cost = DoubleArray(words.size + 1)
             val best = arrayOfNulls<Chunk>(words.size)
@@ -29,7 +29,8 @@ internal class Cover(val words: List<Token>, val chunks: List<Chunk>, /** The pl
                 // Of two ways that weigh the same the first part is the shorter one: "média | da semana", for the little words belong to what follows them.
                 val ways = language.lexicon.match(words, at, now).groupBy({ it.first }, { it.second }).toSortedMap()
                 for ((to, found) in ways) {
-                    val chunk = Chunk(at, to, found.flatMap { if (it is List<*>) it.filterIsInstance<Sense>() else listOf(it as Sense) }.distinct())
+                    val senses = found.flatMap { if (it is List<*>) it.filterIsInstance<Sense>() else listOf(it as Sense) }.distinct()
+                    val chunk = Chunk(at, to, senses, words.subList(at, to).joinToString(" ") { it.raw }, words[at].pause)
                     val own = if (chunk.filler) FILLER else if (chunk.the<Sense.Value>()?.unit != null) AMOUNT else CONTENT
                     if (own + cost[to] < cost[at] - 1e-9) {
                         cost[at] = own + cost[to]

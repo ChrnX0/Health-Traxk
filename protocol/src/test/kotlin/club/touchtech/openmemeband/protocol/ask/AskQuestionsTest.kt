@@ -12,7 +12,8 @@ import kotlin.test.fail
  *
  * A meaning is written as `subject want` and what else was said, in any order:
  * `top=3`, `by=day`, `limit>480`, `limit=360..420`, `limit<23:00`, `limit=high`, `@12-16`, `@12-06..12-12`, `@12-01..` (up to today), `@11` (November), `@2025`, `@all`, `than@11`, `only=weekend`,
- * `when=tag:alcohol`, `with=steps`, and `~word` for what wasn't understood.
+ * `when=tag:alcohol`, `with=steps`, and `~word` for what wasn't understood. Two questions in one breath are held together by ` & `, and one that goes on from
+ * another is told after it: `quanto dormi ontem? > e anteontem?`.
  */
 class AskQuestionsTest {
     private val today = LocalDate.of(2026, 12, 16)
@@ -24,11 +25,15 @@ class AskQuestionsTest {
         val reader = QuestionReader(language)
         val questions = javaClass.getResource("/ask/$language.txt")!!.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line -> line.split(" | ").also { assertEquals(2, it.size, line) } }
         val wrong = questions.mapNotNull { (question, meaning) ->
-            val read = runCatching { told(reader.read(question, now)) }.getOrElse { "$it at ${it.stackTrace.firstOrNull()}" }
-            if (parts(meaning) == parts(read)) null else "$question\n    is    $meaning\n    read  $read"
+            val read = runCatching { told(reader.after(question, now)) }.getOrElse { "$it at ${it.stackTrace.firstOrNull()}" }
+            if (meaning.split(" & ").map(::parts) == read.split(" & ").map(::parts)) null else "$question\n    is    $meaning\n    read  $read"
         }
         if (wrong.isNotEmpty()) fail("${wrong.size} of ${questions.size} questions were read wrong:\n${wrong.joinToString("\n")}")
     }
+
+    /** What the last of the questions means that were asked one after another. */
+    internal fun QuestionReader.after(questions: String, now: AskNow): Understood =
+        questions.split(" > ").fold(null as Understood?) { before, question -> read(question, now, before as? Understood.Asked) }!!
 
     private fun parts(meaning: String): Set<String> = meaning.split(' ').map { part -> if ('@' in part) part.substringBefore('@') + "@" + told(span(part.substringAfter('@'))) else part }.toSet()
 
@@ -52,21 +57,20 @@ class AskQuestionsTest {
 
     internal fun told(understood: Understood): String = when (understood) {
         is Understood.Refused -> "no:${understood.why.name.lowercase()}"
-        is Understood.Asked -> buildList {
-            val question = understood.question
-            add(told(question.about))
-            add(question.want.name.lowercase())
-            if (question.top != 1) add("top=${question.top}")
-            question.by?.let { add("by=${it.name.lowercase()}") }
-            question.limit?.let { add("limit" + told(it, question.about)) }
-            question.span?.let { add("@" + told(it)) }
-            question.than?.let { add("than@" + told(it)) }
-            question.only.forEach { add("only=" + told(it)) }
-            question.beside?.let { add("when=" + told(it)) }
-            question.other?.let { add("with=" + told(it)) }
-            understood.unknown.forEach { add("~" + Tokens.plain(it).replace(' ', '_')) }
-            understood.fixed.forEach { (typed, read) -> add("fixed:$typed>$read") }
-        }.joinToString(" ")
+        is Understood.Asked -> understood.questions.joinToString(" & ") { question ->
+            buildList {
+                add(told(question.about))
+                add(question.want.name.lowercase())
+                if (question.top != 1) add("top=${question.top}")
+                question.by?.let { add("by=${it.name.lowercase()}") }
+                question.limit?.let { add("limit" + told(it, question.about)) }
+                question.span?.let { add("@" + told(it)) }
+                question.than?.let { add("than@" + told(it)) }
+                question.only.forEach { add("only=" + told(it)) }
+                question.beside?.let { add("when=" + told(it)) }
+                question.other?.let { add("with=" + told(it)) }
+            }.joinToString(" ")
+        } + (understood.unknown.map { "~" + Tokens.plain(it).replace(' ', '_') } + understood.fixed.map { (typed, read) -> "fixed:$typed>$read" }).joinToString("") { " $it" }
     }
 
     private fun told(about: About): String = when (about) {

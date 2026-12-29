@@ -532,3 +532,129 @@ quanto vou dormir amanhã? | no:future
 qual a capital da França? | no:nothing
 bom dia | no:nothing
 quantos anos eu tenho | no:nothing
+
+# What follows was thought of when the reader could already read all of the above.
+
+## More than one question in one breath
+passos e calorias de hoje | steps amount @12-16 & active_kcal amount @12-16
+que horas dormi e acordei hoje | bedtime amount @12-16 & wake amount @12-16
+sono profundo e REM da última noite | deep amount @12-16 & rem amount @12-16
+quanto tempo de sono profundo e REM tive ontem? | deep amount @12-16 & rem amount @12-16
+qual meu peso e minha gordura corporal | weight amount & body_fat amount
+quantos passos e quantos km fiz ontem | steps amount @12-15 & distance amount @12-15
+quanto dormi e quantos passos dei ontem? | sleep amount @12-16 & steps amount @12-15
+passos, calorias e distância de hoje | steps amount @12-16 & active_kcal amount @12-16 & distance amount @12-16
+meu sono piorou e minha VFC caiu? | sleep trend & hrv trend
+meu sono e minha VFC pioraram? | sleep trend & hrv trend
+como estão meu sono e minha pressão? | sleep how & pressure how
+o que afeta meu sono e minha VFC? | sleep causes & hrv causes
+compare meus passos e meu sono de novembro com outubro | steps against @11 than@10 & sleep against @11 than@10
+quantos km corri e pedalei este ano | workouts/run.distance amount @2026-01-01.. & workouts/ride.distance amount @2026-01-01..
+quanto tempo e quantos km corri ontem | workouts/run.time amount @12-15 & workouts/run.distance amount @12-15
+quantas vezes corri e nadei este mês | workouts/run amount @12-01.. & workouts/swim amount @12-01..
+café e álcool atrapalham meu sono? | sleep groups when=tag:caffeine & sleep groups when=tag:alcohol
+quantos passos dei hoje e a média da semana? | steps amount @12-16 & steps average @12-13..
+qual a melhor e a pior noite de sono? | sleep best by=day & sleep worst by=day
+em que dia dormi mais e andei menos | sleep most by=day & steps least by=day
+hoje, quantos passos dei? | steps amount @12-16
+meu sono, como está? | sleep how
+quantas noites dormi menos de 6 horas e acordei depois das 8 | sleep days limit<360 only=wake>8:00
+quantos dias dormi mal e bebi | sleep days limit=bad only=tag:alcohol
+quantos dias bebi e treinei este mês | tag:alcohol days only=workouts @12-01..
+em quantos dias andei mais de 10 mil passos e queimei mais de 500 calorias | steps days limit>10000 only=active_kcal>500
+
+## Two times without a word between them
+peso hoje e há um mês | weight against @12-16 than@11-09..11-23
+passos novembro outubro | steps against @11 than@10
+quanto andei sexta e sábado | steps against @12-11 than@12-12
+quanto dormi em outubro e novembro? | sleep against @10 than@11
+quantos passos dei em outubro e novembro ao todo | steps total @10-01..11-30
+quantos treinos fiz em outubro, novembro e dezembro? | workouts each by=month @10-01..
+
+## Around a day of long ago, and since then
+quanto eu pesava há um ano? | weight amount @2025-12-02..2025-12-30
+quanto eu dormia há 3 meses | sleep amount @09-09..09-23
+minha VFC há duas semanas | hrv amount @11-29..12-05
+durmo mal há 2 semanas? | sleep how @12-03..
+
+## So much in so long
+em um mês, quanto emagreci? | weight change @11-17..
+quanto emagreci em 3 meses | weight change @09-17..
+quanto eu ando em uma semana | steps average by=week
+maior número de passos em uma semana | steps most by=week
+
+## Which days
+em quais dias dormi menos de 5 horas? | sleep days limit<300
+quais noites dormi mais de 9 horas | sleep days limit>540
+me mostra os dias que bebi | tag:alcohol days
+quais dias eu treinei esse mês | workouts days @12-01..
+lista das noites ruins de novembro | sleep days limit=bad @11
+me mostra as noites em que dormi depois da 1h | bedtime days limit>1:00
+
+## Days against other days
+qual a minha média de sono nos dias de semana e nos fins de semana? | sleep groups when=weekdays
+comparar fim de semana com dias úteis | all groups when=weekend
+diferença entre fins de semana e dias úteis no sono | sleep groups when=weekend
+durmo melhor em casa ou viajando? | sleep groups when=tag:!travel
+durmo melhor quando treino ou quando descanso? | sleep groups when=workouts
+bebo mais no fim de semana? | tag:alcohol groups when=weekend
+minha pressão sobe nos dias de trabalho? | pressure groups when=work
+
+## Said in another way
+qual a minha frequência cardíaca máxima na corrida de ontem | workouts/run.peak amount @12-15
+dormi mal hoje, por quê? | sleep causes @12-16
+por que estou tão cansado? | energy causes
+por que minha frequência de repouso subiu? | resting_hr causes
+o que aconteceu com meu sono em outubro? | sleep how @10
+quanto perdi desde que comecei | weight change @all
+melhor corrida de 5 km | workouts/run.pace best by=workout limit>=5000m
+em quanto tempo corri 5 km | workouts/run.pace last limit>=5000m
+estou correndo mais rápido? | workouts/run.pace trend
+acordei muito essa noite? | wakeups how @12-16
+noite com mais despertares | wakeups most by=day
+estou melhor que mês passado? | all against @12-01.. than@11
+melhorei esse mês? | all how @12-01..
+
+## One that goes on from another
+quantos passos dei ontem? > e hoje? | steps amount @12-16
+quantos passos dei ontem? > e calorias? | active_kcal amount @12-15
+quantos passos dei ontem? > e quanto dormi? | sleep amount @12-16
+quantos passos dei ontem? > e a média? | steps average
+quanto dormi ontem? > e a VFC? | hrv amount @12-16
+quanto dormi em outubro? > e em novembro? | sleep amount @11
+quanto dormi em outubro? > e a média? | sleep average @10
+quanto dormi em novembro? > e no mês anterior? | sleep amount @10
+quanto dormi essa semana? > e na passada? | sleep amount @12-06..12-12
+quantas noites dormi menos de 6 horas este mês? > e no mês passado? | sleep days limit<360 @11
+quantas noites dormi menos de 6 horas este mês? > e menos de 5? | sleep days limit<300 @12-01..
+quantas noites dormi menos de 6 horas este mês? > e mais de 8? | sleep days limit>480 @12-01..
+durmo pior quando bebo? > e quando treino? | sleep groups when=workouts
+durmo pior quando bebo? > e minha VFC? | hrv groups when=tag:alcohol
+durmo pior quando bebo? > e com café? | sleep groups when=tag:caffeine
+durmo pior quando bebo? > e café? | sleep groups when=tag:caffeine
+meu sono piorou? > por quê? | sleep causes
+qual foi minha melhor noite? > e a pior? | sleep worst by=day
+qual foi minha melhor noite? > e do mês passado? | sleep best by=day @11
+qual foi minha corrida mais longa? > e a mais rápida? | workouts/run.pace best by=workout
+quantas vezes corri este mês? > e nadei? | workouts/swim amount @12-01..
+quantos passos dei hoje? > comparado com ontem | steps against @12-16 than@12-15
+passos e calorias de hoje > e ontem? | steps amount @12-15 & active_kcal amount @12-15
+quanto durmo aos domingos? > e às segundas? | sleep average only=mon
+como está minha pressão? > e o peso? | weight how
+como está minha pressão? > quantos passos dei hoje? | steps amount @12-16
+quando foi a última vez que bebi? > e café? | tag:caffeine last
+qual é minha VFC? > isso é normal? | hrv how
+qual é minha VFC? > é boa? | hrv how
+o que afeta meu sono? > e minha VFC? | hrv causes
+
+## At what time of the day
+que horas do dia fico mais estressado | no:hour
+em que horário meu estresse é maior? | no:hour
+qual a hora que meu coração bate mais devagar | no:hour
+quantos passos dei de manhã? | no:hour
+meu estresse é maior de manhã? | no:hour
+que horas foi minha corrida ontem? | workouts/run amount @12-15
+em que horário eu durmo? | bedtime average
+a que horas acordei hoje? | wake amount @12-16
+estou dormindo em horários regulares? | bedtime_off how
+meu melhor tempo nos 5 km | workouts/run.pace best by=workout limit>=5000m

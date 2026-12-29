@@ -84,6 +84,18 @@ internal class Calendar(private val now: AskNow) {
 
     fun holiday(holiday: BrazilHoliday, year: Int? = null): LocalDate = if (year != null) holiday.date(year) else holiday.date(today.year).takeIf { it <= today } ?: holiday.date(today.year - 1)
 
+    /** Around the same date so many of [grain] ago: a day alone says little of a weight, and may have none. */
+    fun ago(count: Int, grain: Grain): Period? {
+        if (grain == Grain.DAY) return day(today.minusDays(count.toLong()))?.copy(during = last(count, grain))
+        val reach = if (grain == Grain.YEAR) 14L else if (grain == Grain.MONTH) 7L else 3L
+        val middle = today.minus(count.toLong(), unit(grain))
+        return span(middle.minusDays(reach), middle.plusDays(reach))?.copy(during = last(count, grain))
+    }
+
+    /** The same days one [grain] earlier. */
+    fun earlier(period: Period, grain: Grain): Period =
+        period.copy(first = period.first?.minus(1, unit(grain)), last = period.last.minus(1, unit(grain)), ends = null, grain = period.grain?.takeIf { it == Grain.DAY }, near = false, during = null)
+
     /** What came just before [period], of the same kind and as long. */
     fun before(period: Period): Period? {
         val first = period.first ?: return null
