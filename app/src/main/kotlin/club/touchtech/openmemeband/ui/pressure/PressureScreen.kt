@@ -135,7 +135,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     val weekCard: LazyListScope.() -> Unit = {
         if (week != null) card("week") {
             val steps = WeekSteps(
-                change = { choosing = Choosing.CHANGE }, another = { choosing = Choosing.NEW }, monitor = { navigator.push(Route.Omron(OmronModel.PRESSURE)) }, keep = ::keep,
+                change = { choosing = Choosing.CHANGE }, another = { choosing = Choosing.NEW }, monitor = { navigator.push(Route.Omron(OmronModel.PRESSURE)) }, keep = { keep(it) },
             )
             val how = if (monitor.paired) Monitor.READ else if (apps.all { it == OmronModel.PRESSURE.source }) Monitor.PAIR else Monitor.NOT_NEEDED
             WeekCard(week, now, how, notices, steps)
@@ -186,7 +186,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     reporting?.let { HealthReportSheet(health, it) { reporting = null } }
     // Once the page has looked: before that a week under way would be chosen as a new one.
     choosing?.takeIf { looked != null }?.let { which ->
-        WeekSheet(week.takeIf { which == Choosing.CHANGE }, begun, now, notices, onKeep = ::keep, onDismiss = { choosing = null })
+        WeekSheet(week.takeIf { which == Choosing.CHANGE }, begun, now, notices, onKeep = { keep(it) }, onDismiss = { choosing = null })
     }
 }
 

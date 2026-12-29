@@ -219,6 +219,74 @@ class BandAnswersTest : RealApp() {
         assertEquals("Clássico", band.faces.single { it.current }.name)
     }
 
+    /** The list, read again after each of them, counts for more than the yes. */
+    @Test
+    fun `a face that the band says it changed and didn't is found out`() {
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Montanha azul")
+        band.writes = Answers.YES_BUT_KEEPS
+        tap("Usar")
+        assertSees("A pulseira não trocou o mostrador")
+        tap("Excluir")
+        tap("Excluir")
+        assertSees("A pulseira não excluiu o mostrador")
+        assertSees("Montanha azul")
+    }
+
+    @Test
+    fun `a face that changed counts as changed, also when the band's yes got lost`() {
+        band.faces += SimulatedBand.Face("905", "Ponteiros", current = false, removable = true)
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Montanha azul")
+        band.writes = Answers.YES_UNHEARD
+        tap("Usar")
+        assertSees("Mostrador definido")
+        assertEquals("Montanha azul", band.faces.single { it.current }.name)
+        tap("Excluir")
+        tap("Excluir")
+        assertSees("Mostrador excluído")
+        assertGone("Ponteiros")
+    }
+
+    /** Its list, read right after the yes, still has them as they were. */
+    @Test
+    fun `what the band does a moment after it was told to counts as done`() {
+        band.faces += SimulatedBand.Face("905", "Ponteiros", current = false, removable = true)
+        band.apps += SimulatedBand.QuickApp("com.example.timer", "Cronômetro")
+        band.looks.lagMs = 1_500
+        band.miniApps.goneMs = 4_000
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Montanha azul")
+        tap("Usar")
+        assertSees("Mostrador definido")
+        tap("Excluir")
+        tap("Excluir")
+        assertSees("Mostrador excluído")
+        assertGone("Ponteiros")
+        tap("Remover")
+        tap("Remover")
+        assertSees("App removido")
+        assertGone("Cronômetro")
+    }
+
+    /** It says nothing when an app is removed: only its list tells, and there is none. */
+    @Test
+    fun `an app isn't said to be removed when the band has gone quiet`() {
+        band.apps += SimulatedBand.QuickApp("com.example.timer", "Cronômetro")
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Cronômetro")
+        band.writes = Answers.SILENCE
+        band.reads = Answers.SILENCE
+        tap("Remover")
+        tap("Remover")
+        assertSees("A pulseira não respondeu")
+        assertFalse(sees("App removido"))
+    }
+
     @Test
     fun `a band without emergency contacts says so`() {
         openConnected(model = SimulatedBand.ANOTHER) // a Band 10 isn't even asked
