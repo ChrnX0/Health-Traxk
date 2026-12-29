@@ -120,6 +120,8 @@ import club.touchtech.openmemeband.ui.trends.MetricInfo
 import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.update.UpdateCard
+import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -161,6 +163,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     val mending by HealthStore.get(LocalContext.current).damaged.state.collectAsStateWithLifecycle()
     val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
+    val tellsOfUpdate by LocalContext.current.updater.showsCard.collectAsStateWithLifecycle()
 
     TabScreen {
         item(key = "header") {
@@ -173,6 +176,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                 )
                 unsaved?.let { UnsavedCard(it) }
                 mending?.let { HistoryCard(it) }
+                if (tellsOfUpdate) UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) }
                 TodaySyncCard(
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
