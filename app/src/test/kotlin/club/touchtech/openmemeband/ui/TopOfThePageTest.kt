@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -124,6 +125,49 @@ class TopOfThePageTest : RealApp() {
         tap("Adicionar série")
         assertTrue("${moved()}", seen("Descanso"))
         assertFalse("the keyboard is still over the rest of the page", writing())
+    }
+
+    @Test
+    fun `a session is ended from the middle of its page, and what was done is seen from its beginning`() {
+        val start = System.currentTimeMillis() / 1000 - 1_800
+        app.putSession(start, *Array(6) { "Exercício ${it + 1}" to "8x60 8x60" })
+        low()
+        go(Route.StrengthSession(start, alone = true))
+        assertSees("Encerrar")
+        list().config[SemanticsActions.ScrollBy].action?.invoke(0f, 900f)
+        settle(300)
+        assertTrue(moved() > 0)
+        tap("Encerrar")
+        assertTrue(await { StrengthLogStore.sessions(app).single().ended })
+        settle(600)
+        assertEquals(0f, moved())
+        assertTrue(seen("Exercício 1"))
+        tap("Desfazer")
+        assertTrue(await { !StrengthLogStore.sessions(app).single().ended })
+        settle(600)
+        assertFieldSeen()
+    }
+
+    private fun assertFieldSeen() = assertTrue("the fields of the next set are out of sight, ${moved()}", seen("Exercício Exercício ") || seen("Carga em kg"))
+
+    @Test
+    fun `the fields under the sets go back over them when the session goes on, and the page goes along`() {
+        val start = System.currentTimeMillis() / 1000 - 1_800
+        app.putSession(start, *Array(6) { "Exercício ${it + 1}" to "8x60 8x60" })
+        low()
+        go(Route.StrengthSession(start, alone = true))
+        tap("Encerrar")
+        assertTrue(await { StrengthLogStore.sessions(app).single().ended })
+        list().config[SemanticsActions.ScrollBy].action?.invoke(0f, 9_000f)
+        settle(300)
+        tap("Anotar mais séries")
+        assertFieldSeen()
+        assertTrue(moved() > 0)
+        tap("Desfazer")
+        assertTrue(await { !StrengthLogStore.sessions(app).single().ended })
+        settle(600)
+        assertFieldSeen()
+        assertEquals(0f, moved())
     }
 
     @Test

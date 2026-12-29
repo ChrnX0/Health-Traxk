@@ -477,6 +477,27 @@ class MyAirSyncerTest {
         assertEquals(listOf(lastNight, today.plusDays(3), today.plusDays(150)), evenings())
     }
 
+    @Test
+    fun `with an older history put back, or a part of it lost, all that myAir has is asked for again`() = runTest {
+        slept(lastNight, lastNight.minusDays(60), lastNight.minusDays(200))
+        start()
+        enter()
+        val year = windows()
+        store.forgetCpap()
+        MyAirSyncer.historyReplaced(context)
+        assertFalse("nobody knows what that one has", MyAirSyncer.readWhole(context))
+        start()
+        assertEquals(year + year, windows())
+        assertEquals(3, evenings().size)
+        assertTrue(MyAirSyncer.readWhole(context))
+
+        store.forgetCpap()
+        syncer.lost()
+        runCurrent()
+        assertEquals(year + year + year, windows())
+        assertEquals(3, evenings().size)
+    }
+
     // --- what goes wrong ---
 
     @Test

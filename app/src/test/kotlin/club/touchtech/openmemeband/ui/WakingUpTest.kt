@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.os.SystemClock
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.DelayClock
@@ -9,6 +10,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.bandKey
+import club.touchtech.openmemeband.health.cpapNights
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.WearLog
@@ -18,11 +20,13 @@ import kotlinx.coroutines.async
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
+import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
@@ -224,6 +228,106 @@ class WakingUpTest : RealUse() {
             DelayClock.giveTime(100)
         }
         assertFalse("asked ${band.commands.drop(before)}", "8/1" in band.commands.drop(before))
+    }
+
+    private var bedside: Bedside? = null
+
+    /** They sleep with a CPAP that this phone reads, and nothing was on it yet when it was paired. */
+    private fun withCpap(): Bedside = Bedside(app).also {
+        bedside = it
+        val paired = it.pairing()
+        assertTrue("never paired", await { paired.isCompleted && it.reader.state.value.step == null })
+        assertNull(paired.getCompleted())
+        assertEquals(emptyList<LocalDate>(), cpapNights())
+    }
+
+    private fun cpapNights() = app.features.health.store.cpapNights(LocalDate.MIN, LocalDate.MAX).map { it.evening }
+
+    @After
+    fun putAway() {
+        bedside?.takeAway()
+    }
+
+    /** The machine may still be on when the band says it, and the phone looks again some minutes later. */
+    @Test
+    fun `last night of the CPAP arrives when the band says that its wearer woke up`() {
+        fallAsleep()
+        val bedside = withCpap()
+        bedside.slept(ago = 0)
+        bedside.machine.treating = true
+        bedside.goBy(minutes = 400)
+        val visits = bedside.machine.visits
+        band.sleep(false)
+        assertTrue("nobody looked for it", await { bedside.machine.visits > visits && bedside.reader.state.value.step == null })
+        assertEquals("it is still in use", emptyList<LocalDate>(), cpapNights())
+        bedside.machine.treating = false
+        bedside.goBy(minutes = 16)
+        repeat(17) { ShadowSystemClock.advanceBy(Duration.ofMinutes(1)) }
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
+        assertTrue("a night that adds up shows that it works", await { AirSenseReader.PROOF in app.features.settingMemory.records.value.proven })
+        assertEquals("the diagnostic tells of it", bedside.reader.report(), app.features.health.report().filter { it.startsWith("AirSense") })
+    }
+
+    /** The search that began the first time would call the machine at minutes of its own. */
+    @Test
+    fun `whoever gets up twice has the end of the night too, and is looked after from the second time on`() {
+        fallAsleep()
+        val bedside = withCpap()
+        fun used() = app.features.health.store.cpapNights(LocalDate.MIN, LocalDate.MAX).sumOf { it.usageMinutes ?: 0 }
+        bedside.slept(ago = 0, "23:00" to 440)
+        bedside.goBy(minutes = 400)
+        band.sleep(false)
+        assertTrue("${bedside.reader.report()}", await { used() == 440 && bedside.reader.state.value.step == null })
+        val visits = bedside.machine.visits
+        bedside.later(minutes = 4)
+        bedside.getUp()
+        bedside.slept(ago = 0, "23:00" to 440, "06:32" to 20)
+        bedside.later(minutes = 2)
+        // Whoever waits looks at the clock every 15 seconds.
+        pass(Duration.ofSeconds(16))
+        assertEquals("the first search goes on", visits, bedside.machine.visits)
+        bedside.later(minutes = 4)
+        assertTrue("${bedside.reader.report()}", await { used() == 460 })
+        assertEquals(visits + 1, bedside.machine.visits)
+    }
+
+    @Test
+    fun `last night of the CPAP arrives when the app is opened in the morning`() {
+        morning()
+        val bedside = withCpap()
+        bedside.slept(ago = 0)
+        bedside.goBy(minutes = 31)
+        comeBack()
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
+    }
+
+    @Test
+    fun `last night of the CPAP arrives within the hour, for whoever leaves the band in a drawer`() {
+        morning()
+        val bedside = withCpap()
+        bedside.slept(ago = 0)
+        bedside.goBy(minutes = 181)
+        ShadowSystemClock.advanceBy(Duration.ofHours(1))
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
+    }
+
+    /** Android closes an app that nobody looks at, and starts it again for an alarm or a notification. */
+    @Test
+    fun `last night of the CPAP arrives as soon as the app runs again, although nobody opens it`() {
+        morning()
+        val bedside = withCpap()
+        bedside.goBy(minutes = 181)
+        closedByAndroid { bedside.slept(ago = 0) }
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
+    }
+
+    @Test
+    fun `the nights of the CPAP that a damaged history lost are read again`() {
+        morning()
+        val bedside = withCpap()
+        bedside.slept(ago = 0)
+        syncer.onLost()
+        assertTrue("${bedside.reader.report()}", await { cpapNights() == listOf(bedside.evening(0)) })
     }
 
     /** The band sees someone sleep who opens the app at [hour]. */

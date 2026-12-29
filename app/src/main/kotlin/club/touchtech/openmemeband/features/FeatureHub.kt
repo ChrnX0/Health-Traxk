@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LinkState
@@ -476,6 +477,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
         health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
+        health.airSense.onProof = { settingMemory.provedApart(AirSenseReader.PROOF) }
         health.omron.values.forEach { it.onProof = settingMemory::provedApart }
         health.omronWatch.values.forEach { it.start() }
         scope.launch {

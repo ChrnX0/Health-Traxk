@@ -1,10 +1,13 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.CpapDetail
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import club.touchtech.openmemeband.protocol.data.Span
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -97,6 +100,29 @@ class CpapWithSleepTest {
     fun `events that came out of order are told in order`() {
         store.putCpap(listOf(worn(evening, "08T23:00", "09T05:52", events = listOf(event("09T04:05"), event("08T23:50"), event("09T01:30")))))
         assertEquals(listOf(at("08T23:50"), at("09T01:30"), at("09T04:05")), night()!!.events.map { it.time })
+    }
+
+    /** From the page of the night and from that of the sleep: what the CPAP alone tells is there only when it told the night, and so is its proof. */
+    @Test
+    fun `a night knows who told it`() {
+        val detail = CpapDetail(leak = Spread(1.2, 8.4, 30.0))
+        val before = evening.minusDays(1)
+        store.putCpap(listOf(worn(before, "07T23:00", "08T06:00")))
+        store.putCpapRead(listOf(CpapRead(worn(evening, "08T23:00", "09T05:52"), detail, readTo = at("09T05:52"), minutes = null, ahead = null)))
+        slept("07T23:10", "08T06:10")
+        slept("08T23:10", "09T06:00")
+        for (found in listOf(night(), from(evening.plusDays(1)))) {
+            assertEquals(detail, found!!.detail)
+            assertEquals(AirSenseReader.PROOF, found.proof)
+        }
+        for (found in listOf(night(before), from(evening))) {
+            assertNull(found!!.detail)
+            assertEquals(MyAirSyncer.PROOF, found.proof)
+        }
+        // Without a sleep of the band as well.
+        val alone = evening.plusDays(5)
+        store.putCpapRead(listOf(CpapRead(CpapNight(alone, usageMinutes = 300), detail, readTo = null, minutes = null, ahead = null)))
+        assertEquals(detail, night(alone)!!.detail)
     }
 
     /** Something has to be left to draw it on. */

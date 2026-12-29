@@ -17,6 +17,7 @@ import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcel
+import club.touchtech.openmemeband.data.BluetoothSearch
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bodyReadings
@@ -240,8 +241,8 @@ class PhoneOmronAirTest {
         shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         shadowOf(application.getSystemService(LocationManager::class.java)).setLocationEnabled(false)
         assertNull("where the phone is doesn't matter", trouble(test = this))
-        assertEquals(setOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), PhoneOmronAir.permissions.toSet())
-        assertTrue(PhoneOmronAir.isAllowed(application))
+        assertEquals(setOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), BluetoothSearch.permissions.toSet())
+        assertTrue(BluetoothSearch.isAllowed(application))
     }
 
     /** There a search for Bluetooth devices counts as asking where the phone is. */
@@ -257,7 +258,7 @@ class PhoneOmronAirTest {
         location.setLocationEnabled(true)
         shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         assertEquals(OmronTrouble.NOT_ALLOWED, trouble(test = this))
-        assertEquals(listOf(Manifest.permission.ACCESS_FINE_LOCATION), PhoneOmronAir.permissions.toList())
+        assertEquals(listOf(Manifest.permission.ACCESS_FINE_LOCATION), BluetoothSearch.permissions.toList())
     }
 
     @Test

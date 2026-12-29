@@ -276,7 +276,7 @@ class WholePagesTest : WholeTexts() {
             assertSees(name(R.string.light_before_sleep))
             val found = still().map { "to choose from: $it" }.toMutableList()
             tap(name(R.string.light_level_bright))
-            tap(field(R.string.ux_explore_second, R.string.disc_metric_sleep))
+            tap(field(R.string.ux_explore_second, R.string.h_sleep))
             tap(name(R.string.light_while_asleep))
             assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_level_bright)))
             tap(name(R.string.ux_explain))

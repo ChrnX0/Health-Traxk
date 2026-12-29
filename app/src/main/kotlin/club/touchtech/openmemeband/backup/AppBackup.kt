@@ -5,11 +5,13 @@ import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
@@ -331,6 +333,8 @@ object AppBackup {
             RestoreFiles.Result.INSTALLED -> {
                 DamagedHistory(context).replaced()
                 DriveBackup.historyReplaced(context)
+                MyAirSyncer.historyReplaced(context)
+                AirSenseReader.historyReplaced(context)
                 LogBook.i("Restore applied")
             }
             RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Restore rolled back; previous files recovered")

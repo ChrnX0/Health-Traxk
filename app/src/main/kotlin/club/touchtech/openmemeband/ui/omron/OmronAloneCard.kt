@@ -9,11 +9,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BluetoothSearch
 import club.touchtech.openmemeband.omron.OmronNotice
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.OmronWatch
-import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.CARD_GAP
@@ -47,7 +47,7 @@ internal fun OmronAlone(vm: OmronViewModel, reader: OmronReader, state: OmronRea
     val turnOn = rememberOmronWay {
         reader.readAlone(true)
         // One question at a time: after a no to Bluetooth the phone hears nothing that it could tell of.
-        if (!notices.given && PhoneOmronAir.isAllowed(context)) notices.ask(false)
+        if (!notices.given && BluetoothSearch.isAllowed(context)) notices.ask(false)
     }
     val listen = rememberOmronWay { vm.look(model) }
     OmronAlone(state, watch, proven = model in proven, told = notices.given, AloneSteps({ on -> if (on) turnOn() else reader.readAlone(false) }, listen) { notices.ask(true) })

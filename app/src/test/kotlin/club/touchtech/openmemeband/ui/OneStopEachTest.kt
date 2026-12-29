@@ -380,7 +380,7 @@ class OneStopEachTest : WholeTexts() {
         show()
         go(Route.MetricDetail(Metric.SPO2, today))
         assertHeard("Média de hoje, 96%")
-        assertHeard("Medição de SpO₂ na pulseira, Hoje, 09:00, 97%")
+        assertHeard("Medição de oxigênio na pulseira, Hoje, 09:00, 97%")
         go(Route.MetricDetail(Metric.STRESS, today))
         assertHeard("Medição de estresse na pulseira, Hoje, 09:00, 34")
         go(Route.OtherAppMetric("weight"))

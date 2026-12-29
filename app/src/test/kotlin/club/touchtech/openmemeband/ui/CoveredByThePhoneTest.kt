@@ -152,8 +152,8 @@ class CoveredByThePhoneTest : RealApp() {
         for (fontScale in listOf(1f, 2f)) {
             stand(fontScale)
             go(Route.Cpap)
-            while (nodes().none { words(it) == "Entrar na conta do myAir" && whole(it) }) move(STEP * dp)
-            tap("Entrar na conta do myAir")
+            while (nodes().none { words(it) == "Entrar no myAir" && whole(it) }) move(STEP * dp)
+            tap("Entrar no myAir")
             assertSees("Entrar no myAir")
             write(true)
             for (label in listOf("E-mail", "Senha")) {

@@ -343,10 +343,11 @@ internal class ShadowPhoneListening : ShadowBluetoothLeScanner() {
 
 /**
  * The phone's end of a link with a device that is [OmronInReach]. With none there it is Robolectric's own. Every test has it (robolectric.properties),
- * so they all run in the same sandbox.
+ * so they all run in the same sandbox. A class has one shadow only, so the pretend devices of another maker take this one's place and leave to it
+ * what isn't theirs.
  */
 @Implements(BluetoothGatt::class)
-internal class ShadowOmronGatt : ShadowBluetoothGatt() {
+internal open class ShadowOmronGatt : ShadowBluetoothGatt() {
     @RealObject private lateinit var real: BluetoothGatt
     private lateinit var callback: BluetoothGattCallback
     private var reach: OmronInReach? = null
@@ -411,7 +412,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
     }
 
     /** The link ends, and not because the app wanted it. */
-    fun ended(status: Int) {
+    open fun ended(status: Int) {
         if (!linked) return
         linked = false
         listed = false

@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.today
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.QualityMark
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -63,6 +62,10 @@ import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.discoveries.amount
+import club.touchtech.openmemeband.ui.health.NIGHT_ORDER
+import club.touchtech.openmemeband.ui.health.icon
+import club.touchtech.openmemeband.ui.health.metricName
+import club.touchtech.openmemeband.ui.health.tint
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -101,7 +104,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
             onClick = onSleep,
         ),
         Dial(
-            stringResource(R.string.ux_dial_recovery), score?.value?.toString(),
+            stringResource(R.string.readiness_title), score?.value?.toString(),
             when (score?.level) {
                 Readiness.Level.READY -> stringResource(R.string.ux_dial_good)
                 Readiness.Level.STEADY -> stringResource(R.string.ux_dial_steady)
@@ -184,32 +187,6 @@ internal fun Ring(fraction: Float?, color: Color, modifier: Modifier) {
     }
 }
 
-@get:DrawableRes
-private val NightMetric.icon: Int
-    get() = when (this) {
-        NightMetric.RESTING_HR -> R.drawable.ic_favorite
-        NightMetric.HRV -> R.drawable.ic_monitor_heart
-        NightMetric.SPO2 -> R.drawable.ic_water_drop
-        NightMetric.BREATHING -> R.drawable.ic_waves
-        NightMetric.SLEEP_MINUTES -> R.drawable.ic_bedtime
-    }
-
-private val NightMetric.shortTitle: Int
-    get() = when (this) {
-        NightMetric.RESTING_HR -> R.string.ux_vital_resting
-        NightMetric.HRV -> R.string.ux_vital_hrv
-        NightMetric.SPO2 -> R.string.ux_vital_oxygen
-        NightMetric.BREATHING -> R.string.ux_vital_breathing
-        NightMetric.SLEEP_MINUTES -> R.string.h_sleep
-    }
-
-@Composable
-internal fun NightMetric.tint(): Color = when (this) {
-    NightMetric.RESTING_HR, NightMetric.HRV -> Omb.colors.heart
-    NightMetric.SPO2 -> Omb.colors.water
-    NightMetric.BREATHING, NightMetric.SLEEP_MINUTES -> Omb.colors.sleep
-}
-
 /** Where a number falls in this person's own range, in words. */
 @get:StringRes
 internal val PersonalRange.Position?.place: Int
@@ -255,7 +232,7 @@ internal fun stoodOut(vitals: List<Vital>, stages: NightStages?): StoodOut? {
     val body = vitals.filter { it.metric != NightMetric.SLEEP_MINUTES && it.range != null }
     if (body.isEmpty() && stages?.usual.isNullOrEmpty()) return null
     val far = body.filter { it.range!!.standsOut(it.value) }.sortedByDescending { abs(it.range!!.deviation(it.value)) }
-    val told = far.map { outOfUsual(it.position, stringResource(it.metric.title), amount(it.metric, it.value)) } +
+    val told = far.map { outOfUsual(it.position, metricName(it.metric), amount(it.metric, it.value)) } +
         stages?.run { stoodOut.map { outOfUsual(position(it), stringResource(it.title), formatMinutes(minutes.of(it) ?: 0)) } }.orEmpty()
     if (told.isNotEmpty()) return StoodOut(told, stringResource(R.string.day_why_out, told.first()))
     val near = body.any { it.position.out } || stages?.run { usual.keys.any { position(it).out } } == true
@@ -301,7 +278,7 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         TextWithIcon(
-            v.metric.icon, v.metric.tint(), stringResource(v.metric.shortTitle), Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp,
+            v.metric.icon, v.metric.tint(), metricName(v.metric), Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp,
             end = onClick?.let { { TileChevron(c.textSecondary) } },
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

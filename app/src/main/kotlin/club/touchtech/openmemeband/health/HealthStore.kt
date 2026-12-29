@@ -186,6 +186,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         USAGE_TABLES.forEach(db::execSQL)
         CPAP_TABLES.forEach(db::execSQL)
         OMRON_TABLES.forEach(db::execSQL)
+        CPAP_OWN_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -286,6 +287,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
         if (oldVersion in 3..18) {
             // Which account told each night. What is stored had the band's own error in it, so no row gets the number of today's: all wait for [fillHrv].
             db.execSQL("ALTER TABLE hrv ADD COLUMN account INTEGER")
+        }
+        if (oldVersion < 20) {
+            // Only adds tables, empty until a CPAP is paired.
+            CPAP_OWN_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -582,7 +587,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     }
 
     companion object {
-        private const val VERSION = 19
+        private const val VERSION = 20
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -618,7 +623,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -705,7 +710,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         )
 
         /**
-         * Schema 16: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
+         * Schema 16: the nights of the CPAP, out of the person's myAir account or of the CPAP itself, and none of it from the band. `evening` is the day each
          * began on, in days since 1970, as myAir only gives a date. The two `_told` say whether the list came at all: a night with no events
          * and one whose events nobody told look the same without them. `machine` is 1 for what happened to the CPAP (the mask on or off)
          * and 0 for the breathing; `kind` is myAir's own word, and the hours are by the CPAP's clock.
@@ -716,6 +721,22 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 "breathing_told INTEGER NOT NULL, machine_told INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS cpap_events (evening INTEGER NOT NULL, machine INTEGER NOT NULL, place INTEGER NOT NULL, kind TEXT NOT NULL, " +
                 "start INTEGER, end_ts INTEGER, seconds INTEGER, PRIMARY KEY (evening, machine, place))",
+        )
+
+        /**
+         * Schema 20: what only the CPAP itself tells, and myAir doesn't. `cpap_days` has a row for each night that the CPAP told, with what it
+         * added up of it (CpapDetail). `read_to` is the last time the mask came off, by the CPAP's clock, once the logs of that night were read
+         * too, and `ahead` by how many seconds that clock was ahead of the phone's, where somebody knows. `cpap_minutes` has the night minute by
+         * minute, and `cpap_settings` each change of how the CPAP was set, by when it began to hold.
+         */
+        private val CPAP_OWN_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS cpap_days (evening INTEGER PRIMARY KEY, read_to INTEGER, ahead INTEGER, obstructive REAL, central REAL, " +
+                "unclassified REAL, arousals REAL, cheyne_stokes REAL, " +
+                listOf("leak", "mask", "inspiratory", "expiratory", "breaths", "volume", "ventilation").joinToString { "${it}_median REAL, ${it}_95 REAL, ${it}_max REAL" } + ")",
+            "CREATE TABLE IF NOT EXISTS cpap_minutes (evening INTEGER NOT NULL, ts INTEGER NOT NULL, pressure REAL, expiratory REAL, leak REAL, " +
+                "breaths REAL, ventilation REAL, PRIMARY KEY (evening, ts)) WITHOUT ROWID",
+            "CREATE TABLE IF NOT EXISTS cpap_settings (applied INTEGER PRIMARY KEY, mode TEXT, least REAL, greatest REAL, first REAL, relief REAL, " +
+                "relief_in_ramp INTEGER, ramp INTEGER, ramp_by_itself INTEGER, mask TEXT, climate_by_itself INTEGER, humidity INTEGER, tube REAL)",
         )
 
         /**
@@ -762,7 +783,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

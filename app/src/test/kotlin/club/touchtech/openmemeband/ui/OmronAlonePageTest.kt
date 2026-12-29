@@ -9,12 +9,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
+import club.touchtech.openmemeband.data.BluetoothSearch
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronTrouble
-import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.omron.ShadowPhoneListening
 import club.touchtech.openmemeband.omron.proofAlone
@@ -169,7 +169,7 @@ class OmronAlonePageTest : RealOmron() {
         page(scale)
         notAllowed()
         flip(0)
-        assertEquals(PhoneOmronAir.permissions, asked())
+        assertEquals(BluetoothSearch.permissions, asked())
         answer(false)
         assertSays("Parado: o app não pode usar o Bluetooth")
         assertTrue(isOn())
@@ -177,7 +177,7 @@ class OmronAlonePageTest : RealOmron() {
         assertSees(ALLOW)
         assertFalse("one thing at a time", sees(TELL))
         tap("Permitir")
-        assertEquals(PhoneOmronAir.permissions, asked())
+        assertEquals(BluetoothSearch.permissions, asked())
         answer(true)
         assertSays(WAITS)
         assertListens(scale)
@@ -193,7 +193,7 @@ class OmronAlonePageTest : RealOmron() {
         reader(scale).readAlone(true)
         assertSays("Parado: o app não pode usar o Bluetooth")
         leave()
-        shadowOf(app).grantPermissions(*PhoneOmronAir.permissions.toTypedArray())
+        shadowOf(app).grantPermissions(*BluetoothSearch.permissions.toTypedArray())
         comeBack()
         assertSays(WAITS)
         assertListens(scale)

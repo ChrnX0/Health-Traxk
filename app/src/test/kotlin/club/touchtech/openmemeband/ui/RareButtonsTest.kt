@@ -210,13 +210,13 @@ class RareButtonsTest : RealApp() {
         ReadinessFeedbackStore.setWeights(app, before, 0)
         twoWeeks { short -> if (short) Felt.WORSE else Felt.SAME }
         open()
-        tap(s(R.string.ux_dial_recovery))
+        tap(s(R.string.readiness_title))
         // Of 30, 35 and 15: no training was recorded, and the other three share its part.
         fun shares() = texts().mapNotNull { Regex("de 100 · (\\d+)% da pontuação").find(it)?.groupValues?.get(1)?.toInt() }
         assertTrue("${shares()}", await { shares() == listOf(38, 44, 19) })
         val offer = s(R.string.ready_offer, 6, 14)
         assertSees(offer)
-        assertSees("Passar 20 pontos de peso de “VFC da noite” para “Horas de sono”")
+        assertSees("Passar 20 pontos de peso de “VFC noturna” para “Horas de sono”")
         tap(s(R.string.ready_not_now))
         assertGone(offer)
         assertSees(answers(R.plurals.ready_left, 14))
@@ -247,7 +247,7 @@ class RareButtonsTest : RealApp() {
     fun `mornings that bring no other weights say what came of them, and how many the next look takes`() {
         nights(16)
         open()
-        tap(s(R.string.ux_dial_recovery))
+        tap(s(R.string.readiness_title))
         assertSees(answers(R.plurals.ready_left, 14))
         tap(s(R.string.ready_same))
         assertSees(answers(R.plurals.ready_left, 13))
@@ -502,7 +502,7 @@ class RareButtonsTest : RealApp() {
         tap(s(R.string.traxk_ai_preview))
         assertSees("mean_heart_rate_bpm")
         assertSees("deep_minutes")
-        tap(s(R.string.traxk_ai_cat_heart))
+        tap(s(R.string.h_heart_rate))
         assertGone("mean_heart_rate_bpm")
         tap(s(R.string.traxk_ai_cat_stages))
         assertGone("deep_minutes")

@@ -1,6 +1,11 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.airsense.AirSenseTrouble
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
@@ -13,18 +18,26 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 
-/** The real app and a myAir account that nobody has, with nights of a CPAP on it, all made up. */
+/** The real app, a myAir account that nobody has and an AirSense 11 that doesn't exist, each with nights of its own, all made up. */
+@OptIn(ExperimentalCoroutinesApi::class)
 abstract class RealCpap : RealRecordings() {
     internal val myAir = PretendMyAir()
     private val internet = MyAirClient.internet
     internal val cpap get() = app.features.health.cpap
+
+    private val beside = lazy { Bedside(app) }
+
+    /** The machine, beside the bed from the first time that a test asks for it. */
+    internal val bed: Bedside by beside
 
     @Before
     fun plugIn() {
@@ -35,6 +48,7 @@ abstract class RealCpap : RealRecordings() {
 
     @After
     fun unplug() {
+        if (beside.isInitialized()) bed.takeAway()
         SoftwareKeyStore.broken = false
         cpap.dropAccount()
         MyAirClient.internet = internet
@@ -89,6 +103,21 @@ abstract class RealCpap : RealRecordings() {
         read()
     }
 
+    /** The machine was paired with this phone before, and all that it keeps came. */
+    internal fun paired() {
+        val pairing = bed.pairing()
+        assertTrue("still pairing: ${bed.reader.state.value}", await { pairing.isCompleted && bed.reader.state.value.step == null })
+        assertNull(pairing.getCompleted())
+        assertNull(bed.reader.state.value.trouble)
+    }
+
+    /** Reads the machine once more. Returns what stood in the way. */
+    internal fun readTheMachine(): AirSenseTrouble? {
+        bed.reader.readNow()
+        assertTrue("still reading: ${bed.reader.state.value}", await { bed.reader.state.value.step == null })
+        return bed.reader.state.value.trouble
+    }
+
     /** The first [count] things that the page says after [title]. */
     protected fun under(title: String, count: Int): List<String> {
         assertSees(title)
@@ -102,6 +131,37 @@ abstract class RealCpap : RealRecordings() {
     }
 
     protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
+
+    protected fun assertOnSheet(text: String) {
+        val there = await { inFront().any { text in words(it) } }
+        assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
+    }
+
+    /** No sheet is over the page any more. */
+    protected fun assertClosed() = assertGone("Alça do painel")
+
+    internal fun field(label: String): SemanticsConfiguration = inFront().first { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }.config
+
+    /** What the field under [label] holds. */
+    protected fun held(label: String): String = field(label).getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+    /** The button called [name], in the window that a finger reaches. */
+    protected fun button(name: String): SemanticsConfiguration = inFront().first { words(it) == name && it.config.getOrNull(SemanticsActions.OnClick) != null }.config
+
+    /** The machine shows a code, and the sheet counts the seconds that are left to type it. */
+    protected fun assertCodeAsked() {
+        assertOnSheet("Digite o código")
+        assertTrue("nothing can be typed yet: ${inFront().map(::words)}", await { left() != null })
+    }
+
+    /** The seconds that the sheet says are left to type the code. */
+    protected fun left(): Int? = inFront().firstNotNullOfOrNull { Regex("(\\d+) s para digitar").find(words(it)) }?.groupValues?.get(1)?.toInt()
+
+    /** Types what the machine shows, or [code], and sends it. */
+    protected fun send(code: String = bed.machine.shows!!) {
+        type("Código", code)
+        tap("Parear")
+    }
 
     /** Waits for the end of a reading. */
     internal fun read() {

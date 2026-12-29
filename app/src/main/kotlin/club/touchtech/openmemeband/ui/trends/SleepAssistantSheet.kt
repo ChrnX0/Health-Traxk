@@ -360,9 +360,9 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
 }
 
 private fun SleepReportExport.Category.label(): Int = when (this) {
-    SleepReportExport.Category.HEART_RATE -> R.string.traxk_ai_cat_heart
-    SleepReportExport.Category.HRV -> R.string.traxk_ai_cat_hrv
-    SleepReportExport.Category.OXYGEN -> R.string.traxk_ai_cat_oxygen
+    SleepReportExport.Category.HEART_RATE -> R.string.h_heart_rate
+    SleepReportExport.Category.HRV -> R.string.trends_hrv_title
+    SleepReportExport.Category.OXYGEN -> R.string.today_blood_oxygen
     SleepReportExport.Category.SCORE -> R.string.traxk_ai_cat_score
     SleepReportExport.Category.STAGES -> R.string.traxk_ai_cat_stages
 }

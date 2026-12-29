@@ -1,12 +1,10 @@
 package club.touchtech.openmemeband.omron
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.BluetoothLeScanner
-import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
@@ -14,12 +12,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.os.Build
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import club.touchtech.openmemeband.data.BluetoothSearch
+import club.touchtech.openmemeband.data.NoSearch
+import club.touchtech.openmemeband.data.NoSearchException
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
@@ -29,8 +28,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -45,41 +44,8 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
     /** The ones that were heard, by address. Android knows from them which of the two kinds of address each one has. */
     private val heard = ConcurrentHashMap<String, BluetoothDevice>()
 
-    override fun calls(): Flow<OmronNear> = callbackFlow {
-        ready()
-        // Android has none while Bluetooth is off.
-        val scanner = adapter?.bluetoothLeScanner ?: throw off()
-        val search = object : ScanCallback() {
-            override fun onScanResult(type: Int, result: ScanResult) {
-                near(result)?.let(::trySend)
-            }
-
-            override fun onScanFailed(code: Int) {
-                close(if (PairedDevices.isBluetoothOn(context)) OmronError(OmronTrouble.NO_SEARCH, "Android doesn't search, code $code") else off())
-            }
-        }
-        // With no filter: the devices don't all call out the same thing, and a filter would hide the ones that nobody has described.
-        try {
-            scanner.startScan(null, SETTINGS, search)
-        } catch (_: SecurityException) {
-            throw refused()
-        } catch (_: IllegalStateException) {
-            throw off()
-        }
-        // Android says nothing to a search that was going on when Bluetooth goes off.
-        launch {
-            while (PairedDevices.isBluetoothOn(context)) delay(LOOK_MS)
-            close(off())
-        }
-        awaitClose {
-            // Either error means that the search is over already.
-            try {
-                scanner.stopScan(search)
-            } catch (_: SecurityException) {
-            } catch (_: IllegalStateException) {
-            }
-        }
-    }
+    // With no filter: the devices don't all call out the same thing, and a filter would hide the ones that nobody has described.
+    override fun calls(): Flow<OmronNear> = BluetoothSearch.calls(context, of = ::near).catch { throw (it as? NoSearchException)?.let(::told) ?: it }
 
     override suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit): OmronLink {
         val device = heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off()
@@ -119,7 +85,11 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         // Android passes over a second search for one that it thinks is going on.
         stopWaiting(model)
         // It would say nothing about a search that isn't allowed, and hear nobody.
-        ready()
+        try {
+            BluetoothSearch.ready(context)
+        } catch (e: NoSearchException) {
+            throw told(e)
+        }
         // Some phones go on searching with Bluetooth off, to know where they are, but nobody can connect to what they hear.
         val scanner = adapter?.bluetoothLeScanner?.takeIf { PairedDevices.isBluetoothOn(context) } ?: throw off()
         val code = try {
@@ -168,13 +138,6 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         awaitClose { context.unregisterReceiver(changes) }
     }.distinctUntilChanged()
 
-    private fun ready() {
-        if (!isAllowed(context)) throw refused()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && context.getSystemService(LocationManager::class.java)?.isLocationEnabled != true) {
-            throw OmronError(OmronTrouble.LOCATION_OFF, "this Android searches only with the location on")
-        }
-    }
-
     /** Null for what isn't Omron's. */
     private fun near(result: ScanResult): OmronNear? {
         val record = result.scanRecord ?: return null
@@ -191,26 +154,25 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
     private fun refused() = OmronError(OmronTrouble.NOT_ALLOWED, "Android doesn't let the app search")
 
+    private fun told(e: NoSearchException) = OmronError(
+        when (e.why) {
+            NoSearch.BLUETOOTH_OFF -> OmronTrouble.BLUETOOTH_OFF
+            NoSearch.NOT_ALLOWED -> OmronTrouble.NOT_ALLOWED
+            NoSearch.LOCATION_OFF -> OmronTrouble.LOCATION_OFF
+            NoSearch.REFUSED -> OmronTrouble.NO_SEARCH
+        },
+        e.message!!,
+    )
+
     companion object {
-        /** What the person has to allow. Until Android 11 whoever searches for Bluetooth devices could also find out where the phone is. */
-        val permissions: List<String> =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
-
-        fun isAllowed(context: Context): Boolean = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-
         /** Whether a device can be listened for with the app closed. Until Android 11 that takes the phone's place at all times: too much for a scale. */
         val canWait: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
         /** What scales and blood pressure monitors of any maker call themselves: the services of blood pressure, body composition and weight. */
         private val MEASURES = listOf("1810", "181b", "181d").map { ParcelUuid.fromString("0000$it-0000-1000-8000-00805f9b34fb") }.toSet()
 
-        /** Somebody is standing there and waiting, and it lasts a minute at the most. */
-        private val SETTINGS = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-
         /** Nobody waits, and it never ends: with the screen off Android then listens for half a second in each ten. */
         private val ALL_DAY = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build()
-
-        private const val LOOK_MS = 1_000L
 
         /** How long Android gets to begin a search, and to end it. */
         private const val SOON_MS = 1_000L

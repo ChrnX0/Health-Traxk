@@ -320,7 +320,7 @@ internal fun DiagnosticsPage() {
         }
         item {
             PillButton(
-                stringResource(R.string.share_logs),
+                stringResource(R.string.traxk_report_share),
                 {
                     val picked = parts?.let { all -> LogExport.Part.entries.filter { it in chosen }.mapNotNull(all::get) }.orEmpty()
                     guard { share(picked) }
@@ -499,7 +499,7 @@ internal fun GuidancePage() {
                     learned?.adjusted?.let { if (it == 0) stringResource(R.string.traxk_learned_adjusted_none) else counted(R.plurals.count_nights, it) },
                 ) { navigator.push(Route.Sleep()) }
             }
-            row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
+            row { SettingsNavRow(stringResource(R.string.traxk_tip_title), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
         item { LineButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, Modifier.onPage()) }
