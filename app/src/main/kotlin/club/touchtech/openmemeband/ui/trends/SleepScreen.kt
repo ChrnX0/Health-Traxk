@@ -265,7 +265,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     var readingsOpen by rememberSaveable { mutableStateOf(false) }
     var everyNight by rememberSaveable { mutableStateOf(false) }
     var timelineZoneMode by rememberSaveable { mutableStateOf(TimelineZone.Mode.ORIGIN) }
-    val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
+    val noHrvHiddenThrough by sleepVm.noHrvHiddenThrough.collectAsStateWithLifecycle()
     val today by health.today.collectAsStateWithLifecycle()
     val firstDay = remember { Period.firstDayOfWeek() }
 
@@ -502,17 +502,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     // The grid already has it beside its usual range.
                     if (vitals.none { it.metric == NightMetric.HRV }) mainNight.hrv?.let { hrv -> item(key = "hrv") { HrvStat(hrv) { showHrvInfo = true } } }
                     story?.let { found -> item(key = "ribbon") { NightStoryCards(found, displayZone) } }
-                    if (loaded?.noBeats == true && noBeatsHiddenThrough.let { it == null || s.end > it }) {
-                        item(key = "noBeats") {
-                            NudgeCard(
-                                icon = R.drawable.ic_monitor_heart,
-                                title = stringResource(R.string.sleep_no_beats_title),
-                                subtitle = stringResource(R.string.sleep_no_beats_sub),
-                                action = stringResource(R.string.sleep_no_beats_action),
-                                onAction = { navigator.push(Route.SettingsSub(SettingsPage.SLEEP_TRACKING)) },
-                                closeLabel = stringResource(R.string.sleep_no_beats_close),
-                                onClose = sleepVm::dismissNoBeats,
-                            )
+                    loaded?.noHrv?.takeIf { why -> noHrvHiddenThrough?.let { s.end > (it[why] ?: 0) } == true }?.let { why ->
+                        item(key = "noHrv") {
+                            NoHrvCard(why, onSettings = { navigator.push(Route.SettingsSub(SettingsPage.SLEEP_TRACKING)) }, onInfo = { showHrvInfo = true }) { sleepVm.closeNoHrv(why) }
                         }
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
@@ -1538,6 +1530,28 @@ private fun Vitals(s: HealthStore.Sleep) {
         VitalTile(R.drawable.ic_water_drop, s.avgSpo2?.let { stringResource(R.string.trends_percent, it) }, stringResource(R.string.sleep_avg_spo2), c.water)
     }
 }
+
+/** Why the night has no HRV. The settings of the band can only be to blame for one of the reasons, and another asks how it is worked out. */
+@Composable
+private fun NoHrvCard(why: NoHrv, onSettings: () -> Unit, onInfo: () -> Unit, onClose: () -> Unit) = NudgeCard(
+    icon = R.drawable.ic_monitor_heart,
+    title = stringResource(R.string.sleep_no_hrv_title),
+    subtitle = stringResource(
+        when (why) {
+            NoHrv.NO_BEATS -> R.string.sleep_no_hrv_beats
+            NoHrv.TOO_STEADY -> R.string.sleep_no_hrv_steady
+            NoHrv.FEW_BEATS -> R.string.sleep_no_hrv_few
+        },
+    ),
+    action = when (why) {
+        NoHrv.NO_BEATS -> stringResource(R.string.sleep_no_hrv_settings)
+        NoHrv.TOO_STEADY -> stringResource(R.string.ux_explain)
+        NoHrv.FEW_BEATS -> null
+    },
+    onAction = if (why == NoHrv.NO_BEATS) onSettings else onInfo,
+    closeLabel = stringResource(R.string.sleep_no_hrv_close),
+    onClose = onClose,
+)
 
 /** The night's overnight HRV (RMSSD), worked out from the band's beat-to-beat intervals. */
 @Composable
