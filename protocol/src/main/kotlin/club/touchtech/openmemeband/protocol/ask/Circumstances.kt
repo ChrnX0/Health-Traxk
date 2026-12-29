@@ -68,6 +68,7 @@ internal class Circumstances(private val all: List<Chunk>) {
             val own = rest.filter { !it.time && !it.any(Cue.AVERAGE, Cue.TOTAL, Cue.MEDIAN, Cue.HISTORY) && it.the<Sense.Per>() == null }
             val said = all.filter { it.to <= later.from }
             later.used = true
+            if (later.any(Cue.IF, Cue.WITH) && later.unit == null && likeThis(said, own)) return Parts(all)
             if (Cue.IF in later && later.unit == null) {
                 if (ofWorkouts(said, own)) return Parts(all)
                 val asleep = own.filterNot { it.filler }
@@ -95,6 +96,12 @@ internal class Circumstances(private val all: List<Chunk>) {
     /** Whether it asks for something of the workouts themselves, "quantas calorias gasto quando corro", and doesn't hold those days against the others. */
     private fun ofWorkouts(said: List<Chunk>, given: List<Chunk>): Boolean =
         !held && Topics.of(given).singleOrNull()?.about is About.Workouts && Topics.of(said).singleOrNull()?.let(Topics::ofWorkouts) == true
+
+    /** Whether it says how each of the workouts was, "treinos com o batimento acima de 150", and nothing else of those days. */
+    private fun likeThis(said: List<Chunk>, given: List<Chunk>): Boolean {
+        val measured = given.any { chunk -> chunk.values.any { it.unit == null || it.unit in Topics.OF_A_WORKOUT } }
+        return measured && Topics.of(said).singleOrNull()?.about is About.Workouts && given.none { chunk -> chunk.kind || chunk.names && Topics.figure(chunk) == null }
+    }
 
     /** Whether some words hold one thing against another. */
     private val held: Boolean get() = content.has(Cue.MORE, Cue.LESS, Cue.BETTER, Cue.WORSE, Cue.LATER, Cue.EARLIER, Cue.UP, Cue.DOWN, Cue.IMPROVES, Cue.WORSENS, Cue.CHANGES, Cue.HIGH, Cue.LOW)

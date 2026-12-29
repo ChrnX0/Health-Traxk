@@ -107,7 +107,7 @@ private fun Lexicon.numbers() {
     thing("total_kcal", "(caloria|calorias|kcal) (total|totais) [(gastas|queimadas)]; (gasto|queima) (calorico|calorica|de calorias|energetico) total; total de (calorias|kcal) [(gastas|queimadas)]; (gasto|consumo) total de (calorias|energia); gasto total")
     thing("floors", "andares; lances; (lance|lances) de (escada|escadas); escada; escadas; degraus; pisos")
     act(Verb.CLIMB, "{subir}; {subir} [(de|a|as|pelas|pela)] (escada|escadas)")
-    thing("climb", "elevacao; altimetria; (ganho|ganhos) de elevacao; subida acumulada; desnivel")
+    thing("climb", "elevacao; altimetria; (ganho|ganhos) de elevacao; subida; subidas; subida acumulada; desnivel")
     thing("movement", "(indice|pontuacao) de movimento")
 
     // What the body can do
@@ -197,7 +197,8 @@ private fun Lexicon.workouts() {
     sport(Sports.FOOTBALL, "futebol; pelada; peladas; futsal; bola; (jogo|jogos|partida|partidas) de (futebol|bola|futsal)")
     sport(Sports.YOGA, "ioga; yoga")
     sport(Sports.HIKE, "trilha; trilhas")
-    say(Sense.Fig(Figure.PACE), "ritmo; pace; velocidade; velocidades")
+    say(Sense.Fig(Figure.PACE), "ritmo; pace")
+    say(listOf(Sense.Fig(Figure.PACE), Sense.Of(Measure.KMH)), "velocidade; velocidades")
     say(Sense.Of(Measure.HOURS), "duracao; tempo; hora; horas; demora")
     say("{durar}") { listOf(Sense.Of(Measure.HOURS), Sense.Told(tense)) }
     say(Sense.Of(Measure.MINUTES), "minuto; minutos; min")
@@ -209,7 +210,9 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.KCAL), "calorias; caloria; kcal")
     say(Sense.Of(Measure.GRAMS), "grama; gramas")
     say(Sense.Of(Measure.TIMES), "vez; vezes")
-    say(Sense.Of(Measure.DAYS), "dia; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia")
+    say(Sense.Of(Measure.DAYS), "dia; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia; no mesmo dia")
+    say(Sense.Of(Measure.WEEKS), "na mesma semana")
+    say(Sense.Of(Measure.MONTHS), "no mesmo mes")
     say(Sense.Of(Measure.NIGHTS), "noite; a noite; em uma [(unica|so)] noite; numa [(unica|so)] noite")
     say(Sense.Of(Measure.DAYS, many = true), "dias; datas")
     say(Sense.Of(Measure.NIGHTS, many = true), "noites")
@@ -291,10 +294,14 @@ private fun Lexicon.asking() {
     say(Sense.At(HomePressure.Part.AFTERNOON), "a tarde; de tarde; pela tarde; da tarde; na parte da tarde")
     say(Sense.At(HomePressure.Part.EVENING), "a noite; de noite; pela noite")
 
-    say(Sense.Per(Grain.DAY), "por (dia|noite|diaria); ao dia; a cada (dia|noite); (diario|diaria|diarios|diarias|diariamente); (todo|todos os) (dia|dias); (toda|todas as) (noite|noites); a noite toda; p dia")
-    say(Sense.Per(Grain.WEEK), "por semana; na semana; semanal; semanais; semanalmente; toda semana; todas as semanas; a cada semana; em uma semana normal")
-    say(Sense.Per(Grain.MONTH), "por mes; ao mes; mensal; mensais; mensalmente; todo mes; todos os meses; a cada mes")
-    say(Sense.Per(Grain.YEAR), "por ano; ao ano; anual; anuais; anualmente; todo ano; todos os anos; a cada ano")
+    say(Sense.Per(Grain.DAY), "por (dia|noite|diaria); ao dia; a cada (dia|noite); (diario|diaria|diarios|diarias); a noite toda; p dia")
+    say(listOf(Cue.EACH, Sense.Per(Grain.DAY)), "(todo|todos os) (dia|dias); (toda|todas as) (noite|noites); diariamente")
+    say(Sense.Per(Grain.WEEK), "por semana; na semana; semanal; semanais; a cada semana; em uma semana normal")
+    say(listOf(Cue.EACH, Sense.Per(Grain.WEEK)), "(toda|todas as) (semana|semanas); semanalmente")
+    say(Sense.Per(Grain.MONTH), "por mes; ao mes; mensal; mensais; a cada mes")
+    say(listOf(Cue.EACH, Sense.Per(Grain.MONTH)), "(todo|todos os) (mes|meses); mensalmente")
+    say(Sense.Per(Grain.YEAR), "por ano; ao ano; anual; anuais; a cada ano")
+    say(listOf(Cue.EACH, Sense.Per(Grain.YEAR)), "(todo|todos os) (ano|anos); anualmente")
     say(Sense.Per(Grain.WORKOUT), "por (treino|corrida|pedal|caminhada|sessao|exercicio); (em|a) cada (treino|corrida|pedal|caminhada|sessao); cada (treino|corrida|pedal|caminhada)")
     say(Sense.Per(Grain.DAY, each = true), "[(em|de|a|por)] cada (dia|noite|um dos dias|uma das noites); dia (a|por|apos) dia; noite (a|por|apos) noite")
     say(Sense.Per(Grain.WEEK, each = true), "[(em|de|a|por)] cada semana; semana (a|por|apos) semana")
@@ -352,6 +359,9 @@ private fun Lexicon.comparing() {
     say("({passar}|{ultrapassar}) [(de|dos|das|os|as|do|da|a|o)]; {ficar} (acima|alem) (de|dos|das|do|da)") { listOf(Cue.REACHES, Sense.Compare(Than.MORE), Sense.Told(tense)) }
     say("({bater}|{atingir}|{alcancar}|{cumprir}) [(a|os|as|o)]; {chegar} [(a|aos|as|em|nos|nas|na|no|ao|ate)]") { listOf(Cue.REACHES, Sense.Compare(Than.AT_LEAST), Sense.Told(tense)) }
     say("{ficar} abaixo (de|dos|das|do|da)") { listOf(Sense.Compare(Than.LESS), Sense.Told(tense)) }
+    say("(mais de|mais que|mais do que) (um|uma)") { listOf(Sense.Compare(Than.MORE), Sense.Value(1.0)) }
+    say("(pelo menos|ao menos|no minimo) (um|uma)") { listOf(Sense.Compare(Than.AT_LEAST), Sense.Value(1.0)) }
+    say("(so|apenas|somente) @value") { listOf(Sense.Compare(Than.AT_MOST), at<Sense.Value>(0)) }
     say("entre [(as|os|a|o)] @value e [(as|os|a|o)] @value; de @value (a|ate) @value; @value a @value") { Sense.Between(at(0), at(1)) }
     say("entre [(as|a|o)] @clock e [(as|a|o)] @clock; das @clock as @clock") { Sense.Between(at(0), at(1)) }
     say(Sense.Side(true), "(depois|apos|passado|passada) [(da|das|de|do|as|a|o)]; mais tarde (que|do que) [(as|a|o)]; a partir (da|das|de|do); acima (da|das|de|do)")
@@ -485,7 +495,9 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
             word == "como" && last in AFTER_EAT -> chunk.means(Sense.Act(Verb.EAT, Tense.PRESENT))
             // "Horas de treino" tells nothing of when, "quanto eu treino" does.
             chunk.the<Sense.Act>() != null && (chunk.the<Sense.Sport>() ?: chunk.the<Sense.Thing>()) != null -> {
-                val noun = last == null || last in BEFORE_NOUNS
+                // "Treino 3 vezes por semana", but "treino mais longo".
+                val does = chunks.getOrNull(i + 1)?.let { it.the<Sense.Compare>() != null || it.values.isNotEmpty() || Cue.EACH in it } == true
+                val noun = if (last == null) !does else last in BEFORE_NOUNS
                 chunk.means(*chunk.senses.filter { if (noun) it !is Sense.Act else it !is Sense.Sport && it !is Sense.Thing }.toTypedArray())
             }
         }

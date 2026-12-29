@@ -28,6 +28,13 @@ public data class Question(
     val limit: Limit? = null,
     /** What may go along with [about], or is held against it: one sport against another. */
     val other: About? = null,
+    /**
+     * What the answer itself is held against, where somebody only wants to know whether it was so much: "treinei 3 vezes essa semana?", "corri 50 km em
+     * novembro?". A [limit] is what each day, or each workout, has to be.
+     */
+    val check: Limit.Value? = null,
+    /** Whether somebody wants to know if it was so on all of them: "treinei todos os dias essa semana?". */
+    val every: Boolean = false,
 )
 
 /** What a question is about. */
@@ -61,6 +68,9 @@ public object Sports {
     public const val STRENGTH: String = "strength"
     public const val FOOTBALL: String = "football"
     public const val YOGA: String = "yoga"
+
+    /** Those that go some way, so that one can be faster at them. */
+    internal val PACED: Set<String> = setOf(RUN, WALK, TREADMILL, TRAIL_RUN, RIDE, INDOOR_RIDE, SWIM, HIKE)
 }
 
 /** What a workout has. */

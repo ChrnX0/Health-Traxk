@@ -26,8 +26,14 @@ internal val PORTUGUESE_NUMBERS = NumberWords(
         Measure.KG to "kg kgs quilo quilos kilo kilos", Measure.GRAMS to "grama gramas g", Measure.LITERS to "litro litros l", Measure.MILLILITERS to "ml mls mililitros",
         Measure.GLASSES to "copo copos", Measure.BPM to "bpm bpms batimentos", Measure.PERCENT to "%", Measure.POINTS to "ponto pontos", Measure.DEGREES to "grau graus",
         Measure.FLOORS to "andar andares lances", Measure.TIMES to "vez vezes x", Measure.DAYS to "dia dias", Measure.NIGHTS to "noite noites", Measure.WEEKS to "semana semanas",
-        Measure.MONTHS to "mes meses", Measure.YEARS to "ano anos",
+        Measure.MONTHS to "mes meses", Measure.YEARS to "ano anos", Measure.KMH to "kmh", Measure.MPH to "mph",
     ),
+    rows = rows(
+        Measure.KMH to "km h; km por hora; kms por hora; quilometros por hora; quilometro por hora", Measure.MPH to "milhas por hora",
+        Measure.PACE to "min km; min por km; min o km; minutos km; minutos por km; minutos o km; minutos por quilometro; minutos o quilometro; min por quilometro; minuto por km",
+        Measure.MILE_PACE to "min por milha; minutos por milha", Measure.BPM to "batimentos por minuto; batidas por minuto; vezes por minuto",
+    ),
+    paces = rows(Measure.PACE to "km; por km; o km; min km; min por km; por quilometro; o quilometro; minutos por km; minutos por quilometro", Measure.MILE_PACE to "por milha; a milha; milha"),
     over = setOf("por", "x"),
     percent = listOf(listOf("%"), listOf("por", "cento")),
     midnight = listOf(listOf("meia", "noite")),
@@ -86,8 +92,8 @@ private fun Lexicon.verbs() {
     forms("comer", "come comendo comido", "comi comeu comia", "comer coma")
     forms("ingerir", "ingiro ingere ingerindo ingerido", "ingeri ingeriu ingeria", "ingerir")
     forms("consumir", "consumo consome consumindo consumido", "consumi consumiu consumia", "consumir")
-    forms("gastar", "gasto gasta gastando gastado", "gastei gastou gastava", "gastar")
-    forms("queimar", "queimo queima queimando queimado", "queimei queimou queimava", "queimar")
+    forms("gastar", "gasto gasta gastam gastando gastado", "gastei gastou gastaram gastava", "gastar")
+    forms("queimar", "queimo queima queimam queimando queimado", "queimei queimou queimaram queimava", "queimar")
     forms("usar", "uso usa usando usado", "usei usou usava", "usar use")
     forms("viajar", "viajo viaja viajando viajado", "viajei viajou viajava", "viajar viaje")
     forms("cochilar", "cochilo cochila cochilando cochilado", "cochilei cochilou cochilava", "cochilar")

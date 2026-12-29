@@ -181,6 +181,8 @@ internal object AskNumbers {
 
     /** [value] of [unit] in the number's own unit. Null where it can't be one of these: nobody sleeps five kilometres. */
     fun own(key: String, value: Double, unit: Measure?): Double? {
+        // 13 is how people here say 130.
+        if (key in PRESSURES && unit == null && value < 30) return value * 10
         val kind = get(key)
         val said = unit ?: kind.bare?.takeIf { (_, most) -> value <= most }?.first ?: return value
         val own = kind.unit ?: return value.takeIf { said in setOf(Measure.TIMES, Measure.POINTS, Measure.PERCENT, Measure.BPM) || unit == null }

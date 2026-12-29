@@ -11,7 +11,7 @@ import kotlin.test.fail
  * What people ask, and what each question means, from the files of `resources/ask`.
  *
  * A meaning is written as `subject want` and what else was said, in any order:
- * `top=3`, `by=day`, `limit>480`, `limit=360..420`, `limit<23:00`, `limit=high`, `@12-16`, `@12-06..12-12`, `@12-01..` (up to today), `@11` (November), `@2025`, `@all`, `than@11`, `only=weekend`,
+ * `top=3`, `by=day`, `limit>480`, `limit=360..420`, `limit<23:00`, `limit=high`, `check>=3`, `every`, `@12-16`, `@12-06..12-12`, `@12-01..` (up to today), `@11` (November), `@2025`, `@all`, `than@11`, `only=weekend`,
  * `when=tag:alcohol`, `with=steps`, and `~word` for what wasn't understood. Two questions in one breath are held together by ` & `, and one that goes on from
  * another is told after it: `quanto dormi ontem? > e anteontem?`. The names that only the app knows come from its lines with a `!`, and count for all questions.
  */
@@ -73,6 +73,8 @@ class AskQuestionsTest {
                 if (question.top != 1) add("top=${question.top}")
                 question.by?.let { add("by=${it.name.lowercase()}") }
                 question.limit?.let { add("limit" + told(it, question.about)) }
+                question.check?.let { add("check" + told(it, question.about)) }
+                if (question.every) add("every")
                 question.span?.let { add("@" + told(it)) }
                 question.than?.let { add("than@" + told(it)) }
                 question.only.forEach { add("only=" + told(it)) }

@@ -17,6 +17,10 @@ internal class NumberWords(
     /** "Meia hora", "half an hour": what comes before the unit. */
     val halfOf: List<List<String>>,
     val units: Map<String, Measure>,
+    /** Units that take more than one word: "km por hora". */
+    val rows: List<Pair<List<String>, Measure>>,
+    /** What makes of "5:30" the time that each kilometre took: "por km". */
+    val paces: List<Pair<List<String>, Measure>>,
     /** What stands between the two numbers of a pressure. */
     val over: Set<String>,
     val percent: List<List<String>>,
@@ -34,7 +38,7 @@ internal class NumberWords(
 /** Reads the numbers of a question: amounts with their units, pressures and times of the day. */
 internal class Numbers(private val say: NumberWords) {
     /** Every word that a number can be made of. */
-    val words: Set<String> get() = say.small.keys + say.tens.keys + say.hundreds.keys + say.hundred + say.thousand + say.one + say.units.keys + say.over + (say.half + say.halfOf + say.midnight + say.noon + say.morning + say.afternoon + say.evening).flatten()
+    val words: Set<String> get() = say.small.keys + say.tens.keys + say.hundreds.keys + say.hundred + say.thousand + say.one + say.units.keys + say.over + (say.half + say.halfOf + say.midnight + say.noon + say.morning + say.afternoon + say.evening + (say.rows + say.paces).map { it.first }).flatten()
 
     private fun List<Token>.word(at: Int): String? = getOrNull(at)?.word
     private fun List<Token>.number(at: Int): Double? = (getOrNull(at)?.parts as? Token.Parts.Number)?.value
@@ -42,6 +46,10 @@ internal class Numbers(private val say: NumberWords) {
     /** Where one of the [ways] that begins at [at] ends, the longest first. */
     private fun List<Token>.after(at: Int, ways: List<List<String>>): Int? =
         ways.filter { way -> way.indices.all { word(at + it) == way[it] } }.maxOfOrNull { it.size }?.let { at + it }
+
+    /** The unit that one of the [rows] beginning at [at] says, and where it ends. */
+    private fun List<Token>.unit(at: Int, rows: List<Pair<List<String>, Measure>>): Pair<Int, Measure>? =
+        rows.filter { (row, _) -> row.indices.all { word(at + it) == row[it] } }.maxByOrNull { it.first.size }?.let { (row, unit) -> at + row.size to unit }
 
     /** The number that begins at [at] and where it ends: 10, 10 mil, dez mil, vinte e cinco. */
     fun plain(words: List<Token>, at: Int, counted: Boolean = false): Pair<Int, Double>? {
@@ -83,6 +91,7 @@ internal class Numbers(private val say: NumberWords) {
                 val length = Sense.Value(parts.hours + parts.minutes / 60.0, Measure.HOURS)
                 add(at + 1 to length)
                 words.after(at + 1, say.oClock)?.let { add(it to length) }
+                words.unit(at + 1, say.paces)?.let { (end, unit) -> add(end to length.copy(unit = unit)) }
                 return@buildList
             }
             is Token.Parts.Slashed -> {
@@ -129,7 +138,7 @@ internal class Numbers(private val say: NumberWords) {
         }
     }
 
-    private fun unit(words: List<Token>, at: Int): Pair<Int, Measure>? = say.units[words.word(at)]?.let { at + 1 to it }
+    private fun unit(words: List<Token>, at: Int): Pair<Int, Measure>? = words.unit(at, say.rows) ?: say.units[words.word(at)]?.let { at + 1 to it }
 
     /** 14 por 9 is how people here say 140 by 90. */
     private fun pressure(upper: Double, lower: Double): Sense.Value? = when {

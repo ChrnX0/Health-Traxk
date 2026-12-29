@@ -1,7 +1,5 @@
 package club.touchtech.openmemeband.protocol.ask
 
-import club.touchtech.openmemeband.protocol.ask.Limit.Than
-
 /** Something a question speaks of, and the words that said so. */
 internal class Topic(val about: About, val chunks: List<Chunk>) {
     val from: Int get() = chunks.minOf { it.from }
@@ -35,6 +33,9 @@ internal object Topics {
     private val FOOD = setOf("food", "protein", "carbs")
     private val LIQUID = setOf(Measure.LITERS, Measure.GLASSES, Measure.MILLILITERS, Measure.OUNCES)
     private val LENGTHS = setOf(Measure.KM, Measure.METERS, Measure.MILES)
+
+    /** What a workout can be measured in. */
+    val OF_A_WORKOUT: Set<Measure> = LENGTHS + setOf(Measure.HOURS, Measure.MINUTES, Measure.KCAL, Measure.BPM, Measure.KMH, Measure.MPH, Measure.PACE, Measure.MILE_PACE)
 
     val Chunk.key: String? get() = the<Sense.Thing>()?.key
     private val Chunk.verb: Verb? get() = the<Sense.Act>()?.verb
@@ -128,6 +129,8 @@ internal object Topics {
             left -= chunks.toSet()
         }
 
+        /** Whether it is said or asked how many times it was. */
+        private val List<Chunk>.often: Boolean get() = counts(Measure.TIMES) || any { chunk -> chunk.values.any { it.unit == Measure.TIMES } }
         private val Chunk.asleep: Boolean get() = key.let { it != null && AskNumbers[it].days != AskNumbers.Days.DAY }
 
         /** Whether a word holds the two apart: "e", "ou", "afeta". */
@@ -150,7 +153,7 @@ internal object Topics {
                 Verb.WAKE -> if (left.any { it.key == "energy" || it.key == "readiness" || it.verb == Verb.REST }) {
                     aside(listOf(chunk))
                 } else {
-                    number(if ((part.counts(Measure.TIMES) || part.has(Cue.MUCH, Cue.LITTLE, Cue.MORE, Cue.LESS)) && !byClock(part)) "wakeups" else "wake", listOf(chunk))
+                    number(if ((part.often || part.has(Cue.MUCH, Cue.LITTLE, Cue.MORE, Cue.LESS)) && !byClock(part)) "wakeups" else "wake", listOf(chunk))
                 }
                 Verb.DOZE_OFF -> number("until_asleep", listOf(chunk))
                 Verb.STAY_AWAKE -> number("awake", listOf(chunk))
@@ -159,7 +162,9 @@ internal object Topics {
                     when {
                         things("steps").isNotEmpty() -> number("steps", things("steps") + chunk)
                         distance.isNotEmpty() || part.any { it.units.any(LENGTHS::contains) } -> number("distance", distance + chunk)
-                        part.counts(Measure.TIMES) && part.none { it.the<Sense.Value>() != null } -> topic(About.Workouts(Sports.WALK), listOf(chunk))
+                        // "Caminhei 3 vezes", "caminho todos os dias?", but "ando 8 mil passos todo dia".
+                        (part.often || part.any { it.values.any { value -> value.unit?.ofDays == true } } || part.has(Cue.EACH) && !part.has(Cue.HOW_MUCH)) &&
+                            part.none { chunk -> chunk.values.any { it.unit != Measure.TIMES && it.unit?.ofDays != true } } -> topic(About.Workouts(Sports.WALK), listOf(chunk))
                         else -> number("steps", listOf(chunk))
                     }
                 }
@@ -199,8 +204,11 @@ internal object Topics {
     fun byClock(part: List<Chunk>): Boolean = part.has(Cue.WHAT_TIME, Cue.HOUR_OF_DAY, Cue.LATER, Cue.EARLIER, Cue.LATE, Cue.EARLY) || part.any { it.the<Sense.Side>() != null } && part.any { it.the<Sense.Clock>() != null } ||
         part.any { chunk -> chunk.senses.any { it is Sense.Between && it.from is Sense.Clock } && chunk.senses.none { it is Sense.Between && it.from is Sense.Value } }
 
+    /** What of a workout [chunk] names by itself: "batimento", "ritmo", "queimei". */
+    fun figure(chunk: Chunk): Figure? = chunk.the<Sense.Fig>()?.figure ?: FIGURES[chunk.key] ?: if (chunk.verb == Verb.BURN) Figure.ENERGY else null
+
     /** What is asked of the workouts. */
-    private fun figure(part: List<Chunk>, with: List<Chunk>): Figure? = with.firstNotNullOfOrNull { it.the<Sense.Fig>()?.figure ?: FIGURES[it.key] ?: if (it.verb == Verb.BURN) Figure.ENERGY else null } ?: when {
+    private fun figure(part: List<Chunk>, with: List<Chunk>): Figure? = with.firstNotNullOfOrNull { figure(it) } ?: when {
         part.has(Cue.HARD) -> Figure.LOAD
         // "Em quanto tempo corri 5 km", "minha melhor corrida de 5 km".
         part.any { chunk -> chunk.values.any { it.unit in LENGTHS } } && (part.counts(Measure.HOURS, Measure.MINUTES) || part.has(Cue.BETTER, Cue.WORSE, Cue.RECORD)) -> Figure.PACE
@@ -216,7 +224,8 @@ internal object Topics {
     fun fits(about: About, unit: Measure): Boolean = unit.ofDays || unit == Measure.TIMES || unit == Measure.SPORTS || when (about) {
         is About.Number -> AskNumbers[about.key].let { kind -> kind.unit?.let { unit.into(it) } != null || kind.clock && unit == Measure.HOURS } || unit == Measure.POINTS
         is About.Workouts -> when (about.figure) {
-            Figure.TIME, Figure.PACE -> unit.into(Measure.MINUTES) != null || about.figure == Figure.PACE && unit.into(Measure.METERS) != null
+            Figure.TIME -> unit.into(Measure.MINUTES) != null
+            Figure.PACE -> listOf(Measure.MINUTES, Measure.METERS, Measure.KMH, Measure.PACE).any { unit.into(it) != null }
             Figure.DISTANCE, Figure.CLIMB -> unit.into(Measure.METERS) != null
             Figure.LENGTH -> unit.into(Measure.MINUTES) != null || unit.into(Measure.METERS) != null
             Figure.ENERGY -> unit == Measure.KCAL
@@ -225,122 +234,5 @@ internal object Topics {
             null -> false
         }
         else -> false
-    }
-}
-
-/** Finds the amount that a question holds the days against. */
-internal class Limits(private val part: List<Chunk>, private val about: About) {
-    private val key: String? get() = (about as? About.Number)?.key
-    private val clock: Boolean get() = key?.let { AskNumbers[it].clock } == true
-
-    /** The limit in numbers, if there is one. [taken] is a number that was already used for something else. */
-    fun value(taken: Chunk? = null): Limit.Value? {
-        part.firstOrNull { it.the<Sense.Between>() != null }?.let { chunk ->
-            for (between in chunk.senses.filterIsInstance<Sense.Between>()) {
-                val (from, to) = between
-                val limit = if (from is Sense.Clock && to is Sense.Clock) {
-                    if (clock) Limit.Value(Than.BETWEEN, hour(from), hour(to)) else null
-                } else if (from is Sense.Value && to is Sense.Value) {
-                    // "Entre 6 e 7 horas" says the unit once.
-                    val unit = to.unit ?: from.unit
-                    amount(from.copy(unit = from.unit ?: unit))?.let { low -> amount(to.copy(unit = unit))?.let { high -> low.copy(than = Than.BETWEEN, to = high.value) } }
-                } else {
-                    null
-                }
-                if (limit != null) return limit.also { chunk.used = true }
-            }
-        }
-        // "Meia maratona" says what it is about, and how far it was.
-        val at = part.indexOfFirst { chunk -> chunk != taken && (!chunk.used || chunk.the<Sense.Sport>() != null) && if (clock) chunk.the<Sense.Clock>() != null else chunk.values.any { it.unit?.ofDays != true } }
-        if (at < 0) return null
-        val chunk = part[at]
-        val said = part.take(at + 1).lastOrNull { it.the<Sense.Side>() != null || it.the<Sense.Compare>() != null }
-        val after = part.drop(at + 1).firstOrNull()
-        val limit = if (clock) {
-            val than = said?.the<Sense.Side>()?.let { if (it.after) Than.MORE else Than.LESS } ?: said?.the<Sense.Compare>()?.than ?: Than.AT_LEAST
-            Limit.Value(than, hour(chunk.the<Sense.Clock>()!!))
-        } else {
-            // "10 mil passos" among days that are counted: those that had them, or more.
-            chunk.values.sortedByDescending { it.unit != null }.firstNotNullOfOrNull(::amount)?.copy(than = said?.the<Sense.Compare>()?.than ?: Than.AT_LEAST)
-        } ?: return null
-        chunk.used = true
-        said?.used = true
-        val reaches = part.filter { it.any(Cue.REACHES) }.onEach { it.used = true }.isNotEmpty()
-        val more = after?.takeIf { it.any(Cue.OR_MORE, Cue.OR_LESS) }?.also { it.used = true }
-        return when {
-            more == null -> if (said == null && !reaches && chunk.values.none { it.orMore } && key?.let { AskNumbers[it].exact } == true) limit.around() else limit
-            Cue.OR_MORE in more -> limit.copy(than = Than.AT_LEAST)
-            else -> limit.copy(than = Than.AT_MOST)
-        }
-    }
-
-    /** As near as the number was said: 80 kilos are from 79.5 to 80.5, and 80.4 from 80.3 to 80.5. */
-    private fun Limit.Value.around(): Limit.Value = (if (value % 1 == 0.0) 0.5 else 0.1).let { copy(than = Than.BETWEEN, value = value - it, to = value + it) }
-
-    /** In minutes after midnight. Going to bed at 11 is done in the evening. */
-    private fun hour(clock: Sense.Clock): Double = when {
-        clock.sure || key != "bedtime" -> clock.minute
-        clock.minute / 60 in 6..11 -> clock.minute + 12 * 60
-        clock.minute / 60 == 12 -> clock.minute - 12 * 60
-        else -> clock.minute
-    }.toDouble()
-
-    private fun amount(said: Sense.Value): Limit.Value? = when (about) {
-        is About.Workouts -> workout(said)
-        is About.Number -> when {
-            said.lower != null -> Limit.Value(Than.AT_LEAST, said.value, lower = said.lower).takeIf { key == "pressure" }
-            else -> AskNumbers.own(about.key, said.value, said.unit)?.let { Limit.Value(Than.AT_LEAST, it) }
-        }
-        else -> null
-    }
-
-    private fun workout(said: Sense.Value): Limit.Value? {
-        val unit = said.unit ?: if (said.value <= 200) Measure.KM else Measure.METERS
-        val (figure, own) = when {
-            unit.into(Measure.METERS) != null -> Figure.DISTANCE to Measure.METERS
-            unit.into(Measure.MINUTES) != null -> Figure.TIME to Measure.MINUTES
-            unit == Measure.KCAL -> Figure.ENERGY to Measure.KCAL
-            unit == Measure.BPM -> Figure.HEART to Measure.BPM
-            else -> return null
-        }
-        return Limit.Value(Than.AT_LEAST, said.value * unit.into(own)!!, figure = figure)
-    }
-
-    /** What only the user's own days can turn into a number: "mal", "pouco", "a meta". */
-    fun word(): Limit.Word? {
-        part.take(Cue.GOAL)?.let {
-            val below = part.firstOrNull { chunk -> chunk.the<Sense.Compare>()?.than in setOf(Than.LESS, Than.AT_MOST) }
-            part.filter { chunk -> chunk.the<Sense.Compare>() != null || Cue.REACHES in chunk }.forEach { chunk -> chunk.used = true }
-            return if (below != null) Limit.Word.NO_GOAL else Limit.Word.GOAL
-        }
-        val chunk = part.take(Cue.HIGH, Cue.LOW, Cue.BAD, Cue.LITTLE, Cue.GOOD, Cue.LATE, Cue.EARLY, Cue.MUCH, Cue.ENOUGH) ?: return null
-        // "Muito pouco" is little.
-        part.filter { Cue.MUCH in it }.forEach { it.used = true }
-        val said = part.firstOrNull { it != chunk && it.any(Cue.HIGH, Cue.LOW, Cue.BAD, Cue.LITTLE, Cue.GOOD, Cue.LATE, Cue.EARLY) }?.takeIf { Cue.MUCH in chunk }?.also { it.used = true } ?: chunk
-        return when {
-            said.any(Cue.HIGH, Cue.LATE) -> Limit.Word.HIGH
-            said.any(Cue.LOW, Cue.LITTLE, Cue.EARLY) -> Limit.Word.LOW
-            Cue.BAD in said -> Limit.Word.BAD
-            said.any(Cue.GOOD, Cue.ENOUGH) -> Limit.Word.GOOD
-            else -> Limit.Word.HIGH
-        }
-    }
-
-    companion object {
-        /** The other side of [limit]. */
-        fun not(limit: Limit): Limit? = when (limit) {
-            is Limit.Value -> when (limit.than) {
-                Than.MORE -> limit.copy(than = Than.AT_MOST)
-                Than.AT_LEAST -> limit.copy(than = Than.LESS)
-                Than.LESS -> limit.copy(than = Than.AT_LEAST)
-                Than.AT_MOST -> limit.copy(than = Than.MORE)
-                Than.BETWEEN -> null
-            }
-            Limit.Word.GOAL -> Limit.Word.NO_GOAL
-            Limit.Word.NO_GOAL -> Limit.Word.GOAL
-            Limit.Word.GOOD -> Limit.Word.BAD
-            Limit.Word.BAD -> Limit.Word.GOOD
-            else -> null
-        }
     }
 }

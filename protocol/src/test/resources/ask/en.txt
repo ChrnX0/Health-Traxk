@@ -398,6 +398,79 @@ what time did I wake up this morning | wake amount @12-16
 how many steps did I take this morning | no:hour
 should I see a doctor | no:advice
 
+## Yes or no: how many there were, or how much, held against a number
+did I work out 3 times this week? | workouts amount check>=3 @12-13..
+did I work out more than 10 times this month? | workouts amount check>10 @12-01..
+did I do two workouts today? | workouts amount check>=2 @12-16
+did I do more than one workout yesterday? | workouts amount check>1 @12-15
+did I work out 3 days this week? | workouts days check>=3 @12-13..
+did I sleep badly 3 nights this week? | sleep days limit=bad check>=3 @12-13..
+did I hit my step goal 5 times this month? | steps days limit=goal check>=5 @12-01..
+do I work out 3 times a week? | workouts average by=week check>=3
+did I run 50 km in November? | workouts/run.distance amount check>=50000m @11
+did I run 10 km yesterday? | workouts/run.distance amount check>=10000m @12-15
+have I ever run 10 km? | workouts/run amount limit>=10000m @all
+did I walk 50,000 steps this week? | steps amount check>=50000 @12-13..
+did I wake up more than once last night? | wakeups days limit>1 @12-16
+
+## What stands, or is usual, held against a number
+is my average step count above 10,000? | steps average check>10000
+do I sleep more than 7 hours on average? | sleep average check>420
+do I sleep less than 6 hours? | sleep average check<360
+do I walk 10,000 steps a day? | steps average check>=10000
+do I sleep more than 7 hours on weekends? | sleep average check>420 only=weekend
+is my weight below 80? | weight how check<80
+is my HRV above 50? | hrv how check>50
+is my blood pressure above 140 over 90? | pressure how check>140/90
+is my blood pressure above 130? | pressure how check>130
+did my HRV go above 50 this week? | hrv days limit>50 @12-13..
+do I run more than 20 km a week? | workouts/run.distance average by=week check>20000m
+are there any runs over 10 km? | workouts/run amount limit>10000m
+is 130 over 80 good? | pressure usual limit>=130/80
+is my pace below 6? | workouts/run.pace average check<360pace
+how many rides did I do with an average speed above 25 km/h? | workouts/ride amount limit<144pace
+
+## Whether it was so every day
+did I work out every day this week? | workouts days every @12-13..
+do I work out every day? | workouts days every
+did I sleep 8 hours every night this week? | sleep days limit>=480 every @12-13..
+did I hit my step goal every single day this week? | steps days limit=goal every @12-13..
+did I use my cpap every night this week? | tag:auto_cpap days every @12-13..
+do I work out every week? | workouts days by=week every
+how much do I sleep every night? | sleep average
+
+## Days in a row, held against a number
+did I work out 3 days in a row? | workouts run check>=3
+have I ever worked out 5 days in a row? | workouts run check>=5 @all
+did I hit my step goal 7 days in a row this month? | steps run limit=goal check>=7 @12-01..
+
+## How many a day, or a week, had
+how many days did I do more than one workout? | workouts days limit>1
+how many days did I work out twice? | workouts days limit>=2
+how many days did I work out more than once this year? | workouts days limit>1 @2026-01-01..
+when was the last time I worked out twice in one day? | workouts last limit>=2
+when was the last time I did two workouts in the same day? | workouts last limit>=2
+how many weeks did I work out at least 3 times? | workouts days by=week limit>=3
+how many weeks did I run more than 20 km? | workouts/run days by=week limit>20000m
+
+## What is left of a workout
+how much is left to run 5 km today? | workouts/run left limit>=5000m @12-16
+how much more do I need to run to reach 5 km today? | workouts/run left limit>=5000m @12-16
+how many minutes are left to 30 minutes of exercise today? | workouts.time left limit>=30min @12-16
+
+## A part of the day, for what is known by it
+what part of the day is my blood pressure highest? | pressure groups when=morning
+what time of day is my blood pressure highest? | pressure groups when=morning
+what time of day do I work out most? | workouts groups when=morning
+what time do I usually work out? | workouts groups when=morning
+what time did I work out yesterday? | workouts amount @12-15
+what part of the day do I walk the most? | no:hour
+what time do I run fastest? | workouts/run.pace groups when=morning
+what is the best time to run? | workouts/run.pace groups when=morning
+what is the best time to work out? | no:hour
+is my blood pressure higher on weekends? | pressure groups when=weekend
+is my blood pressure higher than on Saturday? | pressure against @12-16 than@12-12
+
 ## One that goes on from another
 how much did I sleep yesterday? > and the day before? | sleep amount @12-15
 how much did I sleep in November? > and in October? | sleep amount @10

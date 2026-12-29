@@ -22,6 +22,9 @@ internal class Language(
 
 internal fun units(vararg all: Pair<Measure, String>): Map<String, Measure> = all.flatMap { (unit, words) -> words.split(' ').map { it to unit } }.toMap()
 
+/** Units of more than one word, with ";" between those that say the same. */
+internal fun rows(vararg all: Pair<Measure, String>): List<Pair<List<String>, Measure>> = all.flatMap { (unit, rows) -> rows.split(';').map { it.trim().split(' ') to unit } }
+
 /** The slots that every language has. */
 internal fun Lexicon.common(numbers: Numbers) {
     known += numbers.words

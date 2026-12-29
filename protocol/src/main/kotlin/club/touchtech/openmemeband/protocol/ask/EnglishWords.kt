@@ -225,7 +225,8 @@ private fun Lexicon.workouts() {
     sport(Sports.YOGA, "yoga; yoga (class|classes|session|sessions)")
     sport(Sports.HIKE, "hike; hikes; hiking; trek; treks; trekking; hiking (trip|trips); trail; trails")
     act(Verb.TRAIN, "{go} on a hike; {go} hiking")
-    say(Sense.Fig(Figure.PACE), "pace; speed; speeds; (minutes|min|time) per (km|kilometer|kilometre|mile); how fast")
+    say(Sense.Fig(Figure.PACE), "pace; (minutes|min|time) per (km|kilometer|kilometre|mile); how fast")
+    say(listOf(Sense.Fig(Figure.PACE), Sense.Of(Measure.KMH)), "speed; speeds")
     say(Sense.Of(Measure.HOURS), "time; duration; hour; hours; hrs; length")
     say(Sense.Of(Measure.MINUTES), "minute; minutes; min; mins")
     say(Sense.Of(Measure.KM), "km; kms; kilometer; kilometers; kilometre; kilometres; k")
@@ -240,7 +241,9 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.GRAMS), "gram; grams")
     say(Sense.Of(Measure.TIMES), "times; occasions")
     say("(one|1) time") { Sense.Value(1.0, Measure.TIMES) }
-    say(Sense.Of(Measure.DAYS), "day; date; in (a|one) [single] day; in the same day")
+    say(Sense.Of(Measure.DAYS), "day; date; in (a|one) [single] day; (in|on) the same day")
+    say(Sense.Of(Measure.WEEKS), "in the same week")
+    say(Sense.Of(Measure.MONTHS), "in the same month")
     say(Sense.Of(Measure.NIGHTS), "night; in (a|one) [single] night")
     say(Sense.Of(Measure.DAYS, many = true), "days; dates")
     say(Sense.Of(Measure.NIGHTS, many = true), "nights")
@@ -284,6 +287,7 @@ private fun Lexicon.notes() {
 
 private fun Lexicon.asking() {
     say(Cue.HOW_MUCH, "how (much|many); how (high|low|big|small|large); (number|amount|count) of; what (amount|number) of; (in|on|at|for|by) how (much|many)")
+    say(listOf(Cue.HOW_MUCH, Cue.MORE), "how (much|many) more")
     say(listOf(Cue.HOW_MUCH, Sense.Of(Measure.HOURS)), "how long; how much time; for how long; how much of my time")
     say(listOf(Cue.HOW_MUCH, Sense.Of(Measure.KM)), "how far; how much distance; how much ground")
     say(listOf(Cue.WHAT, Cue.WHAT_DOES), "what; (in|on|at|for|by|to|with) what")
@@ -355,10 +359,14 @@ private fun Lexicon.asking() {
     for (part in HomePressure.Part.entries) part.name.lowercase().let { say(Sense.At(part), "[(in|during) the] ($it|${it}s)") }
     say(Sense.At(HomePressure.Part.EVENING), "at night; nights; by night")
 
-    say(Sense.Per(Grain.DAY), "(a|per|every|in a|in one) (day|night); daily; nightly; every single (day|night); each and every (day|night); per (24 hours); all (day|night) long; everyday; day to day; (on|in) any given (day|night)")
-    say(Sense.Per(Grain.WEEK), "(a|per|every) week; weekly; every single week; in a (normal|typical|regular|usual) week; in any given week")
-    say(Sense.Per(Grain.MONTH), "(a|per|every) month; monthly; every single month; in a (normal|typical|regular|usual) month")
-    say(Sense.Per(Grain.YEAR), "(a|per|every) year; yearly; annually; annual; per annum")
+    say(Sense.Per(Grain.DAY), "(a|per|in a|in one) (day|night); daily; nightly; per (24 hours); all (day|night) long; day to day; (on|in) any given (day|night)")
+    say(Sense.Per(Grain.WEEK), "(a|per) week; weekly; in a (normal|typical|regular|usual) week; in any given week")
+    say(Sense.Per(Grain.MONTH), "(a|per) month; monthly; in a (normal|typical|regular|usual) month")
+    say(Sense.Per(Grain.YEAR), "(a|per) year; yearly; annually; annual; per annum")
+    say(listOf(Cue.EACH, Sense.Per(Grain.DAY)), "[each and] every [single] (day|night); everyday")
+    say(listOf(Cue.EACH, Sense.Per(Grain.WEEK)), "[each and] every [single] week")
+    say(listOf(Cue.EACH, Sense.Per(Grain.MONTH)), "[each and] every [single] month")
+    say(listOf(Cue.EACH, Sense.Per(Grain.YEAR)), "[each and] every [single] year")
     say(Sense.Per(Grain.WORKOUT), "(per|each|every) (workout|run|ride|walk|session|swim|hike|training|exercise|training session); in (each|every) (workout|run|ride|walk|session); per training session")
     say(listOf(Sense.Per(Grain.DAY, each = true), Sense.Per(Grain.DAY)), "[(for|on|in)] each (day|night|of (those|the|these) (days|nights))")
     say(Sense.Per(Grain.DAY, each = true), "by (day|night|date); day (by|after) day; night (by|after) night; per day basis; for every (day|night); broken down by (day|night); grouped by (day|night); split by (day|night); day wise")
@@ -432,6 +440,13 @@ private fun Lexicon.comparing() {
     than(Than.LESS, "(less|fewer|lower|smaller|shorter|slower|lighter) than; (below|under|beneath|short of|south of); <")
     than(Than.AT_MOST, "at most; no (more|greater|higher|longer) than; not more than; up to; a maximum of; maximum of; ≤; <=; at the most; within")
     // "Better than last month" is not about a number.
+    say(Sense.Value(2.0, Measure.TIMES), "twice")
+    say(listOf(Sense.Compare(Than.MORE), Sense.Value(1.0)), "more than one")
+    say(listOf(Sense.Compare(Than.AT_LEAST), Sense.Value(1.0)), "at least one")
+    say(listOf(Sense.Compare(Than.MORE), Sense.Value(1.0, Measure.TIMES)), "more than once")
+    say(listOf(Sense.Compare(Than.AT_LEAST), Sense.Value(1.0, Measure.TIMES)), "at least once")
+    say("(only|just) @value") { listOf(Sense.Compare(Than.AT_MOST), at<Sense.Value>(0)) }
+    say(listOf(Cue.BETTER, Cue.WHAT_TIME), "[(the|a)] best time [of [the] day] to")
     say("better than @value") { listOf(Sense.Compare(Than.MORE), at<Sense.Value>(0)) }
     say("worse than @value") { listOf(Sense.Compare(Than.LESS), at<Sense.Value>(0)) }
     say("(a full|a good|a solid|a whole) @value") { at<Sense.Value>(0) }
@@ -470,7 +485,7 @@ private fun Lexicon.causing() {
         "affect; affects; affected; affecting; influence; influences; influenced; influencing; influence (of|on); impact; impacts; impacted; impacting; impact (of|on); effect; effects; (effect|effects) (of|on|that|does); hurt; hurts; hurting; harm; harms; harming; harmed; " +
             "help; helps; helped; helping; benefit; benefits; benefited; disrupt; disrupts; disrupted; disrupting; disturb; disturbs; disturbed; disturbing; (mess|messes|messed|messing) (with|up); (interfere|interferes|interfered|interfering) with; ruin; ruins; ruined; ruining; " +
             "{make} a difference [(to|in|for)]; (matter|matters) (for|to); (good|bad|great|terrible|beneficial|harmful|better|worse|useful) for; (play|plays) [(a|any)] (role|part) in; cause; causes; causing; {have} [(a|an|any)] [(big|real|bad|good|negative|positive)] (effect|impact|influence|bearing) [(on|of)]; " +
-            "{do} (to|for|with); sabotage; sabotages; kill; kills; killing; support; supports; drive; drives; driving; trigger; triggers; determine; determines",
+            "{do} (to|for); sabotage; sabotages; kill; kills; killing; support; supports; drive; drives; driving; trigger; triggers; determine; determines",
     )
     say(Cue.AFFECTED_BY, "(depend|depends|depending) (on|upon); {be} [(being|negatively|positively)] (affected|influenced|impacted|hurt|helped|driven|disturbed|ruined|disrupted) by; because of; due to; thanks to; as a result of; caused by; {respond} to; {react} to; linked to the")
     say(

@@ -24,6 +24,17 @@ internal val ENGLISH_NUMBERS = NumberWords(
         Measure.MILLILITERS to "ml mls milliliters millilitres", Measure.GLASSES to "glass glasses cup cups", Measure.OUNCES to "oz ounce ounces", Measure.BPM to "bpm beats", Measure.PERCENT to "% percent",
         Measure.POINTS to "point points", Measure.DEGREES to "degree degrees", Measure.FLOORS to "floor floors flight flights", Measure.TIMES to "times x", Measure.DAYS to "day days",
         Measure.NIGHTS to "night nights", Measure.WEEKS to "week weeks", Measure.MONTHS to "month months", Measure.YEARS to "year years",
+        Measure.KMH to "kmh kph", Measure.MPH to "mph",
+    ),
+    rows = rows(
+        Measure.KMH to "km h; km per hour; km an hour; kms per hour; kilometers per hour; kilometers an hour; kilometres per hour; kilometres an hour", Measure.MPH to "miles per hour; miles an hour; mi h",
+        Measure.PACE to "min km; min per km; minutes per km; minutes a km; min per kilometer; minutes per kilometer; minutes a kilometer; min per kilometre; minutes per kilometre; minutes a kilometre",
+        Measure.MILE_PACE to "min mile; min mi; min per mile; minutes per mile; minutes a mile; minute mile; minute miles",
+        Measure.BPM to "beats per minute; beats a minute; times per minute; times a minute",
+    ),
+    paces = rows(
+        Measure.PACE to "km; per km; a km; min km; min per km; minutes per km; per kilometer; a kilometer; per kilometre; a kilometre; minutes per kilometer; minutes per kilometre",
+        Measure.MILE_PACE to "mile; mi; per mile; a mile; min mile; min mi; min per mile; minutes per mile; per mi",
     ),
     over = setOf("over"),
     percent = listOf(listOf("%"), listOf("percent"), listOf("per", "cent")),

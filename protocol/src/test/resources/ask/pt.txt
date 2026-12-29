@@ -785,6 +785,157 @@ sou mais ativo que no mês passado? | active against @12-01.. than@11
 engordei no natal? | weight change @2025-12-25
 nos dias de treino durmo mais? | sleep groups when=workouts
 
+## Yes or no: how many there were, or how much, held against a number
+treinei 3 vezes essa semana? | workouts amount check>=3 @12-13..
+treinei pelo menos 3 vezes essa semana? | workouts amount check>=3 @12-13..
+corri mais de 3 vezes essa semana? | workouts/run amount check>3 @12-13..
+fiz mais de 10 treinos este mês? | workouts amount check>10 @12-01..
+fiz dois treinos hoje? | workouts amount check>=2 @12-16
+fiz mais de um treino ontem? | workouts amount check>1 @12-15
+fiz 5 corridas em novembro? | workouts/run amount check>=5 @11
+fiz 3 corridas de mais de 5 km este mês? | workouts/run amount limit>5000m check>=3 @12-01..
+treinei 3 dias essa semana? | workouts days check>=3 @12-13..
+dormi mal 3 noites essa semana? | sleep days limit=bad check>=3 @12-13..
+dormi 8 horas 3 vezes essa semana? | sleep days limit>=480 check>=3 @12-13..
+bati a meta de passos 5 vezes este mês? | steps days limit=goal check>=5 @12-01..
+bati a meta 5 dias este mês? | goals days check>=5 @12-01..
+bebi mais de 2 vezes este mês? | tag:alcohol days check>2 @12-01..
+treino 3 vezes por semana? | workouts average by=week check>=3
+treinei 3 vezes por semana em novembro? | workouts average by=week check>=3 @11
+corri 50 km em novembro? | workouts/run.distance amount check>=50000m @11
+corri 10 km ontem? | workouts/run.distance amount check>=10000m @12-15
+corri 10 na esteira ontem? | workouts/treadmill.distance amount check>=10000m @12-15
+corri 5 km ontem e hoje? | workouts/run.distance amount check>=5000m @12-15 & workouts/run.distance amount check>=5000m @12-16
+treinei 3 vezes essa semana e na passada? | workouts amount check>=3 @12-13.. & workouts amount check>=3 @12-06..12-12
+já corri 50 km este mês? | workouts/run.distance amount check>=50000m @12-01..
+passei de 10 treinos este mês? | workouts amount check>10 @12-01..
+passei 3 vezes de 10 mil passos essa semana? | steps days limit>10000 check>=3 @12-13..
+dormi 50 horas essa semana? | sleep total check>=3000 @12-13..
+andei 10 mil passos ontem e hoje? | steps days limit>=10000 @12-15..12-16
+corri 5 km 3 vezes essa semana? | workouts/run amount limit>=5000m check>=3 @12-13..
+fiz mais de 3 corridas de 5 km este mês? | workouts/run amount limit>=5000m check>3 @12-01..
+treinei 3x essa semana? | workouts amount check>=3 @12-13..
+meditei 3 vezes essa semana? | mindfulness days check>=3 @12-13..
+subi 50 andares essa semana? | floors amount check>=50 @12-13..
+quando corri 10 km em novembro? | workouts/run amount limit>=10000m @11
+quais corridas passaram de 10 km? | workouts/run amount limit>10000m
+fiz 10 km de corrida essa semana? | workouts/run.distance amount check>=10000m @12-13..
+treinei mais de 1 hora hoje? | workouts.time amount check>60min @12-16
+fiz alguma corrida de 10 km este mês? | workouts/run amount limit>=10000m @12-01..
+já corri 10 km? | workouts/run amount limit>=10000m @all
+andei 50 mil passos essa semana? | steps amount check>=50000 @12-13..
+queimei mais de 3 mil calorias essa semana? | active_kcal amount check>3000 @12-13..
+acordei 3 vezes essa noite? | wakeups days limit>=3 @12-16
+acordei mais de uma vez essa noite? | wakeups days limit>1 @12-16
+tive mais de um alerta de batimento ontem? | alerts days limit>1 @12-15
+
+## What stands, or is usual, held against a number
+minha média de passos passa de 10 mil? | steps average check>10000
+durmo mais de 7 horas em média? | sleep average check>420
+minha média de batimento é menor que 70? | heart_rate average check<70
+durmo menos de 6 horas? | sleep average check<360
+durmo menos de 6 horas por noite? | sleep average check<360
+durmo mais de 7 horas no fim de semana? | sleep average check>420 only=weekend
+ando 10 mil passos por dia? | steps average check>=10000
+bebi 2 litros de água por dia essa semana? | water average check>=2000 @12-13..
+acordo mais de 2 vezes por noite? | wakeups average check>2
+meu sono está abaixo de 7 horas? | sleep average check<420
+meu peso está abaixo de 80? | weight how check<80
+peso mais de 80 quilos? | weight how check>80
+minha VFC está acima de 50? | hrv how check>50
+minha oxigenação está abaixo de 90? | spo2 how check<90
+minha pressão está acima de 14 por 9? | pressure how check>140/90
+minha pressão está acima de 13? | pressure how check>130
+13 por 8 é bom? | pressure usual limit>=130/80
+14 por 9 é alto? | pressure usual limit>=140/90
+10 mil passos é muito? | steps usual limit>=10000
+minha sistólica está abaixo de 12? | systolic how check<120
+minha diastólica está acima de 8? | diastolic how check>80
+minha pressão é menor que 12 por 8? | pressure how check<120/80
+meu estresse está abaixo de 40 hoje? | stress days limit<40 @12-16
+minha VFC passou de 50 essa semana? | hrv days limit>50 @12-13..
+minha pressão passou de 14 ontem? | pressure days limit>140 @12-15
+minha pressão passa de 14 de manhã? | pressure days limit>140 only=morning
+corro mais de 20 km por semana? | workouts/run.distance average by=week check>20000m
+treinei mais de 5 horas por semana em novembro? | workouts.time average by=week check>300min @11
+ando 50 mil passos por semana? | steps average by=week check>=50000
+corro mais de 10 km 2 vezes por semana? | workouts/run average by=week limit>10000m check>=2
+corro mais de 10 km? | workouts/run.distance average check>10000m
+treino mais de 1 hora? | workouts.time average check>60min
+meu pace está abaixo de 6? | workouts/run.pace average check<360pace
+vou dormir antes das 23h? | bedtime average check<23:00
+tem algum treino de mais de 2 horas? | workouts amount limit>120min
+durmo mal 3 noites por semana? | sleep average by=week limit=bad check>=3
+
+## Whether it was so every day
+treinei todos os dias essa semana? | workouts days every @12-13..
+treino todos os dias? | workouts days every
+corri todo dia em novembro? | workouts/run days every @11
+meditei todos os dias este mês? | mindfulness days every @12-01..
+bebi todos os dias essa semana? | tag:alcohol days every @12-13..
+usei o cpap todas as noites essa semana? | tag:auto_cpap days every @12-13..
+dormi 8 horas todas as noites essa semana? | sleep days limit>=480 every @12-13..
+bati a meta de passos todo dia essa semana? | steps days limit=goal every @12-13..
+durmo bem toda noite? | sleep days limit=good every
+ando 10 mil passos todos os dias? | steps days limit>=10000 every
+treino toda semana? | workouts days by=week every
+treino todo mês? | workouts days by=month every
+quanto durmo toda noite? | sleep average
+quantas vezes treino toda semana? | workouts average by=week
+
+## Days in a row, held against a number
+treinei 3 dias seguidos? | workouts run check>=3
+já treinei 5 dias seguidos? | workouts run check>=5 @all
+dormi mal 3 noites seguidas? | sleep run limit=bad check>=3
+bati a meta de passos 7 dias seguidos este mês? | steps run limit=goal check>=7 @12-01..
+
+## Workouts by what they had, whatever it is
+minha frequência passou de 180 em algum treino? | workouts amount limit>180peak
+quantos treinos passaram de 160 bpm? | workouts amount limit>160peak
+fiz algum treino com batimento médio acima de 150? | workouts amount limit>150bpm
+quantos treinos gastaram mais de 500 calorias? | workouts amount limit>500kcal
+quantas corridas fiz com pace abaixo de 6? | workouts/run amount limit<360pace
+quantas corridas fiz com ritmo abaixo de 5:30? | workouts/run amount limit<330pace
+quantos km corri em corridas de mais de 10 km? | workouts/run.distance amount limit>10000m
+quantos pedais tiveram subida acima de 500 metros? | workouts/ride amount limit>500climb
+quantos pedais fiz com velocidade média acima de 25 km/h? | workouts/ride amount limit<144pace
+quantas corridas fiz com pace abaixo de 5 minutos? | workouts/run amount limit<300pace
+
+## How many a day, or a week, had
+quantos dias fiz mais de um treino? | workouts days limit>1
+quantos dias treinei mais de uma vez este ano? | workouts days limit>1 @2026-01-01..
+quantos dias treinei duas vezes? | workouts days limit>=2
+quantas vezes treinei duas vezes no mesmo dia? | workouts days limit>=2
+quando foi a última vez que treinei duas vezes no mesmo dia? | workouts last limit>=2
+quando foi a última vez que fiz dois treinos no mesmo dia? | workouts last limit>=2
+em quantas semanas treinei pelo menos 3 vezes? | workouts days by=week limit>=3
+em quantas semanas corri mais de 20 km? | workouts/run days by=week limit>20000m
+em quantas semanas bati a meta de passos? | steps days by=week limit=goal
+quantos dias minha frequência máxima passou de 160? | hr_max days limit>160
+
+## What is left of a workout
+quanto falta para correr 5 km hoje? | workouts/run left limit>=5000m @12-16
+quanto falta de corrida para 5 km? | workouts/run left limit>=5000m
+quantos km faltam para correr 10 km? | workouts/run.distance left limit>=10000m
+quanto falta para 30 minutos de exercício hoje? | workouts left limit>=30min @12-16
+quanto falta treinar hoje? | workouts left @12-16
+quantos passos a mais preciso para chegar a 10 mil? | steps left limit>=10000
+
+## Whether it is so on days of a kind, said with a plain "é"
+minha pressão é maior no fim de semana? | pressure groups when=weekend
+minha pressão é mais alta na segunda? | pressure groups when=mon
+minha pressão está mais alta no fim de semana? | pressure groups when=weekend
+meu sono é pior no domingo? | sleep groups when=sun
+minha pressão está mais alta que no sábado? | pressure against @12-16 than@12-12
+minha pressão está mais alta hoje que no sábado? | pressure against @12-16 than@12-12
+minha pressão foi maior no fim de semana? | pressure how @12-12..12-13
+meu batimento foi maior ontem? | heart_rate how @12-15
+minha VFC foi menor essa semana? | hrv trend @12-13..
+minha pressão é maior hoje? | pressure how @12-16
+quando minha pressão foi maior? | pressure most by=day
+em que mês minha pressão foi maior? | pressure most by=month
+qual corrida foi mais rápida? | workouts/run.pace best by=workout
+
 ## A part of the day, for what is known by it
 minha pressão é mais alta de manhã? | pressure groups when=morning
 minha pressão é maior de manhã ou à noite? | pressure groups when=morning
@@ -792,6 +943,19 @@ minha pressão de manhã e à noite | pressure groups when=morning
 treino mais de manhã ou à noite? | workouts groups when=morning
 quantas vezes corri de manhã este mês? | workouts/run amount only=morning @12-01..
 treinei ontem à noite? | workouts amount only=evening @12-15
+em que parte do dia minha pressão é mais alta? | pressure groups when=morning
+que horas minha pressão é mais alta? | pressure groups when=morning
+em que período do dia treino mais? | workouts groups when=morning
+em que parte do dia treinei mais este mês? | workouts groups when=morning @12-01..
+a que horas costumo treinar? | workouts groups when=morning
+que horas eu treino? | workouts groups when=morning
+que horas treinei ontem? | workouts amount @12-15
+que horas foi meu último treino? | workouts last
+em que parte do dia ando mais? | no:hour
+que horas corro mais rápido? | workouts/run.pace groups when=morning
+em que horário eu corro mais? | workouts/run groups when=morning
+qual o melhor horário para correr? | workouts/run.pace groups when=morning
+qual o melhor horário para treinar? | no:hour
 como está minha pressão de manhã? > e à noite? | pressure how only=evening
 quantas calorias gastei ontem à noite? | no:hour
 quantos passos dei à tarde? | no:hour

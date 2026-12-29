@@ -134,6 +134,10 @@ internal enum class Cue : Sense {
     companion object {
         /** What puts things in an order, the first of which is asked for. */
         val RANKING = arrayOf(OF_ALL, GREATEST, SMALLEST, LONGEST, SHORTEST, FASTEST, SLOWEST, BETTER, WORSE, RECORD)
+        val COMPARATIVES = arrayOf(MORE, LESS, BETTER, WORSE, LATER, EARLIER)
+        val CHANGING = arrayOf(UP, DOWN, IMPROVES, WORSENS, CHANGES)
+        val JUDGING = arrayOf(GOOD, BAD, HIGH, LOW, ENOUGH, LITTLE, MUCH, LATE, EARLY)
+        val SUPERLATIVES = arrayOf(OF_ALL, GREATEST, SMALLEST, RECORD, LONGEST, SHORTEST, FASTEST, SLOWEST)
     }
 }
 
@@ -160,9 +164,13 @@ internal enum class Measure(private val kind: Kind, private val size: Double = 1
     KG(Kind.MASS), POUNDS(Kind.MASS, 0.45359237), GRAMS(Kind.MASS, 0.001),
     MILLILITERS(Kind.VOLUME), LITERS(Kind.VOLUME, 1_000.0), GLASSES(Kind.VOLUME, 250.0), OUNCES(Kind.VOLUME, 29.5735),
     STEPS(Kind.STEPS), KCAL(Kind.ENERGY), BPM(Kind.PULSE), PERCENT(Kind.PERCENT), POINTS(Kind.POINTS), DEGREES(Kind.HEAT), FLOORS(Kind.FLOORS), TIMES(Kind.TIMES),
+    KMH(Kind.SPEED), MPH(Kind.SPEED, 1.609344),
+
+    /** Minutes for each kilometre, or for each mile: the less, the faster. */
+    PACE(Kind.PACE), MILE_PACE(Kind.PACE, 1 / 1.609344),
     DAYS(Kind.DAYS), NIGHTS(Kind.DAYS), WEEKS(Kind.DAYS), MONTHS(Kind.DAYS), YEARS(Kind.DAYS), WEEKDAYS(Kind.DAYS), SPORTS(Kind.SPORTS);
 
-    enum class Kind { TIME, LENGTH, MASS, VOLUME, STEPS, ENERGY, PULSE, PERCENT, POINTS, HEAT, FLOORS, TIMES, DAYS, SPORTS }
+    enum class Kind { TIME, LENGTH, MASS, VOLUME, STEPS, ENERGY, PULSE, PERCENT, POINTS, HEAT, FLOORS, TIMES, SPEED, PACE, DAYS, SPORTS }
 
     /** How many of [own] one of these is. Null where one can't be turned into the other. */
     fun into(own: Measure): Double? = if (kind == own.kind) size / own.size else null
