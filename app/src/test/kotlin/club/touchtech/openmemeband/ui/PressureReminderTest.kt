@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -587,21 +586,16 @@ class PressureReminderTest : RealUse() {
         val alarm = alarm()!!
         ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
         later(11)
-        ReflectionHelpers.getField<ExecutorService>(app.bandManager.connection, "writer").execute { Thread.sleep(300) } // still busy with something else
+        val writer = ReflectionHelpers.getField<ExecutorService>(app.bandManager.connection, "writer")
         var asked = false
         connect!!.onCall = {
-            if (!asked) Thread.sleep(1_000) // Health Connect takes longer than that to answer
-            asked = true
-        }
-        var buzzed: Int? = null
-        val done = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                buzzed = buzzes()
+            if (!asked) {
+                asked = true
+                Thread.sleep(1_000) // Health Connect takes a while to answer
+                writer.execute { Thread.sleep(300) } // and by then the link is still busy with something else
             }
         }
-        app.sendOrderedBroadcast(shadowOf(alarm.operation).savedIntent, null, done, null, 0, null, null)
-        await { buzzed != null }
-        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzed)
+        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzesOnceDone(shadowOf(alarm.operation).savedIntent))
     }
 
     @Test

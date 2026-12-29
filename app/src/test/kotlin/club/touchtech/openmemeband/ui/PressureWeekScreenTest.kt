@@ -107,6 +107,7 @@ class PressureWeekScreenTest : RealPressure() {
     fun `it begins this morning with five days, at seven and at eight, and reminds`() {
         page()
         begin()
+        assertOnSheet(title)
         assertOnSheet("Começa hoje de manhã.")
         assertEquals(listOf("5 dias"), picked())
         assertTrue("there is none to end, and Android shows the notifications", onSheet().none { it == "Encerrar a semana" || it == bandOnly })

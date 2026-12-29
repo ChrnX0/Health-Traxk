@@ -3,8 +3,6 @@ package club.touchtech.openmemeband.ui
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -356,15 +354,7 @@ class RestAlertTest : RealUse() {
         val alarm = alarm()!!
         ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
         ReflectionHelpers.getField<ExecutorService>(app.bandManager.connection, "writer").execute { Thread.sleep(300) } // still busy with something else
-        var buzzed: Int? = null
-        val done = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                buzzed = buzzes()
-            }
-        }
-        app.sendOrderedBroadcast(shadowOf(alarm.operation).savedIntent, null, done, null, 0, null, null)
-        await { buzzed != null }
-        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzed)
+        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzesOnceDone(shadowOf(alarm.operation).savedIntent))
     }
 
     @Test
