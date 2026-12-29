@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband
 
 import android.app.Application
+import androidx.work.Configuration
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.BandManager
@@ -12,16 +13,19 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.BackAfterDamage
 import club.touchtech.openmemeband.health.HistoryCheck
+import club.touchtech.openmemeband.health.plannedWork
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlin.concurrent.thread
 
-class OpenMemeBandApp : Application() {
+class OpenMemeBandApp : Application(), Configuration.Provider {
     val manager: BandManager by lazy { BandManager(this) }
     val features: FeatureHub by lazy { FeatureHub(this, manager) }
     val lastSeen: LastSeenStore by lazy { LastSeenStore(this, manager.link, manager.connection.batteryReadAt) { manager.connection.readyAddress } }
     val starNudge: StarNudge by lazy { StarNudge(this, manager.link) }
     val updater: AppUpdater by lazy { AppUpdater(this) }
+
+    override val workManagerConfiguration: Configuration get() = plannedWork()
 
     override fun onCreate() {
         super.onCreate()

@@ -6,15 +6,13 @@ import club.touchtech.openmemeband.health.JsonFile
 import club.touchtech.openmemeband.health.objects
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
 import club.touchtech.openmemeband.protocol.cycle.Period
-import java.io.File
 import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Where [CycleData] is kept (`files/cycle.json`). One entry that can't be read never costs the others. */
 internal object CycleFile {
-    private const val NAME = "cycle.json"
-    private val file = JsonFile(NAME)
+    private val file = JsonFile("cycle.json")
 
     fun load(context: Context): CycleData {
         val o = file.read(context)
@@ -39,10 +37,7 @@ internal object CycleFile {
 
     fun save(context: Context, d: CycleData) {
         // Erasing everything leaves nothing behind, not even a copy set aside earlier.
-        if (d == CycleData()) {
-            listOf(NAME, "$NAME.bak", "$NAME.damaged").forEach { File(context.filesDir, it).delete() }
-            return
-        }
+        if (d == CycleData()) return file.delete(context)
         val periods = JSONArray()
         d.periods.forEach { p ->
             periods.put(JSONObject().put("start", p.start.toString()).apply { p.end?.let { put("end", it.toString()) } }.put("updated", p.updated))

@@ -2,8 +2,11 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.util.AtomicFile
+import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.diagnostics.LogBook
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,27 +14,33 @@ import org.json.JSONObject
 
 /**
  * A small JSON file of things the user entered. Writing replaces it whole or not at all, and a file that
- * can't be read is set aside as "[name].damaged" rather than overwritten by the next change.
+ * can't be read is set aside as "[name].damaged" rather than overwritten by the next change. What the phone has no room for stays here, where
+ * all who read it find it, until it can be written ([Unsaved]).
  */
-internal class JsonFile(private val name: String) {
+internal class JsonFile(private val name: String) : Unsaved.Keeper {
     private val _changes = MutableStateFlow(0L)
 
     /** Bumps after every write, so screens can reload. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
+
+    /** What is newer than its file. */
+    private var unsaved: Pair<File, JSONObject>? = null
 
     private fun file(context: Context) = File(context.filesDir, name)
 
     @Synchronized
     fun read(context: Context): JSONObject {
         val target = file(context)
+        unsaved?.let { (its, root) -> if (its == target) return JSONObject(root.toString()) }
         if (!target.isFile && !File(target.path + ".bak").isFile) return JSONObject()
         return try {
             JSONObject(AtomicFile(target).readFully().decodeToString())
         } catch (e: Exception) {
             // Only the kind of error: the message could quote what the user wrote.
             LogBook.w("$name can't be read (${e.javaClass.simpleName}); set aside")
-            if (target.isFile) target.copyTo(File(target.path + ".damaged"), overwrite = true)
-            target.delete()
+            // Under another name rather than copied, for which a full phone has no room.
+            val aside = File(target.path + ".damaged").apply { delete() }
+            if (!target.renameTo(aside)) target.delete()
             JSONObject()
         }
     }
@@ -56,15 +65,43 @@ internal class JsonFile(private val name: String) {
     fun edit(context: Context, change: (JSONObject) -> Unit) {
         val root = read(context)
         change(root)
-        val atomic = AtomicFile(file(context))
-        val out = atomic.startWrite()
+        store(file(context), root)
+        _changes.value += 1
+    }
+
+    override suspend fun write() = again()
+
+    @Synchronized
+    private fun again() {
+        unsaved?.let { (target, root) -> store(target, root) }
+    }
+
+    private fun store(target: File, root: JSONObject) {
+        val atomic = AtomicFile(target)
         try {
-            out.write(root.toString().toByteArray())
-            atomic.finishWrite(out)
-        } catch (e: Exception) {
-            atomic.failWrite(out)
-            throw e
+            val out = atomic.startWrite()
+            try {
+                out.write(root.toString().toByteArray())
+                atomic.finishWrite(out)
+            } catch (e: IOException) {
+                atomic.failWrite(out)
+                throw e
+            }
+            unsaved = null
+            Unsaved.written(this)
+        } catch (e: IOException) {
+            if (unsaved == null) LogBook.w("$name can't be written, and is kept in memory until it can (${if (e.isNoRoom()) "no room" else e.javaClass.simpleName})")
+            unsaved = target to root
+            Unsaved.waits(this, e)
         }
+    }
+
+    /** Leaves nothing behind, not even a copy set aside earlier. */
+    @Synchronized
+    fun delete(context: Context) {
+        unsaved = null
+        Unsaved.written(this)
+        listOf("", ".bak", ".new", ".damaged").forEach { File(file(context).path + it).delete() }
         _changes.value += 1
     }
 }

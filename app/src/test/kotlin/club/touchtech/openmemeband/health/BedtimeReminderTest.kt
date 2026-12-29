@@ -18,7 +18,7 @@ import java.time.ZonedDateTime
 
 /** The reminder rings once a night, unless its time is moved ahead. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [34])
+@Config(sdk = [34])
 class BedtimeReminderTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val notifications get() = shadowOf(app.getSystemService(NotificationManager::class.java))

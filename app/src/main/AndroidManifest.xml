@@ -230,6 +230,18 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- WorkManager begins with the app's own configuration (OpenMemeBandApp), at its first use. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!-- Only on while the user has given some app a key; every read is checked against it. -->
         <provider
             android:name=".data.SharedDataProvider"

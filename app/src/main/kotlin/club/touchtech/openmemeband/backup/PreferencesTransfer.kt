@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.installed
@@ -16,6 +17,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -46,6 +48,7 @@ internal object PreferencesTransfer {
     )
 
     fun export(context: Context, uri: Uri): Int {
+        runBlocking { Unsaved.tryAgain() }
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
         val files = PATHS.mapNotNull { path ->
             (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
