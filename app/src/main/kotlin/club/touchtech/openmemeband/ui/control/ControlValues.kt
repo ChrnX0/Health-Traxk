@@ -221,6 +221,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.TODAY_CLASSIC -> R.string.day_set_classic
     PhoneSettings.TODAY_LIST -> R.string.day_set_list
     PhoneSettings.TODAY_TONE -> R.string.day_set_tone
+    PhoneSettings.COUNT_REPS -> R.string.traxk_count_title
     MiscSettingsFeed.WAKE_SCREEN -> R.string.gaps_screen_on
     MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn

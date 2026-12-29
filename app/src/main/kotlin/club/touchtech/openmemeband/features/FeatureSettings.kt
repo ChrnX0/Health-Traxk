@@ -99,6 +99,8 @@ data class FeatureState(
     val todayList: Boolean = false,
     /** The colour behind Today's conclusion follows the hour. */
     val todayTone: Boolean = true,
+    /** The Traxk app on the band counts the repetitions of a set out of the movement of the arm. */
+    val countReps: Boolean = true,
 ) {
     fun ruleFor(packageName: String): AppRule = appRules[packageName] ?: AppRule()
 
@@ -164,6 +166,7 @@ class FeatureSettings(private val context: Context) {
             p[TODAY_CLASSIC] = new.todayClassic
             p[TODAY_LIST] = new.todayList
             p[TODAY_TONE] = new.todayTone
+            p[COUNT_REPS] = new.countReps
         }
     }
 
@@ -210,6 +213,7 @@ class FeatureSettings(private val context: Context) {
         todayClassic = p[TODAY_CLASSIC] == true,
         todayList = p[TODAY_LIST] == true,
         todayTone = p[TODAY_TONE] != false,
+        countReps = p[COUNT_REPS] != false,
     )
 
     private fun encodeProfile(u: UserProfile) = listOf(
@@ -296,5 +300,6 @@ class FeatureSettings(private val context: Context) {
         val TODAY_CLASSIC = booleanPreferencesKey("today_classic")
         val TODAY_LIST = booleanPreferencesKey("today_list")
         val TODAY_TONE = booleanPreferencesKey("today_tone")
+        val COUNT_REPS = booleanPreferencesKey("count_reps")
     }
 }

@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.ui.components.EmptyCard
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -28,9 +29,13 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.control.TestingSeal
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
 import club.touchtech.openmemeband.ui.workouts.whenText
 
 class TraxkBandViewModel(application: Application) : BandScreenViewModel(application) {
@@ -46,9 +51,9 @@ private fun moodName(level: Int): Int = when (level) {
     else -> R.string.traxk_mood_5
 }
 
-/** The Traxk band app: install it, open it on the band, and see the moods noted there. */
+/** The Traxk band app: install it, open it on the band, choose whether it counts repetitions, and see the moods noted there. */
 @Composable
-internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesAppsViewModel = viewModel()) {
+internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesAppsViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val apps by files.apps.collectAsStateWithLifecycle()
@@ -58,6 +63,9 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
+    val settings by features.settings.collectAsStateWithLifecycle()
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val proven = TraxkBandApp.COUNTED in records.proven
     val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
     val moods = remember(changed) { WellbeingStore.moods(context).sortedByDescending { it.at }.take(MOODS_SHOWN) }
     val connected = link is LinkState.Connected
@@ -95,9 +103,32 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                         navigator.push(Route.StrengthLog)
                     }
                 }
+                row {
+                    val old = app?.versionCode?.let { it < TraxkBandApp.COUNTS_FROM } == true
+                    SettingsSwitchRow(
+                        stringResource(R.string.traxk_count_title),
+                        stringResource(if (old) R.string.traxk_count_old else R.string.traxk_count_sub),
+                        checked = settings.countReps,
+                        icon = R.drawable.ic_repeat,
+                        mark = if (proven) null else ({ TestingSeal() }),
+                    ) { on -> features.update { it.copy(countReps = on) } }
+                }
             }
         }
         item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
+        item(key = "count-how") {
+            Explain(
+                *listOfNotNull(
+                    stringResource(R.string.traxk_count_how_live),
+                    stringResource(R.string.traxk_count_how_confirm),
+                    stringResource(R.string.traxk_count_how_screen),
+                    stringResource(R.string.traxk_count_how_private),
+                    stringResource(R.string.traxk_count_how_unseen, stringResource(R.string.control_testing)).takeIf { !proven },
+                ).toTypedArray(),
+                modifier = Modifier.onPage(),
+                label = stringResource(R.string.ux_how_it_works),
+            )
+        }
         item(key = "mood-title") { SectionTitle(stringResource(R.string.traxk_mood_title)) }
         item(key = "moods") {
             if (moods.isEmpty()) {

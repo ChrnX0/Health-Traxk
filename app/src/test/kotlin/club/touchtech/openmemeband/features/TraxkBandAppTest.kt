@@ -47,6 +47,8 @@ class TraxkBandAppTest {
     private val synced = MutableSharedFlow<Long>()
     private lateinit var store: HealthStore
     private lateinit var traxk: TraxkBandApp
+    private val counts = MutableStateFlow(true)
+    private var proofs = 0
     private var syncs = 0
     private var millis = System.currentTimeMillis()
 
@@ -55,11 +57,13 @@ class TraxkBandAppTest {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         context.deleteDatabase("health.db")
         store = HealthStore(context)
-        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
+        traxk = phone()
     }
 
     @After
     fun close() = store.close()
+
+    private fun phone() = TraxkBandApp(context, link, scope, store, synced, counts, { proofs++ }, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
 
     private fun fromBand(json: String) = link.onBand(Incoming.AppMessage(TraxkBandApp.APP, json.toByteArray()))
 
@@ -173,7 +177,7 @@ class TraxkBandAppTest {
         val old = last("cfg").getString("iv")
         done("Row", daysAgo = 1)
         // Android closed the app in between: what was sent before isn't known any more.
-        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
+        traxk = phone()
         ask(old, 0)
         assertEquals(emptyList<String>(), sent("iron"))
         assertEquals(2, sent("cfg").size)
@@ -190,7 +194,7 @@ class TraxkBandAppTest {
         done("Squat", daysAgo = 2)
         hello()
         val version = last("cfg").getString("iv")
-        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
+        traxk = phone()
         ask(version, 0)
         assertEquals(version, last("iron").getString("v"))
     }
@@ -236,6 +240,36 @@ class TraxkBandAppTest {
         take(listOf("""{"i":"1","k":"set","st":$now,"at":$now,"x":"Row","r":10,"w":20,"u":1}""", notedSet(2, now, now + 90)), now + 90)
         val sets = StrengthLogStore.sessions(context).single().exercises.single().sets
         assertEquals(listOf(true, false), sets.map { it.warmUp })
+    }
+
+    // --- the repetitions that the wrist counts ---
+
+    @Test
+    fun `the wrist counts unless that is switched off here, and hears of a change at once`() {
+        done("Squat", daysAgo = 2)
+        counts.value = false
+        assertEquals("nobody has opened it since the phone began", emptyList<String>(), sent("cfg"))
+        hello()
+        assertFalse(last("cfg").getBoolean("c"))
+        val plan = last("cfg").getString("iv")
+        millis += 3 * 3600_000 // in the middle of a long workout
+        counts.value = true
+        assertEquals(2, sent("cfg").size)
+        assertFalse("it is what one does that was told nothing: ${last("cfg")}", last("cfg").has("c"))
+        assertEquals("the same plan, or it would be asked for again", plan, last("cfg").getString("iv"))
+        counts.value = false
+        assertFalse(last("cfg").getBoolean("c"))
+    }
+
+    @Test
+    fun `a set that came with the wrist's own count shows that it can count, and is kept as it was confirmed`() {
+        fromBand("""{"t":"notes","e":[{"i":"1","k":"mood","m":"a","at":$now,"v":4,"c":3},${notedSet(2, now - 600, now - 500)}]}""")
+        assertEquals(0, proofs)
+        fromBand("""{"t":"notes","e":[{"i":"3","k":"set","st":${now - 600},"at":${now - 300},"x":"Row","r":9,"from":${now - 340},"to":${now - 310},"c":8}]}""")
+        assertEquals(1, proofs)
+        assertEquals(listOf(8, 9), StrengthLogStore.sessions(context).single().exercises.single().sets.map { it.reps })
+        fromBand("""{"t":"notes","e":[{"i":"4","k":"set","st":${now - 600},"at":${now - 100},"x":"Row","r":9,"from":${now - 140},"to":${now - 110},"c":9}]}""")
+        assertTrue(traxk.report().single(), "2 sets counted on the wrist, 1 of them as confirmed" in traxk.report().single())
     }
 
     @Test

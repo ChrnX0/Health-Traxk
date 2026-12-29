@@ -177,7 +177,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     val health = HealthHub(context, connection, scope)
     internal val pressureWeek = PressureReminder(context, scope, health, notifications)
-    val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
+    val traxk = TraxkBandApp(
+        context, bandApps, scope, health.store, health.syncer.completedWithData,
+        countsReps = state.map { it.countReps }.stateIn(scope, SharingStarted.Eagerly, FeatureState().countReps),
+        proved = { settingMemory.proved(TraxkBandApp.COUNTED) },
+    ) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
     internal val recordsToBand = RecordsBandWriter(context, connection, health.store)
     val calendar: CalendarFeed = CalendarFeed(context, connection, scope, current, ::calendarChanged)

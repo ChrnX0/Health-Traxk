@@ -41,6 +41,7 @@ object PhoneSettings {
     const val TODAY_CLASSIC = "phone_today_classic"
     const val TODAY_LIST = "phone_today_list"
     const val TODAY_TONE = "phone_today_tone"
+    const val COUNT_REPS = "phone_count_reps"
 
     val all: List<PhoneSetting> = listOf(
         switch(NOTIFICATIONS, { it.notificationsOn }) { s, on -> s.copy(notificationsOn = on) },
@@ -74,6 +75,7 @@ object PhoneSettings {
         switch(TODAY_CLASSIC, { it.todayClassic }) { s, on -> s.copy(todayClassic = on) },
         switch(TODAY_LIST, { it.todayList }) { s, on -> s.copy(todayList = on) },
         switch(TODAY_TONE, { it.todayTone }) { s, on -> s.copy(todayTone = on) },
+        switch(COUNT_REPS, { it.countReps }) { s, on -> s.copy(countReps = on) },
     )
 
     val byKey: Map<String, PhoneSetting> = all.associateBy { it.key }
