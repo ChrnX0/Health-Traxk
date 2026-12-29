@@ -9,6 +9,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandManager
+import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.delayWithSleep
@@ -412,6 +413,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     fun start() {
         Unsaved.start(scope)
+        KeptPreferences.start(scope)
         calls.start()
         scope.launch {
             settingsRead()

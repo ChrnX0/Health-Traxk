@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.os.storage.StorageManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
@@ -10,6 +11,7 @@ import club.touchtech.openmemeband.data.settingsFile
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FeltEffortStore
+import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -86,6 +88,28 @@ class FullPhoneTest : RealUse() {
         pass(Duration.ofSeconds(61))
         assertGone("O celular não deixou o app guardar")
         assertEquals(!was, isOn())
+    }
+
+    @Test
+    fun `a choice that Android keeps for the app is told and written later too`() {
+        use()
+        go(Tab.BAND)
+        tap("O aplicativo")
+        val file = File(app.dataDir, "shared_prefs/morning_notification.xml")
+        // As a full phone leaves it: the old one beside it under another name, and none in its place.
+        File(file, "x").mkdirs()
+        File("$file.bak").writeText("<map />")
+        flip(inFront().filter { SemanticsProperties.ToggleableState in it.config }.indexOfFirst { "Notificação matinal do sono" in words(it) })
+        assertTrue("it is on for as long as the app goes on", MorningNotification.isEnabled(app))
+        val told = await { texts().any { it == "O celular não deixou guardar o que mudou agora." } }
+        go(Tab.TODAY)
+        val stays = await { sees("O celular não deixou o app guardar") }
+        file.deleteRecursively()
+        leave()
+        comeBack()
+        val written = await { file.isFile && "\"enabled\" value=\"true\"" in file.readText() }
+        assertEquals(listOf(true, true, true), listOf(told, stays, written))
+        assertGone("O celular não deixou o app guardar")
     }
 
     @Test

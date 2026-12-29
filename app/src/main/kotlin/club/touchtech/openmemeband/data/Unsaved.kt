@@ -30,7 +30,9 @@ internal object Unsaved {
     /** Null when all is written. */
     val state: Flow<State?> = waiting.map { all -> all.values.firstOrNull { it.noRoom } ?: all.values.firstOrNull() }.distinctUntilChanged()
 
-    fun waits(keeper: Keeper, error: IOException) = waiting.update { it + (keeper to State(error.isNoRoom())) }
+    fun waits(keeper: Keeper, error: IOException) = waits(keeper, error.isNoRoom())
+
+    fun waits(keeper: Keeper, noRoom: Boolean) = waiting.update { it + (keeper to State(noRoom)) }
 
     fun written(keeper: Keeper) = waiting.update { it - keeper }
 

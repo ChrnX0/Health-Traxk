@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband
 
 import android.app.Application
+import android.content.SharedPreferences
 import androidx.work.Configuration
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.CompanionLink
+import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LastSeenStore
 import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -24,6 +26,8 @@ class OpenMemeBandApp : Application(), Configuration.Provider {
     val updater: AppUpdater by lazy { AppUpdater(this) }
 
     override val workManagerConfiguration: Configuration get() = plannedWork()
+
+    override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = KeptPreferences.follow(this, super.getSharedPreferences(name, mode))
 
     override fun onCreate() {
         super.onCreate()
