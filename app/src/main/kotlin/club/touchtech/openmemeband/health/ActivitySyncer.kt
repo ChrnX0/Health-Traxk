@@ -142,6 +142,10 @@ class ActivitySyncer(
     private fun readWaiting(): Int {
         val waiting = store.pendingRawFiles().iterator()
         var read = 0
+        // What was on a damaged page of the history may still be in the files that the band sent.
+        if (store.damaged.reread) runCatching { store.rebuild(ingest::ingest) }
+            .onSuccess { read = it; store.damaged.reread = false }
+            .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
         while (true) {
             // Never while another one is being kept, or the older copy of a file could be read after the newer one.
             synchronized(ingest) {

@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
+import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
@@ -151,7 +152,14 @@ object AppBackup {
         val tmp = Files.createTempDirectory(context.cacheDir.toPath(), SNAPSHOT).toFile()
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
-            HealthStore.get(context).snapshotTo(File(tmp, "databases"))
+            val history = HealthStore.get(context)
+            val copy = File(tmp, "databases")
+            history.snapshotTo(copy)
+            // A backup may go over the one before it: a damaged page that nobody has met yet must not take the place of a good one.
+            if (!DamagedHistory.sound(File(copy, "health.db"))) {
+                history.check()
+                history.snapshotTo(copy)
+            }
             SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
@@ -314,6 +322,7 @@ object AppBackup {
         )
         when (restore.applyPending()) {
             RestoreFiles.Result.INSTALLED -> {
+                DamagedHistory(context).replaced()
                 DriveBackup.historyReplaced(context)
                 LogBook.i("Restore applied")
             }

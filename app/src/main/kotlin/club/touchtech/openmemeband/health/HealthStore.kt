@@ -27,9 +27,8 @@ import kotlinx.coroutines.flow.update
  *
  * The app shares one instance, from [get]; the constructor is open to the tests only.
  */
-class HealthStore private constructor(internal val context: Context, internal val damaged: DamagedHistory) :
+class HealthStore internal constructor(internal val context: Context, internal val damaged: DamagedHistory = DamagedHistory(context)) :
     SQLiteOpenHelper(context, "health.db", null, VERSION, damaged) {
-    internal constructor(context: Context) : this(context, DamagedHistory(context))
 
     override fun getWritableDatabase(): SQLiteDatabase = mended { super.getWritableDatabase() }
     override fun getReadableDatabase(): SQLiteDatabase = mended { super.getReadableDatabase() }
@@ -115,6 +114,24 @@ class HealthStore private constructor(internal val context: Context, internal va
         if (db.isReadOnly) return
         // Without them everything still works, only slower: a phone with no room left opens the app all the same.
         runCatching { INDEXES.forEach(db::execSQL) }.onFailure { LogBook.w("Health store: no index", it) }
+        damaged.note(db)
+    }
+
+    /**
+     * Reads the whole file, for the damage that no reader has met yet or that SQLite takes for something else. All that can be read is saved
+     * before the next one reads. It takes seconds, and everyone else waits: for when nobody is looking.
+     */
+    internal fun check(): Boolean {
+        val db = writableDatabase
+        // The pages that this connection has in memory may be better than the file. Nobody writes to that while another one looks at it.
+        db.beginTransactionNonExclusive()
+        val sound = try {
+            DamagedHistory.sound(File(db.path))
+        } finally {
+            db.endTransaction()
+        }
+        if (!sound) if (damaged.fits()) damaged.onCorruption(db) else damaged.lacking = true
+        return sound
     }
 
     override fun onCreate(db: SQLiteDatabase) {

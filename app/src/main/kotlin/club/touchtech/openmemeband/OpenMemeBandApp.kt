@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.health.HistoryCheck
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlin.concurrent.thread
@@ -33,7 +34,10 @@ class OpenMemeBandApp : Application() {
         HomeWidgets.start(this)
         CompanionLink.observeAll(this)
         manager.resumeIfEnabled()
-        thread(name = "retention", isDaemon = true) { RetentionPrefs.apply(this) }
+        thread(name = "retention", isDaemon = true) {
+            RetentionPrefs.apply(this)
+            HistoryCheck.schedule(this)
+        }
     }
 }
 

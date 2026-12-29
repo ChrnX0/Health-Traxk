@@ -1,11 +1,16 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.health.DamagedHistory.State
 import java.io.File
 import java.io.RandomAccessFile
+import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -16,78 +21,350 @@ import org.robolectric.annotation.Config
 
 /**
  * The band drops what the phone has told it to have, so the file with the history is the only copy of most of it. Left to itself Android
- * deletes a database at the first damaged page it meets. Here a page is damaged, and all that was on the others has to stay.
+ * deletes a database at the first damaged page it meets. Here pages are damaged, and all that is on the others has to stay.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class DamagedHistoryTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val file = context.getDatabasePath("health.db")
+    private val aside = File(file.path + ".damaged")
+    private var room = Long.MAX_VALUE
     private lateinit var store: HealthStore
 
     @Before
-    fun fill() {
+    fun begin() {
         file.parentFile?.deleteRecursively()
-        store = HealthStore(context)
-        store.tx { db ->
-            db.execSQL("WITH RECURSIVE n(x) AS (SELECT 0 UNION ALL SELECT x + 1 FROM n WHERE x < 59999) INSERT INTO minutes (ts, tz, steps, hr) SELECT 1700000000 + x * 60, -12, x % 90, 50 + x % 70 FROM n")
-            db.execSQL("WITH RECURSIVE n(x) AS (SELECT 0 UNION ALL SELECT x + 1 FROM n WHERE x < 499) INSERT INTO raw_files (key, ts, bytes, parsed) SELECT 'file ' || x, 1700000000 + x * 3600, randomblob(3000), 1 FROM n")
-        }
-        store.close()
-        store = HealthStore(context)
+        store = again()
     }
 
     @After
     fun close() = store.close()
 
-    /** Every row read for itself, as a page that shows them does: a count alone could be taken from an index. */
-    private fun rows(table: String): Int = store.readableDatabase.rawQuery("SELECT * FROM $table", null).use { all -> generateSequence { all.moveToNext().takeIf { it } }.count() }
+    /** The app starts again. */
+    private fun again() = HealthStore(context, DamagedHistory(context) { room })
 
-    /** The pages of a table, the ones that hold its rows last. */
-    private fun pagesOf(table: String): List<Int> {
-        val root = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            db.rawQuery("SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(table)).use { it.moveToFirst(); it.getInt(0) }
-        }
-        return RandomAccessFile(file, "r").use { db ->
-            db.seek(16)
-            val size = db.readUnsignedShort().let { if (it == 1) 65_536 else it }
-            fun under(page: Int): List<Int> {
-                val at = (page - 1L) * size + if (page == 1) 100 else 0
-                db.seek(at)
-                if (db.readUnsignedByte() != 5) return listOf(page)
-                db.seek(at + 3)
-                val cells = db.readUnsignedShort()
-                db.seek(at + 8)
-                val last = db.readInt()
-                val children = List(cells) { cell ->
-                    db.seek(at + 12 + 2 * cell)
-                    db.seek((page - 1L) * size + db.readUnsignedShort())
-                    db.readInt()
-                } + last
-                return listOf(page) + children.flatMap(::under)
+    private fun tables(db: SQLiteDatabase = store.readableDatabase) = db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'", null,
+    ).use { it.each { getString(0) } }
+
+    private fun <T> Cursor.each(read: Cursor.() -> T): List<T> = generateSequence { if (moveToNext()) read() else null }.toList()
+
+    /** Every value of every row, as a page that shows them reads them: a count alone could be taken from an index. */
+    private fun content(table: String): List<String> = store.readableDatabase.rawQuery("SELECT * FROM $table", null).use { all ->
+        all.each {
+            (0 until columnCount).joinToString("|") {
+                when (getType(it)) {
+                    Cursor.FIELD_TYPE_BLOB -> "${getBlob(it).size} bytes ${getBlob(it).contentHashCode()}"
+                    Cursor.FIELD_TYPE_NULL -> "-"
+                    else -> getString(it)
+                }
             }
-            under(root).also { pageSize = size }
+        }.sorted()
+    }
+
+    /** As a screen does that is open when the damage is found: it gets nothing this once, and asks again. */
+    private fun everything() = runCatching { tables().associateWith(::content) }.getOrElse { tables().associateWith(::content) }
+
+    /** Rows of every kind in every table. */
+    private fun fill(minutes: Int, files: Int, others: Int, random: Random = Random(7)) = store.tx { db ->
+        class Column(val name: String, val type: String, val key: Boolean)
+        for (table in tables(db)) {
+            val columns = db.rawQuery("PRAGMA table_info($table)", null).use { it.each { Column(getString(1), getString(2).uppercase(), getInt(5) > 0) } }
+            repeat(when (table) { "minutes" -> minutes; "raw_files" -> files; else -> others }) { n ->
+                val values = columns.mapIndexed { place, column ->
+                    when {
+                        column.key && column.type == "INTEGER" -> 1_700_000_000L + n * 60L + place
+                        column.key -> "key $n"
+                        column.type == "BLOB" -> random.nextBytes(random.nextInt(0, 20_000))
+                        column.type == "REAL" -> if (n % 3 == 0) n.toDouble() else random.nextDouble()
+                        column.type == "TEXT" -> "text $n é " + "x".repeat(if (n % 11 == 0) 5_000 else n % 40)
+                        else -> listOf(0L, 1L, random.nextInt(-128, 128).toLong(), random.nextInt(-40_000, 40_000).toLong(), random.nextInt().toLong(), random.nextLong() shr 20, random.nextLong()).random(random)
+                    }
+                }
+                db.execSQL("INSERT OR IGNORE INTO $table (${columns.joinToString { it.name }}) VALUES (${columns.joinToString { "?" }})", values.toTypedArray())
+            }
         }
     }
 
-    private var pageSize = 0
+    /** A page that holds some of the rows of [table], but not all; and how many. */
+    private fun someOf(table: String): Pair<Int, Int> = LaidOut(file).rows(table).also { assertTrue("$table: $it", it.size > 1) }.entries.first { it.value > 0 }.toPair()
 
-    private fun damage(page: Int) = RandomAccessFile(file, "rw").use { db ->
-        db.seek((page - 1L) * pageSize)
-        db.write(ByteArray(pageSize) { 0x5A })
+    private fun prefs() = context.getSharedPreferences("damaged_history", Context.MODE_PRIVATE)
+
+    private fun minute(at: Long) = store.tx { it.execSQL("INSERT INTO minutes (ts, tz, steps) VALUES (?, 0, 1)", arrayOf(at)) }
+
+    private fun rawFile(name: String) = store.tx { it.execSQL("INSERT INTO raw_files (key, ts, bytes) VALUES (?, 1, x'00')", arrayOf(name)) }
+
+    @Test
+    fun `each page that is damaged costs what was on it and nothing else`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val before = everything()
+        store.close()
+        val good = file.readBytes()
+        val laid = LaidOut(file)
+        val rows = before.keys.map(laid::rows).fold(emptyMap<Int, Int>()) { all, more -> all + more }
+        assertTrue("pages of all kinds: ${laid.pages}", laid.pages in 150..400 && rows.size > before.size)
+        val kinds = listOf<(Int) -> Byte>({ 0 }, { 0x5A }, { -1 })
+        for (page in 1..laid.pages) {
+            file.writeBytes(good)
+            again().apply { readableDatabase }.close()
+            laid.damage(page, kinds[page % kinds.size])
+            store = again()
+            store.check()
+            val after = everything()
+            val lost = total(before) - total(after)
+            val strange = after.flatMap { (table, rows) -> (rows - before.getValue(table).toSet()).map { "$table: ${it.take(200)}" } }
+            // Nothing tells zeros at the end of a long content from what was there, not even to SQLite's own check.
+            if (page in rows || page % kinds.size != 0) assertEquals("page $page: nothing that wasn't there", emptyList<String>(), strange) else assertTrue("page $page: $strange", strange.size <= 1)
+            // Any other page leads to rows, or has a part of a single one.
+            rows[page]?.let { assertEquals("rows of page $page", it, lost) } ?: assertTrue("page $page took $lost", lost in 0..1)
+            assertEquals("page $page: $lost rows", if (lost == 0) null else State.SOME_LOST, store.damaged.state.value)
+            assertTrue("page $page: it is whole again", store.check())
+            store.damaged.seen()
+            store.close()
+            store.damaged.forget()
+            assertFalse(aside.exists())
+        }
+    }
+
+    private fun total(content: Map<String, List<String>>) = content.values.sumOf { it.size }
+
+    @Test
+    fun `a file damaged before anything was noted of it gives what it names itself`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val before = everything()
+        store.close()
+        prefs().edit().clear().commit()
+        LaidOut(file).damage(1)
+        store = again()
+        assertEquals(before, everything())
+        assertNull(store.damaged.state.value)
+        assertFalse("nothing is kept of it", aside.exists())
     }
 
     @Test
-    fun `one damaged page costs what was on it, not the history`() {
-        assertEquals(60_000, rows("minutes"))
+    fun `a file that ends too soon gives what is still there`() {
+        fill(minutes = 3_000, files = 5, others = 3)
+        val before = content("minutes")
         store.close()
-        val pages = pagesOf("minutes")
-        println("PAGES ${pages.size} of $pageSize, file ${File(file.path).length()}")
-        damage(pages[pages.size / 2])
-        store = HealthStore(context)
-        println("FIRST ${runCatching { rows("minutes") }}")
-        println("THEN ${runCatching { rows("minutes") }} ${runCatching { rows("raw_files") }} ${file.parentFile?.list()?.toList()}")
-        assertTrue("the minutes on the other pages are still here: ${rows("minutes")}", rows("minutes") > 59_000)
-        assertEquals("what the band sent is on pages of its own", 500, rows("raw_files"))
+        val laid = LaidOut(file)
+        val left = laid.pages * 3 / 4
+        val gone = laid.rows("minutes").filterKeys { it > left }.values.sum()
+        assertTrue("some of them: $gone", gone in 100..2_900)
+        RandomAccessFile(file, "rw").use { it.setLength(left.toLong() * laid.size) }
+        store = again()
+        assertEquals(before.size - gone, content("minutes").size)
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
     }
+
+    @Test
+    fun `an app closed while it mends begins again`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        store = again()
+        assertTrue("one reader meets it", runCatching { content("minutes") }.isFailure)
+        store.close()
+        File(file.path + ".mending").writeText("half of it")
+        store = again()
+        assertEquals(before - rows, total(everything()))
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
+        assertEquals("the damaged one stays for a while, and nothing else does", listOf("read-1"), aside.list()!!.toList())
+        assertFalse(File(file.path + ".mending").exists())
+        store.damaged.seen()
+        store.close()
+        store = again()
+        assertNull("told once", store.damaged.state.value)
+        assertEquals(before - rows, total(everything()))
+    }
+
+    @Test
+    fun `without room for it the app goes on, and brings everything over later`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        room = 1_000_000
+        store = again()
+        runCatching { content("minutes") }
+        assertEquals("a history that begins anew", 0, total(everything()))
+        assertEquals(State.NO_ROOM, store.damaged.state.value)
+        assertTrue("as much as it needs: ${store.damaged.room}", store.damaged.room > file.length())
+        minute(1)
+        rawFile("of today")
+        store.close()
+
+        // The new one has a page that is damaged too.
+        LaidOut(file).run { damage(rows("minutes").keys.single()) }
+        store = again()
+        assertTrue(runCatching { content("minutes") }.isFailure)
+        rawFile("of tomorrow")
+        store.close()
+        store = again()
+        assertEquals("still no room", State.NO_ROOM, store.damaged.state.value)
+        assertEquals(1, total(everything()))
+        store.close()
+
+        room = Long.MAX_VALUE
+        store = again()
+        assertEquals("all but the page of each", before - rows + 2, total(everything()))
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
+        val files = store.readableDatabase.rawQuery("SELECT key FROM raw_files ORDER BY rowid", null).use { it.each { getString(0) } }
+        assertEquals("what came later is read later", (0 until 5).map { "key $it" } + "of today" + "of tomorrow", files)
+        assertEquals(listOf("read-1", "read-2"), aside.list()!!.sorted())
+    }
+
+    @Test
+    fun `one that ends the app each time isn't tried at every start, and isn't thrown away`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        store = again()
+        runCatching { content("minutes") }
+        store.close()
+        prefs().edit().putInt("tries", 3).commit()
+        repeat(2) {
+            store = again()
+            assertEquals(it, total(everything()))
+            assertEquals(State.NOT_YET, store.damaged.state.value)
+            minute(it.toLong())
+            store.close()
+        }
+        store.damaged.tryAgain()
+        store = again()
+        assertEquals(before - rows + 2, total(everything()))
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
+    }
+
+    @Test
+    fun `a file of an earlier version is brought over as it is, and then updated`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = everything()
+        // Version 18 empties the breathing for it to be worked out again.
+        assertEquals(3, before.getValue("breathing").size)
+        store.writableDatabase.version = 17
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        store = again()
+        runCatching { content("minutes") }
+        val after = everything()
+        assertEquals(HealthStore.SCHEMA_VERSION, store.readableDatabase.version)
+        assertEquals(before.mapValues { (table, all) -> all.size - when (table) { "minutes" -> rows; "breathing" -> 3; else -> 0 } }, after.mapValues { it.value.size })
+    }
+
+    @Test
+    fun `a page that only the file has wrong is found, and one that nobody can read goes the same way`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        // The app has the good one in memory.
+        val copy = File(context.cacheDir, "copy.db").also { file.copyTo(it, overwrite = true) }
+        val (page, rows) = LaidOut(copy).rows("minutes").entries.first()
+        LaidOut(file).damage(page)
+        assertFalse(store.check())
+        assertEquals(before - rows, total(everything()))
+        assertTrue(store.check())
+    }
+
+    @Test
+    fun `without room to mend it a file stays where it is as long as it can be read`() {
+        fill(minutes = 700, files = 5, others = 3)
+        val before = total(everything())
+        store.close()
+        // Only leads to others.
+        LaidOut(file).damage(2)
+        room = 0
+        store = again()
+        assertFalse(store.check())
+        assertEquals(before, total(everything()))
+        assertTrue("it doesn't go over the last copy", store.damaged.lacking)
+        assertNull(store.damaged.state.value)
+        room = Long.MAX_VALUE
+        assertFalse(store.check())
+        assertEquals(before, total(everything()))
+        assertTrue(store.check())
+        assertFalse(store.damaged.lacking)
+    }
+
+    /** Tables of every kind that SQLite has, in a file with pages of any size, that grew, shrank and got another column on the way. */
+    private fun drawn(random: Random, map: Int) {
+        file.parentFile!!.deleteRecursively()
+        file.parentFile!!.mkdirs()
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+            db.execSQL("PRAGMA page_size = ${512 shl random.nextInt(8)}")
+            db.execSQL("PRAGMA auto_vacuum = $map")
+            db.beginTransaction()
+            db.execSQL("CREATE TABLE plain (a INTEGER, b TEXT, c BLOB, d REAL, UNIQUE (a, b))")
+            db.execSQL("CREATE TABLE numbered (id INTEGER PRIMARY KEY, a INTEGER, b TEXT, c BLOB, d REAL)")
+            db.execSQL("CREATE TABLE counted (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER, b TEXT, c BLOB, d REAL)")
+            db.execSQL("CREATE TABLE keyed (c BLOB, a INTEGER NOT NULL, d REAL, b TEXT NOT NULL, PRIMARY KEY (b, a)) WITHOUT ROWID")
+            val named = listOf("plain", "numbered", "counted", "keyed")
+            fun any(): Array<Any?> = arrayOf(
+                listOf(0L, 1L, -1L, random.nextLong(), random.nextLong() shr random.nextInt(64)).random(random), "é".repeat(random.nextInt(12)) + random.nextInt(),
+                if (random.nextInt(4) == 0) null else random.nextBytes(random.nextInt(1 shl random.nextInt(13))), listOf(0.0, 3.0, random.nextDouble(), -1e300).random(random),
+            )
+            val steps = random.nextInt(400)
+            repeat(steps) { step ->
+                val table = named.random(random)
+                if (step == steps / 2) named.forEach { db.execSQL("ALTER TABLE $it ADD COLUMN later INTEGER NOT NULL DEFAULT 7") }
+                when (random.nextInt(10)) {
+                    0 -> db.execSQL("DELETE FROM $table WHERE a % 5 = ${random.nextInt(5)}")
+                    1 -> db.execSQL("UPDATE $table SET c = ? WHERE a % 3 = 1", arrayOf(any()[2]))
+                    2 -> db.execSQL("UPDATE OR IGNORE $table SET a = ? WHERE a % 7 = 1", arrayOf(any()[0]))
+                    else -> db.execSQL("INSERT OR REPLACE INTO $table (a, b, c, d) VALUES (?, ?, ?, ?)", any())
+                }
+            }
+            db.setTransactionSuccessful()
+            db.endTransaction()
+            db.version = HealthStore.SCHEMA_VERSION
+        }
+        prefs().edit().clear().commit()
+        store = again()
+    }
+
+    private fun lives(vararg seeds: Int) = seeds.forEach { seed ->
+        val random = Random(seed)
+        drawn(random, map = random.nextInt(3))
+        val before = everything()
+        store.damaged.onCorruption(store.writableDatabase)
+        assertEquals("SEED $seed: nothing was damaged", before, everything())
+        assertNull("SEED $seed", store.damaged.state.value)
+        store.close()
+        if (total(before) == 0) return@forEach
+
+        drawn(Random(seed), map = 1 + seed % 2)
+        val whole = everything()
+        store.close()
+        val laid = LaidOut(file)
+        val rows = whole.keys.map(laid::rows).fold(emptyMap<Int, Int>()) { all, more -> all + more }
+        val hit = List(1 + random.nextInt(3)) { 1 + random.nextInt(laid.pages) }.distinct()
+        val zeros = hit.filter { page ->
+            val kind = random.nextInt(4)
+            laid.damage(page) { if (kind == 0) 0 else if (kind == 1) -1 else random.nextInt().toByte() }
+            kind == 0
+        }
+        store = again()
+        store.check()
+        val after = everything()
+        val told = "SEED $seed: pages $hit of ${laid.pages}, ${hit.map(rows::get)}"
+        val strange = after.flatMap { (table, all) -> all - whole.getValue(table).toSet() }
+        assertTrue("$told: $strange", strange.size <= zeros.count { it !in rows })
+        val lost = total(whole) - total(after)
+        val least = hit.sumOf { rows[it] ?: 0 }
+        // Two pages that tell of the same others may be all there is to find those by.
+        if (hit.size == 1 || hit.none { laid.isMap(it) }) assertTrue("$told: $lost", lost in least..least + hit.size) else assertTrue("$told: $lost", lost >= least)
+        // Whether a table was empty can't be told once its only page is gone.
+        if (lost > 0 || hit.none { rows[it] == 0 }) assertEquals(told, lost > 0, store.damaged.state.value != null)
+        assertTrue(told, store.check())
+        store.close()
+    }
+
+    @Test
+    fun `whatever is in a file, all that isn't damaged is brought over as it was`() = lives(*IntArray(40) { it })
 }

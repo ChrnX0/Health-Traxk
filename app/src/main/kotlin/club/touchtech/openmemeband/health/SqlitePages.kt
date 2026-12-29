@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -126,20 +127,19 @@ internal class SqlitePages(file: File) : Closeable {
         // A long row begins here and goes on in pages of its own, each of which names the next.
         val most = if (kind == ROWS) size - 35 else (size - 12) * 64 / 255 - 23
         val least = (size - 12) * 32 / 255 - 23
-        var done = if (length <= most) length else (least + (length - least) % (size - 4)).takeIf { it <= most } ?: least
-        val record = ByteArray(length)
-        page.array().copyInto(record, 0, from.at, from.at + done)
-        var next = if (done < length) page.getInt(from.at + done) else 0
-        while (done < length) {
+        val here = if (length <= most) length else (least + (length - least) % (size - 4)).takeIf { it <= most } ?: least
+        // Grows as it is found: a damaged length may be that of the whole file.
+        val record = ByteArrayOutputStream(here)
+        record.write(page.array(), from.at, here)
+        var next = if (here < length) page.getInt(from.at + here) else 0
+        while (record.size() < length) {
             require(next in 2..count)
             val more = page(next)
-            val some = minOf(size - 4, length - done)
-            more.array().copyInto(record, done, 4, 4 + some)
-            done += some
+            record.write(more.array(), 4, minOf(size - 4, length - record.size()))
             next = more.getInt(0)
         }
         require(next == 0)
-        return number to values(record)
+        return number to values(record.toByteArray())
     }
 
     /** A row says first what each value is, and then has them one after the other. */
