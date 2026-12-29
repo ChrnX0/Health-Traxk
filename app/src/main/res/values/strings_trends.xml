@@ -146,7 +146,7 @@
     <string name="info_about">About %1$s</string>
     <string name="info_heading_what">What it is</string>
     <string name="info_heading_how">How to look at it</string>
-    <string name="info_hrv_what">Overnight HRV (RMSSD, in milliseconds) measures the tiny natural variations in time between heartbeats while you sleep, estimated from your band’s wrist pulse sensor.</string>
+    <string name="info_hrv_what">Overnight HRV (RMSSD, in milliseconds) measures the tiny natural variations in time between heartbeats while you sleep, estimated from your band’s wrist pulse sensor.\n\nThe band keeps the beats in steps of 40\u00A0ms, and its light is a little off too. The app measures that error in each night and takes it off. Below 18\u00A0ms the number is less certain, and when your heart varies less than can be told that way, the night has no HRV.</string>
     <string name="info_hrv_how">There is no universal “good” number\u00A0— normal HRV varies widely from person to person (roughly 20\u00A0to\u00A0100+\u00A0ms) and shifts with age. Only compare against your own usual range, and watch multi-day trends rather than one night. A lower night is common after a late meal, poor sleep, travel, alcohol or a hard session, and usually bounces back on its own.</string>
     <string name="info_form_what">Form compares two rolling averages of your workout load: Fitness (roughly the last 6\u00A0weeks) minus Fatigue (roughly the last week).</string>
     <string name="info_form_how">A negative number is not bad\u00A0— it simply means this week has been busier than your 6-week average, which is normal whenever you ramp up. A positive number means a lighter stretch or rest period. Use it as context alongside how your body actually feels, not as a grade.</string>
@@ -165,11 +165,17 @@
     <!-- Sleep screen: overnight HRV in ms -->
     <string name="sleep_hrv_value">%1$d\u00A0ms</string>
     <string name="sleep_hrv">Overnight HRV</string>
-    <!-- Sleep screen: card on a night with stages but no beat-to-beat data from the band -->
-    <string name="sleep_no_beats_title">No HRV for this night</string>
-    <string name="sleep_no_beats_sub">The band didn’t send the time between beats for this night, and HRV comes from it</string>
-    <string name="sleep_no_beats_action">Settings</string>
-    <string name="sleep_no_beats_close">Hide</string>
+    <!-- Sleep screen: card on a night with stages but no HRV, with the reason: no beat-to-beat data from the band, a heart that hardly varied, or too little of it -->
+    <string name="sleep_no_hrv_title">No HRV for this night</string>
+    <string name="sleep_no_hrv_beats">The band didn’t send the time between beats for this night, and HRV comes from it</string>
+    <string name="sleep_no_hrv_steady">Your heart varied less than the band can tell</string>
+    <string name="sleep_no_hrv_few">There was less than an hour of clean beats, and HRV takes at least that</string>
+    <string name="sleep_no_hrv_settings">Settings</string>
+    <string name="sleep_no_hrv_close">Hide</string>
+    <!-- Today: card shown once after an update that works out the HRV of all nights in another way -->
+    <string name="hrv_scale_title">Your HRV has a new scale</string>
+    <string name="hrv_scale_text">The app now takes off the band’s own error, and worked out your past nights again. The numbers are smaller, but nothing changed in you.</string>
+    <string name="hrv_scale_close">Close the note about HRV</string>
 
     <!-- Durations -->
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>

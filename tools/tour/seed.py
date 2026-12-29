@@ -29,7 +29,7 @@ for i in range(DAYS,-1,-1):
     asleep=tot[1]+tot[2]+tot[3]; score=max(45,min(95,int(asleep/480*70+tot[2]/90*15+tot[3]/90*12-tot[0]/4)))
     c.execute("insert into sleep(start,end_ts,tz,deep_min,light_min,rem_min,awake_min,score,avg_hr,avg_spo2,is_nap,file,source,in_bed) values(?,?,?,?,?,?,?,?,?,?,0,'seed',3,?)",(bed,wake,TZ,tot[2],tot[1],tot[3],tot[0],score,random.randint(52,60),random.randint(94,97),bed-max(1,int(random.gauss(11,5)))*60))
     c.executemany("insert into sleep_stages values(?,?,?,?)",[(bed,a,b,x) for a,b,x in st])
-    c.execute("insert into hrv values(?,?,?,?,60,52,'seed')",(bed,wake,TZ,round(random.gauss(41,6),1)))
+    c.execute("insert into hrv(start,end_ts,tz,rmssd,windows,used,file,account) values(?,?,?,?,60,52,'seed',2)",(bed,wake,TZ,round(random.gauss(41,6),1)))
     if d.weekday()==5:
         a=s+14*3600+1800; c.execute("insert into sleep(start,end_ts,tz,deep_min,light_min,rem_min,awake_min,score,avg_hr,avg_spo2,is_nap,file,source) values(?,?,?,?,?,?,?,?,?,?,1,'seed',2)",(a,a+2700,TZ,8,30,7,0,None,58,96)); c.execute("insert into sleep_stages values(?,?,?,1)",(a,a,a+2700))
     wo=None

@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.NightMotion
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -186,8 +187,9 @@ class HealthStore internal constructor(internal val context: Context, internal v
             db.execSQL(VO2_TABLE)
         }
         if (oldVersion < 3) {
-            // Nightly HRV computed from the sleep files' RR intervals; ActivitySyncer backfills it from raw files.
+            // Nightly HRV, from the beats in the sleep files. Each of those waits for [fillHrv], under a time that no night has.
             db.execSQL(HRV_TABLE)
+            db.execSQL("INSERT INTO hrv (start, end_ts, file) SELECT -rowid, -rowid, key FROM raw_files WHERE type = 0 AND subtype = 8")
         }
         if (oldVersion < 4) {
             // Pre-reset daily totals and last raw band counters so mid-day band resets don't wipe the day.
@@ -272,6 +274,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
             db.execSQL("INSERT INTO sleep_motion SELECT start, end_ts, tz, seconds, moving, moves, longest_still, file FROM sleep_motion_17")
             db.execSQL("DROP TABLE sleep_motion_17")
         }
+        if (oldVersion in 3..18) {
+            // Which account told each night. What is stored had the band's own error in it, so no row gets the number of today's: all wait for [fillHrv].
+            db.execSQL("ALTER TABLE hrv ADD COLUMN account INTEGER")
+        }
     }
 
     // --- raw files ---
@@ -326,7 +332,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
             Measured.SPO2 to newest("SELECT MAX(ts) FROM minutes WHERE spo2 > 0 AND spo2_origin != $ORIGIN_IMPORT"),
             Measured.STRESS to newest("SELECT MAX(ts) FROM minutes WHERE stress > 0 AND stress_origin != $ORIGIN_IMPORT"),
             Measured.SLEEP to newest("SELECT MAX(end_ts) FROM sleep WHERE file IS NOT '$IMPORT_FILE'"),
-            Measured.HRV to newest("SELECT MAX(end_ts) FROM hrv WHERE rmssd IS NOT NULL"),
+            Measured.HRV to newest("SELECT MAX(end_ts) FROM hrv WHERE rmssd IS NOT NULL AND $HRV_TOLD"),
             Measured.VO2 to listOfNotNull(
                 newest("SELECT MAX(ts) FROM vo2max WHERE value > 0"),
                 fromBand.filter { (it.vo2max ?: 0) > 0 }.maxOfOrNull { it.end },
@@ -490,10 +496,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
     // --- nightly HRV ---
 
     /**
-     * One night's RMSSD (ms) over the sleep [start]–[end] it was computed for. Kept apart from the
-     * sleep row: a night file can replace the all-day file's session the RR intervals came from.
+     * One night's RMSSD (ms) over the sleep [start]–[end] it was computed for, null where the heart varied less than the band can tell.
+     * Kept apart from the sleep row: a night file can replace the all-day file's session the RR intervals came from.
      */
-    data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
+    data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double?, val windows: Int, val used: Int)
 
     /**
      * Breaths a minute over the sleep [start]–[end], and between which two of them most of it went, worked out from its beats
@@ -567,7 +573,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     }
 
     companion object {
-        private const val VERSION = 18
+        private const val VERSION = 19
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -622,9 +628,13 @@ class HealthStore internal constructor(internal val context: Context, internal v
         /** VO₂ max estimates imported from Mi Fitness (band values live on their workouts). */
         private const val VO2_TABLE = "CREATE TABLE IF NOT EXISTS vo2max (ts INTEGER PRIMARY KEY, value INTEGER, level INTEGER)"
 
-        /** Schema 3: nightly HRV, one row per sleep it was computed for (keyed by that sleep's start). */
+        /**
+         * Schema 3: nightly HRV, one row per sleep it was computed for (keyed by that sleep's start). `account`, of schema 19, is which [NightlyHrv.ACCOUNT]
+         * told it. A row of another one, or of none, is told to nobody ([HRV_TOLD]): it only says that the beats in its file wait for [fillHrv].
+         */
         private const val HRV_TABLE = "CREATE TABLE IF NOT EXISTS hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
-            "rmssd REAL, windows INTEGER, used INTEGER, file TEXT)"
+            "rmssd REAL, windows INTEGER, used INTEGER, file TEXT, account INTEGER)"
+        internal const val HRV_TOLD = "account IS ${NightlyHrv.ACCOUNT}"
 
         /** Schema 18: breaths a minute over a night, worked out from its beats, one row per sleep, keyed like [HRV_TABLE]. */
         private const val BREATHING_TABLE = "CREATE TABLE IF NOT EXISTS breathing (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +

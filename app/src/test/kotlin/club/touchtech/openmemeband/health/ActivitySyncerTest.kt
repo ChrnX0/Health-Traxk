@@ -210,6 +210,34 @@ class ActivitySyncerTest {
         assertEquals(before, store.changes.value)
     }
 
+    /** One night of which the app tells the variability, and then only what an earlier account made of it. Gives back what was told. */
+    private fun toldBefore(): List<HealthStore.Hrv> {
+        val file = nightFile(1_795_212_600L) { 14.0 }
+        store.putRaw(file)
+        HealthIngest(store).ingest(file)
+        val right = store.hrv(0, Long.MAX_VALUE)
+        assertEquals(1, right.size)
+        store.writableDatabase.execSQL("UPDATE hrv SET rmssd = 36, account = NULL")
+        return right
+    }
+
+    @Test
+    fun `the variability that an earlier account told is worked out again at the start, and the screens hear of it`() = runTest {
+        val right = toldBefore()
+        val before = store.changes.value
+        start()
+        assertEquals(right, store.hrv(0, Long.MAX_VALUE))
+        assertEquals(before + 1, store.changes.value)
+    }
+
+    @Test
+    fun `it is worked out again as well when a history mended later brings it`() = runTest {
+        start()
+        val right = toldBefore()
+        store.damaged.whileMending { runCurrent() }
+        assertEquals(right, store.hrv(0, Long.MAX_VALUE))
+    }
+
     @Test
     fun `a night an earlier version threw out for a nap comes back from its file`() = runTest {
         val night = 1_795_212_600L
@@ -230,7 +258,7 @@ class ActivitySyncerTest {
     fun `the first start of an app with no files tells of nothing new`() = runTest {
         start()
         val before = store.changes.value
-        val once = listOf(syncer.backfillOnce(), syncer.hrvBackfillOnce(), syncer.recoverNightsOnce())
+        val once = listOf(syncer.backfillOnce(), syncer.correctSleepReadingsOnce(), syncer.recoverNightsOnce())
         runCurrent()
         assertTrue(once.all { it.isCompleted })
         assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
