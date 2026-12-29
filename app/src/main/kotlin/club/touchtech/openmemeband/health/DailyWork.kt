@@ -1,25 +1,17 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import androidx.work.Configuration
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.Operation
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
-
-/**
- * How WorkManager is set up. It tidies up its own database as the app starts, and closes the app if it can't: on a full phone, each time it is
- * opened. Told who hears of it, it leaves that for the next start, and what is planned stays planned.
- */
-internal fun plannedWork(): Configuration =
-    Configuration.Builder().setInitializationExceptionHandler { LogBook.w("The planned work couldn't be tidied up", it) }.build()
 
 /**
  * Work that belongs to an hour of the day. "Every 24 hours" alone isn't that: each late run (the phone sleeps) pushes all
@@ -41,8 +33,7 @@ internal object DailyWork {
     }
 
     fun schedule(context: Context, name: String, worker: Class<out CoroutineWorker>, time: LocalTime, change: Change, now: ZonedDateTime = ZonedDateTime.now()): Operation? {
-        val works = WorkManager.getInstance(context)
-        if (change == Change.CLOCK && works.getWorkInfosForUniqueWork(name).get().any {
+        if (change == Change.CLOCK && WorkManager.getInstance(context).getWorkInfosForUniqueWork(name).get().any {
                 it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED && it.nextScheduleTimeMillis <= now.toInstant().toEpochMilli()
             }
         ) return null
@@ -51,10 +42,7 @@ internal object DailyWork {
         val request = PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
         // UPDATE keeps the old count of 24 hours, so the time itself is given; it also doesn't stop a worker that calls this.
         if (change != Change.KEEP) request.setNextScheduleTimeOverride(next) else request.setInitialDelay(delay, TimeUnit.MILLISECONDS)
-        return works.enqueueUniquePeriodicWork(
-            name,
-            if (change == Change.KEEP) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE,
-            request.build(),
-        )
+        val policy = if (change == Change.KEEP) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE
+        return context.plan(name) { enqueueUniquePeriodicWork(it, policy, request.build()) }
     }
 }

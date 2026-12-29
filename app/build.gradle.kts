@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.health.connect)
     implementation(libs.work.runtime)
+    compileOnly(libs.room.runtime)
     // Reads the password-protected Mi Fitness export (ZipCrypto or AES). Apache-2.0.
     implementation(libs.zip4j)
     implementation(libs.google.auth)
@@ -195,6 +196,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.room.runtime)
     // Without its own dependencies: they would pull another version of the client in.
     testImplementation(libs.health.connect.testing) { isTransitive = false }
     testRuntimeOnly(libs.junit.vintage.engine)

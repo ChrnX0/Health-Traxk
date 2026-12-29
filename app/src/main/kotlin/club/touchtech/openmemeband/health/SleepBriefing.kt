@@ -10,10 +10,10 @@ import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
@@ -60,10 +60,8 @@ internal object SleepBriefing {
             schedule(context)
             onNewData(context)
         } else {
-            WorkManager.getInstance(context).apply {
-                cancelUniqueWork(PERIODIC)
-                cancelUniqueWork(ON_CHANGE)
-            }
+            context.plan(PERIODIC) { cancelUniqueWork(it) }
+            context.plan(ON_CHANGE) { cancelUniqueWork(it) }
             context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         }
     }
@@ -76,9 +74,7 @@ internal object SleepBriefing {
     fun onNewData(context: Context) {
         val now = ZonedDateTime.now()
         if (!enabled(context) || !hasPermission(context) || !inMorning(now) || !WakeSchedule.includes(now.dayOfWeek, days(context))) return
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            ON_CHANGE, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SleepBriefingWorker>().build(),
-        )
+        context.plan(ON_CHANGE) { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SleepBriefingWorker>().build()) }
     }
 
     @Synchronized

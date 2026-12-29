@@ -9,12 +9,12 @@ import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LastSeenStore
+import club.touchtech.openmemeband.data.PlannedWork
 import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.BackAfterDamage
 import club.touchtech.openmemeband.health.HistoryCheck
-import club.touchtech.openmemeband.health.plannedWork
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.update.UpdateCheck
 import club.touchtech.openmemeband.widget.HomeWidgets
@@ -26,7 +26,7 @@ open class OpenMemeBandApp : Application(), Configuration.Provider {
     val lastSeen: LastSeenStore by lazy { LastSeenStore(this, manager.link, manager.connection.batteryReadAt) { manager.connection.readyAddress } }
     val updater: AppUpdater by lazy { AppUpdater(this) }
 
-    override val workManagerConfiguration: Configuration get() = plannedWork()
+    override val workManagerConfiguration: Configuration get() = PlannedWork.get(this).configuration
 
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = KeptPreferences.follow(this, super.getSharedPreferences(name, mode))
 
