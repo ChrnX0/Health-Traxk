@@ -34,11 +34,13 @@ import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.PhotoDraft
+import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -46,6 +48,7 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
@@ -54,12 +57,15 @@ import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
@@ -95,6 +101,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -215,6 +222,7 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
                 step.startsWith("history:") -> history(app, step.drop(8))
                 step.startsWith("page:") -> {
                     shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -545,6 +553,19 @@ class ScreenTour {
             println("TOUR ${device.model} paired ${known.isCompleted && reader.state.value.on}, trouble ${reader.state.value.trouble}")
             device.waitsForApp = false
         }
+    }
+
+    /** Five days of blood pressure measurements that began so many days ago, with three each morning and evening since, but without so many of the last ones. */
+    private fun week(app: OpenMemeBandApp, args: List<Int>) {
+        val now = LocalDateTime.now()
+        val from = now.toLocalDate().minusDays(args[0].toLong())
+        val luck = Random(5)
+        val times = (0L until 5).flatMap { day -> listOf(7, 20).flatMap { hour -> (1..3).map { from.plusDays(day).atTime(hour, it * 2) } } }
+        val readings = times.filter { it < now }.dropLast(args.getOrElse(1) { 0 }).map {
+            PressureReading(it, 118 + luck.nextInt(14), 74 + luck.nextInt(8), 60 + luck.nextInt(14), moved = false, irregular = false, cuffWell = true, wristWell = true)
+        }
+        app.features.health.store.putOmron(readings.mapIndexed { i, it -> OmronRecord(i, byteArrayOf(i.toByte()), it) }, OmronOwner("5f1c09aa", 0))
+        app.features.pressureWeek.keep(Week(Plan(from, 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true))
     }
 
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
