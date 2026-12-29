@@ -121,7 +121,7 @@
         <item quantity="one">%1$d\u00A0day of history\u00A0· settles after %2$d</item>
         <item quantity="other">%1$d\u00A0days of history\u00A0· settles after %2$d</item>
     </plurals>
-    <string name="trends_form_note">Difference between your 6-week and 1-week load averages</string>
+    <string name="trends_form_note">Fitness (6\u00A0weeks) minus fatigue (1\u00A0week). Near zero, the two are about equal.</string>
     <string name="trends_readiness_week">7-day average %1$d</string>
     <string name="trends_readiness_note">HRV, resting heart rate and hours asleep against what is usual for you, with recent load.</string>
     <string name="trends_hrv_title">Overnight HRV</string>

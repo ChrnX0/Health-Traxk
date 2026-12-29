@@ -255,10 +255,11 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             val pauses = remember(changed) { WellbeingStore.pauses(context) }
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
-        explore(navigator)
         trainingSection(t, page.training, onVo2 = { navigator.push(Route.Vo2Max) }) { info = it }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
         item(key = "table") { TableButton({ table = true }) }
+        // Last: what is above belongs to this period, and these open the whole history.
+        explore(navigator)
     }
     val shown = data
     if (table && shown != null) DataTableSheet(stringResource(R.string.traxk_table_title), trendRows(shown)) { table = false }
