@@ -6,11 +6,13 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.DelayClock
+import club.touchtech.openmemeband.health.NewHrvScale
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.today.TodayViewModel
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +49,32 @@ class OpensOnTheDayTest : LitDays() {
         })
         assertEquals(inSight(), frames.first().texts)
         assertTrue("the day isn't in sight: ${inSight()}", "Seu dia" in inSight())
+    }
+
+    /** It stands above the day, which would go down if it came in later. */
+    @Test
+    fun `what the app has to say above the day is in the first frame with it`() {
+        NewHrvScale.changes(app)
+        open(meanwhile = {
+            watch()
+            untilRead()
+        })
+        assertTrue("the first frame: ${frames.first().texts}", listOf(NOTICE, DAY).all { it in frames.first().texts })
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    @Test
+    fun `it is there too when that is known a moment after the day`() {
+        val untold = MutableStateFlow<Boolean?>(null)
+        open(meanwhile = {
+            val model = ViewModelProvider(activity)[TodayViewModel::class]
+            TodayViewModel::class.java.getDeclaredField("newHrvScale").apply { isAccessible = true }.set(model, untold)
+            watch()
+            untilRead()
+            activity.window.decorView.postDelayed({ untold.value = true }, 120)
+        })
+        assertTrue("the first frame: ${frames.first().texts}", listOf(NOTICE, DAY).all { it in frames.first().texts })
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 220)
     }
 
     @Test
@@ -134,8 +162,8 @@ class OpensOnTheDayTest : LitDays() {
         ).all { it != null }
         while (!there() && System.nanoTime() < limit) Thread.sleep(5)
         assertTrue("nobody reads the day", there())
-        // Whoever read it has yet to hand it over to the screen, whose clock doesn't wait for that by itself.
-        DelayClock.giveTime(5_000)
+        // It is kept a moment before the page is told, which on a busy computer is longer than the frame waits by the clock of this test.
+        DelayClock.giveTime(2_000)
     }
 
     /**
@@ -162,6 +190,8 @@ class OpensOnTheDayTest : LitDays() {
 
     private companion object {
         const val READING = "Lendo seu dia"
+
+        const val NOTICE = "Sua VFC noturna mudou de escala"
 
         /** What Today says in the afternoon of a day with nothing in it. */
         const val DAY = "Nada lido hoje ainda"

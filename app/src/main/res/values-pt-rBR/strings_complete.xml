@@ -588,7 +588,7 @@
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
     <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
     <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare só com o seu normal e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
-    <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.</string>
+    <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.\n\nA pulseira guarda os batimentos em passos de 40\u00A0ms, e a luz do sensor também erra um pouco. O app mede esse erro em cada noite e o desconta. Abaixo de 18\u00A0ms o número é menos certo, e quando o coração varia menos do que dá para medir assim, a noite fica sem VFC.</string>
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
@@ -840,7 +840,6 @@
         <item quantity="one">%1$d\u00A0cochilo</item>
         <item quantity="other">%1$d\u00A0cochilos</item>
     </plurals>
-    <string name="sleep_no_beats_sub">A pulseira não enviou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">

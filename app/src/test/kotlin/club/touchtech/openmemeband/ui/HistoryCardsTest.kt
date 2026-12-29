@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
@@ -32,7 +33,8 @@ class HistoryCardsTest : WholeTexts() {
             val start = at(23, 28, day.minusDays(1))
             put("sleep", "start" to start, "end_ts" to at(6, 16, day), "deep_min" to 80, "light_min" to 232, "rem_min" to 90, "awake_min" to 6, "is_nap" to 0)
             app.features.health.store.writableDatabase.execSQL(
-                "INSERT INTO hrv (start, end_ts, tz, rmssd, windows, used) VALUES (?, ?, ?, ?, ?, ?)", arrayOf<Any>(start, at(6, 16, day), -10_800, 41.0 + back % 3, 80, 72),
+                "INSERT INTO hrv (start, end_ts, tz, rmssd, windows, used, account) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any>(start, at(6, 16, day), -10_800, 41.0 + back % 3, 80, 72, NightlyHrv.ACCOUNT),
             )
             put(
                 "summaries", "ts" to at(0, day = day), "steps" to 6_300, "resting_hr" to 55 + back % 3, "avg_stress" to 31, "avg_spo2" to 96, "load_day" to 40 + back,

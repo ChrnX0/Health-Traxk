@@ -130,7 +130,7 @@
     <string name="traxk_sleep_hr_series">Frequência cardíaca (bpm)</string>
     <string name="traxk_sleep_oxygen_series">Oxigenação do sangue (%)</string>
     <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
-    <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD), calculado a cada 5\u00A0minutos com leituras suficientes.</string>
+    <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD). Cada ponto junta os 15\u00A0minutos em volta dele, e não há ponto onde faltaram leituras ou o coração variou menos do que a pulseira consegue medir.</string>
     <string name="traxk_sleep_no_series">Esta noite veio sem leituras de batimentos nem de oxigênio.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d às %3$s</string>

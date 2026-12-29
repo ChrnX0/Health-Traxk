@@ -4,6 +4,7 @@ import android.content.ContentValues
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.nav.Route
@@ -25,7 +26,7 @@ class FinishedTrialTest : WholeTexts() {
         val start = end - 28_800
         put("sleep", "start" to start, "end_ts" to end, "light_min" to 470, "is_nap" to 0)
         val row = ContentValues().apply {
-            for ((name, value) in listOf("start" to start, "end_ts" to end, "tz" to -10_800L, "windows" to 60L, "used" to 60L)) put(name, value)
+            for ((name, value) in listOf("start" to start, "end_ts" to end, "tz" to -10_800L, "windows" to 60L, "used" to 60L, "account" to NightlyHrv.ACCOUNT.toLong())) put(name, value)
             put("rmssd", ms.toDouble())
         }
         app.features.health.store.writableDatabase.insertOrThrow("hrv", null, row)

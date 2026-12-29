@@ -17,14 +17,15 @@ internal fun HealthStore.putBreaths(start: Long, end: Long, tz: Int, rate: Doubl
 
 /**
  * An all-day sleep file: asleep for [minutes] from [start], with a movement of two seconds at each of [moves], in seconds after it, and
- * with the beats of someone who [breaths] times a minute, if any, and whose breathing stops each so many seconds, [pauses].
+ * with the beats of someone who [breaths] times a minute, if any, and whose breathing stops each so many seconds, [pauses]. Without [breaths] at some
+ * second, null, the band found no beat then.
  */
 internal fun nightFile(
     start: Long,
     minutes: Int = 240,
     moves: List<Int> = emptyList(),
     pauses: ((Long) -> Double)? = null,
-    breaths: ((Long) -> Double)? = null,
+    breaths: ((Long) -> Double?)? = null,
 ): ActivityFile =
     BandFiles.sleep(listOf(BandSleep(start, listOf(1 to minutes))), motion = BandMotion(moves.map { start + it..start + it + 1 }), pauses = pauses, breaths = breaths)
 
