@@ -90,6 +90,12 @@ class LiveNoticesTest : PhoneNotices() {
         live.onShade(shade.toList())
     }
 
+    /** The app sees the shade again, with these in it, which all came after it stopped seeing it. */
+    private fun reads(vararg shade: StatusBarNotification) {
+        live.onShade(shade.toList())
+        ordinary.catchUp(since = 0) { shade.filter { it.key !in live.keys } }
+    }
+
     /** As the app's own listener hands it on. */
     private fun post(sbn: StatusBarNotification, ranking: Ranking = loud) {
         if (!live.onPosted(sbn, ranking)) ordinary.onPosted(sbn)
@@ -120,6 +126,9 @@ class LiveNoticesTest : PhoneNotices() {
     private fun order(
         text: String? = "Chega em 12 min", percent: Int = 20, id: Int = 1, title: String? = "Pedido a caminho", app: String = FOOD, change: Notification.Builder.() -> Unit = {},
     ) = posted(notice(title, text) { setOngoing(true).setProgress(100, percent, false).change() }, app, id)
+
+    /** One that the person may clear, so that without a card it would be on the wrist as a notice like any other. */
+    private fun download(percent: Int) = posted(notice("Mapa do Brasil", "Baixando") { setProgress(100, percent, false) })
 
     /** One that has no bar, only words. */
     private fun score(text: String, title: String = "Final") = posted(notice(title, text) { setOngoing(true) })
@@ -663,6 +672,103 @@ class LiveNoticesTest : PhoneNotices() {
         assertWrist()
         post(order("Chegou"))
         assertWrist("Pedido a caminho | Chegou | 20% | bar at 20")
+    }
+
+    /** An app that posts each second would make the wrist vibrate at each start of this one. */
+    @Test
+    fun `one that has a card isn't told as any other while the shade is being read`() = runTest {
+        begin()
+        post(download(20))
+        assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20")
+        start()
+        post(download(40), silent)
+        assertEquals("nobody knows yet what the person wants", 1, wrist.messages)
+        reads(download(40))
+        assertWrist("Mapa do Brasil | Baixando | 40% | bar at 40")
+        live.onBlind()
+        post(download(60), silent)
+        reads(download(60))
+        after(60)
+        assertWrist("Mapa do Brasil | Baixando | 60% | bar at 60")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `what the phone sounds for while the shade is being read vibrates once it is`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        start()
+        after(1)
+        post(order("Saiu para entrega"))
+        assertEquals(1, wrist.messages)
+        reads(order("Saiu para entrega"))
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(2, wrist.buzzes)
+        after(10)
+        live.onBlind()
+        post(order("Saiu para entrega", percent = 60))
+        reads(order("Saiu para entrega", percent = 60))
+        after(600)
+        assertEquals("the same words again", 2, wrist.buzzes)
+    }
+
+    @Test
+    fun `an app that sounds only the first time doesn't sound again after a restart`() = runTest {
+        val once: Notification.Builder.() -> Unit = { setOnlyAlertOnce(true) }
+        begin()
+        post(order("Em preparo", change = once))
+        start()
+        post(order("Saiu para entrega", change = once))
+        reads(order("Saiu para entrega", change = once))
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `one that ends while the shade is being read goes as any other`() = runTest {
+        begin()
+        post(download(90))
+        start()
+        val done = posted(notice("Mapa do Brasil", "Download concluído"), at = System.currentTimeMillis())
+        post(done)
+        assertWrist("Mapa do Brasil | Baixando | 90% | bar at 90")
+        reads(done)
+        assertWrist("Mapa do Brasil: Download concluído")
+        assertEquals(2, wrist.buzzes)
+    }
+
+    @Test
+    fun `swiped away it isn't told as any other either while the shade is being read`() = runTest {
+        begin()
+        post(download(20))
+        swipeAway()
+        start()
+        post(download(40), silent)
+        reads(download(40))
+        after(600)
+        assertWrist()
+        assertEquals(1, wrist.buzzes)
+        start()
+        post(posted(notice("Mapa do Brasil", "Sem espaço no celular") { setProgress(100, 40, false) }))
+        reads(posted(notice("Mapa do Brasil", "Sem espaço no celular") { setProgress(100, 40, false) }))
+        assertWrist("Mapa do Brasil | Sem espaço no celular | 40% | bar at 40")
+        assertEquals("news that the phone sounded for", 2, wrist.buzzes)
+    }
+
+    /** Nothing says that it ever will be. */
+    @Test
+    fun `a shade that can't be read keeps nothing from the wrist for long`() = runTest {
+        begin()
+        post(download(20))
+        swipeAway()
+        start()
+        live.onShade(null)
+        after(119)
+        post(download(40))
+        assertWrist()
+        after(1)
+        post(download(60))
+        assertWrist("Mapa do Brasil: Baixando")
     }
 
     @Test

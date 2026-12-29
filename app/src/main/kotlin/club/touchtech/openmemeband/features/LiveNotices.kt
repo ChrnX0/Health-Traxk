@@ -72,6 +72,9 @@ internal class LiveNotices(
         /** Whether the phone sounded for it while the app could hear. */
         var sounded = false
 
+        /** When the phone sounded for it while the shade was not read, so that nobody knew what it had to be told of. */
+        var unread: Long? = null
+
         /** When the phone sounded for news that didn't have its turn on the wrist yet. */
         var alert: Long? = null
 
@@ -117,8 +120,13 @@ internal class LiveNotices(
     /** False: a notice like any other. [ranking] tells whether the phone sounds for it, null when nobody knows. */
     @Synchronized
     fun onPosted(sbn: StatusBarNotification, ranking: Ranking?): Boolean {
-        val again = !there.add(sbn.key)
-        if (blind != null) return false // the settings may not be read yet, and the shade will be
+        val again = !there.add(sbn.key) || sbn.key in lives
+        blind?.let { since ->
+            // The settings may not be read yet, and the shade will be. One that has a card doesn't need another place on the wrist until then.
+            val one = lives[sbn.key]?.takeIf { clock() - since < BLIND_MS } ?: return false
+            if (reader.sounds(sbn.notification, ranking, again)) one.unread = clock()
+            return true
+        }
         if (!isWanted(sbn.packageName)) {
             lives[sbn.key]?.let(::leave)
             keep()
@@ -127,20 +135,14 @@ internal class LiveNotices(
         val now = clock()
         val sounds = reader.sounds(sbn.notification, ranking, again)
         val one = follow(sbn, sounds, now) ?: return false
-        if (sounds) {
-            one.sounded = true
-            if (LivePace.buzzes(one.said, one.words, one.heardAt?.let { now - it })) {
-                one.alert = now
-                if (!connection.isReady) seek()
-            }
-        }
+        if (sounds) sounded(one, now)
         due(one)?.let { if (it <= now) look() else wakeAt(it) }
         return true
     }
 
     /**
      * What is in the phone's shade when the app begins to see it, and when something changed in what the person wants on the wrist. Whether
-     * the phone sounded for what is there nobody knows. Null when the app can't see it.
+     * the phone sounded for what came before that nobody knows. Null when the app can't see it.
      */
     @Synchronized
     fun onShade(shade: List<StatusBarNotification>?) {
@@ -153,6 +155,8 @@ internal class LiveNotices(
         shade?.filter { isWanted(it.packageName) }?.sortedBy { it.postTime }?.forEach { sbn ->
             // Put there at once: how long it has been in the shade nobody knows either.
             val one = follow(sbn, sounds = false, since = clock() - SETTLED_MS) ?: return@forEach
+            one.unread?.let { sounded(one, it) }
+            one.unread = null
             // The person may have just said that the wrist is to show less of it.
             if (one.shown != forWrist(one)) one.renew = true
         }
@@ -240,6 +244,14 @@ internal class LiveNotices(
         lives[sbn.key] = one
         keys = lives.keys.toSet()
         return one
+    }
+
+    /** The phone sounded for it at [at]. */
+    private fun sounded(one: Live, at: Long) {
+        one.sounded = true
+        if (!LivePace.buzzes(one.said, one.words, one.heardAt?.let { at - it })) return
+        one.alert = at
+        if (!connection.isReady) seek()
     }
 
     private fun leave(one: Live) {

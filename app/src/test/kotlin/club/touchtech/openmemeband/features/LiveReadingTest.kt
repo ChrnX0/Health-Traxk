@@ -65,7 +65,8 @@ abstract class PhoneNotices {
         Notification.Builder(context, "c").setSmallIcon(1).setContentTitle(title).setContentText(text).apply(change).build()
 
     @Suppress("DEPRECATION") // the only public constructor
-    protected fun posted(n: Notification, app: String = FOOD, id: Int = 1) = StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), now)
+    protected fun posted(n: Notification, app: String = FOOD, id: Int = 1, at: Long = now) =
+        StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), at)
 
     /** What Android tells of a notice's channel. */
     protected fun ranking(importance: Int, change: NotificationChannel.() -> Unit = {}): Ranking = Ranking().apply {
