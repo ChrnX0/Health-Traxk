@@ -97,8 +97,8 @@ public class TvPairing private constructor(private val link: TvLink, private val
             }
         }
 
-        /** The code as it is meant, however it was typed. */
-        public fun clean(typed: String): String = typed.filterNot { it.isWhitespace() || it == '-' }.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+        /** The code as it is meant, however it was typed. It has only digits and A to F, so an O in it is a zero, and an I or an L a one. */
+        public fun clean(typed: String): String = typed.uppercase().replace('O', '0').replace('I', '1').replace('L', '1').filter { it in '0'..'9' || it in 'A'..'F' }
 
         private fun ask(link: TvLink, message: ByteArray, wanted: Int): ProtoMessage {
             link.write(message)

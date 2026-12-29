@@ -103,8 +103,9 @@ public class SimulatedTv(public val name: String = "TV da sala", public val mac:
     private val certificate: X509Certificate
     private val context: SSLContext
 
+    /** The connection that asked for the code on the screen: another one of the same phone leaves it where it is. */
     @Volatile
-    private var shown: X509Certificate? = null
+    private var asker: SSLSocket? = null
 
     init {
         // The remote's own kind of certificate serves a TV too. This name is one of the two ways TVs write theirs.
@@ -219,7 +220,7 @@ public class SimulatedTv(public val name: String = "TV da sala", public val mac:
     private fun pair(socket: SSLSocket, phone: X509Certificate) = try {
         talk(socket, phone)
     } finally {
-        if (shown === phone) code = null
+        if (asker === socket) code = null
     }
 
     private fun talk(socket: SSLSocket, phone: X509Certificate) {
@@ -241,14 +242,14 @@ public class SimulatedTv(public val name: String = "TV da sala", public val mac:
                 30 -> {
                     val letters = ByteArray(2).also(SecureRandom()::nextBytes)
                     val hash = hash(phone, letters)
-                    shown = phone
+                    asker = socket
                     code = (byteArrayOf(hash[0]) + letters).joinToString("") { "%02X".format(it) }
                     answer(31, ByteArray(0))
                 }
                 40 -> {
                     val now = code ?: return
                     val letters = ByteArray(2) { now.substring(2 + 2 * it, 4 + 2 * it).toInt(16).toByte() }
-                    val right = shown === phone && (content[1] as ByteArray).contentEquals(hash(phone, letters))
+                    val right = asker === socket && (content[1] as ByteArray).contentEquals(hash(phone, letters))
                     code = null
                     if (!right) return answer(41, ByteArray(0), 402)
                     phones += modulus(phone)

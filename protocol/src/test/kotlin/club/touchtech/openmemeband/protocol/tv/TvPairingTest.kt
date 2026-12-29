@@ -129,4 +129,8 @@ class TvPairingTest {
         assertEquals("ABCDEF", TvPairing.clean("abcdefgh"))
         assertEquals("", TvPairing.clean("—"))
     }
+
+    /** No code has an O, an I or an L in it: what looks like one on the TV is a digit. */
+    @Test
+    fun aLetterThatLooksLikeADigitIsThatDigit() = assertEquals("01A1B0", TvPairing.clean("OlAIBo"))
 }
