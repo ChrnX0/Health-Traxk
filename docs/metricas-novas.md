@@ -112,6 +112,10 @@ O que não pode esperar aparece no alto, com o que fazer:
 - **Febre nas últimas 24 horas, 37,8 °C ou mais:** o limite da axila ([UFRJ](https://ippmg.ufrj.br/wp-content/uploads/2023/02/POP_56_-_Verificacao_da_temperatura_corporea.pdf)). Quando procurar um médico vem do [Manual MSD](https://www.msdmanuals.com/pt/casa/fatos-r%C3%A1pidos-infec%C3%A7%C3%B5es/biologia-das-doen%C3%A7as-infecciosas/febre-em-adultos).
 - **Glicose abaixo de 54 ou acima de 250 mg/dL nas últimas 24 horas:** os níveis 2 da [American Diabetes Association 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/). Os 15 g de açúcar e os 15 minutos são [dela também](https://diabetes.org/living-with-diabetes/hypoglycemia-low-blood-glucose). Os sinais de que a glicose alta precisa de um pronto-socorro (vômito, dor na barriga, respiração rápida, sonolência ou confusão) são os da [Sociedade Brasileira de Diabetes](https://diretriz.diabetes.org.br/manejo-dos-dias-de-doenca-no-dm1/).
 
+### O relatório em PDF
+
+**Relatório**, no alto da aba, e **Relatório em PDF**, no fim da página de uma área, fazem um documento para levar ao médico (`OverviewReport.kt`). A pessoa escolhe as áreas, se quer o desenho dia a dia de cada número e o que quer contar ao médico, lê o texto inteiro e só então compartilha: o que foi lido é o que vai para as páginas. Ele traz o que não pode esperar, o que mudou, os limites, cada número com a origem e a faixa dos seus dias, os sintomas anotados nas 4 semanas, os dias marcados como atípicos e de onde vem cada número. Com a área Pressão escolhida e uma média dela para julgar, traz também cada medida dos 7 dias em que a média se baseia, como as diretrizes pedem. Ele não é um diagnóstico e não vai sozinho para lugar nenhum.
+
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
 Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.

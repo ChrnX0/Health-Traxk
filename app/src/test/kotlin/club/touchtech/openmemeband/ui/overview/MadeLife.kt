@@ -1,8 +1,12 @@
 package club.touchtech.openmemeband.ui.overview
 
+import android.content.Context
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.OmronOwner
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putExternal
@@ -13,8 +17,11 @@ import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.omron.BodyReading
@@ -54,6 +61,15 @@ internal class MadeLife(private val store: HealthStore) {
 
     fun taken(back: Long, time: String, systolic: Int, diastolic: Int) =
         PressureReading(time(back, time), systolic, diastolic, 62, moved = false, irregular = false, cuffWell = true, wristWell = true)
+
+    /** What somebody writes down: three symptoms, the last of them long ago, a night of illness, and a trip. */
+    fun noted(context: Context) {
+        WellbeingStore.save(context, Wellbeing.Symptom("a", "Enxaqueca", at(3, "15:30"), 4, 95, "Depois do almoço"))
+        WellbeingStore.save(context, Wellbeing.Symptom("b", "Azia", at(12, "22:10"), 2, null))
+        WellbeingStore.save(context, Wellbeing.Symptom("c", "Tontura", at(40, "09:00"), 3, null))
+        SleepDiaryStore.save(context, day(11), SleepDiaryStore.Entry(quality = 2, factors = setOf(SleepDiaryStore.Factor.ILLNESS.key, SleepDiaryStore.Factor.CAFFEINE.key)))
+        LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day(36), day(33)))
+    }
 
     /** The night that ended [back] days ago at seven, and all that the band tells of it. */
     fun night(back: Long, asleep: Int = 440, resting: Int = 55, hrv: Double = 45.0, breaths: Double = 14.5, spo2: Int = 96) {

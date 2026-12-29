@@ -143,6 +143,13 @@ internal fun morningAfter(now: ZonedDateTime): LocalDate = now.plusHours(12).toL
 internal fun unusualDays(context: Context): Set<Long> =
     SleepDiaryStore.all(context).filterValues { it.isAtypicalContext() }.keys + LifeModeStore.factors(context).keys
 
+/** Why each of the [unusualDays] is one: the keys of [SleepDiaryStore.Factor] that say so. */
+internal fun whyUnusual(context: Context): Map<Long, Set<String>> {
+    val diary = SleepDiaryStore.all(context)
+    val modes = LifeModeStore.factors(context)
+    return unusualDays(context).associateWith { day -> diary[day]?.factors.orEmpty().intersect(SleepDiaryStore.ATYPICAL_KEYS) + modes[day].orEmpty() }
+}
+
 /** Counts all the user says that changes what is usual: of a day, in the diary or by a life mode, and on which days they work. */
 internal object UsualChanges {
     private val said = listOf(SleepDiaryStore.changes, LifeModeStore.changes, WorkWeekStore.changes, DaysOffStore.changes)

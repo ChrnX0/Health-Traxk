@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.text.Layout
 import android.text.TextPaint
 import org.junit.Assert.assertEquals
@@ -121,6 +122,76 @@ class ReportPagesTest {
         val said = page.texts.single { it.words == "4 vezes em 3 dias" }
         assertTrue("${said.left}", said.left <= 595 / 2)
         assertTrue("the name goes on in the next line", page.texts.single { it.words.startsWith("Batimentos fora") }.let { it.bottom - it.top > (said.bottom - said.top) })
+    }
+
+    /** One number as the health as a whole has it: whose it is, how far its days go, and a drawing of them. */
+    private fun measured(n: Int) = Report.Line(
+        "7h ${10 + n}m", of = "Medida $n, de nome comprido o bastante para duas linhas", note = "Pulseira\u00A0· média de 28 noites",
+        more = "Do menor ao maior: 5h 10m a 8h 40m, em 28 noites\nMudou 12 min para mais", drawing = Report.Drawing(150, 40) { it.drawRect(0f, 0f, 150f, 40f, Paint()) },
+    )
+
+    /** What stands under what: a name and its note at the left, the figure and what more there is to say in the middle, the drawing at the right. */
+    @Test
+    fun `a note is under its name, what more there is under the figure, and a drawing at the end of the line`() {
+        val page = pages(Report.Part("Sono", listOf(Report.Line("Mudou. Dá para notar a diferença."), measured(1), Report.Line("6h 50m", of = "Outra")))).pages.single()
+        fun at(words: String) = page.texts.single { it.words.startsWith(words) }
+        val (name, note, figure, more) = listOf("Medida 1", "Pulseira", "7h 11m", "Do menor").map(::at)
+        val picture = page.pictures.single()
+        assertEquals("the name and its note", name.left to name.bottom + 1, note.left to note.top)
+        assertEquals("the figure and what more there is", figure.left to figure.bottom + 1, more.left to more.top)
+        assertEquals("all from one line on", listOf(name.top, name.top), listOf(figure.top, picture.top))
+        assertEquals("the drawing at the margin", 595 - 44 - 150, picture.left)
+        assertEquals("one column of figures", figure.left, at("6h 50m").left)
+        assertEquals("a sentence by itself has the whole line", 595 - 2 * 44, at("Mudou. Dá").layout.width)
+        assertTrue("a figure is bold also where nothing more is said of it", Report.Line("6h 50m", of = "Outra", figure = true).figure)
+    }
+
+    @Test
+    fun `no text is under a drawing, and none of the drawings is parted between two pages`() {
+        val pages = pages(Report.Part("Sono", List(60, ::measured)))
+        assertEquals("all are there", 60, pages.pages.sumOf { it.pictures.size })
+        assertTrue("${pages.pages.size}", pages.pages.size > 3)
+        pages.pages.forEachIndexed { i, page ->
+            page.pictures.forEach { p ->
+                val right = p.left + p.drawing.width
+                val bottom = p.top + p.drawing.height
+                assertTrue("page ${i + 1}: $right, $bottom", right <= 595 - 44 && p.top >= 28 && bottom <= 842 - 28)
+                page.texts.forEach { t -> assertTrue("page ${i + 1}: '${t.words}' under a drawing", t.right <= p.left || t.bottom <= p.top || t.top >= bottom) }
+            }
+            page.pictures.zipWithNext { a, b -> assertTrue("page ${i + 1}: one drawing over another", a.top + a.drawing.height < b.top) }
+        }
+    }
+
+    /** Page after page of the same columns is read faster than one where each part begins its figures somewhere else. */
+    @Test
+    fun `where there are drawings the figures of all parts are in one column`() {
+        val short = Report.Line("55 bpm", of = "Pulso", drawing = Report.Drawing(150, 40) {})
+        val page = pages(Report.Part("Coração", listOf(short)), Report.Part("Sono", listOf(measured(1))), Report.Part("Treinos", listOf(night(0)))).pages.single()
+        fun left(words: String) = page.texts.single { it.words == words }.left
+        assertEquals(left("7h 11m"), left("55 bpm"))
+        assertTrue("a part without one goes by its own names", left("7h 26m") < left("55 bpm"))
+    }
+
+    /** As many nights before it as it takes to put the title in every place of a page. */
+    @Test
+    fun `a sentence over the rows that it is of is on the page of the first of them`() {
+        for (nights in 1..70) {
+            val pages = pages(Report.Part("Sono", List(nights, ::night)), Report.Part("Treinos", listOf(Report.Line("Mudou em 4 semanas")) + List(3, ::run))).pages
+            val page = pages.single { "Treinos" in words(it) }
+            assertTrue("after $nights nights: ${words(page).takeLast(3)}", words(page).containsAll(listOf("Mudou em 4 semanas", "1º treino, em dezembro")))
+        }
+    }
+
+    /** What stands behind the numbers is read by whoever looks for it: in small letters, its names too. */
+    @Test
+    fun `a part in small letters has them all alike`() {
+        val how = Report.Part("Como é calculado", listOf(Report.Line("Cada número é a média das 4 semanas.", of = "Sono"), Report.Line("Uma frase sem nome.")), fine = true)
+        val page = pages(sleep, how).pages.last()
+        val texts = page.texts.filter { it.words in how.words().drop(1) }
+        assertEquals(3, texts.size)
+        assertEquals(listOf(9f), texts.map { it.layout.paint.textSize }.distinct())
+        fun line(words: String) = texts.single { it.words == words }.let { it.top + it.layout.getLineBaseline(0) }
+        assertEquals("on one line", line("Sono"), line("Cada número é a média das 4 semanas."))
     }
 
     /** On paper, or made larger on a screen, letters put at whole points stand too far apart. */

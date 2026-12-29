@@ -121,6 +121,7 @@
     <string name="ov_earlier_than">%1$s mais cedo que nas 4\u00A0semanas anteriores.</string>
     <string name="ov_more_in">%1$s a\u00A0mais em %2$s.</string>
     <string name="ov_less_in">%1$s a\u00A0menos em %2$s.</string>
+    <string name="ov_in">%1$s em %2$s</string>
     <string name="ov_alike">Sem diferença que dê para notar.</string>
     <string name="ov_unknown">Varia demais para saber se mudou.</string>
     <string name="ov_few">Poucos dias para comparar.</string>
@@ -173,6 +174,23 @@
     <string name="ov_from_app">Deste app</string>
     <string name="ov_links">Mais análises</string>
 
+    <!-- O relatório em PDF -->
+    <string name="ov_rep_open">Relatório</string>
+    <string name="ov_rep_title">Health-Traxk | %1$s</string>
+    <string name="ov_rep_intro">Escolha as partes e revise o texto antes de compartilhar.</string>
+    <string name="ov_rep_intro_area">Revise o texto antes de compartilhar.</string>
+    <string name="ov_rep_areas">Partes do relatório</string>
+    <string name="ov_rep_drawings">Desenhos dia a dia</string>
+    <string name="ov_rep_drawings_sub">As últimas 8\u00A0semanas de cada número</string>
+    <string name="ov_rep_hint">Escreva os remédios que você toma, o que sente e o que quer perguntar ao médico.</string>
+    <string name="ov_rep_drawn">No PDF, cada número também tem o desenho dos dias dele.</string>
+    <string name="ov_rep_summary">Em resumo</string>
+    <string name="ov_rep_chosen">Só com estas partes: %1$s.</string>
+    <string name="ov_rep_range">Do menor ao maior: %1$s</string>
+    <string name="ov_rep_range_clock">Do mais cedo ao mais tarde: %1$s</string>
+    <string name="ov_rep_unusual">Dias marcados como atípicos</string>
+    <string name="ov_rep_pressures">Cada medida da pressão</string>
+
     <!-- O que traz os dados de uma parte que não tem nenhum -->
     <string name="ov_bring_sleep">Durma com a pulseira.</string>
     <string name="ov_bring_wear">Use a pulseira de dia e de noite.</string>
@@ -188,8 +206,8 @@
     <string name="ov_how_all">Esta página junta tudo o que o app tem: a pulseira, a balança, o medidor de pressão, o CPAP, o que você escreve e o que outros apps enviam pela Conexão Saúde. Um tipo novo de dado entra sozinho na parte dele.</string>
     <string name="ov_how_lead">Quando vários medem a mesma coisa, vale quem mediu mais dias, e os aparelhos deste app vêm primeiro a partir de %1$s. Nada é somado entre eles.</string>
     <string name="ov_how_attention">Uma parte pede atenção quando algo está com certeza abaixo do que se recomenda a todo adulto, ou quando uma medida não pode esperar.</string>
-    <string name="ov_how_mean">As médias juntam todos os dias medidos nas últimas 4\u00A0semanas, e o de hoje só entra depois de acabar quando o número soma o dia inteiro.</string>
-    <string name="ov_how_change">O que mudou é comparado com as 4\u00A0semanas anteriores, dia de trabalho com dia de trabalho e folga com folga, sem os dias que você marcou como incomuns. Cada período precisa de pelo menos %1$s.</string>
+    <string name="ov_how_mean">As médias juntam todos os dias medidos nas últimas 4\u00A0semanas. Quando o número soma o dia inteiro, o dia em andamento só entra depois de acabar.</string>
+    <string name="ov_how_change">O que mudou é comparado com as 4\u00A0semanas anteriores, dia de trabalho com dia de trabalho e folga com folga, sem os dias que você marcou como atípicos. Cada período precisa de pelo menos %1$s.</string>
     <string name="ov_how_drawing">Cada desenho mostra os dias das últimas 8\u00A0semanas. O fundo claro marca as 4\u00A0últimas, e a linha cheia é a média.</string>
     <string name="ov_how_sleep">A Academia Americana de Medicina do Sono recomenda a adultos 7\u00A0horas ou mais de sono por noite (Watson e colegas, 2015).</string>
     <string name="ov_how_resting">Acordado e em repouso, o normal de um adulto é de 50\u00A0a\u00A099\u00A0bpm (Sociedade Brasileira de Cardiologia, 2022). Dormindo o coração bate mais devagar, por isso aqui só vale o limite de cima.</string>
@@ -197,6 +215,9 @@
     <string name="ov_how_cpap">Uso regular, de 4\u00A0horas ou mais em 7\u00A0de cada 10\u00A0noites, é o que o sistema de saúde dos Estados Unidos pede de quem usa CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">Febre aqui é 37,8\u00A0°C ou mais, o limite para a axila.</string>
     <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
+    <string name="ov_how_unworn">Sem a pulseira no pulso nada é contado. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento.</string>
+    <string name="ov_how_vo2" formatted="false">A classe do seu VO₂ máximo vem da tabela do Cooper Institute. Entre pessoas do mesmo sexo e da mesma idade, Regular começa acima de 40% delas, Bom acima de 60%, Excelente acima de 80% e Superior acima de 95%.</string>
+    <string name="ov_how_night">O aviso da manhã compara cada noite só com as anteriores a ela. Contam juntos a frequência em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. Com doença marcada, ele não vem.</string>
     <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 </resources>

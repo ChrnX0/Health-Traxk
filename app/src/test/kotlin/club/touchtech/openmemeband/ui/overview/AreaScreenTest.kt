@@ -155,7 +155,8 @@ class AreaScreenTest : RealOverview() {
         for (area in HealthArea.entries) {
             openArea(area)
             val links = pages.getValue(area)
-            assertEquals("$area", links.map { it.first }, names("Mais sobre isto", until = "Como é calculado").drop(1))
+            // The button of the report stands after them, where there is something to write; its own test opens it.
+            assertEquals("$area", links.map { it.first }, names("Mais sobre isto", until = "Como é calculado").drop(1) - "Relatório em PDF")
             for ((name, page) in links) assertOpens(page, name) { tap(name) }
             back()
         }
