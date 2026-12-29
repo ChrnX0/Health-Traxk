@@ -914,7 +914,7 @@ class SentToHealthConnectTest : RealApp() {
         open()
         val found = mutableListOf<String>()
         for ((language, list, settings, said) in listOf(
-            listOf("pt-rBR", "O que este app grava", "Conexão e dados", "Respiração durante o sono: enviando o histórico|Enviando o histórico|Já foi até |O último envio falhou|Respiração durante o sono: histórico enviado à Conexão Saúde"),
+            listOf("pt-rBR", "O que este app grava", "Conexão e dados", "Respiração no sono: enviando o histórico|Enviando o histórico|Já foi até |O último envio falhou|Respiração no sono: histórico enviado à Conexão Saúde"),
             listOf("en-rUS", "What this app sends", "Connection and data", "Breathing during sleep: sending the history|Sending the history|Sent up to |The last export failed|Breathing during sleep: history sent to Health Connect"),
         )) for ((scale, bold) in listOf(1.15f to true, 2f to false)) {
             dropScreen()

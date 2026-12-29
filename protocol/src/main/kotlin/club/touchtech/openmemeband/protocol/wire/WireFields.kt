@@ -31,7 +31,12 @@ internal class WireField(
  * band, so a bounds check is written once. Throws [ProtoException] when they are not a well-formed
  * message; what field numbers to accept is up to the caller.
  */
-internal fun wireFields(data: ByteArray): List<WireField> {
+internal fun wireFields(data: ByteArray): List<WireField> = split(data, mayBeCut = false)
+
+/** The fields of a message that may have been cut on the way: those that came whole, up to the first that didn't. */
+internal fun wholeFields(data: ByteArray): List<WireField> = split(data, mayBeCut = true)
+
+private fun split(data: ByteArray, mayBeCut: Boolean): List<WireField> {
     val out = mutableListOf<WireField>()
     var pos = 0
 
@@ -54,24 +59,28 @@ internal fun wireFields(data: ByteArray): List<WireField> {
         pos += n.toInt()
     }
 
-    while (pos < data.size) {
-        val start = pos
-        val tag = varint()
-        val wire = (tag and 7).toInt()
-        var number = 0L
-        var valueStart = pos
-        when (wire) {
-            WIRE_VARINT -> number = varint()
-            WIRE_FIXED64 -> skip(8)
-            WIRE_LENGTH -> {
-                val length = varint()
-                valueStart = pos
-                skip(length)
+    try {
+        while (pos < data.size) {
+            val start = pos
+            val tag = varint()
+            val wire = (tag and 7).toInt()
+            var number = 0L
+            var valueStart = pos
+            when (wire) {
+                WIRE_VARINT -> number = varint()
+                WIRE_FIXED64 -> skip(8)
+                WIRE_LENGTH -> {
+                    val length = varint()
+                    valueStart = pos
+                    skip(length)
+                }
+                WIRE_FIXED32 -> skip(4)
+                else -> throw ProtoException("Unsupported wire type $wire")
             }
-            WIRE_FIXED32 -> skip(4)
-            else -> throw ProtoException("Unsupported wire type $wire")
+            out += WireField(data, (tag ushr 3).toInt(), wire, number, start, valueStart, pos)
         }
-        out += WireField(data, (tag ushr 3).toInt(), wire, number, start, valueStart, pos)
+    } catch (e: ProtoException) {
+        if (!mayBeCut) throw e
     }
     return out
 }

@@ -10,9 +10,15 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
+import club.touchtech.openmemeband.protocol.airsense.MaskKind
+import club.touchtech.openmemeband.protocol.airsense.TherapyMode
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.CpapDetail
+import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -133,6 +139,28 @@ class HealthDataExportTest {
         val same = json().getJSONArray("cpap_events").let { a -> List(a.length()) { a.getJSONObject(it) } }
         assertEquals(listOf(false, true, false), same.map { it.isNull("local_time") })
         assertEquals("$evening", json().getJSONArray("cpap_nights").getJSONObject(0).getString("local_time"))
+    }
+
+    @Test
+    fun `what only the CPAP itself tells goes out by its evening, each minute and each change of its settings by their hour`() {
+        val evening = today.minusDays(1)
+        val on = at(0, "01:00")
+        store.putCpapRead(
+            listOf(
+                CpapRead(
+                    CpapNight(evening, usageMinutes = 412), CpapDetail(central = 0.1, leak = Spread(1.2, 8.4, 30.0)), readTo = on + 412 * 60,
+                    minutes = listOf(CpapMinute(on, 6.2, 4.0, 1.2, 14.25, 7.2), CpapMinute(on + 60, 6.6, null, null, 13.5, null)), ahead = 95,
+                ),
+            ),
+        )
+        store.putCpapSettings(listOf(AirSenseSettings(on, TherapyMode.AUTOSET, 6.0, 14.0, 4.0, 2.0, false, null, true, MaskKind.FULL_FACE, true, 4, 27.0)))
+        val sheets = csv().mapValues { (_, lines) -> lines.map { it.split(",") }.let { rows -> rows.drop(1).map { rows.first().zip(it).toMap() } } }
+        fun row(table: String, row: Int, vararg columns: String) = columns.map { sheets.getValue(table)[row][it] }
+        assertEquals(listOf("$evening", "95", "0.1", "", "1.2", "8.4", "30.0"), row("cpap_days", 0, "local_time", "ahead", "central", "obstructive", "leak_median", "leak_95", "leak_max"))
+        assertEquals(listOf("01:00", "01:01"), sheets.getValue("cpap_minutes").map { it["local_time"]!!.drop(11).take(5) })
+        assertEquals(listOf("$evening", "6.6", "", "", "13.5", ""), row("cpap_minutes", 1, "evening_date", "pressure", "expiratory", "leak", "breaths", "ventilation"))
+        assertEquals(listOf("AUTOSET", "6.0", "14.0", "1", "", "FULL_FACE"), row("cpap_settings", 0, "mode", "least", "greatest", "ramp_by_itself", "ramp", "mask"))
+        assertEquals("01:00", sheets.getValue("cpap_settings").single()["local_time"]!!.drop(11).take(5))
     }
 
     @Test

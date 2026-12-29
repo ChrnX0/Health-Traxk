@@ -10,8 +10,10 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.drawn
 import java.io.File
 import java.io.OutputStream
+import java.nio.file.Files
 import kotlin.math.ceil
 
 /** What a report says, in the order in which it is read: in the app before it's shared, and then on its pages. */
@@ -24,11 +26,14 @@ internal class Report(val title: String, val period: String, val about: List<Str
 
     /** Its PDF in [dir], under a name of its own that begins with [name]. Nothing is left there when it can't be written. */
     fun pdf(context: Context, dir: File, name: String): File {
-        check(dir.isDirectory || dir.mkdirs()) { "Unable to create the report's folder" }
+        Files.createDirectories(dir.toPath())
         val file = File.createTempFile(name, ".pdf", dir)
         try {
             val pages = ReportPages(this) { page, of -> context.getString(R.string.traxk_pdf_page, page, of) }
-            file.outputStream().buffered().use(pages::writeTo)
+            file.drawn { out ->
+                pages.writeTo(out)
+                true
+            }
         } catch (failure: Exception) {
             file.delete()
             throw failure

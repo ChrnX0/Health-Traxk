@@ -114,6 +114,7 @@
     </plurals>
     <string name="bp_week_next">Próximas medidas</string>
     <string name="bp_week_day">%1$s: manhã, %2$d\u00A0de\u00A0%4$d; noite, %3$d\u00A0de\u00A0%4$d</string>
+    <string name="bp_week_alone">O app lê o medidor sozinho depois de cada medida.</string>
     <string name="bp_week_read">Ler o medidor</string>
     <string name="bp_week_pair">Parear o medidor</string>
     <string name="bp_week_change">Mudar</string>

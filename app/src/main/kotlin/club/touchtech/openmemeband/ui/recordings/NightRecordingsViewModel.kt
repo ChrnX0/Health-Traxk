@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.dayOf
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.ui.band.BandScreenViewModel
+import club.touchtech.openmemeband.ui.failed
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,7 @@ class NightRecordingsViewModel(application: Application) : BandScreenViewModel(a
                 throw e
             } catch (e: Exception) {
                 LogBook.w("Recording export failed", e)
-                say(R.string.traxk_export_failed)
+                say(getApplication<Application>().failed(e, R.string.traxk_export_failed))
             } finally {
                 _exporting.value = false
             }

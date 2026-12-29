@@ -60,6 +60,15 @@ hass-omron (messages, pairing key and   MIT                 hass-omron-MIT.txt
   records of Omron's devices)
 omron-viva (records of the Omron        MIT                 omron-viva-MIT.txt
   HBF-222T scale)
+hms-cpapdash-parser (how the AirSense   MIT                 hms-cpapdash-parser-MIT.txt
+  11 keeps its nights; five of its
+  real pages are in the tests)
+hms-cpap (how to pair with the          MIT                 hms-cpap-MIT.txt
+  AirSense 11 and ask it for a night)
+hass-resmed-airsense (messages of the   MIT                 hass-resmed-airsense-MIT.txt
+  AirSense 11)
+airbreak-plus (the logs, events and     MIT                 airbreak-plus-MIT.txt
+  settings that the AirSense 11 keeps)
 androidtvremote2 (messages and pairing  Apache-2.0          material-symbols-Apache-2.0.txt
   of TVs with Google TV)                                      (same licence text)
 You Snooze You Win, PhysioNet/CinC      ODC-By-1.0          physionet-challenge-2018-ODC-By-1.0.txt

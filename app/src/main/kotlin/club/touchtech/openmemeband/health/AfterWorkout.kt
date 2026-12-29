@@ -100,8 +100,10 @@ internal class AfterWorkout(
         if (f.heard.isEmpty()) return
         val samples = f.heard.map { (second, bpm) -> HealthStore.Sample(f.end + second, bpm, null, null) }
         scope.launch(io) {
-            store.putSamples(0, samples)
-            store.notifyChanged()
+            store.whenRoom {
+                putSamples(0, samples)
+                notifyChanged()
+            }
         }
     }
 

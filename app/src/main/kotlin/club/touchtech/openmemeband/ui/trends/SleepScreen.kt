@@ -486,8 +486,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     loaded?.cpap?.let { both ->
                         item(key = "cpap") {
-                            val proven by sleepVm.cpapProven.collectAsStateWithLifecycle()
-                            CpapSleepCard(both, proven, displayZone) { navigator.turnTo(Route.CpapNight(both.night.evening)) { it is Route.CpapNight } }
+                            val proven by sleepVm.proven.collectAsStateWithLifecycle()
+                            CpapSleepCard(both, both.proof in proven, displayZone) { navigator.turnTo(Route.CpapNight(both.night.evening)) { it is Route.CpapNight } }
                         }
                     }
                     if (!mainNight.session.nap) {
@@ -1544,7 +1544,7 @@ private fun NoHrvCard(why: NoHrv, onSettings: () -> Unit, onInfo: () -> Unit, on
         },
     ),
     action = when (why) {
-        NoHrv.NO_BEATS -> stringResource(R.string.sleep_no_hrv_settings)
+        NoHrv.NO_BEATS -> stringResource(R.string.set_sleep_tracking_title)
         NoHrv.TOO_STEADY -> stringResource(R.string.ux_explain)
         NoHrv.FEW_BEATS -> null
     },
@@ -1569,9 +1569,9 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
                 style = Omb.text.figureM,
                 color = c.text,
             )
-            Text(stringResource(R.string.sleep_hrv), style = Omb.text.meta, color = c.text)
+            Text(stringResource(R.string.trends_hrv_title), style = Omb.text.meta, color = c.text)
         }
-        InfoButton(stringResource(R.string.info_about, stringResource(R.string.sleep_hrv)), c.text, onInfo)
+        InfoButton(stringResource(R.string.info_about, stringResource(R.string.trends_hrv_title)), c.text, onInfo)
     }
 }
 

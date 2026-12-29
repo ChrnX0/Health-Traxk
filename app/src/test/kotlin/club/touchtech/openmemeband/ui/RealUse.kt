@@ -40,9 +40,10 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.util.SimpleTimeZone
 import java.util.TimeZone
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -79,22 +80,11 @@ abstract class RealUse : RealApp() {
         assertTrue("$name should say $says: ${row(name)}", there)
     }
 
-    /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
-    protected fun later(minutes: Int) {
-        TimeZone.setDefault(ahead(minutes * 60))
-    }
-
     /** Midnight comes in a moment, in the middle of what the test does next. Nobody tells the app, as at any midnight. */
     protected fun almostMidnight() {
         // A place is whole seconds away: the rest is waited for.
         Thread.sleep(Math.floorMod(900 - System.currentTimeMillis(), 1_000L))
         TimeZone.setDefault(ahead(Duration.between(LocalTime.now(), LocalTime.MAX).seconds.toInt()))
-    }
-
-    /** A place where it is [seconds] later than here. Asked for one with seconds in its name, the TimeZone of Java 17 gives Greenwich. */
-    private fun ahead(seconds: Int): TimeZone {
-        val offset = ZoneOffset.ofTotalSeconds(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 + seconds)
-        return SimpleTimeZone(offset.totalSeconds * 1000, "GMT" + offset.id.removePrefix("Z"))
     }
 
     /**
@@ -130,6 +120,29 @@ abstract class RealUse : RealApp() {
         app.sendOrderedBroadcast(ring, null, done, null, 0, null, null)
         assertTrue("its receiver never ended", await { buzzes.isDone })
         return buzzes.get()
+    }
+
+    /** Free once the other one, who has the database for itself, is told to go. */
+    private var goes = CountDownLatch(0)
+    private var other: Thread? = null
+
+    /** Someone else has the database for so long that nothing can be read, as after an update that changes it. */
+    protected fun busyDatabase() {
+        val database = app.features.health.store.writableDatabase
+        val has = CountDownLatch(1)
+        goes = CountDownLatch(1)
+        other = thread {
+            database.beginTransaction()
+            has.countDown()
+            goes.await()
+            database.endTransaction()
+        }
+        has.await()
+    }
+
+    protected fun freeDatabase() {
+        goes.countDown()
+        other?.join()
     }
 
     /** The GPS finds the phone, [metres] north of the first place, a moment after the last time. */
@@ -283,6 +296,7 @@ abstract class RealUse : RealApp() {
     /** Ends the connection as the switch does: a band still talking would leave the next test's screen blank. */
     @After
     fun turnOff() {
+        freeDatabase()
         runBlocking { app.bandManager.settings.setKeepConnected(false) }
         val ended = await { app.bandManager.link.value is LinkState.Idle || service == null }
         ShadowBandSocket.inReach = null

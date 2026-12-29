@@ -70,6 +70,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -153,7 +154,7 @@ object OmbShapes {
 // ------------------------------------------------------------------ Screens
 
 /**
- * A tab root (Today, Trends, Workouts, Band): a lazy column under the status bar, with the
+ * A tab root (Today, Trends, Health, Workouts, Band): a lazy column under the status bar, with the
  * designs' 16 dp side gutter. The tab's own header is the first item.
  */
 @Composable
@@ -232,6 +233,7 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
 
 /** What stands where there is nothing to show: what is missing and, in [notes] under it, what brings it or why it isn't there. */
 @Composable
+@NonSkippableComposable
 fun EmptyCard(title: String, vararg notes: String?) {
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
@@ -264,9 +266,18 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
 /** [start] and [end] at the two ends of a line; [end] goes under it when large text leaves no room for both. */
 @Composable
 fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(modifier.mayWrap().fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(end = 12.dp)) { start() }
         end()
+    }
+}
+
+/** A [name] and the [mark] beside it, which goes in the next line where there is no room for both. */
+@Composable
+internal fun NameWithMark(mark: (@Composable () -> Unit)?, name: @Composable () -> Unit) {
+    FlowRow(Modifier.mayWrap(), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        name()
+        mark?.invoke()
     }
 }
 
@@ -760,10 +771,7 @@ fun ListRow(
                 when {
                     mark == null -> name()
                     markAtEnd -> BothEnds(start = name, end = mark)
-                    else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        name()
-                        mark()
-                    }
+                    else -> NameWithMark(mark, name)
                 }
                 if (!subtitle.isNullOrEmpty()) WholeLines(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
@@ -1080,8 +1088,9 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                 }
+                // The title says the same number, with what it is of.
                 if (count != null) Text(
-                    count,
+                    count, Modifier.forTheEye(),
                     // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
                     style = Omb.text.figureS.ofSize(13.dp),
                     color = mark,
@@ -1153,7 +1162,7 @@ fun StatusBanner(
             Column {
                 WholeText(title, style = Omb.text.tileLabel, color = fg)
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = fg)
-                if (under) Box(Modifier.padding(top = 8.dp)) { button() }
+                if (under && action != null) Box(Modifier.padding(top = 8.dp)) { button() }
             }
         }
     }
@@ -1199,7 +1208,6 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
  * A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. It has no [title] where that would be the
  * one of its page again, and no note either where the state row says where the thing is kept.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BandCard(
     title: String?, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
@@ -1211,10 +1219,7 @@ fun BandCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (title == null) note() else TextWithSide(Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start, side = note) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-                mark?.invoke()
-            }
+            NameWithMark(mark) { WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text) }
         }
         content()
     }
@@ -1239,6 +1244,7 @@ fun FoldGroup(
 
 /** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. Outside a card it takes [onPage]. */
 @Composable
+@NonSkippableComposable
 fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)

@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.MomentSource
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.PinEdit
 import club.touchtech.openmemeband.features.SettingChange
@@ -222,6 +223,12 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.TODAY_LIST -> R.string.day_set_list
     PhoneSettings.TODAY_TONE -> R.string.day_set_tone
     PhoneSettings.COUNT_REPS -> R.string.traxk_count_title
+    PhoneSettings.moment(MomentSource.CALENDAR) -> R.string.movers_compare_calendar
+    PhoneSettings.moment(MomentSource.CALLS) -> R.string.movers_compare_calls
+    PhoneSettings.moment(MomentSource.MESSAGES) -> R.string.movers_compare_messages
+    PhoneSettings.moment(MomentSource.MUSIC) -> R.string.movers_compare_music
+    PhoneSettings.moment(MomentSource.APPS) -> R.string.movers_compare_apps
+    PhoneSettings.moment(MomentSource.PLACES) -> R.string.movers_compare_places
     MiscSettingsFeed.WAKE_SCREEN -> R.string.gaps_screen_on
     MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn

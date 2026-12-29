@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.ui.control.changeTitle
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
@@ -600,9 +601,9 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
         if (job.value is FileJob.Working) return
         val context = getApplication<Application>()
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) { runCatching { BundledApps.toCacheFile(context, app) }.getOrNull() }
-            if (file == null) {
-                say(R.string.band_install_failed)
+            val file = withContext(Dispatchers.IO) { runCatching { BundledApps.toCacheFile(context, app) } }.getOrElse {
+                LogBook.w("A band app of ours couldn't be copied", it)
+                say(context.failed(it, R.string.band_install_failed, R.string.no_room_to_install))
                 return@launch
             }
             if (start(from, ourName(app.manifest.packageName) ?: app.manifest.name)) hub.files.installApp(Uri.fromFile(file))

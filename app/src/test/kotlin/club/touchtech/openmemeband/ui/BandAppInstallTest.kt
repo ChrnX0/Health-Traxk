@@ -5,11 +5,15 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.FileJob
+import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.ui.band.FacesAppsViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Random
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -68,6 +72,18 @@ class BandAppInstallTest : RealUse() {
         assertTrue("it took $seconds s", seconds < 20)
         assertEquals(listOf(TIMER to 1), band.apps.map { it.id to it.version })
         assertGone("Nenhum")
+    }
+
+    /** It is copied out of the app first. Any of the files in there will do: this one doesn't get as far as the band. */
+    @Test
+    fun `an app of ours says that the phone has no room for its copy`() {
+        start()
+        noRoomFor(File(app.cacheDir, "bandapps/worldclock_cities.tsv"))
+        val ours = BundledApp("worldclock_cities.tsv", AppFile(TIMER, "Cronômetro", "1", 1))
+        ViewModelProvider(activity)[FacesAppsViewModel::class.java].installBundled(ours, Route.FacesApps)
+        assertSees("Sem espaço no celular. O app não foi para a pulseira.")
+        assertSees("Liberar espaço")
+        assertEquals(emptyList<String>(), File(app.cacheDir, "bandapps").list()!!.toList())
     }
 
     /** The old one is in the list all along. */

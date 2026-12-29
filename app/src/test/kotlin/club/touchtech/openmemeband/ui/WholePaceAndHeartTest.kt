@@ -20,7 +20,7 @@ class WholePaceAndHeartTest : WholeTexts() {
             assertSees(told(R.string.hpace_halves))
             explain(told(R.string.hpace_title), told(R.string.ux_explain))
             assertSees(told(R.string.hpace_how_halves))
-            still()
+            still() + heldCharts()
         }
     }
 

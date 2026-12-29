@@ -226,7 +226,7 @@ private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) 
     val matches = remember(query, cities) { findCities(cities, query) }
     val shown = matches.filter { it.code !in taken }.take(MAX_RESULTS)
     OmbSheet(onDismiss) {
-        SheetHead(stringResource(R.string.band_add_city_title))
+        SheetHead(stringResource(R.string.wc_add))
         SearchField(query, { query = it }, stringResource(R.string.band_search_city))
         if (shown.isEmpty()) {
             // The one city that matches may be left out because it's already on the band.

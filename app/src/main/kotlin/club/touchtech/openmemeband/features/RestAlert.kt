@@ -81,6 +81,9 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         rest = now?.apply { done = true }
     }
 
+    /** The session that goes by [start] goes on after all, and the rest after its last set with it, unless somebody rests in another one by now. */
+    fun goOn(start: Long) = inTurn { if (rest.let { it == null || areOne(it.start, start) }) begin(start) }
+
     /** The page of the session that goes by [start] is on the screen: who sees it knows. */
     fun onPage(start: Long) = inTurn {
         inFront = start

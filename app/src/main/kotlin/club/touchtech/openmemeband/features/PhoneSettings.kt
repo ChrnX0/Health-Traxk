@@ -43,6 +43,8 @@ object PhoneSettings {
     const val TODAY_TONE = "phone_today_tone"
     const val COUNT_REPS = "phone_count_reps"
 
+    fun moment(source: MomentSource): String = "phone_moments_${source.name.lowercase()}"
+
     val all: List<PhoneSetting> = listOf(
         switch(NOTIFICATIONS, { it.notificationsOn }) { s, on -> s.copy(notificationsOn = on) },
         switch(SKIP_SCREEN_ON, { it.skipWhenScreenOn }) { s, on -> s.copy(skipWhenScreenOn = on) },
@@ -76,7 +78,7 @@ object PhoneSettings {
         switch(TODAY_LIST, { it.todayList }) { s, on -> s.copy(todayList = on) },
         switch(TODAY_TONE, { it.todayTone }) { s, on -> s.copy(todayTone = on) },
         switch(COUNT_REPS, { it.countReps }) { s, on -> s.copy(countReps = on) },
-    )
+    ) + MomentSource.entries.map { source -> switch(moment(source), { source in it.moments }) { s, on -> s.copy(moments = if (on) s.moments + source else s.moments - source) } }
 
     val byKey: Map<String, PhoneSetting> = all.associateBy { it.key }
 

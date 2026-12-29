@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.health.Sports.Category
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.workouts.mayHaveSets
+import club.touchtech.openmemeband.ui.workouts.tellsItsEnd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +31,19 @@ class SportsInSetsTest {
         assertEquals("a run, and one of a sport with no sets", listOf(false, false), listOf(1, 300).map { mayHaveSets(it) })
         assertTrue("out of reach it may still go on", mayHaveSets(308, running = false, lostAt = 5))
         assertFalse(mayHaveSets(308, running = false))
+    }
+
+    /** Then nobody has to end the session by hand: it is over with the workout. */
+    @Test
+    fun `the end of a workout done in sets is told for as long as somebody hears it`() {
+        fun tellsItsEnd(sport: Int?, running: Boolean = true, lostAt: Long? = null, byPhone: Boolean = false) =
+            PhoneGps.State(running = running, sport = sport, lostAt = lostAt, byPhone = byPhone).tellsItsEnd()
+        assertTrue(tellsItsEnd(308))
+        assertTrue("one that the band says no more of than that it goes on", tellsItsEnd(null))
+        assertFalse("a run says nothing of the sets", tellsItsEnd(1))
+        assertFalse("nothing goes on", tellsItsEnd(308, running = false))
+        assertFalse("out of reach nobody knows whether it still does", tellsItsEnd(308, running = false, lostAt = 5))
+        assertTrue("one begun on the phone goes on there", tellsItsEnd(308, lostAt = 5, byPhone = true))
     }
 
     @Test

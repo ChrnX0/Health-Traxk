@@ -77,10 +77,10 @@ class PermissionGoneTest : RealApp() {
         tap("Controle")
         tap("O que ela leva")
         assertRow("Clima e música", "música sem permissão", never = "música ativada")
-        assertRow("Enviar rotas do Google Maps", MISSING, never = "Ativado")
+        assertRow("Navegação", MISSING, never = "Ativado")
         allowing { app.letReadNotifications() }
         assertRow("Clima e música", "música ativada", never = "música sem permissão")
-        assertTrue(row("Enviar rotas do Google Maps"), MISSING !in row("Enviar rotas do Google Maps"))
+        assertTrue(row("Navegação"), MISSING !in row("Navegação"))
     }
 
     @Test

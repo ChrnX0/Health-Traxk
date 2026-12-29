@@ -10,7 +10,6 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
-import androidx.core.app.NotificationCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.CompanionLink
@@ -571,11 +570,8 @@ class NotificationForwarder(
         /** Tells a repost from news. It is written down: of the ones that say something it must stay what it was in older versions. */
         val mark: Int get() = if (hidden == null) hashCode() else 31 * hashCode() + cameAt.hashCode()
 
-        /**
-         * Whether its message is a new one although it may say the same as the one written at [time], which has to be still in the chat:
-         * some apps give all of them another time whenever they post the chat again.
-         */
-        fun isAfter(time: Long?): Boolean = time != null && times.isNotEmpty() && times.last() > time && time in times.dropLast(1)
+        /** Whether its message is a new one although it may say the same as the one written at [time]. */
+        fun isAfter(time: Long?): Boolean = ChatMessage.isNews(times, time)
     }
 
     private fun extract(sbn: StatusBarNotification): Content? {
@@ -591,26 +587,15 @@ class NotificationForwarder(
         // Android 15 began by hiding only the short text.
         if (short != null && (long == null || long == short)) hiddenTexts.why(short)?.let { return without(short, it) }
 
-        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(sbn.notification)
-        val last = messaging?.messages?.lastOrNull()
-        if (messaging != null && last != null) {
-            // A message with no sender, or sent as the user, is the user's own.
-            val me = messaging.user.name?.toString()
-            val sender = last.person?.name?.toString()
-            val text = last.text?.toString().orEmpty()
-            // One alone, from nobody to nobody: that is how Android hides a message.
-            if (hiddenTexts.any && me == "" && sender == "" && messaging.messages.size == 1) return without(text, Hidden.UNTOLD)
-            val fromMe = last.person == null || (me != null && sender == me && last.person?.key == messaging.user.key)
-            val conversation = messaging.conversationTitle?.toString()
-            // A group: the chat's name as the title and who wrote in front of the text. Some apps
-            // name the chat without flagging it as a group, so a name that isn't the sender counts too.
-            val group = conversation != null && sender != null && (messaging.isGroupConversation || conversation != sender)
-            val content = if (group) {
-                Content(conversation, "$sender: $text", fromMe).apply { from = sender }
+        ChatMessage.of(sbn.notification)?.let { chat ->
+            if (hiddenTexts.any && chat.anonymous) return without(chat.text, Hidden.UNTOLD)
+            // A group: the chat's name as the title and who wrote in front of the text.
+            val content = if (chat.group != null) {
+                Content(chat.group, "${chat.sender}: ${chat.text}", chat.fromMe).apply { from = chat.sender }
             } else {
-                Content(sender ?: conversation ?: says(Notification.EXTRA_TITLE).orEmpty(), text, fromMe)
+                Content(chat.sender ?: chat.chat ?: says(Notification.EXTRA_TITLE).orEmpty(), chat.text, chat.fromMe)
             }
-            return content.apply { times = messaging.messages.map { it.timestamp } }
+            return content.apply { times = chat.times }
         }
         val title = says(Notification.EXTRA_TITLE).orEmpty()
         val body = long ?: short ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull()?.toString().orEmpty()

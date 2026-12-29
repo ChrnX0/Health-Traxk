@@ -37,16 +37,10 @@ internal object RecordingExport {
     suspend fun share(context: Context, nights: List<KeptRecording>) {
         val zip = withContext(Dispatchers.IO) {
             val name = nights.singleOrNull()?.let { "night-${folder(it.id, it.band)}" } ?: "nights"
-            val zip = File(RouteExport.sharedDir(context), "health-traxk-$name.zip")
-            var done = false
-            try {
+            RouteExport.sharedFile(context, "health-traxk-$name.zip") { zip ->
                 val written = write(nights.asSequence().onEach { ensureActive() }.mapNotNull { RecordingStore.file(context, it.key) }, zip)
                 if (written == 0) throw IOException("none of ${nights.size} recordings is here any more")
-                done = true
-            } finally {
-                if (!done) zip.delete()
             }
-            zip
         }
         RouteExport.shareFile(context, zip, "application/zip")
     }

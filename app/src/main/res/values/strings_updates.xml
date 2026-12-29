@@ -1,51 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Settings: updates -->
+    <!-- Controle: updates of the app itself. What each version changes comes from GitHub, in the language it was written in. -->
     <string name="upd_section">Updates</string>
-    <string name="upd_row_title">Health-Traxk %1$s</string>
-    <string name="upd_channel_stable">Stable</string>
-    <string name="upd_channel_nightly">Nightly</string>
-    <string name="upd_waiting_for_stable">On a nightly build. You’ll move to Stable with the next release.</string>
-    <string name="upd_checking">Checking for updates…</string>
-    <string name="upd_up_to_date">Up to date</string>
-    <string name="upd_not_checked">Not checked yet</string>
-    <string name="upd_no_release">No release on this channel yet</string>
-    <string name="upd_available">%1$s is available</string>
-    <string name="upd_downloading">Downloading %1$s… %2$d%%</string>
-    <string name="upd_downloading_unknown">Downloading %1$s…</string>
-    <string name="upd_ready">%1$s is ready to install</string>
-    <string name="upd_installing">Installing %1$s…</string>
-    <string name="upd_err_check">Couldn’t check for updates</string>
-    <string name="upd_err_download">The download didn’t finish</string>
-    <string name="upd_err_bad_file">The download didn’t pass its checks</string>
-    <string name="upd_err_install">Couldn’t install the update</string>
-    <string name="upd_check">Check</string>
-    <string name="upd_update">Update</string>
-    <string name="upd_install">Install</string>
-    <string name="upd_retry">Try again</string>
-    <string name="upd_auto_title">Check automatically</string>
-    <string name="upd_auto_sub">Once a day while the app is open, it asks GitHub for the latest version. Nothing about you or your band is sent.</string>
-    <string name="upd_note_stable">Stable gets each release.</string>
-    <string name="upd_note_nightly">Nightly gets a daily build when new changes land. It may have bugs.</string>
-    <string name="upd_note_switch">Your data and settings stay when you switch. Moving back from Nightly to Stable waits for the next release, because Android can’t go back to an older version without erasing the app’s data.</string>
+    <string name="upd_row_title">Health-Traxk %1$d</string>
+    <string name="upd_version">Version\u00A0%1$d</string>
 
-    <!-- Today: update card & prompt dialog -->
-    <string name="upd_card_title">Update available</string>
-    <string name="upd_dialog_ready">Ready to install</string>
-    <string name="upd_card_close">Hide until the next version</string>
-    <string name="upd_whats_new">What’s new</string>
-    <string name="upd_no_changelog">Bug fixes and improvements.</string>
-    <string name="upd_download_install">Download &amp; install</string>
-    <string name="upd_later">Later</string>
-    <string name="upd_close">Close</string>
-    <string name="upd_size_mb">%1$s\u00A0MB</string>
+    <!-- How the last look for a newer version went -->
+    <string name="upd_look">Look</string>
+    <string name="upd_looking">Looking for a newer version…</string>
+    <string name="upd_never_looked">Hasn’t looked for a newer one yet</string>
+    <string name="upd_is_newest">It’s the newest. Last look: %1$s.</string>
+    <string name="upd_there_is_newer">There’s a newer one. Last look: %1$s.</string>
+    <string name="upd_no_answer">GitHub didn’t answer. Check the phone’s internet.</string>
+    <string name="upd_daily">Look once a day</string>
+    <string name="upd_daily_sub">The app asks GitHub which version is the newest. Nothing about you or your band goes along.</string>
+
+    <!-- The row in Controle -->
+    <string name="upd_row_newest">It’s the newest version</string>
+    <string name="upd_row_available">Version\u00A0%1$d is available</string>
+    <string name="upd_row_downloading">Downloading the new version, %1$d%%</string>
+    <string name="upd_row_no_answer">GitHub didn’t answer</string>
+
+    <!-- The card on Today and the one on the page -->
+    <string name="upd_new">New version of the app</string>
+    <plurals name="upd_more">
+        <item quantity="one">And %1$d\u00A0more change</item>
+        <item quantity="other">And %1$d\u00A0more changes</item>
+    </plurals>
+    <string name="upd_changes">What’s new</string>
+    <string name="upd_size">%1$s to download</string>
+    <string name="upd_update">Update</string>
+    <string name="upd_hide">Hide until the next version</string>
+    <string name="upd_downloading">Downloading the new version</string>
+    <string name="upd_progress">%1$d%% of %2$s</string>
+    <string name="upd_cancel">Cancel the download</string>
+    <string name="upd_installing">Installing the new version</string>
+    <string name="upd_installing_sub">The app closes for a few seconds. Your data stays.</string>
+    <string name="upd_held_workout">A workout is going on. Update when it’s over.</string>
+    <string name="upd_held_walk">A walk test is going on. Update when it’s over.</string>
+    <string name="upd_held_sending">A file is on its way to the band. Update when it gets there.</string>
+    <string name="upd_failed">Couldn’t update</string>
+    <string name="upd_no_room">The phone is out of space. Free some up and try again.</string>
+    <string name="upd_wrong_file">What came isn’t the file that was published. It was deleted.</string>
+    <string name="upd_refused">Android didn’t let the app install it</string>
+    <string name="upd_unverified">Android couldn’t confirm who makes the app. Try downloading it in the browser.</string>
+    <string name="upd_retry">Try again</string>
+    <string name="upd_browser">Download in the browser</string>
+    <string name="upd_arrived">What came with the last update</string>
+    <string name="upd_note">During an update the app closes for a few seconds, and then the band reconnects by itself. Your data and settings stay.</string>
+
+    <!-- Notification, when Android doesn’t let the new version open by itself -->
+    <string name="upd_done">App updated</string>
+    <string name="upd_done_open">Tap to open</string>
 
     <!-- Install permission -->
     <string name="upd_perm_eyebrow">Needed to update</string>
     <string name="upd_perm_title">Allow installing updates</string>
-    <string name="upd_perm_body">Android asks once before an app can install its own updates. You still confirm every update.</string>
+    <string name="upd_perm_body">Android only lets an app install its own updates after you allow it. Once is enough.</string>
     <string name="upd_perm_why1">Download new versions from the project’s GitHub releases</string>
-    <string name="upd_perm_why2">Open Android’s install prompt when the download is ready</string>
+    <string name="upd_perm_why2">Install each one when you tap Update, without looking for the file</string>
     <string name="upd_perm_privacy">Android only installs an update signed with the same key as this app.</string>
     <string name="upd_perm_allow">Open settings</string>
 </resources>

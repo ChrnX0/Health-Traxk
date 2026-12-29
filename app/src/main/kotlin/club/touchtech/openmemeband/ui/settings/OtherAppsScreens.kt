@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -342,6 +344,7 @@ private fun HistoryCard(
 
 /** Each name over its value, side by side; one a line when a value is wider than its share: "121/78 mmHg", or any with large text. */
 @Composable
+@NonSkippableComposable
 internal fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val gap = 12.dp
     val name = @Composable { text: String -> Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary) }
@@ -545,11 +548,11 @@ internal fun externalName(key: String): String = stringResource(
         "bmr" -> R.string.hcx_k_bmr
         "height" -> R.string.hcx_k_height
         "pressure" -> R.string.hcx_k_pressure
-        "heart_rate" -> R.string.hcx_k_heart_rate
-        "resting_hr" -> R.string.hcx_k_resting_hr
+        "heart_rate" -> R.string.h_heart_rate
+        "resting_hr" -> R.string.trends_resting_hr
         "hrv" -> R.string.hcx_k_hrv
         "vo2" -> R.string.hcx_k_vo2
-        "spo2" -> R.string.hcx_k_spo2
+        "spo2" -> R.string.today_blood_oxygen
         "breathing" -> R.string.hcx_k_breathing
         "glucose" -> R.string.hcx_k_glucose
         "body_temp" -> R.string.hcx_k_body_temp
@@ -560,7 +563,7 @@ internal fun externalName(key: String): String = stringResource(
         "active_kcal" -> R.string.hcx_k_active_kcal
         "total_kcal" -> R.string.hcx_k_total_kcal
         "floors" -> R.string.hcx_k_floors
-        "climb" -> R.string.hcx_k_climb
+        "climb" -> R.string.h_ascent
         "intensity" -> R.string.hcx_k_intensity
         "wheelchair" -> R.string.hcx_k_wheelchair
         "exercise" -> R.string.hcx_k_exercise
@@ -592,7 +595,7 @@ private fun groupName(group: ExternalKind.Group): String = stringResource(
 
 /** The app's one hue per subject; steps, oxygen and water share the blue. */
 @Composable
-private fun ExternalKind.ink(): Color = when {
+internal fun ExternalKind.ink(): Color = when {
     key in setOf("steps", "distance", "spo2", "water", "body_water") -> Omb.colors.water
     group == ExternalKind.Group.HEART -> Omb.colors.heart
     group == ExternalKind.Group.REST -> Omb.colors.sleep
@@ -600,9 +603,9 @@ private fun ExternalKind.ink(): Color = when {
     else -> Omb.colors.primary
 }
 
-@Composable
-internal fun ExternalTile(kind: ExternalKind) {
-    val icon = when (kind.key) {
+@get:DrawableRes
+internal val ExternalKind.icon: Int
+    get() = when (key) {
         "steps" -> R.drawable.ic_directions_walk
         "distance", "height" -> R.drawable.ic_straighten
         "active_kcal", "total_kcal", "bmr" -> R.drawable.ic_local_fire_department
@@ -615,7 +618,7 @@ internal fun ExternalTile(kind: ExternalKind) {
         "mindfulness", "breathing" -> R.drawable.ic_self_improvement
         "pedaling" -> R.drawable.ic_directions_bike
         "power" -> R.drawable.ic_bolt
-        else -> when (kind.group) {
+        else -> when (group) {
             ExternalKind.Group.BODY -> R.drawable.ic_accessibility
             ExternalKind.Group.HEART -> R.drawable.ic_favorite
             ExternalKind.Group.VITALS -> R.drawable.ic_monitor_heart
@@ -624,5 +627,6 @@ internal fun ExternalTile(kind: ExternalKind) {
             ExternalKind.Group.FOOD -> R.drawable.ic_event_note
         }
     }
-    IconTile(icon, container = Omb.colors.surface, content = kind.ink())
-}
+
+@Composable
+internal fun ExternalTile(kind: ExternalKind) = IconTile(kind.icon, container = Omb.colors.surface, content = kind.ink())

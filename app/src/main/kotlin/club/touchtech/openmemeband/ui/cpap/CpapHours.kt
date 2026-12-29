@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.trends.StageLook
 import club.touchtech.openmemeband.ui.trends.TimeAxis
 import club.touchtech.openmemeband.ui.trends.everyStageLook
+import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.lengthOf
 import club.touchtech.openmemeband.ui.trends.stageLaneHeight
 import java.time.ZoneId
@@ -61,7 +62,7 @@ private const val LEAST = 0.3f
 internal fun ColumnScope.CpapHours(both: CpapWithSleep, zone: ZoneId) {
     val c = Omb.colors
     val placed = both.events.isNotEmpty()
-    val quiet = both.night.timed && both.night.events.isEmpty()
+    val quiet = both.night.timed && !placed && both.night.events.all { it.time != null }
     if (!placed) Text(stringResource(if (quiet) R.string.cpap_quiet else R.string.cpap_untimed), style = Omb.text.body, color = c.text)
     if (!placed && both.mask.isEmpty()) return
     CpapChart(both, zone)
@@ -152,6 +153,17 @@ internal fun LaneNames(names: List<String>, lane: Dp, wide: Dp) = Column(Modifie
             Text(it, style = Omb.text.meta, color = Omb.colors.textSecondary, maxLines = 1, softWrap = false)
         }
     }
+}
+
+/** For how long the mask was on in the night, with its name. Null when the CPAP didn't tell. */
+@Composable
+internal fun CpapWithSleep.useText(): Pair<String, String>? = use?.let { stringResource(if (elsewhere > 0) R.string.cpap_use_night else R.string.cpap_use) to hm(it) }
+
+/** What the CPAP counted besides this night, so that nobody misses it here or adds it up elsewhere. */
+@Composable
+internal fun Elsewhere(both: CpapWithSleep, color: Color = Omb.colors.textSecondary) {
+    val all = both.night.usageMinutes ?: return
+    if (both.elsewhere > 0) Text(stringResource(R.string.cpap_use_elsewhere, hm(both.elsewhere), hm(all)), style = Omb.text.rowSub, color = color)
 }
 
 /** How many events began in each stage and for how long the mask was on in it, and those that belong to none. */
