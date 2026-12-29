@@ -24,6 +24,7 @@
         <item quantity="many">E mais %1$d\u00A0mudanças</item>
         <item quantity="other">E mais %1$d\u00A0mudanças</item>
     </plurals>
+    <string name="upd_changes">O que muda</string>
     <string name="upd_size">%1$s para baixar</string>
     <string name="upd_update">Atualizar</string>
     <string name="upd_hide">Ocultar até a próxima versão</string>

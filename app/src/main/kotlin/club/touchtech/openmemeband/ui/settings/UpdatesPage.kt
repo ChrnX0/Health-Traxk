@@ -62,9 +62,12 @@ internal fun UpdatesPage() {
         }
         val known = offer
         if (known != null) {
+            // What there is to press comes before the changes, which can be more than the screen holds.
             item(key = "newer") { NewerVersion(known) }
+            item(key = "note") { Footnote(stringResource(R.string.upd_note)) }
+            if (known.info.changes.isNotEmpty()) item(key = "changes") { Changes(stringResource(R.string.upd_changes), known.info.changes) }
         } else if (updater.arrived.isNotEmpty()) {
-            item(key = "arrived") { SettingsCard(stringResource(R.string.upd_arrived)) { Changes(updater.arrived) } }
+            item(key = "arrived") { Changes(stringResource(R.string.upd_arrived), updater.arrived) }
         }
         item(key = "daily") {
             RowGroup {
@@ -73,7 +76,6 @@ internal fun UpdatesPage() {
                 }
             }
         }
-        item(key = "note") { Footnote(stringResource(R.string.upd_note)) }
     }
 }
 
@@ -95,16 +97,15 @@ private fun NewerVersion(offer: UpdateOffer) {
     val update = rememberUpdate()
     val step = offer.step
     SettingsCard(stringResource(R.string.upd_version, offer.info.versionCode)) {
-        if (step == UpdateStep.Offered) BodyNote(stringResource(R.string.upd_size, context.fileSize(offer.info.size)))
-        Changes(offer.info.changes)
         when (step) {
+            UpdateStep.Offered -> BodyNote(stringResource(R.string.upd_size, context.fileSize(offer.info.size)))
             is UpdateStep.Downloading -> LinearProgressIndicator(
                 { step.percent / 100f }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface,
             )
             UpdateStep.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
-            else -> Unit
+            is UpdateStep.Held, is UpdateStep.Failed -> Unit
         }
-        // That it closes for a moment stands at the foot of the page.
+        // That it closes for a moment stands under this card.
         (if (step == UpdateStep.Installing) stringResource(R.string.upd_installing) else stepText(offer))?.let {
             // A percent read out at each step would drown all the rest.
             BodyNote(it, if (step is UpdateStep.Downloading) Modifier else Modifier.saidWhenChanged(), error = step is UpdateStep.Failed)
@@ -127,8 +128,7 @@ private fun NewerVersion(offer: UpdateOffer) {
 
 /** The newest first, so what is left out is the oldest. */
 @Composable
-private fun Changes(all: List<String>) {
-    if (all.isEmpty()) return
+private fun Changes(title: String, all: List<String>) = SettingsCard(title) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         all.take(CHANGES_SHOWN).forEach { ListLine(it) }
         if (all.size > CHANGES_SHOWN) BodyNote(counted(R.plurals.upd_more, all.size - CHANGES_SHOWN))

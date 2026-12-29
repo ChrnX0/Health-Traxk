@@ -27,6 +27,7 @@
         <item quantity="one">And %1$d\u00A0more change</item>
         <item quantity="other">And %1$d\u00A0more changes</item>
     </plurals>
+    <string name="upd_changes">What’s new</string>
     <string name="upd_size">%1$s to download</string>
     <string name="upd_update">Update</string>
     <string name="upd_hide">Hide until the next version</string>

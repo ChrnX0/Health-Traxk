@@ -410,6 +410,36 @@ class UpdateScreensTest : RealUse() {
         assertFalse(sees("Mudança 21"))
     }
 
+    /** With more than ten versions a day the list is longer than the screen. */
+    @Test
+    fun `what there is to press stands over the list of changes`() {
+        github.publish(NEWEST, *Array(30) { "Mudança ${it + 1}" })
+        app.updater.looksNow()
+        open(height = 640)
+        page()
+        assertSees("Mudança 1")
+        assertOnScreen("Atualizar")
+        github.stuckAt = 40_000
+        tap("Atualizar")
+        assertSees("40% de 100 kB")
+        assertOnScreen("40% de 100 kB")
+        assertOnScreen("Cancelar")
+        tap("Cancelar")
+        assertOffered()
+        github.stuckAt = null
+        github.away = true
+        tap("Atualizar")
+        assertSees("Tentar de novo")
+        assertOnScreen("O GitHub não respondeu. Confira a internet do celular.")
+        assertOnScreen("Tentar de novo")
+    }
+
+    /** The whole of it, without the page being moved first. */
+    private fun assertOnScreen(text: String) {
+        val it = nodes().last { words(it) == text }
+        assertTrue("'$text' at ${it.boundsInWindow}, ${it.size}", it.boundsInWindow.height == it.size.height.toFloat() && it.size.height > 0)
+    }
+
     // ---------------------------------------------------------------- After it
 
     /**
