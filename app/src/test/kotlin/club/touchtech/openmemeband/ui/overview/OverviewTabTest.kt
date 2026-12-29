@@ -106,8 +106,8 @@ class OverviewTabTest : RealOverview() {
         life.whole()
         openTab()
         assertSees("28 números comparados · 20 sem diferença que dê para notar · 5 em que os dias variam demais para saber")
-        assertEquals(listOf("O que mudou", "Últimas 4 semanas contra as 4 anteriores", "Coração em repouso: 6 bpm a menos", "Passos: 2.200 a mais", "Peso: 2,3 kg a menos em 29 dias"), changed())
-        for ((name, area) in listOf("Coração em repouso: 6" to HealthArea.HEART, "Passos: 2" to HealthArea.MOVEMENT, "Peso: 2,3 kg a menos em 29 dias Passa" to HealthArea.BODY)) {
+        assertEquals(listOf("O que mudou", "Últimas 4 semanas contra as 4 anteriores", "Frequência em repouso: 6 bpm a menos", "Passos: 2.200 a mais", "Peso: 2,3 kg a menos em 29 dias"), changed())
+        for ((name, area) in listOf("Frequência em repouso: 6" to HealthArea.HEART, "Passos: 2" to HealthArea.MOVEMENT, "Peso: 2,3 kg a menos em 29 dias Passa" to HealthArea.BODY)) {
             assertOpens(Route.HealthArea(area), name) { tap(name) }
         }
 
@@ -182,7 +182,7 @@ class OverviewTabTest : RealOverview() {
         assertSees("Ainda são poucos dias para concluir")
         assertGone("Nada pede atenção")
         assertGone("Nada se destaca")
-        assertUnder("Coração", "Coração em repouso: média de 4 noites")
+        assertUnder("Coração", "Frequência em repouso: média de 4 noites")
         assertSees("Para comparar, cada período precisa de pelo menos 10 dias.")
         assertGone("Ver todos os números comparados")
     }

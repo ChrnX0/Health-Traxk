@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.data.withFolder
@@ -11,9 +12,10 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.installed
-import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
+import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -30,13 +32,13 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream as EncryptedZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import org.json.JSONObject
 
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
@@ -332,6 +334,8 @@ object AppBackup {
         install("Restore", restore) {
             DamagedHistory(context).replaced(lacks = File(staging, LACKS).isFile)
             DriveBackup.historyReplaced(context)
+            MyAirSyncer.historyReplaced(context)
+            AirSenseReader.historyReplaced(context)
         }
     }
 

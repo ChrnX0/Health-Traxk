@@ -1,6 +1,13 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.READ_CALENDAR
+import android.Manifest.permission.READ_CALL_LOG
+import android.app.AppOpsManager
 import android.graphics.Bitmap
+import android.os.Process
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.MomentSource
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -24,6 +32,7 @@ import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /**
  * What opens from the bottom begins and ends in one way. Each sheet had an order and a width of its own for its title, its texts and its buttons, and nothing
@@ -203,7 +212,30 @@ class BandSheetsTest : Sheets() {
         sheet(SettingsPage.PROFILE, "Editar perfil e metas", foot = listOf("Salvar", "Cancelar"))
         sheet(SettingsPage.SENSOR_PROFILES, "Ver mudanças", foot = listOf("Enviar à pulseira", "Cancelar"))
         sheet(SettingsPage.SYNC_INTEGRATIONS, "Webhook HTTPS", foot = listOf("Salvar e ativar", "Cancelar"))
-        sheet(Route.Cpap, "Entrar na conta do myAir", foot = listOf("Entrar", "Cancelar"))
+        sheet(Route.Cpap, "Entrar no myAir", foot = listOf("Entrar", "Cancelar"))
+        sheet(Route.Cpap, "Parear com este celular", foot = listOf("Procurar", "Cancelar"))
+        assertAlike()
+    }
+
+    /** Each source of what moves the heart waits for something else, and the page asks for the first that Android holds back. */
+    @Test
+    fun `the sheets that ask Android for something are alike`() {
+        used()
+        LivedDays(app).allowed()
+        app.features.update { it.copy(moments = MomentSource.entries.toSet()) }
+        fun asks(with: String) = sheet(Route.HeartMovers, "Permitir", foot = listOf(with, "Agora não"))
+        val place = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+        for ((held, with) in listOf(arrayOf(READ_CALENDAR) to "Permitir", arrayOf(READ_CALL_LOG) to "Permitir", place to "Permitir", arrayOf(ACCESS_BACKGROUND_LOCATION) to "Permitir o tempo todo")) {
+            shadowOf(app).denyPermissions(*held)
+            asks(with)
+            shadowOf(app).grantPermissions(*held)
+        }
+        app.letReadNotifications(false)
+        asks("Abrir configurações")
+        app.letReadNotifications()
+        shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED)
+        asks("Abrir configurações")
         assertAlike()
     }
 }

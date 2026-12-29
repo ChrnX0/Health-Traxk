@@ -62,7 +62,7 @@ public data class CpapStretch(val events: List<BreathingEvent>, val mask: List<M
 public data class CpapMachine(val name: String?, val sent: Long?)
 
 /**
- * A night on the CPAP, as myAir tells it. A null says that myAir didn't tell; nothing here is worked out in its place.
+ * A night on the CPAP, as myAir or the CPAP itself tells it. A null says that nobody told; nothing here is worked out in its place.
  */
 public data class CpapNight(
     /** The evening it began. myAir's day goes from noon to noon, so what begins after midnight is still of the evening before. */
@@ -172,6 +172,27 @@ public fun CpapNight.fits(start: Long, end: Long): Boolean {
 
 private const val LONG_ENOUGH_S = 3 * 3_600L
 private const val NEARLY_ALL = 0.7
+
+/**
+ * The stretches with the mask that are no part of a sleep from [start] to [end], Unix seconds: more than an hour away from it and from every stretch
+ * that is part of it. Empty when none was near that sleep, and one that never said when it ended isn't judged.
+ */
+public fun List<MaskSpan>.awayFrom(start: Long, end: Long): List<MaskSpan> {
+    var from = start
+    var to = end
+    val away = toMutableList()
+    var near = 0
+    while (true) {
+        val next = away.firstOrNull { it.start <= to + APART_S && (it.end ?: it.start) >= from - APART_S } ?: break
+        away -= next
+        near++
+        from = minOf(from, next.start)
+        to = maxOf(to, next.end ?: next.start)
+    }
+    return if (near == 0) emptyList() else away.filter { it.end != null }
+}
+
+private const val APART_S = 3_600L
 
 /** What these nights have between two moments, [from] and [to], Unix seconds by the CPAP's clock. An event nobody knows the hour of isn't in it. */
 public fun List<CpapNight>.between(from: Long, to: Long): CpapStretch = CpapStretch(

@@ -139,12 +139,12 @@ class AreaScreenTest : RealOverview() {
         // What one of its numbers opens isn't named again.
         val pages = mapOf(
             HealthArea.SLEEP to listOf("Gravação da noite" to Route.NightRecordings, "Descobertas" to Route.Discoveries, "Lembrete do diário de sono" to Route.SettingsSub(SettingsPage.DIARY_REMINDER)),
-            HealthArea.HEART to listOf("Descobertas" to Route.Discoveries),
+            HealthArea.HEART to listOf("O que mexe com o seu coração" to Route.HeartMovers, "Descobertas" to Route.Discoveries),
             HealthArea.PRESSURE to listOf("Medidor de pressão Omron" to Route.Omron(OmronModel.PRESSURE)),
             HealthArea.BREATHING to listOf("Gravação da noite" to Route.NightRecordings),
             HealthArea.MOVEMENT to listOf("Luz e movimento" to Route.LightMovement(), "Comparar fontes" to Route.SettingsSub(SettingsPage.COMPARE_SOURCES)),
             HealthArea.FITNESS to listOf("Recordes" to Route.Records, "Registro de força" to Route.StrengthLog, "Calendário de treino" to Route.TrainingCalendar),
-            HealthArea.BODY to listOf("Perfil" to Route.SettingsSub(SettingsPage.PROFILE)),
+            HealthArea.BODY to listOf("Perfil e metas" to Route.SettingsSub(SettingsPage.PROFILE)),
             HealthArea.RECOVERY to listOf("Respiração guiada" to Route.Breathing),
             HealthArea.METABOLISM to others, HealthArea.FOOD to others,
             HealthArea.MIND to listOf(
@@ -170,7 +170,7 @@ class AreaScreenTest : RealOverview() {
     @Test
     fun `the answer comes first and says why`() {
         openAreas()
-        assertEquals(listOf("Mudou em 4 semanas", "Coração em repouso: 6 bpm a menos"), answer(HealthArea.HEART, "Coração em repouso, "))
+        assertEquals(listOf("Mudou em 4 semanas", "Frequência em repouso: 6 bpm a menos"), answer(HealthArea.HEART, "Frequência em repouso, "))
         assertEquals(
             listOf("Dentro do recomendado", "Tempo de sono, 7 horas ou mais, 7h 39m", "Nada mudou com clareza em relação às 4 semanas anteriores."),
             answer(HealthArea.SLEEP, "Tempo de sono, 7h"),
@@ -315,9 +315,9 @@ class AreaScreenTest : RealOverview() {
             HealthArea.SLEEP to listOf(
                 "Tempo de sono", "Sono profundo", "Sono REM", "Tempo acordado", "Início do sono", "Variação do horário de dormir", "Pontuação do sono", "Tempo para adormecer", "Movimento no sono",
             ),
-            HealthArea.HEART to listOf("Coração em repouso", "Menor frequência da noite", "Variação do coração (VFC)", "Frequência média do dia"),
+            HealthArea.HEART to listOf("Frequência em repouso", "Menor frequência da noite", "VFC noturna", "Frequência média do dia"),
             HealthArea.PRESSURE to listOf("Primeiro número da pressão", "Segundo número da pressão"),
-            HealthArea.BREATHING to listOf("Oxigênio no sangue", "Frequência respiratória", "Uso do CPAP", "Eventos por hora com o CPAP"),
+            HealthArea.BREATHING to listOf("Oxigênio no sangue", "Respiração no sono", "Uso do CPAP", "Eventos por hora com o CPAP"),
             HealthArea.MOVEMENT to listOf("Passos", "Minutos ativos", "Horas em pé", "Distância", "Calorias ativas"),
             HealthArea.FITNESS to listOf("VO₂ máximo", "Esforço do dia", "Tempo de treino"),
             HealthArea.BODY to listOf("Peso", "Gordura corporal", "Metabolismo basal"),

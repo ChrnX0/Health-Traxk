@@ -50,7 +50,7 @@ class WholeTrainingWeeksTest : WholeTexts() {
             assertSees(told(R.string.weeks_how_basis))
             explain(told(R.string.weeks_zones), told(R.string.ux_explain))
             assertSees(told(R.string.weeks_how_split))
-            val now = still().map { "effort: $it" }
+            val now = (still() + heldCharts()).map { "effort: $it" }
             val others = listOf(R.string.weeks_hard, R.string.workouts_time, R.string.felt_title).flatMap { measure ->
                 tap(told(measure))
                 assertSees(told(R.string.weeks_how_limits_time))
@@ -61,7 +61,7 @@ class WholeTrainingWeeksTest : WholeTexts() {
             val before = still().map { "week before: $it" }
             go(Route.Workout(early(0)))
             assertSees(told(R.string.live_effort))
-            card + now + others + before + still().map { "workout: $it" }
+            card + now + others + before + (still() + heldCharts()).map { "workout: $it" }
         }
     }
 

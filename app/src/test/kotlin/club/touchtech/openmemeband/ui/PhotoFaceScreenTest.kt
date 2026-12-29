@@ -274,7 +274,7 @@ class PhotoFaceScreenTest : RealApp() {
         show(photo(Color.BLACK))
         tap("Dados")
         tap("Bateria")
-        tap("Batimentos")
+        tap("Frequência cardíaca")
         assertEquals(setOf(FaceExtra.DATE, FaceExtra.BATTERY, FaceExtra.HEART_RATE), draft.look.extras)
         tap("Data")
         assertEquals(setOf(FaceExtra.BATTERY, FaceExtra.HEART_RATE), draft.look.extras)

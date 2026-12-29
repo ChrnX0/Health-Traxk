@@ -9,20 +9,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.DayExtremes
-import club.touchtech.openmemeband.health.Heard
-import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectWorker
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.Heard
 import club.touchtech.openmemeband.health.LocalRecords
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.RecordCount
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
@@ -33,7 +34,6 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.external
 import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
-import club.touchtech.openmemeband.health.isOfThePhone
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.measured
@@ -165,6 +165,9 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
     internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
+
+    /** The CPAP itself: whether it is paired with this phone, and how the readings go. */
+    internal val airSense: StateFlow<AirSenseReader.State> = hub.airSense.state
 
     /** The person's own scale and blood pressure monitor. */
     internal val omron: Map<OmronModel, StateFlow<OmronReader.State>> = hub.omron.mapValues { it.value.state }
@@ -356,9 +359,8 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         try {
             getApplication<Application>().getString(R.string.traxk_delete_done_count, erase())
         } catch (e: SQLiteException) {
-            if (!e.isOfThePhone) throw e
             LogBook.w("Nothing could be erased", e)
-            getApplication<Application>().getString(if (e is SQLiteFullException) R.string.no_room_to_delete else R.string.refused_to_delete)
+            getApplication<Application>().getString(if (e is SQLiteFullException) R.string.no_room_to_delete else R.string.traxk_delete_failed)
         },
     )
 

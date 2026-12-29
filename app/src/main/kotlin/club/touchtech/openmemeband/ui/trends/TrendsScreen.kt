@@ -286,6 +286,7 @@ private fun LazyListScope.explore(navigator: Navigator) {
     item(key = "discoveries") {
         RowGroup {
             row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
+            row { NavRow(stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub), R.drawable.ic_favorite) { navigator.push(Route.HeartMovers) } }
             row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
             row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
         }
@@ -699,10 +700,10 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val present = t.days.mapNotNull { it.avgSpo2 }
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text, opens = true)
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_blood_oxygen), c.water, c.text, opens = true)
         FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, Omb.text.figureL, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
-        TrendBars(t, values, stringResource(R.string.trends_spo2), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
+        TrendBars(t, values, stringResource(R.string.today_blood_oxygen), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
             stringResource(R.string.trends_percent, it)
         }
         val text = when {

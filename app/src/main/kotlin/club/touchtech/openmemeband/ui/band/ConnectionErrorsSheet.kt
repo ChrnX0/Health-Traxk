@@ -196,7 +196,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                     if (current != LinkError.DISCONNECTED && current != LinkError.PROTOCOL) {
                         PillButton(stringResource(fixLabel(current)), { onFix(current) }, Modifier.heightIn(min = 40.dp), container = c.onRoseContainer, content = c.roseContainer)
                     }
-                    PillButton(stringResource(R.string.share_logs), shareLogs, Modifier.heightIn(min = 40.dp), style = PillStyle.OUTLINED, content = c.onRoseContainer)
+                    PillButton(stringResource(R.string.traxk_report_share), shareLogs, Modifier.heightIn(min = 40.dp), style = PillStyle.OUTLINED, content = c.onRoseContainer)
                 }
             }
         }
@@ -232,7 +232,7 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
     val c = Omb.colors
     val action = when (e) {
         LinkError.DISCONNECTED -> null
-        LinkError.PROTOCOL -> stringResource(R.string.share_logs)
+        LinkError.PROTOCOL -> stringResource(R.string.traxk_report_share)
         LinkError.UNSUPPORTED -> stringResource(R.string.band_details)
         else -> stringResource(fixLabel(e))
     }

@@ -132,6 +132,10 @@ class ActivitySyncer(
     /** Told the number of a band whose file has light or movement. Given by the feature hub, which remembers what each band has shown to work. */
     @Volatile
     var onLight: (band: Int) -> Unit = {}
+
+    /** Told when something of the history was lost with a damaged page, for whoever else brings nights here. */
+    @Volatile
+    var onLost: () -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) { if (readWaiting() > 0) tellOfSaved() }
 
@@ -146,7 +150,7 @@ class ActivitySyncer(
     /** What was on a damaged page of the history may still be in the files that the band sent. */
     private fun readAgain(): Int = synchronized(rereading) {
         if (!store.damaged.reread) return 0
-        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) } }
+        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) }.also { onLost() } }
             .onSuccess { store.damaged.reread = false }
             .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
             .getOrDefault(0)

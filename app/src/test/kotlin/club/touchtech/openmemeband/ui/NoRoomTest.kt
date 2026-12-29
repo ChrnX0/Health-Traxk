@@ -87,7 +87,7 @@ class NoRoomTest : InTheMorning() {
         val now = LocalDateTime.now()
         val name = DateTimeFormatter.ofPattern("'health-traxk-log-'yyyyMMdd-HHmmss'.txt.tmp'", Locale.ROOT)
         for (second in 0L..180) noRoomFor(File(shared, now.plusSeconds(second).format(name)))
-        tap("Compartilhar registros")
+        tap("Compartilhar relatório")
         saysNoRoom("Sem espaço no celular. O arquivo não foi exportado.")
     }
 

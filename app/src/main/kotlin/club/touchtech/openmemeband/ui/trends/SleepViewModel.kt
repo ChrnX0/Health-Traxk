@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.health.CpapWithSleep
-import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.health.cpapOf
@@ -263,9 +262,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** Where in the night of [day] the beats carry the sign of pauses in the breathing. It takes a moment, so only a page that shows it asks. */
     suspend fun pauses(day: SleepDays.Day<HealthStore.Sleep>): PauseNight = withContext(Dispatchers.IO) { store.pauses(day.stretches) }
 
-    /** Whether the nights of the CPAP are known to be read right; until then their card is in testing. */
-    val cpapProven: StateFlow<Boolean> = application.features.settingMemory.records.map { MyAirSyncer.PROOF in it.proven }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, MyAirSyncer.PROOF in application.features.settingMemory.records.value.proven)
+    /** What has shown to work. Until the proof of a night of the CPAP is among it, the card of that night is in testing. */
+    val proven: StateFlow<Set<String>> = application.features.settingMemory.records.map { it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, application.features.settingMemory.records.value.proven)
 
     /** Loads stages, HRV and score for one sleep day off the main thread. */
     suspend fun loadDay(day: SleepDays.Day<HealthStore.Sleep>): LoadedSleepDay = cachedDay(day) ?: withContext(Dispatchers.IO) {

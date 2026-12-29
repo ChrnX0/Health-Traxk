@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -42,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.CHOOSABLE
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -355,9 +357,9 @@ private fun Measure.label(): Int = when (this) {
     Measure.AWAKE -> R.string.day_stage_awake
     Measure.BEDTIME -> R.string.traxk_patterns_bedtime
     Measure.BEDTIME_OFF -> R.string.traxk_sleep_cmp_off
-    Measure.RESTING_HR -> R.string.ux_vital_resting
-    Measure.HRV -> R.string.ux_vital_hrv
-    Measure.SPO2 -> R.string.ux_vital_oxygen
+    Measure.RESTING_HR -> NightMetric.RESTING_HR.title
+    Measure.HRV -> NightMetric.HRV.title
+    Measure.SPO2 -> NightMetric.SPO2.title
     Measure.RATING -> R.string.traxk_sleep_rating
     Measure.ENERGY -> R.string.traxk_diary_energy
 }

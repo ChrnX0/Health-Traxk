@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
@@ -26,11 +27,13 @@ import club.touchtech.openmemeband.protocol.features.PlayState
 class MusicControl(
     private val context: Context,
     private val connection: BandLink,
+    /** Told of the player at each change of what it plays, with the band there or not. */
+    private val heard: (MediaController?) -> Unit = {},
     private val settings: () -> FeatureState,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val player = PhonePlayer(context) { schedulePush() }
+    private val player = PhonePlayer(context, ::changed)
     private var lastSent: NowPlaying? = null
     private var lastSentAt = 0L
     private var buttons = 0
@@ -82,6 +85,11 @@ class MusicControl(
         // The next press asks for 10 more or less than what the band was last told, so this one is told at once.
         if (event.key == Music.KEY_VOLUME) push(force = false)
         schedulePush()
+    }
+
+    private fun changed() {
+        schedulePush()
+        runCatching { heard(player.current) }.onFailure { LogBook.w("What plays wasn't noted", it) }
     }
 
     /** Counted from the first change: a player that says where it is several times a second would put it off for good. */

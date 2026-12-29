@@ -383,7 +383,7 @@ private enum class ReportWorkoutField(val label: Int) {
 
 internal enum class ReportReading(val label: Int) {
     RESTING_HR(R.string.trends_resting_hr),
-    SPO2(R.string.trends_spo2),
+    SPO2(R.string.today_blood_oxygen),
     STRESS(R.string.trends_stress),
     STEPS(R.string.trends_steps),
 }

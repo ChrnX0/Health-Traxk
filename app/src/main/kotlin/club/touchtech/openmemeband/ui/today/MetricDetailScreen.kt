@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -116,6 +117,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.theme.tight
@@ -757,7 +759,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
             }
         }
         x.signal(NightMetric.RESTING_HR)?.let { (resting, history) ->
-            item(key = "usual") { SignalCard(stringResource(R.string.ux_vital_resting), NightMetric.RESTING_HR, resting, history) }
+            item(key = "usual") { SignalCard(metricName(NightMetric.RESTING_HR), NightMetric.RESTING_HR, resting, history) }
         }
         occurrences(Occurrences.PULSE, d.alerts)
         if (manual.isNotEmpty()) {
@@ -765,10 +767,14 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
             item(key = "manual") { ManualGroup(manual) }
         }
     }
+    item(key = "movers") {
+        val navigator = nav
+        SettingsLink(R.drawable.ic_favorite, stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub)) { navigator.push(Route.HeartMovers) }
+    }
     item(key = "settings") {
         val navigator = nav
         val hr = x.bandSettings[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it) }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_hr_settings), heartSettingsLine(hr)) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), heartSettingsLine(hr)) {
             navigator.push(Route.SettingsSub(SettingsPage.HEART_RATE))
         }
     }
@@ -998,7 +1004,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                 stringResource(if (s.relaxReminder) R.string.today_relax_on else R.string.today_relax_off),
             )
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_stress_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.STRESS))
         }
     }
@@ -1016,12 +1022,19 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
     }
 }
 
+/** How the numbers of a [ScoreAxis] are written: the first and the last of them reach to its edges. */
+internal val scoreStyle get() = Omb.text.meta.tight()
+
+/** How wide a [ScoreAxis] with these [marks] is. */
+@Composable
+internal fun scoreWidth(marks: List<String>): Dp = labelWidth(marks, scoreStyle).coerceAtLeast(26.dp)
+
 /** The scale beside a day's chart, top to bottom: 0 to 100 unless told otherwise. */
 @Composable
-private fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
-    val style = Omb.text.meta.tight()
+internal fun ScoreAxis(marks: List<String> = listOf("100", "50", "0"), height: Dp = 140.dp) {
+    val style = scoreStyle
     Column(
-        Modifier.height(140.dp).width(labelWidth(marks, style).coerceAtLeast(26.dp)),
+        Modifier.height(height).width(scoreWidth(marks)),
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End,
     ) {
@@ -1303,7 +1316,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
             stringResource(R.string.today_sub, mode, alert)
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_spo2_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
         }
     }
@@ -1325,7 +1338,7 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?,
         ChartWithAxis(c.textSecondary) {
             Box {
                 if (sleepSpan != null) SpanBehind(sleepSpan.first, sleepSpan.second, c.waterContainer.copy(alpha = 0.6f), 124.dp)
-                Bars(bars, 124.dp, stringResource(R.string.today_spo2)) { h ->
+                Bars(bars, 124.dp, stringResource(R.string.today_blood_oxygen)) { h ->
                     hourly[h]?.takeIf { nowHour == null || h <= nowHour }?.let { hourTip(clock, h, stringResource(R.string.today_percent, it)) }
                 }
             }

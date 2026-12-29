@@ -64,7 +64,6 @@
     <string name="photo_face_asleep">Hora na tela sempre ativa</string>
     <string name="photo_face_asleep_sub">Só o contorno dos números, no preto. Aparece se a tela sempre ativa estiver ligada nas configurações da própria pulseira.</string>
     <string name="photo_face_date">Data</string>
-    <string name="photo_face_heart">Batimentos</string>
     <string name="photo_face_data_note">Os números da prévia são exemplos.</string>
     <string name="photo_face_turns_one">Com duas fotos ou mais, elas podem se revezar no mostrador.</string>
     <string name="photo_face_turns_minute">A cada minuto</string>

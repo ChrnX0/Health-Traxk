@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LinkState
@@ -119,7 +120,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val find = FindAndSilent(context, connection, scope, current)
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val weather = WeatherFeed(context, connection, scope, current, ::update, proved = { settingMemory.proved(BandListKeys.CITIES) })
-    val music = MusicControl(context, connection, current)
+    val moments = MomentNotes(context, scope, store::current)
+    val music = MusicControl(context, connection, moments::onPlayer, current)
     val alarms = BandAlarms(connection, scope)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val daysOff = DaysOffFeed(context, connection, scope, alarms.book, settingMemory)
@@ -306,6 +308,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
+            moments.look { shade()?.let { onShade(it) } }
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
             settingsRead()
             runCatching { shade()?.let(calls::onShade) }.onFailure { LogBook.w("The calls of other apps went unseen", it) }
@@ -321,6 +324,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.onAppOpened()
         calendar.onAppOpened()
         contacts.onAppOpened()
+        moments.check()
     }
 
     /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
@@ -428,6 +432,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             TypedBodyStore.begin(context, weight?.let { it.kg to it.at }, s.profile?.heightCm, System.currentTimeMillis() / 1000)
         }
         find.start()
+        moments.start(store.state.map { it.moments })
         music.start()
         ContextCompat.registerReceiver(
             context,
@@ -477,6 +482,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
         health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
+        health.airSense.onProof = { settingMemory.provedApart(AirSenseReader.PROOF) }
         health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
@@ -590,6 +596,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch { health.syncer.completedWithData.collect { usage.onSynced() } }
+        scope.launch { health.syncer.completedWithData.collect { moments.onSynced() } }
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
@@ -740,7 +747,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() + moments.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
     companion object {

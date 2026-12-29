@@ -9,5 +9,4 @@
     <string name="unsaved_refused">O celular não deixou o app guardar</string>
     <string name="unsaved_refused_text">O que mudou agora está só na memória do app e se perde se ele fechar. O app tenta de novo sozinho.</string>
     <string name="no_room_to_delete">Sem espaço no celular: nada foi apagado.</string>
-    <string name="refused_to_delete">O celular não deixou o app apagar: nada foi apagado.</string>
 </resources>

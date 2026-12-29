@@ -50,7 +50,7 @@ class AnotherDayOnTodayTest : LitDays() {
     private fun only(date: LocalDate): List<String> = ago(date).let { ago ->
         val slept = 420 + ago * 10
         val inBed = "${slept / 60}h ${"%02d".format(slept % 60)}m na cama"
-        listOf(inBed, "Coração ${80 + ago} bpm", "Minutos ativos ${10 + ago} min", "o máximo foi ${300 + ago} lux")
+        listOf(inBed, "Frequência cardíaca ${80 + ago} bpm", "Minutos ativos ${10 + ago} min", "o máximo foi ${300 + ago} lux")
     }
 
     private fun tells(date: LocalDate) = only(date).all(::sees)

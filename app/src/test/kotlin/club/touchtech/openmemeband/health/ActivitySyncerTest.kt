@@ -839,6 +839,9 @@ class ActivitySyncerTest {
         assertEquals(1, said.size)
     }
 
+    /** How many times it was said that something of the history was lost. */
+    private var lost = 0
+
     /** How many minutes there are, and their steps. */
     private fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
 
@@ -849,6 +852,7 @@ class ActivitySyncerTest {
             BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62, light = 40) })
         }
         start()
+        syncer.onLost = { lost++ }
         assertTrue(syncer.sync(background = false))
         runCurrent()
         // The band keeps nothing of what the phone has: a next sync brings none of it.
@@ -868,7 +872,9 @@ class ActivitySyncerTest {
         val told = store.changes.value
         var meanwhile: DamagedHistory.State? = null
         syncer.onLight = { meanwhile = store.damaged.state.value }
+        assertEquals(0, lost)
         runCurrent()
+        assertEquals("whoever else brings nights here has to know", 1, lost)
         assertEquals("for the user it is all one", DamagedHistory.State.MENDING, meanwhile)
         assertEquals(whole, minutes())
         assertTrue("the screens go on without it", store.changes.value > told)
@@ -887,10 +893,12 @@ class ActivitySyncerTest {
         store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE $impossible BEGIN SELECT RAISE(ABORT, 'no room'); END")
         runCurrent()
         assertTrue("it was possible", minutes().first < whole.first)
+        assertEquals("there is no room for the others' either", 0, lost)
         store.writableDatabase.execSQL("DROP TRIGGER no_room")
         assertTrue(syncer.sync(background = false))
         runCurrent()
         assertEquals(whole, minutes())
+        assertEquals(1, lost)
         assertEquals("once is enough", false, store.damaged.reread)
     }
 }

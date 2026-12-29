@@ -382,8 +382,9 @@ class DamagedHistoryTest {
     fun `a file of an earlier version is brought over as it is, and then updated`() {
         fill(minutes = 700, files = 5, others = 3)
         val before = everything()
-        // Version 18 empties the breathing for it to be worked out again.
-        assertEquals(3, before.getValue("breathing").size)
+        // Version 18 empties the breathing for it to be worked out again, and what version 20 brought wasn't there yet.
+        val empty = setOf("breathing", "cpap_days", "cpap_minutes", "cpap_settings")
+        assertEquals(setOf(3), empty.map { before.getValue(it).size }.toSet())
         store.writableDatabase.before18()
         store.writableDatabase.version = 17
         store.close()
@@ -393,7 +394,7 @@ class DamagedHistoryTest {
         runCatching { content("minutes") }
         val after = everything()
         assertEquals(HealthStore.SCHEMA_VERSION, store.readableDatabase.version)
-        assertEquals(before.mapValues { (table, all) -> all.size - when (table) { "minutes" -> rows; "breathing" -> 3; else -> 0 } }, after.mapValues { it.value.size })
+        assertEquals(before.mapValues { (table, all) -> all.size - when (table) { "minutes" -> rows; in empty -> 3; else -> 0 } }, after.mapValues { it.value.size })
     }
 
     @Test

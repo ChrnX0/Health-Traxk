@@ -108,7 +108,7 @@ class TurnedPhoneTest : RealApp() {
         tap("+5 min")
         assertSees("23:45")
         rotate()
-        assertSees("Ajustar horário do sono")
+        assertSees("Ajustar horários do sono")
         assertSees("23:45")
     }
 

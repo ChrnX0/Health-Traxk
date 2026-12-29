@@ -341,7 +341,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
 @Composable
 internal fun Card(content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
 }
@@ -599,7 +599,7 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
             Triple(stringResource(R.string.traxk_workout_cmp_distance), distance(w), distance(picked)),
             Triple(stringResource(R.string.workouts_avg_pace), w.shownPace()?.let { pace(it) }, picked.shownPace()?.let { pace(it) }),
             Triple(stringResource(R.string.workouts_avg_hr), bpm(w.avgHr), bpm(picked.avgHr)),
-            Triple(stringResource(R.string.traxk_same_route_max_hr), bpm(w.maxHr), bpm(picked.maxHr)),
+            Triple(stringResource(R.string.traxk_zones_max_hr), bpm(w.maxHr), bpm(picked.maxHr)),
             Triple(stringResource(R.string.h_load), w.load?.takeIf { it > 0 }?.let { count(it) }, picked.load?.takeIf { it > 0 }?.let { count(it) }),
         ).filter { it.second != null && it.third != null }
 

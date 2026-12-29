@@ -95,8 +95,9 @@ internal fun Context.openSafely(intent: Intent) {
     runCatching { startActivity(intent) }
 }
 
-internal fun Context.openAppDetails() =
-    openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+/** Android's own page of this [app], where its permissions are and where it can be stopped. */
+internal fun Context.openAppDetails(app: String = packageName) =
+    openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app, null)))
 
 /**
  * Sooner than this nobody reads and answers a question. A permission refused for good before comes back as a no at once, with nothing asked:

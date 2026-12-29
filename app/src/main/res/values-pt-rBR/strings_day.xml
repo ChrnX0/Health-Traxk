@@ -57,17 +57,11 @@
     <string name="day_stage_rem">Sono REM</string>
     <string name="day_stage_light">Sono leve</string>
     <string name="day_stage_awake">Tempo acordado</string>
-    <string name="day_metric_sleep">Sono</string>
-    <string name="day_metric_resting">Coração em repouso</string>
-    <string name="day_metric_hrv">Variação do coração (VFC)</string>
-    <string name="day_metric_breathing">Respiração dormindo</string>
-    <string name="day_metric_oxygen">Oxigênio dormindo</string>
     <string name="day_section">Seu dia</string>
     <string name="day_now">agora</string>
     <string name="day_now_pulse">agora, %1$d\u00A0bpm</string>
     <string name="day_label_asleep">Dormiu</string>
     <string name="day_label_awake">Acordou</string>
-    <string name="day_label_pulse">Coração alto</string>
     <string name="day_meeting">Compromisso</string>
     <string name="day_planned">%1$s no plano</string>
     <string name="day_bedtime">hora de dormir</string>
