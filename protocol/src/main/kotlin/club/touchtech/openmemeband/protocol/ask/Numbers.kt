@@ -66,7 +66,8 @@ internal class Numbers(private val say: NumberWords) {
         // Each part is of a smaller kind than the one before: cento e vinte e cinco, but not dois e três.
         for ((level, kind) in listOf(say.hundreds, say.tens, say.small).withIndex()) {
             val start = if (last > 0 && words.word(place) in say.and) place + 1 else place
-            val value = kind[words.word(start)] ?: continue
+            // "Vinte e um", where "um" alone would be no number yet.
+            val value = kind[words.word(start)] ?: (if (level == 2 && start > place && words.word(start) in say.one) 1 else null) ?: continue
             if (level == 2 && last == 1 && value >= 10) continue
             sum += value
             place = start + 1
@@ -148,7 +149,9 @@ internal class Numbers(private val say: NumberWords) {
             if (parts.hours <= 24 && parts.minutes < 60) for (stop in listOfNotNull(at + 1, words.after(at + 1, say.oClock))) addAll(ofDay(words, stop, parts.hours, parts.minutes))
             return@buildList
         }
-        val (end, number) = plain(words, at) ?: return@buildList
+        // "Uma da manhã" is a time, "uma" alone hardly ever.
+        val one = words.word(at) in say.one
+        val (end, number) = plain(words, at, counted = true) ?: return@buildList
         if (number !in 0.0..24.0 || number % 1 != 0.0) return@buildList
         val hour = number.toInt()
         addAll(ofDay(words, end, hour, 0))
@@ -156,6 +159,7 @@ internal class Numbers(private val say: NumberWords) {
         val said = words.after(end, say.oClock) ?: end
         words.after(said, say.half)?.let { addAll(ofDay(words, it, hour, 30)) }
         if (words.word(said) in say.and) plain(words, said + 1)?.let { (stop, minutes) -> if (minutes in 1.0..59.0 && minutes % 1 == 0.0) addAll(ofDay(words, stop, hour, minutes.toInt())) }
+        if (one) removeAll { (_, clock) -> !clock.sure }
     }
 
     /** With what may still follow: "da manhã", "pm". */

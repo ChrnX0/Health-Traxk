@@ -51,8 +51,8 @@ private val PORTUGUESE_REAL = (
     "acordes acusar aderir aderiu alterado andrei andres anula aperta apertou aqueles arteria ativamente atlas avidos baita cacula caminhao canada caos cargos caridade casaco casada casado caudas celula " +
         "centro cercas cereja cerejas cintra coacao comando comica comoda comodo compadre compra comprada comprado comprados comprando comprar compro concelho coreia corpos correia corrija cotacao cresci " +
         "cruzes cumprida dardos decido dentes depressa descaso deserta desertar deserto desertou desvia direta disparo ditado ditando divide divido divisa domino elevadores engodo erram espetado estaca " +
-        "estadio estatua evento exigir falando falava falavam fale ferias ferido feridos fixado fixando fixaram focado focando focaram folhas frasco freira freiras gastro historias hordas hortas interior " +
-        "lancer lavado lavando legado leitora macro marcio marque massas mediado medina merito mexida negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros passava passeando " +
+        "estadio estatua evento exigir falando falava falavam ferias ferido feridos fixado fixando fixaram focado focando focaram folhas frasco freira freiras gastro historias hordas hortas interior " +
+        "lancer lavado lavando legado leitora macro marcio marque massas mediado medina merito mexida negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros passeando " +
         "passear passeio pecado pedidas pedido pedrao penico perdes perdiz perdoa pintos pisada pisadas pisado pisando planta podre pousos preciosa precioso precisao preco pregar pregou presos pressa pulos " +
         "queijo reacao recorre ruinas rumi sadio sari seguidores sentou serei sereia series serra superficie templo templos tendao tirano topico torca trade trenos trio vagens vapores versos vesperas " +
         "viabilidade"

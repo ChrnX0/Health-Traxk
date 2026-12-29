@@ -889,3 +889,5 @@ quais atividades fiz essa semana? | workouts each by=sport @12-13..
 quantos dias desde meu último treino de pernas? | workouts last ~pernas
 quantos dias desde meu último pilates? | workouts/#305 last
 meu coração bate mais rápido quando bebo? | heart_rate groups when=tag:alcohol
+quantas vezes dormi depois da uma da manhã em novembro? | bedtime days limit>1:00 @11
+média de passos dos últimos vinte e um dias | steps average @11-26..
