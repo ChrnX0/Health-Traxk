@@ -73,12 +73,27 @@ class TvStoreTest {
         assertEquals("quarto", store.read().current?.id)
     }
 
+    /** On the wrist, and in the question that removes one, a TV is nothing but its name. */
+    @Test
+    fun `two TVs of one name are told apart, also once they are paired again`() {
+        val store = TvStore(context)
+        val names = { store.read().list.map { it.name } }
+        store.keep(sala)
+        store.keep(quarto.copy(name = "TV da sala"))
+        assertEquals(listOf("TV da sala", "TV da sala 2"), names())
+        store.keep(sala.copy(id = "new"))
+        store.keep(quarto.copy(id = "newer", name = "TV da sala"))
+        assertEquals(listOf("TV da sala", "TV da sala 2"), names())
+        store.keep(quarto.copy(id = "third", name = "TV da sala", keys = listOf("0d")))
+        assertEquals(listOf("TV da sala", "TV da sala 2", "TV da sala 3"), names())
+    }
+
     @Test
     fun `a forgotten TV gives its place to another, and the last one takes the secret with it`() {
         val store = TvStore(context)
         store.identityForPairing()
         store.keep(sala)
-        store.keep(quarto.copy(id = "cozinha", mac = null, keys = listOf("0d")))
+        store.keep(quarto.copy(id = "cozinha", name = "TV da cozinha", mac = null, keys = listOf("0d")))
         store.keep(quarto)
         store.forget("cozinha")
         assertEquals("the one in use stays in use", Tvs(listOf(sala, quarto), quarto), store.read())

@@ -52,7 +52,8 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
     val navigator = nav
     val context = LocalContext.current
     val apps by files.apps.collectAsStateWithLifecycle()
-    val bundled by files.bundledTraxk.collectAsStateWithLifecycle()
+    val carried by files.bundled.collectAsStateWithLifecycle()
+    val bundled = carried[OurApp.TRAXK]
     val job by files.job.collectAsStateWithLifecycle()
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()

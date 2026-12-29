@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A TV comandada pelo pulso: as TVs pareadas com este celular, como parear uma, e o app da pulseira que as comanda. -->
+<resources>
+    <string name="tv_title">TV pelo pulso</string>
+    <string name="tv_sub">Setas, OK, volume e ligar, na pulseira</string>
+    <string name="tv_desc">Setas, OK, volume e ligar da TV, no pulso</string>
+    <string name="tv_open">Suas TVs\u00A0· Gerenciar</string>
+    <string name="control_words_tv">controle remoto televisão televisor smart TV Google TV Android TV Chromecast TV box canal volume mudo pausa setas ligar desligar</string>
+
+    <!-- As TVs pareadas -->
+    <string name="tv_none">Nenhuma TV pareada</string>
+    <string name="tv_intro">A pulseira vira o controle da TV: setas, OK, voltar, volume, pausa e ligar. Serve para TVs e aparelhos com Google TV ou Android TV, pelo Wi-Fi de casa.</string>
+    <string name="tv_pair">Parear uma TV</string>
+    <string name="tv_pair_other">Parear outra TV</string>
+    <string name="tv_on">Ligada</string>
+    <string name="tv_off">Desligada</string>
+    <string name="tv_no_answer">Não responde</string>
+    <string name="tv_refused">Recusou este celular</string>
+    <string name="tv_remove">Remover %1$s</string>
+    <string name="tv_remove_q">Remover “%1$s”? Para comandar essa TV de novo, será preciso parear.</string>
+
+    <!-- O que impede de falar com ela -->
+    <string name="tv_permission">Falta uma permissão</string>
+    <string name="tv_permission_sub">Permita os dispositivos próximos para o app falar com a TV pelo Wi-Fi. Esta permissão não é usada para obter sua localização.</string>
+    <string name="tv_no_wifi">O celular está fora do Wi-Fi</string>
+    <string name="tv_no_wifi_sub">Conecte-o à mesma rede da TV</string>
+    <string name="tv_wifi_open">Abrir os ajustes de Wi-Fi</string>
+    <string name="tv_away">A TV não responde</string>
+    <string name="tv_away_sub">Veja se ela está na tomada e na mesma rede que o celular</string>
+    <string name="tv_pair_again">A TV recusou este celular</string>
+    <string name="tv_pair_again_sub">Pareie de novo para a pulseira voltar a comandá-la</string>
+
+    <!-- Parear: qual TV, e o código que ela mostra -->
+    <string name="tv_which">Qual é a TV?</string>
+    <string name="tv_which_sub">Ela precisa estar ligada e no mesmo Wi-Fi que o celular</string>
+    <string name="tv_looking">Procurando TVs</string>
+    <string name="tv_known">Já pareada</string>
+    <string name="tv_none_yet">Nenhuma TV apareceu ainda. Só aparecem aqui TVs e aparelhos com Google TV ou Android TV. Se a sua é uma dessas, digite o endereço dela.</string>
+    <string name="tv_by_hand">Digitar o endereço</string>
+    <string name="tv_by_search">Procurar na rede</string>
+    <string name="tv_address">Digite o endereço da TV</string>
+    <string name="tv_address_sub">Na TV, abra Configurações, Rede e Internet e a sua rede. Ele aparece como “Endereço IP”.</string>
+    <string name="tv_address_field">Endereço IP</string>
+    <string name="tv_asking">Pedindo o código à TV</string>
+    <string name="tv_asking_sub">Ele aparece na tela dela</string>
+    <string name="tv_code">Digite o código da TV</string>
+    <string name="tv_code_sub">São 6\u00A0letras e números, na tela dela</string>
+    <string name="tv_code_hint">Só números, e letras de A a F</string>
+    <string name="tv_code_wrong">Não é esse o código na tela da TV</string>
+    <string name="tv_checking">Conferindo…</string>
+    <string name="tv_choose_other">Escolher outra TV</string>
+    <string name="tv_not_away">A TV não respondeu</string>
+    <string name="tv_not_away_found">Veja se ela está ligada, e toque nela de novo</string>
+    <string name="tv_not_away_typed">Confira o endereço, e se ela está ligada e na mesma rede que o celular</string>
+    <string name="tv_not_code">O código saiu da tela da TV</string>
+    <string name="tv_not_code_found">Para pedir outro, toque nela de novo</string>
+    <string name="tv_not_code_typed">Para pedir outro, toque em Continuar</string>
+    <string name="tv_not_a_tv">Este aparelho não aceitou o pareamento</string>
+    <string name="tv_not_a_tv_sub">Só TVs e aparelhos com Google TV ou Android TV aceitam este controle</string>
+    <string name="tv_not_kept">O celular não conseguiu guardar a chave da TV</string>
+    <string name="tv_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. Tente de novo.</string>
+
+    <!-- O app da pulseira -->
+    <string name="tv_install_title">Coloque o app TV na pulseira</string>
+    <string name="tv_install_body">É por ele que você comanda a TV do pulso: setas, OK, voltar, volume, pausa e ligar.</string>
+    <string name="tv_needs_band">É com ela conectada que o app TV é instalado e aberto por aqui</string>
+    <string name="tv_update_sub">Este app traz uma versão mais nova dele</string>
+    <string name="tv_app_remove_sub">As TVs pareadas continuam no celular</string>
+    <string name="tv_app_remove_q">Remover o app TV da pulseira?</string>
+
+    <!-- Como funciona -->
+    <string name="tv_how_path">O toque vai da pulseira ao celular por Bluetooth, e do celular à TV pelo Wi-Fi. Nada passa pela internet, e o celular pode estar com a tela apagada.</string>
+    <string name="tv_how_once">Cada toque vale uma vez. O que não chega à TV em 4\u00A0segundos é jogado fora, e a pulseira vibra longo e diz por quê.</string>
+    <string name="tv_how_hold">Segurar uma seta ou o volume repete a tecla. Segurar OK vale como no controle da TV.</string>
+    <string name="tv_how_standby">Algumas TVs desligam a rede junto com a tela, e aí só o controle delas as liga. Procure nos ajustes de rede da TV uma opção como “Ligar com Wi-Fi”.</string>
+    <string name="tv_how_open">A ligação com a TV fica aberta enquanto você usa, e fecha sozinha um minuto depois.</string>
+    <string name="tv_how_key">A chave que a TV aceita fica protegida neste celular, fora das cópias de segurança. O app não vê nem guarda o que passa na TV.</string>
+    <string name="tv_how_unseen">Isto foi testado com TVs e pulseiras de mentira: ninguém ainda viu numa Band 10. O primeiro toque que chegar a uma TV tira a marca “%1$s” desta página.</string>
+</resources>

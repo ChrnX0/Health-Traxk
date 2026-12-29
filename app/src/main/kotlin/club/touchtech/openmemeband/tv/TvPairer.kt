@@ -97,7 +97,7 @@ class TvPairer internal constructor(
         }
 
         fun typed(code: String) {
-            if (_state.value is Pairing.Code) this.code.complete(code)
+            if (_state.value is Pairing.Code && this.code.complete(code)) _state.value = Pairing.Code(tv, checking = true)
         }
 
         fun leave() {
@@ -138,13 +138,15 @@ class TvPairer internal constructor(
         private suspend fun finish(pairing: TvPairing): PairedTv {
             while (true) {
                 val typed = withTimeoutOrNull(patienceMs) { code.await() } ?: throw TvException(TvFault.CODE_GONE, "nobody typed it")
-                tell(Pairing.Code(tv, checking = true))
                 try {
                     return pairing.finish(typed)
                 } catch (e: TvException) {
                     if (e.fault != TvFault.WRONG_CODE || !pairing.open) throw e
-                    synchronized(this@TvPairer) { if (!left) code = CompletableDeferred() }
-                    tell(Pairing.Code(tv, wrong = true))
+                    synchronized(this@TvPairer) {
+                        if (left) return@synchronized
+                        code = CompletableDeferred()
+                        _state.value = Pairing.Code(tv, wrong = true)
+                    }
                 }
             }
         }

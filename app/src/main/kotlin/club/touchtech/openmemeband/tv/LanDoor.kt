@@ -25,6 +25,9 @@ data class FoundTv(
     val mac: String? = null,
 )
 
+/** Whether [found] is this TV, wherever on the network it is by now. */
+internal fun SavedTv.isAt(found: FoundTv): Boolean = if (mac != null && found.mac != null) mac == found.mac else found.name != null && found.name == service
+
 internal fun interface TvSearch {
     /** The TVs on the network, as they appear and go away, for as long as somebody collects. It ends at once when it can't look. */
     fun around(): Flow<List<FoundTv>>
@@ -65,6 +68,6 @@ internal class LanDoor(
     }
 
     private suspend fun whereIs(tv: SavedTv): String? = withTimeoutOrNull(searchMs) {
-        search.around().mapNotNull { around -> around.firstOrNull { if (tv.mac != null && it.mac != null) it.mac == tv.mac else it.name != null && it.name == tv.service } }.firstOrNull()?.host
+        search.around().mapNotNull { around -> around.firstOrNull { tv.isAt(it) } }.firstOrNull()?.host
     }
 }

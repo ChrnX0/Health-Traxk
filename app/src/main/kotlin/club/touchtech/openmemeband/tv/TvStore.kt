@@ -55,10 +55,15 @@ class TvStore(private val context: Context) {
         file.edit(context) { it.put(ME, sealed) }
     }
 
-    /** Adds [tv], or puts it in the place of the same one paired before, and makes it the one in use. */
+    /**
+     * Adds [tv], or puts it in the place of the same one paired before, and makes it the one in use. On the wrist it is nothing but its name, so that
+     * a second "Chromecast" is called "Chromecast 2".
+     */
     fun keep(tv: SavedTv) = change { tvs ->
         val before = tvs.list.firstOrNull { it.isAlso(tv) }
-        val now = tv.copy(id = before?.id ?: tv.id)
+        val taken = tvs.list.mapNotNull { if (it === before) null else it.name }
+        val name = generateSequence(1) { it + 1 }.map { if (it == 1) tv.name else "${tv.name} $it" }.first { it !in taken }
+        val now = tv.copy(id = before?.id ?: tv.id, name = name)
         Tvs(if (before == null) tvs.list + now else tvs.list.map { if (it === before) now else it }, now)
     }
 

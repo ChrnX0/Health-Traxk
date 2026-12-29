@@ -105,6 +105,21 @@ class TvPairerTest {
         reached<Pairing.Done>()
     }
 
+    /** Or whoever shows it would for a moment say of the new one that it is wrong too. */
+    @Test
+    fun `from the moment a code is typed it is being checked, and the one before it is past`() {
+        pairer.begin(here)
+        reached<Pairing.Code>()
+        val code = sala.code!!
+        val wrong = (if (code[0] == '0') "1" else "0") + code.drop(1)
+        pairer.code(wrong)
+        assertEquals(Pairing.Code(here, checking = true), pairer.state.value)
+        reached<Pairing.Code> { it.wrong && !it.checking }
+        pairer.code(wrong)
+        assertEquals(Pairing.Code(here, checking = true), pairer.state.value)
+        reached<Pairing.Code> { it.wrong && !it.checking }
+    }
+
     @Test
     fun `a code that the TV took away asks for a new one`() {
         pairer.begin(here)
