@@ -478,8 +478,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
         }
-        // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
-        scope.launch { listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() } }
+        // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now. And a card that asked for a star counted days.
+        scope.launch {
+            listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() }
+            context.deleteSharedPreferences("star_nudge")
+        }
 
         scope.launch {
             connection.incoming.collect { event ->

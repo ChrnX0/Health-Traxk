@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

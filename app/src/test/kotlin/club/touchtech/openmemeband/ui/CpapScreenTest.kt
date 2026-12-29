@@ -122,9 +122,11 @@ class CpapScreenTest : RealCpap() {
     fun `an account that wants a code gets in with the last one it sent`() {
         used(ago = 1)
         myAir.wantsCode = true
+        withScreenReader()
         page()
         signIn()
         assertOnSheet("Digite o código")
+        assertEquals(listOf("CPAP pelo myAir", "Entrar no myAir", "Digite o código"), spoken())
         assertEquals(1, myAir.mailed.size)
         type("Código", "000000")
         tap("Confirmar")

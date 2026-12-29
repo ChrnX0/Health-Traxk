@@ -215,9 +215,6 @@ public object WorkoutParsers {
         }
     }
 
-    /** The families we can decode (summary). */
-    public fun supportsSummary(subtype: Int): Boolean = subtype in FAMILIES
-
     private const val MAX_WORKOUT_S = 3 * 86_400L
 
     public fun summary(file: ActivityFile): Parsed<WorkoutSummary>? {

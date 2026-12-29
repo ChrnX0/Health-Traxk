@@ -9,7 +9,6 @@ import android.content.Intent
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.HiddenNotices

@@ -28,10 +28,6 @@ internal object BandSyncPlan {
         prefs(context).edit().putInt("wake_days", days and WakeSchedule.ALL_DAYS).apply()
     }
 
-    fun setLowBatteryReduction(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean("reduce_low_battery", enabled).apply()
-    }
-
     fun setWakeAt(context: Context, time: LocalTime?) {
         prefs(context).edit().putInt("wake_minute", time?.toSecondOfDay()?.div(60) ?: -1).apply()
         if (time == null) WorkManager.getInstance(context).cancelUniqueWork(MORNING_WORK)
