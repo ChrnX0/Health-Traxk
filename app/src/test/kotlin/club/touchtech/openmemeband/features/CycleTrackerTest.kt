@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.ShadowFullDisk
+import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.features.BandPeriod
 import club.touchtech.openmemeband.protocol.features.Incoming
 import java.io.File
@@ -106,5 +109,22 @@ class CycleTrackerTest {
         advanceTimeBy(10_000)
         assertTrue(cycle.data.value.periods.isEmpty())
         assertEquals("the timeout ended with the connection", listOf("8/20"), link.commands)
+    }
+
+    @Test
+    @Config(shadows = [ShadowFullDisk::class])
+    fun `erasing it all leaves nothing to be written later either`() = runTest {
+        val data = CycleData(enabled = true, periods = listOf(Period(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 5), updated = 1)))
+        try {
+            ShadowFullDisk.full = true
+            CycleFile.save(context, data)
+            assertEquals("the phone is full, so it holds in memory", data.periods, CycleFile.load(context).periods)
+            CycleFile.save(context, CycleData())
+        } finally {
+            ShadowFullDisk.full = false
+        }
+        Unsaved.tryAgain()
+        assertEquals(CycleData(), CycleFile.load(context))
+        assertEquals("no file of it is left", emptyList<String>(), context.filesDir.list().orEmpty().filter { it.startsWith("cycle.json") })
     }
 }

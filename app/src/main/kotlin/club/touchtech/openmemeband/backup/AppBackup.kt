@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.DamagedHistory
@@ -26,6 +27,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream as EncryptedZipOutputStream
@@ -154,6 +156,8 @@ object AppBackup {
     }
 
     private fun writeBackup(context: Context, openOutput: () -> OutputStream): Int {
+        // What is only in memory isn't in the files copied below.
+        runBlocking { Unsaved.tryAgain() }
         val base = context.dataDir
         val tmp = Files.createTempDirectory(context.cacheDir.toPath(), SNAPSHOT).toFile()
         try {
