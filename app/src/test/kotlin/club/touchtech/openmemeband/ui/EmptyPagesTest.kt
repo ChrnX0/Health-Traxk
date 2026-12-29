@@ -38,6 +38,8 @@ class EmptyPagesTest : RealApp() {
             Route.Discoveries to "Sem noites ainda",
             Route.Automations to "Nenhuma regra ainda",
             Route.NightRecordings to "Nenhuma noite por enquanto",
+            Route.OtherAppMetric("pressure") to "Nenhuma medida ainda",
+            Route.OtherAppMetric("weight") to "Nenhuma medida ainda",
         )
         val found = places.mapNotNull { (place, title) ->
             if (place is Route) go(place) else go(place as Tab)

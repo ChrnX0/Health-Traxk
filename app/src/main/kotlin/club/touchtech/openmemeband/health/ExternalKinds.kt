@@ -39,10 +39,12 @@ import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.WheelchairPushesRecord
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /** One record another app wrote to Health Connect, as this one keeps it. What the values mean is up to [kind]. */
@@ -68,6 +70,10 @@ internal data class ExternalRow(
     /** The clock of the place where it was recorded, or that of the [phone] where its app didn't say. */
     fun clock(phone: ZoneId): ZoneId = tz?.let { ZoneOffset.ofTotalSeconds(it) } ?: phone
 }
+
+/** This row of blood pressure as the averages take it, by the clock of the place where it was measured. */
+internal fun ExternalRow.pressure(phone: ZoneId): HomePressure.Reading =
+    HomePressure.Reading(Instant.ofEpochSecond(start).atZone(clock(phone)).toLocalDateTime(), value, value2 ?: 0.0, value3?.roundToInt(), badlyTaken)
 
 /**
  * A type of record read from other apps. [value] units: kg, %, cm, kcal, mmHg, mg/dL, °C, bpm, ms, breaths/min,

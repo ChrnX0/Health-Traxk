@@ -66,6 +66,7 @@ import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -215,6 +216,9 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         leaveNothing()
+        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
+        // for among the files of the first test.
+        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
@@ -316,6 +320,8 @@ abstract class RealApp {
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
             assertTrue("the app sent what a Band 10 can't read: ${band.unreadable.sorted()}", band.unreadable.isEmpty())
             assertTrue("the simulated band said what no Band 10 says: ${band.impossible.sorted()}", band.impossible.isEmpty())
+            val endless = band.mostInARow().filter { (message, times) -> times > IN_A_ROW && message != "8/48" }
+            assertTrue("app and band answered each other over and over: $endless", endless.isEmpty())
         }
         // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
         val found = left.getOrThrow()
@@ -1082,6 +1088,9 @@ abstract class RealApp {
         @AfterClass
         @JvmStatic
         fun giveTheInternetBack() = ProxySelector.setDefault(internet)
+
+        /** How often the app has a reason to send the band the same kind of message with nothing else in between, other than where the phone is (8/48). */
+        private const val IN_A_ROW = 30
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
