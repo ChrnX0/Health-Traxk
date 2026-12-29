@@ -109,6 +109,7 @@ import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.PageColumn
+import club.touchtech.openmemeband.ui.components.TAB_TOP
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -155,7 +156,7 @@ fun TrendsTab() {
 
     PageColumn(null, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         Shows(range)
-        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = TAB_TOP, bottom = 8.dp)) {
             // Three choices don't fit beside the title on a narrow phone.
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TabHeader(stringResource(R.string.tab_trends), subtitle = null)

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.OnFirstLine
@@ -152,7 +153,7 @@ fun SpotCard(title: String, time: String, value: String) {
     val c = Omb.colors
     TextWithSide(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(horizontal = 16.dp, vertical = 14.dp),
-        side = { Text(value, style = OmbType.figureS.copy(fontSize = OmbType.figureM.fontSize * 0.9f), color = c.text) },
+        side = { Text(value, style = Omb.text.figureS, color = c.text) },
     ) {
         Column {
             WholeText(title, style = Omb.text.rowTitle, color = c.text)
@@ -183,6 +184,33 @@ fun LegendItem(color: Color, label: String, line: Boolean = false) {
         Text(label, style = noteStyle(), color = Omb.colors.textSecondary)
     }
 }
+
+/** The [name] of a part of a whole, with the [color] that it has in the bar or the chart above, where it may be a [line]. */
+@Composable
+internal fun PartName(name: String, color: Color?, line: Boolean = false) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (color != null) OnFirstLine(Omb.text.rowTitle) { Swatch(color, line = line) }
+    WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text)
+}
+
+/**
+ * One part of a whole, under the ShareBar that shares it out: its [name] with the [color] it has there, what there is to say [about] it and [under] that,
+ * and its [figure] at the end of the row, or with large text of the name's line.
+ */
+@Composable
+internal fun PartLine(name: String, color: Color, about: String? = null, figure: String? = null, under: @Composable () -> Unit = {}) =
+    Row(Modifier.fillMaxWidth().saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val c = Omb.colors
+        val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = c.text) }
+        val value = @Composable { if (figure != null) Text(figure, style = Omb.text.figureS, color = c.text) }
+        OnFirstLine(Omb.text.rowTitle) { Swatch(color) }
+        TextWithSide(Modifier.weight(1f), gap = 8.dp, below = 0.dp, side = { if (!largeText) value() }) {
+            Column {
+                if (largeText && figure != null) BothEnds(start = title, end = value) else title()
+                if (about != null) WholeText(about, style = Omb.text.rowSub, color = c.textSecondary)
+                under()
+            }
+        }
+    }
 
 /** One day of a week chart. */
 data class WeekBar(val date: LocalDate, val value: Int?, val color: Color)

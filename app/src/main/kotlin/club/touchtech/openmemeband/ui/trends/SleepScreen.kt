@@ -153,7 +153,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.Swatch
+import club.touchtech.openmemeband.ui.today.PartName
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -1503,10 +1503,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Swatch(look.color)
-            Text(stringResource(look.label), style = Omb.text.chip, color = on)
-        }
+        PartName(stringResource(look.label), look.color)
         Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em), color = on)
         if (usual == null) Box(
             Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface),

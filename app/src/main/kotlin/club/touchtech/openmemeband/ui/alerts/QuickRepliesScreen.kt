@@ -1,12 +1,9 @@
 package club.touchtech.openmemeband.ui.alerts
 
 import android.Manifest
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -34,12 +30,12 @@ import club.touchtech.openmemeband.features.QuickReplies
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ListPhase
 import club.touchtech.openmemeband.ui.band.rememberListPhase
+import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
-import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -77,7 +73,7 @@ fun QuickRepliesScreen() {
         val current = replies
         when {
             current == null -> item {
-                StateCard {
+                BandCard(null, where = null) {
                     when (phase) {
                         ListPhase.LOADING -> BandStateRow(BandState.LOADING, stringResource(R.string.alerts_state_reading), stringResource(R.string.alerts_qr_reading_sub), null) {}
                         ListPhase.DIDNT_ANSWER, ListPhase.REFUSED -> BandStateRow(
@@ -94,18 +90,13 @@ fun QuickRepliesScreen() {
                 }
             }
             !current.supported -> item {
-                StateCard {
+                BandCard(null, where = null) {
                     BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.alerts_state_not_offered), stringResource(R.string.alerts_qr_unsupported_sub), null) {}
                 }
             }
             else -> item { Editor(current, connected, smsGranted, onAskSms = { replyPerms = true }, onSave = viewModel::setQuickReplies) }
         }
     }
-}
-
-@Composable
-internal fun StateCard(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp)) { content() }
 }
 
 @Composable

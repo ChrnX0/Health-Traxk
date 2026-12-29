@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -8,6 +9,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
+import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withCity
 import club.touchtech.openmemeband.features.withMainCity
@@ -233,6 +235,25 @@ class WeatherInUseTest : RealUse() {
         app.features.update { it.copy(weatherOn = false) }
         assertSees("Clima desativado")
         assertGone(FAILED)
+    }
+
+    /** The sun had the colour of a ground: cream on the green of the light theme, and brown on the mint of the dark one. */
+    @Test
+    fun `the picture of the weather has the ink of the figure beside it`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        for (theme in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
+            app.features.update { it.copy(themeMode = theme) }
+            go(Route.WeatherMusic)
+            assertSees("28°")
+            settle(600)
+            val picture = parts().first { node -> node.config.getOrNull(SemanticsProperties.ContentDescription) != null && node.size.width == node.size.height && node.boundsInRoot.height > 50 * node.layoutInfo.density.density }
+            val (drawn, ink) = screen() to colour("28°").toArgb()
+            val box = picture.boundsInRoot
+            val dots = (box.top.toInt() until box.bottom.toInt()).sumOf { y -> (box.left.toInt() until box.right.toInt()).count { x -> near(drawn.getPixel(x, y), ink) } }
+            assertTrue("${words(picture)}, $theme: $dots of ${picture.size.width * picture.size.height} dots have the ink of the figure", dots > 100)
+        }
     }
 
     private companion object {

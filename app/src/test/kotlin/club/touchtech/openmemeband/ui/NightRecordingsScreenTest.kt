@@ -89,12 +89,13 @@ class NightRecordingsScreenTest : RealRecordings() {
     fun `without a night the page says when one comes`() {
         open()
         go(Route.NightRecordings)
-        assertSees("Nenhuma noite por enquanto.")
+        assertNull(emptyCard("Nenhuma noite por enquanto"))
+        assertSees("A gravação chega na primeira sincronização depois de acordar")
         assertFalse(sees("Exportar"))
         // One that comes while the page is open is there at once.
         kept(ago = 1)
         assertSees("23:40 – 07:30")
-        assertGone("Nenhuma noite por enquanto.")
+        assertGone("Nenhuma noite por enquanto")
     }
 
     @Test

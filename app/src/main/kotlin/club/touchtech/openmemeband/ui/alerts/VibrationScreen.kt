@@ -38,12 +38,14 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
+import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Delete
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -112,12 +114,12 @@ fun VibrationScreen() {
         PushedScreen(stringResource(R.string.vib_title), onBack = { navigator.back() }, subtitle = stringResource(if (saving) R.string.vib_saving else R.string.stored_on_band)) {
             item(key = "intro") { Footnote(stringResource(R.string.vib_intro)) }
             if (s == null) {
-                item(key = "state") { StateCard { NoListRow(connected, status, vm::refresh) } }
+                item(key = "state") { BandCard(null, where = null) { NoListRow(connected, status, vm::refresh) } }
             } else {
                 item(key = "events") {
                     RowGroup {
                         s.assignments.forEach { a ->
-                            row { ListRow(eventName(a.eventType), patternName(a.patternId, s), enabled = !saving, onClick = { choosing = a.eventType }, trailing = { Chevron() }) }
+                            row { ListRow(eventName(a.eventType), patternName(a.patternId, s), enabled = !saving, onClick = { choosing = a.eventType }, trailing = { Chevron(on = !saving) }) }
                         }
                     }
                 }
@@ -131,7 +133,7 @@ fun VibrationScreen() {
                 }
                 item(key = "list") {
                     if (listed.isEmpty()) {
-                        Footnote(stringResource(R.string.vib_none))
+                        EmptyCard(stringResource(R.string.vib_none), stringResource(R.string.vib_none_sub))
                     } else {
                         RowGroup {
                             listed.forEach { v ->
@@ -143,7 +145,7 @@ fun VibrationScreen() {
                                         onClick = { opened = v.key },
                                         trailing = {
                                             if (v.rhythm != null && !largeText) RhythmBar(v.rhythm, Modifier.size(72.dp, 24.dp))
-                                            Chevron()
+                                            Chevron(on = !saving)
                                         },
                                     )
                                 }
