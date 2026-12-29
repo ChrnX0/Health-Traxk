@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.content.Context
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.ActiveCalc
 import club.touchtech.openmemeband.health.DailyMeasures
 import club.touchtech.openmemeband.health.DiscoveryHistory
@@ -33,6 +34,7 @@ import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.nightIsOver
 import club.touchtech.openmemeband.health.omronSource
+import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.health.recorded
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.sleeps
@@ -63,7 +65,6 @@ import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
-import club.touchtech.openmemeband.ui.pressure.pressure
 import club.touchtech.openmemeband.ui.settings.Reach
 import club.touchtech.openmemeband.ui.settings.TOGETHER
 import club.touchtech.openmemeband.ui.settings.choices
@@ -79,14 +80,19 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
-/** What the user says or sets outside of the store and that changes an answer of the overview. */
+/** What changes an answer of the overview and isn't among the changes of the store: what the user says or sets, and what is copied from other apps. */
 internal object OverviewChanges {
     private val said = listOf(
         WellbeingStore.changes, StrengthLogStore.changes, SportZonesStore.changes, FirmwareAnswersStore.changes, GuidancePrefs.changes, ReadinessFeedbackStore.changes,
     )
-    val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }
-    val now: Long get() = said.sumOf { it.value } + UsualChanges.now
+
+    private fun others(context: Context) = context.features.health.others.state
+
+    fun flow(context: Context): Flow<Long> = combine(said + UsualChanges.flow + others(context).map { it.version }) { it.sum() }.distinctUntilChanged()
+    fun now(context: Context): Long = said.sumOf { it.value } + UsualChanges.now + others(context).value.version
 }
 
 /**
@@ -120,7 +126,7 @@ internal class HealthFacts(
     companion object {
         /** Kept until something new is stored: the tab and the page of each area ask for the same. [weight] is the one that counts now. Call off the main thread. */
         fun read(context: Context, store: HealthStore, weight: Weighing?, maxHeartRate: Int?, today: LocalDate, zone: ZoneId): HealthFacts {
-            val says = listOf(OverviewChanges.now, MyAirSyncer.readWhole(context), Period.firstDayOfWeek())
+            val says = listOf(OverviewChanges.now(context), MyAirSyncer.readWhole(context), Period.firstDayOfWeek())
             return store.kept(listOf("overview", today, zone, weight, maxHeartRate, says)) { FactsReader(context, store, weight, maxHeartRate, today, zone).read() }
         }
     }
@@ -183,7 +189,7 @@ private class FactsReader(
         val sleeps = store.sleeps(start(first.minusDays(2)), start(today.plusDays(1)))
         val slept = store.whole(sleeps.byDay(zone).filter { it.date in first..today })
         val scores = slept.mapValues { (_, night) -> SleepScores.of(night.session, night.stages, sleeps) }
-        val readiness = ReadinessCalc.days(store, days.map(LocalDate::ofEpochDay), zone, sleepScores = scores, history = history)
+        val readiness = ReadinessCalc.days(store, days.map(LocalDate::ofEpochDay), zone, history = history)
         return listOf(
             own(HealthNumbers["sleep_score"], scores.entries.mapNotNull { (day, score) -> score?.let { day.toEpochDay() to it.value.toDouble() } }.toMap()),
             own(HealthNumbers["readiness"], readiness.mapNotNull { day -> day.score?.let { day.date.toEpochDay() to it.value.toDouble() } }.toMap()),

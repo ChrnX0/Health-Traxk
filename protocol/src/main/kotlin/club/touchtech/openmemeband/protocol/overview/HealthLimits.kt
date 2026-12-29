@@ -100,7 +100,7 @@ public object HealthLimits {
     /** The use of a CPAP that counts as regular: four hours or more on seven nights in ten, of thirty in a row (American Thoracic Society 2013, https://doi.org/10.1164/rccm.201307-1282ST). */
     public const val CPAP_MINUTES: Int = 4 * 60
     public const val CPAP_NIGHTS: Int = 30
-    private const val CPAP_TENTHS = 7
+    public const val CPAP_TENTHS: Int = 7
 
     /** Fewer nights since the first one say nothing of a month. */
     public const val MIN_CPAP_NIGHTS: Int = 14

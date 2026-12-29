@@ -148,7 +148,7 @@ object OmbShapes {
 // ------------------------------------------------------------------ Screens
 
 /**
- * A tab root (Today, Trends, Workouts, Band): a lazy column under the status bar, with the
+ * A tab root (Today, Trends, Health, Workouts, Band): a lazy column under the status bar, with the
  * designs' 16 dp side gutter. The tab's own header is the first item.
  */
 @Composable

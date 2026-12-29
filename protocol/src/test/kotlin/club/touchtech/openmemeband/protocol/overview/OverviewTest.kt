@@ -288,9 +288,21 @@ class OverviewTest {
         assertEquals("steps", Overview.of(today, numbers).area(HealthArea.MOVEMENT).lead?.kind?.key)
         val oxygen = Overview.of(today, listOf(known("cpap_use") { 300 }, known("spo2") { 85 })).area(HealthArea.BREATHING)
         assertEquals("spo2" to State.ATTENTION, oxygen.lead?.kind?.key to oxygen.state)
-        // A limit whose number isn't there leaves the area to the one that speaks for it.
+        // The weeks of another number would stand beside the figure of this one.
         val alone = Overview.of(today, listOf(known("spo2") { 96 }), standings = listOf(Standing.Cpap(0, 30, 0, Place.MISSED))).area(HealthArea.BREATHING)
-        assertEquals("spo2", alone.lead?.kind?.key)
+        assertNull(alone.lead)
+    }
+
+    @Test
+    fun `beside what can't wait stands the same number, or none`() {
+        val numbers = listOf("skin_temp", "body_temp", "glucose", "diastolic", "systolic", "readiness", "stress").map { key -> known(key) { 90 } }
+        val alert = NightSentinel.Alert(listOf(NightSentinel.Night(today, 3.5, emptyList())), today)
+        fun lead(urgent: Urgent, known: List<Known> = numbers) = Overview.of(today, known, urgent = listOf(urgent)).area(urgent.area).lead?.kind?.key
+        assertEquals("systolic", lead(Urgent.Pressure(1_000, 190.0, 100.0, null)))
+        assertEquals("body_temp", lead(Urgent.Fever(1_000, 38.5, null)))
+        assertEquals("glucose", lead(Urgent.Glucose(1_000, 50.0, low = true, null)))
+        assertNull(lead(Urgent.Night(alert)), "it is of several signals together")
+        assertNull(lead(Urgent.Fever(1_000, 38.5, null), numbers.filter { it.kind.key != "body_temp" }))
     }
 
     @Test

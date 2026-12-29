@@ -110,7 +110,6 @@
     <string name="ov_less_in">%1$s less in %2$s.</string>
     <string name="ov_alike">No difference worth noticing from the 4\u00A0weeks before.</string>
     <string name="ov_unknown">The days vary too much to tell whether it changed.</string>
-    <string name="ov_against">Against the 4\u00A0weeks before.</string>
 
     <!-- What every adult is advised -->
     <string name="ov_advice">What every adult is advised</string>
@@ -144,26 +143,31 @@
     <string name="ov_said_not_sure">What was measured isn’t enough to be sure.</string>
     <string name="ov_said_steady">Nothing clearly changed against the 4\u00A0weeks before.</string>
     <string name="ov_said_learning">Each number below already shows what was measured.</string>
-    <string name="ov_mean_of">Average of %1$s.</string>
-    <string name="ov_on_days">On %1$d of the last %2$s.</string>
+    <string name="ov_mean_of">Average of %1$s</string>
     <string name="ov_limit">Dashed line: %1$s</string>
-    <string name="ov_others">In other apps</string>
+    <string name="ov_others">From other sources</string>
     <string name="ov_old">Last record</string>
+    <string name="ov_lacking">Still without data</string>
+    <string name="ov_lacking_sub">Each one comes in by itself as soon as a device or another app sends it.</string>
+    <plurals name="count_symptoms">
+        <item quantity="one">%1$d\u00A0symptom</item>
+        <item quantity="other">%1$d\u00A0symptoms</item>
+    </plurals>
     <string name="ov_more">More on this</string>
     <string name="ov_from_diary">From your diary</string>
     <string name="ov_from_app">From this app</string>
     <string name="ov_links">More analysis</string>
 
     <!-- What brings the data of a part that has none -->
-    <string name="ov_bring_sleep">Sleep with the band</string>
-    <string name="ov_bring_wear">Wear the band day and night</string>
-    <string name="ov_bring_pressure">Measure at home with a monitor</string>
-    <string name="ov_bring_breathing">Sleep with the band, or bring in the CPAP</string>
-    <string name="ov_bring_movement">Wear the band during the day</string>
-    <string name="ov_bring_fitness">Record a workout</string>
-    <string name="ov_bring_body">Step on a scale or type your weight</string>
-    <string name="ov_bring_other">Bring it from another app through Health Connect</string>
-    <string name="ov_bring_mind">Answer the app’s morning check-in</string>
+    <string name="ov_bring_sleep">Sleep with the band.</string>
+    <string name="ov_bring_wear">Wear the band day and night.</string>
+    <string name="ov_bring_pressure">Measure at home with a monitor.</string>
+    <string name="ov_bring_breathing">Sleep with the band, or bring in the CPAP.</string>
+    <string name="ov_bring_movement">Wear the band during the day.</string>
+    <string name="ov_bring_fitness">Record a workout.</string>
+    <string name="ov_bring_body">Step on a scale or type your weight.</string>
+    <string name="ov_bring_other">Bring it from another app through Health Connect.</string>
+    <string name="ov_bring_mind">Answer the app’s morning check-in.</string>
 
     <!-- How it is worked out -->
     <string name="ov_how_all">This page puts together all that the app has: the band, the scale, the blood pressure monitor, the CPAP, what you write, and what other apps send through Health Connect. A new kind of data finds its part by itself.</string>
@@ -171,6 +175,13 @@
     <string name="ov_how_attention">A part needs attention when something is surely below what is recommended to every adult, or when a measurement can’t wait.</string>
     <string name="ov_how_mean">The averages take every day that was measured in the last 4\u00A0weeks, and today only once it’s over where a number adds up all day.</string>
     <string name="ov_how_change">What changed is held against the 4\u00A0weeks before, work days against work days and days off against days off, without the days you marked as unusual. Each period needs at least %1$s.</string>
+    <string name="ov_how_drawing">Each drawing has the days of the last 8\u00A0weeks. The light ground marks the last 4, and the solid line is the average.</string>
+    <string name="ov_how_sleep">The American Academy of Sleep Medicine advises adults to sleep 7\u00A0hours or more a night (Watson and colleagues, 2015).</string>
+    <string name="ov_how_resting">Awake and at rest, 50\u00A0to\u00A099\u00A0bpm is normal in an adult (Brazilian Society of Cardiology, 2022). While asleep the heart beats more slowly, so only the upper limit counts here.</string>
+    <string name="ov_how_oxygen">In 350\u00A0healthy people, oxygen while asleep was 96.5%% on average (Gries and Brooks, 1996). The band is no medical oximeter, so the app only speaks up when the average is surely below 90%%.</string>
+    <string name="ov_how_cpap">Regular use, 4\u00A0hours or more in 7\u00A0of 10\u00A0nights, is what the health system of the United States asks of those who use a CPAP (American Thoracic Society, 2013).</string>
+    <string name="ov_how_fever">A fever here is 37.8\u00A0°C or more, the limit for the armpit.</string>
+    <string name="ov_how_glucose">The limits of the glucose, 54 and 250\u00A0mg/dL, are those of the American Diabetes Association (2026).</string>
     <string name="ov_how_score">There is no single score for your health: no study shows how much a night weighs beside a blood pressure.</string>
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
 </resources>

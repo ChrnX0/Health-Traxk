@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.ui.settings.otherAppName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.asNote
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.insideText
@@ -187,7 +188,7 @@ internal fun sourceName(kind: NumberKind, source: String?, app: String?): String
 /** What the own scale and monitor measure, together with other apps or typed by the person. */
 private val OF_OWN_DEVICES = setOf("weight", "body_fat", "bmr", "systolic", "diastolic")
 private val OF_CPAP = setOf("cpap_use", "cpap_events")
-private val OF_DIARY = setOf("rating", "energy", "mood", "symptoms")
+private val OF_DIARY = setOf("rating", "energy", "symptoms")
 private const val DAY_MINUTES = 24 * 60
 
 /** Days, or nights where the number is one of the night. */
@@ -491,8 +492,7 @@ internal fun NumberView.figure(): String? = value?.let { numberText(kind, it, so
 internal fun Known.told(): Told {
     val last = newest ?: return Told(null, numberName(kind))
     val day = LocalDate.ofEpochDay(last.day)
-    val today = day == club.touchtech.openmemeband.ui.today.currentDate()
-    val line = if (today) stringResource(R.string.ov_line_so_far, numberName(kind)) else stringResource(R.string.today_sub, numberName(kind), dayName(day, inside = true))
+    val line = if (day == currentDate()) stringResource(R.string.ov_line_so_far, numberName(kind)) else stringResource(R.string.today_sub, numberName(kind), dayName(day, inside = true))
     return Told(numberText(kind, last.value, source), line)
 }
 
@@ -518,13 +518,34 @@ private fun line(standing: Standing): Int = when (standing) {
     is Standing.Oxygen -> R.string.ov_line_oxygen
 }
 
-/** What a number says under its drawing: what it is an average of, and whether it changed. A single sentence goes without its period. */
+/** Under a figure: who measured it and what it is of, "Pulseira · média de 26 noites". [period] are the days that the average of a pressure is of. */
 @Composable
-internal fun NumberView.sentences(): String {
+internal fun NumberView.origin(period: HomePressure.Period? = null): String {
+    val name = sourceName(kind, source, newest?.app)
     val of = when (kind.told) {
-        NumberKind.Told.AVERAGE -> stringResource(R.string.ov_mean_of, daysOf(kind, known))
-        NumberKind.Told.DAYS -> stringResource(R.string.ov_on_days, known, counted(R.plurals.count_days, wanted))
-        NumberKind.Told.LATEST -> null
+        NumberKind.Told.AVERAGE -> {
+            val measured = period?.all?.let { stringResource(R.string.occ_times_in_days, counted(R.plurals.count_measured, it.readings), counted(R.plurals.count_days, period.days)) }
+            stringResource(R.string.ov_mean_of, measured ?: daysOf(kind, known))
+        }
+        NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
+        NumberKind.Told.LATEST -> newest?.let { dayName(LocalDate.ofEpochDay(it.day), inside = true) }
     }
-    return (listOfNotNull(of) + change?.let { changeSentences(it) }.orEmpty()).asNote()
+    return if (of == null) name else stringResource(R.string.today_sub, name, of.insideText())
+}
+
+/** The same of one that has no day in the four weeks that counts. */
+@Composable
+internal fun Known.origin(): String {
+    val name = sourceName(kind, source, newest?.app)
+    val day = newest?.let { LocalDate.ofEpochDay(it.day) } ?: return name
+    return if (day == currentDate()) stringResource(R.string.ov_line_so_far, name) else stringResource(R.string.today_sub, name, dayName(day, inside = true))
+}
+
+/** What a single day has of a number: "7h 12m", or "2 avisos" of one that is told by its days. */
+@Composable
+internal fun ofDay(kind: NumberKind, value: Double, source: String?): String = when {
+    kind.told != NumberKind.Told.DAYS -> numberText(kind, value, source)
+    kind.key == "symptoms" -> counted(R.plurals.count_symptoms, value.roundToInt())
+    kind.key == "planned" -> counted(R.plurals.count_workouts, value.roundToInt())
+    else -> counted(R.plurals.count_warnings, value.roundToInt())
 }

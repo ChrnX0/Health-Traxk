@@ -173,19 +173,30 @@ public data class AreaView(
     /** The reason that tells the area at first sight, where one does: a limit that decides nothing, or that nobody can tell of yet, doesn't. */
     val foremost: Reason? get() = reasons.firstOrNull { it !is Reason.Limit || it.standing.decides && it.standing.place != Place.UNKNOWN }
 
-    /** The number to show for the area: the one that [foremost] is about or, without any, the one that speaks for it. */
+    /**
+     * The number to show for the area: the one that [foremost] is about or, without any, the one that speaks for it. Null where there is none that says the same:
+     * the weeks of the time asleep tell nothing beside a fever.
+     */
     val lead: NumberView? get() {
         val key = when (val first = foremost) {
+            null -> return numbers.firstOrNull()
             is Reason.Changed -> first.change.kind.key
             is Reason.Limit -> when (first.standing) {
+                is Standing.Sleep -> "sleep"
                 is Standing.Activity, is Standing.Strength -> "active"
+                is Standing.Pressure -> "systolic"
                 is Standing.Cpap -> "cpap_use"
-                // Of the number that speaks for the area anyway.
-                is Standing.Sleep, is Standing.RestingHr, is Standing.Oxygen, is Standing.Pressure -> null
+                is Standing.RestingHr -> "resting_hr"
+                is Standing.Oxygen -> "spo2"
             }
-            is Reason.Now, null -> null
+            is Reason.Now -> when (first.urgent) {
+                is Urgent.Night -> null
+                is Urgent.Pressure -> "systolic"
+                is Urgent.Fever -> "body_temp"
+                is Urgent.Glucose -> "glucose"
+            }
         }
-        return numbers.firstOrNull { it.kind.key == key } ?: numbers.firstOrNull()
+        return numbers.firstOrNull { it.kind.key == key }
     }
 }
 
