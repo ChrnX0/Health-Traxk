@@ -533,6 +533,15 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     10. Voltar para perto do celular e abrir o Traxk: as séries entram em **Registro de força**. Depois de **Encerrar** no pulso, a lista de lá já é a da sessão seguinte da rotina, mesmo sem o celular.
     11. Rolar a lista de exercícios até o fim e tocar em **Mais exercícios** (aparece com mais de 12): os outros entram embaixo, e a lista não volta ao começo.
     12. Em **Humor**, tocar bem em cima de uma bolinha colorida: a anotação precisa sair.
+  - Contagem de repetições no pulso (Traxk 0.3.0), medida só em gravações de outras pessoas ([contagem-de-repeticoes.md](contagem-de-repeticoes.md)). Atualizar o Traxk em **Mostradores e apps** e, depois do treino, exportar o diagnóstico: o registro diz, série a série, quantas leituras por segundo chegaram, por que parou de contar e a diferença para o confirmado.
+    1. Numa série de 10 de um exercício fácil: o número grande aparece em 3 ou 4 repetições, fica inteiro na tela e verde na meta, e a pulseira vibra uma vez ao parar.
+    2. Em vários exercícios, anotar o que o pulso contou e o que foi feito de verdade.
+    3. Tocar em qualquer ponto da página do número: aparecem os botões.
+    4. Começar a série antes de o descanso acabar.
+    5. Com o pulso abaixado ou a tela apagada no meio da série, ver se a conta continua.
+    6. Um treino inteiro: anotar quanta bateria gastou.
+    7. Desligar **Contar repetições no pulso**: a página volta a ser como antes.
+    8. Fazer um exercício com o braço parado (cadeira extensora): não pode aparecer conta inventada.
   - Miniapp TV (`omb-tv.rpk`), visto só com uma pulseira e uma TV de mentira (`TvRemoteScreenTest`, `bandapp/tv/test`). Pela tela **Controle → O que ela leva → TV pelo pulso**, com uma TV que tenha Google TV ou Android TV:
     1. **Parear uma TV**: a TV aparece na lista, mostra o código em poucos segundos e, com ele digitado, fica pareada. Se ela não aparecer, digitar o endereço.
     2. Instalar o app TV pela mesma página e abrir no pulso: o nome da TV aparece entre as teclas. Anotar quantos segundos leva.
@@ -544,7 +553,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     8. Tocar com o celular longe ou fora do Wi-Fi: vibra longo e diz por quê. Ao voltar, nenhum desses toques pode chegar à TV.
     9. Ficar 30 s sem tocar: a tela apaga. Anotar se o toque que a acende vira tecla e em que tela a pulseira volta.
     10. Conferir os textos que nunca foram vistos no pulso: nomes compridos de TV, "Wi-Fi" no fim de uma linha e os avisos de duas linhas.
-  - Textos inteiros nos apps da pulseira (Navegação 0.8.1, Códigos QR 0.3.1 e Traxk 0.2.0). O lugar de cada texto foi calculado com as letras da 3.2.7 e nunca visto no pulso. Atualizar os três em **Mostradores e apps** e conferir:
+  - Textos inteiros nos apps da pulseira (Navegação 0.8.1, Códigos QR 0.3.1 e Traxk 0.3.0). O lugar de cada texto foi calculado com as letras da 3.2.7 e nunca visto no pulso. Atualizar os três em **Mostradores e apps** e conferir:
     1. Uma rota com instrução comprida, com o celular perto e depois longe: ela aparece inteira, e a chegada fica entre os pontos.
     2. Um código com nome de mais de 14 letras, na lista e aberto.
     3. Um código de barras de 20 números, ou de 10 letras, num leitor de verdade: as barras saem com o dobro da grossura de antes.

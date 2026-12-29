@@ -64,7 +64,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
         item {
             Told(
                 R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_cpap,
-                R.string.hc_privacy_here_tv, R.string.hc_privacy_here_written, R.string.hc_privacy_here_moments, R.string.hc_privacy_here_home_tests, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
+                R.string.hc_privacy_here_tv, R.string.hc_privacy_here_count, R.string.hc_privacy_here_written, R.string.hc_privacy_here_moments, R.string.hc_privacy_here_home_tests, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
             ) {
                 BodyNote(stringResource(R.string.hc_privacy_here_update, stringResource(R.string.tab_control), stringResource(R.string.upd_section)))
             }

@@ -347,7 +347,7 @@ class OurBandAppsTest {
     fun `an app of ours is answered though the band never sent its list of apps`() = runTest {
         val store = HealthStore(context)
         val link = link()
-        TraxkBandApp(context, link, backgroundScope, store, MutableSharedFlow(), StandardTestDispatcher(testScheduler)) {}
+        TraxkBandApp(context, link, backgroundScope, store, MutableSharedFlow(), MutableStateFlow(true), {}, StandardTestDispatcher(testScheduler)) {}
         link.starts(TraxkBandApp.APP)
         link.says(TraxkBandApp.APP, """{"t":"hello","v":1}""")
         runCurrent()

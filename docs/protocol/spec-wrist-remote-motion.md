@@ -60,7 +60,7 @@ All of it with sport 810, by the developers of Gadgetbridge and those who tried 
 - **The keys have no names**, and a key that did nothing looks as one that did.
 - **It ends with the link**, in the middle of a film.
 
-A quick app of our own has none of these: see [controle-da-tv.md](../controle-da-tv.md) for the TV remote made with one.
+A quick app of our own has none of these: see [controle-da-tv.md](../controle-da-tv.md) for the TV remote made with one, and [contagem-de-repeticoes.md](../contagem-de-repeticoes.md) for what Traxk does with the motion.
 
 ## 6. Motion without a workout
 
@@ -68,6 +68,7 @@ A quick app reads the accelerometer by itself (`system.sensor`, named in its man
 
 - `sensor.subscribeAccelerometer({interval, callback, fail})` gives `{x, y, z}`; `interval` is `game` (about 20 ms), `ui` (60 ms) or `normal` (200 ms). [Xiaomi's documentation](https://iot.mi.com/vela/quickapp/zh/features/system/sensor.html) lists the Band 10 among those that have it, and the function is in the program of 3.2.7.
 - It was seen working on a Band 10, with the screen kept on ([MiBand-DevBox](https://github.com/Sucharek233/MiBand-DevBox/blob/master/docs/qjs/sensors.md)).
+- **There is one place for who listens**, for all the apps and pages. In the Band 10's emulator, a request made while it is taken does nothing and calls no `fail`; giving it up takes a moment, and takes with it a request made right after; and a page that is covered goes on getting its readings ([MiBandBox](https://github.com/lkjhg10576/MiBandBox)). So whoever asks has to see that the readings come, and ask again when they don't. Nobody has told whether the real band does the same.
 - Compass, light and steps have a name in the program too, and no sensor behind it.
 
 ## 7. Open questions

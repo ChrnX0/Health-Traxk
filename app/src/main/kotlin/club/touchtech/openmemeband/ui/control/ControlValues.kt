@@ -223,6 +223,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.TODAY_CLASSIC -> R.string.day_set_classic
     PhoneSettings.TODAY_LIST -> R.string.day_set_list
     PhoneSettings.TODAY_TONE -> R.string.day_set_tone
+    PhoneSettings.COUNT_REPS -> R.string.traxk_count_title
     PhoneSettings.moment(MomentSource.CALENDAR) -> R.string.movers_compare_calendar
     PhoneSettings.moment(MomentSource.CALLS) -> R.string.movers_compare_calls
     PhoneSettings.moment(MomentSource.MESSAGES) -> R.string.movers_compare_messages
