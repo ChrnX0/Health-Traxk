@@ -187,6 +187,12 @@ fun Context.openListenerSettings() {
     }
 }
 
+/** The app's own switch for seeing what apps are used, where the system opens it, else the list of apps. */
+fun Context.openUsageSettings() {
+    val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", packageName, null))
+    if (runCatching { startActivity(own) }.isFailure) openSafely(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+}
+
 /** A minute of the day in the phone's short time format ("23:00", "11:00 PM"). */
 @Composable
 fun clockText(minuteOfDay: Int): String =

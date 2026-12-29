@@ -25,6 +25,9 @@ internal class HeartLife private constructor(
     /** What each was last called, where it is its name that tells it apart. */
     val names: Map<LifeThing, String> get() = life.names
 
+    /** How many minutes apart the pulse is read, 0 while it never was. */
+    val every: Int get() = pulse.every
+
     /** How the pulse goes from an hour before one of them to an hour after. */
     fun course(thing: LifeThing): HeartMovers.Course = HeartMovers.course(pulse, life.things.getValue(thing), unusual, calendar)
 

@@ -50,8 +50,7 @@ class MomentNotes internal constructor(
 
     fun start(moments: Flow<Set<MomentSource>>) {
         scope.launch(Dispatchers.IO) {
-            // Without its message, which could tell more than what went wrong.
-            for (work in queue) runCatching { work() }.onFailure { LogBook.w("What goes on around the person wasn't noted: ${it.javaClass.simpleName}") }
+            for (work in queue) runCatching { work() }.onFailure { unnoted(it) }
         }
         scope.launch {
             moments.distinctUntilChanged().collect {
@@ -60,6 +59,14 @@ class MomentNotes internal constructor(
             }
         }
     }
+
+    /** Looks at what Android has to tell. Nothing that goes wrong here may keep the rest of the app from being told. */
+    fun look(at: MomentNotes.() -> Unit) {
+        runCatching { at() }.onFailure { unnoted(it) }
+    }
+
+    /** Without its message, which could hold a name. */
+    private fun unnoted(error: Throwable) = LogBook.w("What goes on around the person wasn't noted: ${error.javaClass.simpleName}")
 
     private fun now() = clock() / 1000
 

@@ -169,6 +169,7 @@
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
+    <string name="hc_privacy_here_moments">O que acontece no seu dia, para comparar com o seu batimento: quem mandou mensagem ou ligou por um app, os artistas que você ouviu, os apps na tela e os lugares onde você ficou. O texto das mensagens não é guardado. A agenda, as chamadas e os contatos do celular são lidos lá, sem cópia aqui. Nada disso entra nos backups, na troca de celular nem nas consultas à IA.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
     <string name="hc_privacy_here_nobody">O app não tem servidor, cadastro nem anúncios. Quem o faz não recebe nada disso.</string>
@@ -184,6 +185,7 @@
     <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
     <string name="hc_privacy_out_cpap">O e-mail e a senha dela, só para a ResMed, para ler as noites do seu CPAP.</string>
     <string name="hc_privacy_out_share">Passos, batimentos, sono ou treinos, só para ler, com uma chave que vence e que você pode cancelar.</string>
+    <string name="hc_privacy_out_map">Onde fica um lugar, sem o nome dele, para o app de mapas do celular.</string>
     <string name="hc_privacy_out_files_title">Arquivos que você salva ou compartilha</string>
     <string name="hc_privacy_out_files">Backups e exportações saem sem senha: quem receber o arquivo pode ler.</string>
     <string name="hc_privacy_erase_title">Para apagar</string>
@@ -191,6 +193,7 @@
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
     <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
     <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página e, com a Conexão Saúde ligada, sai de lá também.</string>
+    <string name="hc_privacy_erase_moments">As mensagens, chamadas de apps, músicas, apps e lugares anotados: na página %1$s, toque em “%2$s”. Para uma pessoa, um artista, um app ou um lugar só, toque em “%3$s” na página dele.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
     <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, no Google Drive ou no app que recebeu. Da Conexão Saúde, o app retira o sono e os treinos quando você os apaga aqui e pede isso.</string>
 </resources>

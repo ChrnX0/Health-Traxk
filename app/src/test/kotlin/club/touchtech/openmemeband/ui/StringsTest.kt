@@ -35,6 +35,8 @@ class StringsTest {
             "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
             "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value",
             "wstory_too_few_why", "effort_bars_spoken", "light_evening", "light_rhythm_hours", "light_rhythm_few", "light_how_names", "cpap_points",
+            // Of the five that are needed.
+            "movers_days_of",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
             // The most that a goal can be.

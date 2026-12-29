@@ -303,7 +303,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
-            runCatching { shade()?.let(moments::onShade) }.onFailure { LogBook.w("Not looked at for the pulse", it) }
+            moments.look { shade()?.let { onShade(it) } }
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
             settingsRead()
             runCatching { shade()?.let(calls::onShade) }.onFailure { LogBook.w("The calls of other apps went unseen", it) }

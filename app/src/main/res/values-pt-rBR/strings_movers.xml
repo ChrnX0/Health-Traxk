@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O que anda junto com o batimento desta pessoa. Nunca dizer que uma coisa causa a outra: só que vêm juntas. -->
+    <string name="movers_title">O que mexe com o seu coração</string>
+    <string name="movers_loading">Comparando os seus dias…</string>
+
+    <!-- A resposta -->
+    <plurals name="movers_faster">
+        <item quantity="one">%1$d\u00A0coisa acelera o seu coração</item>
+        <item quantity="many">%1$d\u00A0coisas aceleram o seu coração</item>
+        <item quantity="other">%1$d\u00A0coisas aceleram o seu coração</item>
+    </plurals>
+    <plurals name="movers_calmer">
+        <item quantity="one">%1$d\u00A0coisa acalma o seu coração</item>
+        <item quantity="many">%1$d\u00A0coisas acalmam o seu coração</item>
+        <item quantity="other">%1$d\u00A0coisas acalmam o seu coração</item>
+    </plurals>
+    <!-- Depois de "3 coisas aceleram o seu coração e". -->
+    <plurals name="movers_and_calmer">
+        <item quantity="one">%1$d\u00A0acalma</item>
+        <item quantity="many">%1$d\u00A0acalmam</item>
+        <item quantity="other">%1$d\u00A0acalmam</item>
+    </plurals>
+    <string name="movers_both">%1$s e %2$s</string>
+    <string name="movers_none_told">Nenhuma diferença confirmada até agora</string>
+    <plurals name="movers_compared">
+        <item quantity="one">%1$,d\u00A0coisa comparada com a mesma hora de outros dias, já sem o efeito dos passos</item>
+        <item quantity="many">%1$,d\u00A0coisas comparadas com a mesma hora de outros dias, já sem o efeito dos passos</item>
+        <item quantity="other">%1$,d\u00A0coisas comparadas com a mesma hora de outros dias, já sem o efeito dos passos</item>
+    </plurals>
+    <string name="movers_none_on">Nenhuma fonte ligada</string>
+    <string name="movers_none_on_sub">Ligue abaixo o que pode ser comparado com o seu batimento.</string>
+    <string name="movers_no_pulse">Ainda sem batimento para comparar</string>
+    <string name="movers_no_pulse_sub">Use a pulseira durante o dia. O que acontece nele já está sendo anotado.</string>
+    <string name="movers_open">Ainda não dá para dizer</string>
+    <string name="movers_need">Cada coisa precisa acontecer em 5\u00A0dias, e é comparada com outros 5\u00A0dias parecidos sem ela.</string>
+    <plurals name="movers_access">
+        <item quantity="one">%1$d\u00A0fonte ainda precisa de acesso</item>
+        <item quantity="many">%1$d\u00A0fontes ainda precisam de acesso</item>
+        <item quantity="other">%1$d\u00A0fontes ainda precisam de acesso</item>
+    </plurals>
+
+    <!-- As listas -->
+    <string name="movers_speeds">Acelera</string>
+    <string name="movers_calms">Acalma</string>
+    <string name="movers_same">Não muda</string>
+    <string name="movers_scale">Zero é o seu normal nessa hora. A barra mostra onde a diferença deve estar.</string>
+    <string name="movers_days_of">%1$d\u00A0de\u00A0%2$d\u00A0dias</string>
+    <string name="movers_always">quase todo dia nessa hora</string>
+    <string name="movers_seldom">A pulseira mede o batimento a cada %1$d\u00A0min. Com uma medição por minuto, diferenças pequenas aparecem em menos dias, mas é o que mais gasta bateria.</string>
+    <string name="movers_latest">Últimos momentos</string>
+    <string name="movers_latest_note">Cada um é uma vez só, e pode ser acaso.</string>
+    <string name="movers_all">Tudo o que foi comparado</string>
+    <string name="movers_all_sub">%1$,d\u00A0sem diferença e %2$,d\u00A0ainda sem resposta</string>
+    <string name="movers_topic_all">Tudo</string>
+    <string name="movers_topic_events">Compromissos</string>
+    <string name="movers_topic_people">Pessoas</string>
+    <string name="movers_topic_apps">Apps</string>
+    <string name="movers_topic_places">Lugares</string>
+    <string name="movers_topic_music">Músicas</string>
+
+    <!-- Como cada coisa se chama -->
+    <string name="movers_all_meetings">Compromissos da agenda</string>
+    <string name="movers_all_calls">Chamadas</string>
+    <string name="movers_all_messages">Mensagens recebidas</string>
+    <string name="movers_all_music">Ouvir música</string>
+    <string name="movers_all_out">Estar fora de casa</string>
+    <string name="movers_kind_meeting">Compromisso</string>
+    <string name="movers_kind_met">Com você num compromisso</string>
+    <string name="movers_kind_called">Ao telefone</string>
+    <string name="movers_kind_wrote">Quando manda mensagem</string>
+    <string name="movers_kind_chat">Grupo de mensagens</string>
+    <string name="movers_kind_person">Pessoa</string>
+    <string name="movers_kind_app">App</string>
+    <string name="movers_kind_place">Lugar</string>
+    <string name="movers_kind_artist">Música</string>
+    <string name="movers_place_hours">Lugar das %1$s às %2$s</string>
+
+    <!-- De onde vem -->
+    <string name="movers_sources">De onde vem</string>
+    <string name="movers_source_calendar">Agenda</string>
+    <string name="movers_source_calendar_sub">Compromissos com hora marcada e os convidados, do último ano</string>
+    <string name="movers_source_calls">Chamadas</string>
+    <string name="movers_source_calls_sub">Do telefone, no último ano, e de apps como o WhatsApp</string>
+    <string name="movers_source_messages">Mensagens</string>
+    <string name="movers_source_messages_sub">Quem escreveu e quando, sem guardar o texto</string>
+    <string name="movers_source_music">Músicas</string>
+    <string name="movers_source_music_sub">O artista e a hora, de qualquer app</string>
+    <string name="movers_source_apps">Apps na tela</string>
+    <string name="movers_source_apps_sub">Qual app e por quanto tempo</string>
+    <string name="movers_source_places">Lugares</string>
+    <string name="movers_source_places_sub">Onde você fica 20\u00A0minutos ou mais</string>
+    <string name="movers_missing_calendar">Falta permitir a agenda.</string>
+    <string name="movers_missing_calls">Falta permitir o registro de chamadas.</string>
+    <string name="movers_missing_notices">Falta permitir o acesso às notificações.</string>
+    <string name="movers_missing_apps">Falta permitir o acesso ao uso dos apps.</string>
+    <string name="movers_missing_places">Falta permitir a localização o tempo todo.</string>
+    <string name="movers_noted">Anotado desde %1$s: %2$s</string>
+    <plurals name="movers_noted_messages">
+        <item quantity="one">%1$,d\u00A0mensagem</item>
+        <item quantity="many">%1$,d\u00A0mensagens</item>
+        <item quantity="other">%1$,d\u00A0mensagens</item>
+    </plurals>
+    <plurals name="movers_noted_calls">
+        <item quantity="one">%1$,d\u00A0chamada de app</item>
+        <item quantity="many">%1$,d\u00A0chamadas de apps</item>
+        <item quantity="other">%1$,d\u00A0chamadas de apps</item>
+    </plurals>
+    <plurals name="movers_noted_music">
+        <item quantity="one">%1$,d\u00A0vez com música</item>
+        <item quantity="many">%1$,d\u00A0vezes com música</item>
+        <item quantity="other">%1$,d\u00A0vezes com música</item>
+    </plurals>
+    <plurals name="movers_noted_apps">
+        <item quantity="one">%1$,d\u00A0uso de apps</item>
+        <item quantity="many">%1$,d\u00A0usos de apps</item>
+        <item quantity="other">%1$,d\u00A0usos de apps</item>
+    </plurals>
+    <plurals name="movers_noted_places">
+        <item quantity="one">%1$,d\u00A0parada num lugar</item>
+        <item quantity="many">%1$,d\u00A0paradas em lugares</item>
+        <item quantity="other">%1$,d\u00A0paradas em lugares</item>
+    </plurals>
+    <string name="movers_left_out">Deixados de fora</string>
+    <string name="movers_privacy">Nomes, lugares e compromissos ficam só neste celular. Não vão para a internet, para o backup nem para a IA.</string>
+    <string name="movers_erase">Apagar o que foi anotado</string>
+    <string name="movers_erase_q">Apagar as mensagens, as chamadas de apps, as músicas, os apps e os lugares anotados até agora? A agenda e as chamadas do telefone continuam no Android.</string>
+
+    <!-- Como funciona -->
+    <string name="movers_how_compared">Cada momento é comparado com a mesma hora dos dias em volta, até 6\u00A0semanas antes ou depois, sem aquela coisa. Folga é comparada com folga, e dia de trabalho com dia de trabalho.</string>
+    <string name="movers_how_steps">O que os passos e os treinos somam ao batimento fica de fora, e também o que já estava diferente na hora anterior. O sono não conta.</string>
+    <string name="movers_how_counts">Uma chamada conta até 5\u00A0minutos depois dela, e uma mensagem, por 20\u00A0minutos. Um app conta a partir de 5\u00A0minutos na tela, uma música a partir de 3\u00A0minutos e um lugar a partir de 20\u00A0minutos. Vídeos e podcasts contam como música.</string>
+    <string name="movers_how_chance">Com tantas coisas comparadas, algumas pareceriam mexer com o seu coração por acaso. Só aparece o que o acaso dificilmente faria, e só a partir de 3\u00A0bpm.</string>
+    <string name="movers_how_why">Isto não diz o porquê. As pessoas, a sala e o café de um compromisso vêm juntos.</string>
+    <string name="movers_how_tried">Foi testado em dias reais de 47\u00A0pessoas, com coisas que não significam nada: de cada 100\u00A0páginas, 4\u00A0disseram algo falso.</string>
+
+    <!-- Uma delas -->
+    <string name="movers_quicker">Seu coração bate %1$s mais rápido</string>
+    <string name="movers_slower">Seu coração bate %1$s mais devagar</string>
+    <string name="movers_told_note">Comparado com o seu normal na mesma hora. Pela conta de %1$s, a diferença deve ser de %2$s.</string>
+    <string name="movers_no_change">Não muda o seu batimento</string>
+    <string name="movers_no_change_note">Pela conta de %1$s, a diferença deve ser de %2$s, pouco para notar</string>
+    <string name="movers_open_note">Pela conta de %1$s, a diferença deve ser de %2$s, e pode ser acaso. Com mais dias, essa faixa diminui.</string>
+    <string name="movers_few_note">Aconteceu em %1$s que dá para comparar, e são precisos %2$d</string>
+    <string name="movers_always_note">Acontece quase todo dia nessa hora, e faltam dias parecidos sem isso para comparar</string>
+    <string name="movers_course">Antes, durante e depois</string>
+    <string name="movers_hour_before">1\u00A0h antes</string>
+    <string name="movers_during">durante</string>
+    <string name="movers_hour_after">1\u00A0h depois</string>
+    <string name="movers_part">%1$s\u00A0· %2$s, deve ser de %3$s</string>
+    <string name="movers_part_before">%1$s antes</string>
+    <string name="movers_part_during">%1$s depois do começo</string>
+    <string name="movers_part_after">%1$s depois do fim</string>
+    <string name="movers_legend_usual">Seu normal nessa hora</string>
+    <string name="movers_legend_margin">Onde a diferença deve estar</string>
+    <string name="movers_along">Costuma vir junto</string>
+    <string name="movers_along_note">Qualquer um destes pode ser o que faz a diferença.</string>
+    <string name="movers_person">A mesma pessoa</string>
+    <string name="movers_times">Cada vez</string>
+    <string name="movers_name">Dar um nome a este lugar</string>
+    <string name="movers_rename">Mudar o nome</string>
+    <string name="movers_name_field">Nome do lugar</string>
+    <string name="movers_name_example">Escritório, academia…</string>
+    <string name="movers_map">Ver no mapa</string>
+    <string name="movers_map_sub">Abre em outro app, que recebe o lugar sem o nome</string>
+    <string name="movers_leave">Deixar de fora</string>
+    <string name="movers_leave_q">Deixar %1$s de fora? O que foi anotado é apagado, e nada mais é anotado nem comparado.</string>
+    <string name="movers_leave_person_q">Deixar %1$s de fora? As mensagens e as chamadas de apps anotadas são apagadas, e nada mais é anotado nem comparado: nem mensagens, nem chamadas, nem compromissos.</string>
+    <string name="movers_leave_event_q">Deixar %1$s de fora? Não será mais comparado. Na agenda nada muda.</string>
+    <string name="movers_gone">Não há mais nada anotado disto</string>
+    <string name="movers_gone_sub">Foi deixado de fora ou apagado, ou é de mais de um ano atrás.</string>
+
+    <!-- O que o Android precisa permitir -->
+    <string name="movers_ask_calendar_for">Para os compromissos</string>
+    <string name="movers_ask_calendar_title">Permitir acesso à agenda</string>
+    <string name="movers_ask_calendar_body">Compara o seu batimento em cada compromisso do último ano com a mesma hora de outros dias.</string>
+    <string name="movers_ask_calendar_why1">Compromissos que se repetem, como a reunião da semana</string>
+    <string name="movers_ask_calendar_why2">As pessoas convidadas</string>
+    <string name="movers_ask_calendar_privacy">Títulos e nomes nunca saem deste celular</string>
+    <string name="movers_ask_calls_for">Para as chamadas</string>
+    <string name="movers_ask_calls_title">Permitir registro de chamadas e contatos</string>
+    <string name="movers_ask_calls_body">Compara o seu batimento em cada chamada do último ano, e nos 5\u00A0minutos depois dela, com a mesma hora de outros dias.</string>
+    <string name="movers_ask_calls_why1">Com quem você fala ao telefone</string>
+    <string name="movers_ask_calls_why2">Os contatos servem só para mostrar os nomes</string>
+    <string name="movers_ask_calls_privacy">Nomes e números nunca saem deste celular</string>
+    <string name="movers_ask_notices_for">Para mensagens e músicas</string>
+    <string name="movers_ask_notices_body">Compara o seu batimento depois de cada mensagem, e com música tocando, com a mesma hora de outros dias.</string>
+    <string name="movers_ask_notices_why1">Quem escreveu e quando, sem o texto</string>
+    <string name="movers_ask_notices_why2">O artista e quando tocou, de qualquer app de música</string>
+    <string name="movers_ask_notices_why3">Chamadas pelo WhatsApp e por outros apps</string>
+    <string name="movers_ask_notices_privacy">Os nomes nunca saem deste celular</string>
+    <string name="movers_ask_apps_for">Para os apps na tela</string>
+    <string name="movers_ask_apps_title">Permitir acesso ao uso</string>
+    <string name="movers_ask_apps_body">Compara o seu batimento com cada app na tela com a mesma hora de outros dias. Conta a partir de 5\u00A0minutos.</string>
+    <string name="movers_ask_apps_why1">Só qual app e por quanto tempo</string>
+    <string name="movers_ask_apps_why2">Nada do que você vê ou digita nele</string>
+    <string name="movers_ask_apps_privacy">A lista de apps nunca sai deste celular</string>
+    <string name="movers_ask_places_for">Para os lugares</string>
+    <string name="movers_ask_places_title">Permitir a localização exata</string>
+    <string name="movers_ask_places_body">Compara o seu batimento em cada lugar onde você fica 20\u00A0minutos ou mais com a mesma hora de outros dias.</string>
+    <string name="movers_ask_places_why1">O celular confere onde está a cada 10\u00A0minutos, aproximadamente</string>
+    <string name="movers_ask_places_why2">Com a localização exata dá para separar um lugar do vizinho</string>
+    <string name="movers_ask_places_privacy">Os lugares nunca saem deste celular</string>
+    <string name="movers_ask_always_title">Também com o app fechado</string>
+    <string name="movers_ask_always_body">Você quase nunca está com o app aberto quando chega a um lugar. Na próxima tela, escolha “Permitir o tempo todo”.</string>
+    <string name="movers_ask_always_why1">Sem isso, quase nenhum lugar é anotado</string>
+    <string name="movers_ask_always_why2">Dá para desligar quando quiser</string>
+
+    <!-- Caminhos até ela: Histórico, a página do coração, Controle -->
+    <string name="movers_row_sub">Compromissos, pessoas, apps, lugares e músicas que o aceleram ou acalmam</string>
+    <string name="movers_sources_on">%1$d\u00A0de\u00A0%2$d fontes em uso</string>
+    <string name="movers_compare_calendar">Comparar compromissos com o seu batimento</string>
+    <string name="movers_compare_calls">Comparar chamadas com o seu batimento</string>
+    <string name="movers_compare_messages">Comparar mensagens com o seu batimento</string>
+    <string name="movers_compare_music">Comparar músicas com o seu batimento</string>
+    <string name="movers_compare_apps">Comparar apps com o seu batimento</string>
+    <string name="movers_compare_places">Comparar lugares com o seu batimento</string>
+    <string name="control_words_movers">coração pulso batimentos estresse ansiedade calma acelerado disparado pessoas reuniões lugares músicas apps comparar</string>
+    <string name="control_words_movers_calendar">agenda calendário reunião evento coração batimentos estresse</string>
+    <string name="control_words_movers_calls">telefone ligação registro contatos whatsapp coração batimentos estresse</string>
+    <string name="control_words_movers_messages">sms whatsapp telegram conversa notificação coração batimentos estresse</string>
+    <string name="control_words_movers_music">canção artista Spotify calma coração batimentos</string>
+    <string name="control_words_movers_apps">tempo de tela uso celular coração batimentos estresse</string>
+    <string name="control_words_movers_places">localização gps onde trabalho casa coração batimentos estresse</string>
+</resources>

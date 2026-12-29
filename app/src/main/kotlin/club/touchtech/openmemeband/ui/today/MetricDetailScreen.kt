@@ -765,6 +765,10 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
             item(key = "manual") { ManualGroup(manual) }
         }
     }
+    item(key = "movers") {
+        val navigator = nav
+        SettingsLink(R.drawable.ic_favorite, stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub)) { navigator.push(Route.HeartMovers) }
+    }
     item(key = "settings") {
         val navigator = nav
         val hr = x.bandSettings[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it) }
@@ -1022,7 +1026,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
 
 /** The scale beside a day's chart, top to bottom: 0 to 100 unless told otherwise. */
 @Composable
-private fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
+internal fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
     val style = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
     Column(
         Modifier.height(140.dp).width(labelWidth(marks, style).coerceAtLeast(26.dp)),

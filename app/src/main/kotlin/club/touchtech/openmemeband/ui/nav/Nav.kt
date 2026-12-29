@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.discovery.LifeThing
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.today.Period
@@ -123,6 +124,14 @@ sealed interface Route : Serializable {
     data class TrainingMonths(val sport: String? = null, val day: LocalDate? = null) : Route
     data object Symptoms : Route
     data object Discoveries : Route
+
+    /** What the pulse goes along with: people, events, apps, places, music. */
+    data object HeartMovers : Route
+
+    data object HeartMoversAll : Route
+
+    /** One of them. */
+    data class HeartMover(val kind: LifeThing.Kind, val key: String) : Route
     data object RibbonField : Route
     data object Explorer : Route
     data object Breathing : Route
