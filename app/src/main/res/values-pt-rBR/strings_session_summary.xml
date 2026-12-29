@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que uma sessão de força que acabou soma. -->
+<resources>
+    <string name="summary_title">Resumo da sessão</string>
+    <string name="summary_time">%1$s da primeira à última série</string>
+    <string name="summary_record">Recorde em %1$s: %2$s</string>
+    <string name="summary_kg">Nos exercícios que você já tinha feito: %1$s\u00A0kg da outra vez, %2$s\u00A0kg agora</string>
+    <string name="summary_reps">Com o peso do corpo: %1$s\u00A0repetições da outra vez, %2$s agora</string>
+</resources>

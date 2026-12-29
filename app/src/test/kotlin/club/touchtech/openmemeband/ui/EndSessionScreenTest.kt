@@ -79,6 +79,18 @@ class EndSessionScreenTest : RealUse() {
     }
 
     @Test
+    fun `an ended session opens with what it adds up to, beside the last time`() {
+        app.putSession(now - 90_000, "Supino" to "8x50")
+        showOne()
+        assertFalse("still under way: ${texts()}", sees("Resumo da sessão"))
+        tap(END)
+        assertSees("Resumo da sessão")
+        assertSees("2 séries · 960 kg no total")
+        assertSees("Recorde em Supino: ")
+        assertSees("400 kg da outra vez, 960 kg agora")
+    }
+
+    @Test
     fun `the next one is another session`() {
         app.putSession(now - 1_800, "Supino" to "8x60 8x60")
         show(Route.StrengthLog)

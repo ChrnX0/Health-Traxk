@@ -102,6 +102,7 @@ O ritmo das leituras também pesa. Jogando fora parte delas nas mesmas gravaçõ
 ## Regras
 
 - **Nada é anotado sozinho.** Nem a conta certa, nem a série que ficou aberta.
+- **O descanso conta da última repetição**, na pulseira e no celular, quando a conta parece ser da série. Sem ela, conta do toque que fecha a série.
 - **O número posto à mão fica.** O que o pulso continuar contando aparece embaixo.
 - **O que já foi mostrado não volta atrás** enquanto a série anda.
 - **Um toque não cai no botão que acabou de aparecer.** Um toque até 0,4 segundo depois de a página mudar sozinha é ignorado, e os botões ficam 3,5 segundos depois de cada toque, mesmo com a série andando.
@@ -126,6 +127,5 @@ O roteiro está em [handoff-codex.md](handoff-codex.md).
 
 ## O que fica para depois
 
-- **O descanso contado da última repetição**, e não do toque que fecha a série. Precisa mudar no pulso e no celular de uma vez.
 - **“Quantas mais você faria?”** durante o descanso, para saber quanto faltou para a falha.
 - **O ritmo de cada repetição.** O contador já sabe quanto dura cada volta, e a série que vai ficando lenta diz quanto cansou. Falta uma gravação com essa resposta para medir.

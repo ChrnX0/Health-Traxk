@@ -29,6 +29,7 @@ internal object StrengthLogStore {
                             s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"),
                             s.optBoolean("estimated"), s.optBoolean("warmUp"), s.optBoolean("wrist"), s.optBoolean("later"),
                             s.optJSONArray("said")?.let { StrengthLog.Said(it.getLong(0), it.getLong(1)) },
+                            if (s.has("stopped")) s.getLong("stopped") else null,
                         )
                     },
                 )
@@ -96,6 +97,7 @@ internal object StrengthLogStore {
                     if (s.warmUp) put("warmUp", true)
                     if (s.wrist) put("wrist", true)
                     if (s.later) put("later", true)
+                    s.stopped?.let { put("stopped", it) }
                     s.said?.let { put("said", JSONArray(listOf(it.start, it.at))) }
                 }
             }

@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
+import club.touchtech.openmemeband.protocol.activity.StrengthSummary
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.CARD_GAP
@@ -275,6 +276,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
     val now = rememberMillis(60_000) / 1000
     val over = remember(stored, recorded, training, goesOn, now) { isOver(now) }
     val rests = remember(session) { StrengthLog.rests(session) }
+    val summary = remember(all, session, exercises) { StrengthSummary.of(session, all, exercises) }
     val resting = isResting(remember(session) { RestTimes.last(session) }?.set?.at) && !over
     val times = rememberRestTimes()
     val alert = context.features.rests
@@ -336,7 +338,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
     fun fieldsAt() = place?.value.let { if (it == Fields.ON_TOP && done) Fields.BEHIND else it }
     val scope = rememberCoroutineScope()
     val still = LocalReduceMotion.current
-    val above = 2 * session.exercises.size + if (resting) 1 else 0
+    val above = 2 * session.exercises.size + (if (resting) 1 else 0) + if (over && summary != null) 1 else 0
     // The sets grow above the fields: whoever writes down one after the other finds the button where it was.
     DisposableEffect(session) {
         if (added && place?.value == Fields.BELOW) state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == ENTRY }?.let { state.requestScrollToItem(above, -it.offset) }
@@ -461,6 +463,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         fun entry() = item(key = ENTRY) { fields() }
         if (resting) item(key = "rest") { RestTimer(session, times) }
         if (fieldsAt == Fields.ON_TOP) entry()
+        if (over && fieldsAt != Fields.ON_TOP) summary?.let { item(key = "summary") { SessionSummary(it) } }
         // Where all were written down later, that is told once, at the end of the page.
         val allLater = session.entries().all { it.later }
         session.exercises.forEachIndexed { i, e ->
@@ -708,7 +711,7 @@ private fun isResting(at: Long?): Boolean {
 private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
     val context = LocalContext.current
     val last = remember(session) { RestTimes.last(session) } ?: return
-    val since = last.set.at
+    val since = last.set.restFrom
     val target = RestTimes.after(times.choices, last.exercise, last.set.warmUp)
     val haptics = LocalHapticFeedback.current
     val now by produceState(System.currentTimeMillis() / 1000, since) {

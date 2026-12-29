@@ -95,7 +95,7 @@ test('while the set goes on its number is all there is, and at the end it waits 
   assert.deepEqual(band.buzzes.map((b) => b.mode), ['short'])
   assert.deepEqual(notes, [], 'nothing is noted by itself')
   a.tap('Fechar série')
-  assert.match(a.text(), /DESCANSO 1:30 Feita: 11 × 60 kg /)
+  assert.match(a.text(), /DESCANSO 1:2\d Feita: 11 × 60 kg /) // some of it is gone already: it began when the arm stopped
   assert.deepEqual([band.listening, band.keepOn], [false, true])
   a.advance(1000)
   const [{ k, x, r, w, c, from, to, hz, no }] = notes
@@ -116,6 +116,19 @@ test('a set closed right after its last repetition has it', () => {
   const [{ r, c, from, to, at }] = notes
   assert.deepEqual([r, c], [11, 11])
   assert.ok(from < to && to <= at && Math.abs(to - did.to / 1000) <= 1.5, `${from} to ${to}, closed at ${at}`)
+})
+
+test('the rest counts from the last repetition, and not from the tap that closes the set', () => {
+  const { band, a, notes } = open('Supino')
+  const did = set(band, 11)
+  a.advance(did.ms + 300)
+  touch(a)
+  a.advance(20000) // the tap comes late
+  a.tap('Fechar série')
+  a.advance(1000)
+  const [{ to }] = notes
+  const rest = JSON.parse(band.store.iron).rest
+  assert.ok(Math.abs(rest.until - rest.total - to * 1000) <= 1000, `${(rest.until - rest.total) / 1000 - to} s after it`)
 })
 
 test('a slow set closed at once ends with its last repetition, and not where the count last looked', () => {
@@ -475,7 +488,7 @@ test('a set taken back when the next one had begun already has its own count aga
   set(band, 11)
   a.advance(33_000)
   a.tap('Fechar série')
-  a.advance(72_000)
+  a.advance(68_000)
   set(band, 6)
   a.advance(16_500)
   assert.match(a.text(), /DESCANSO 0:0\d /)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a strength session that is over adds up to. -->
+<resources>
+    <string name="summary_title">Session summary</string>
+    <string name="summary_time">%1$s from the first set to the last</string>
+    <string name="summary_record">Record in %1$s: %2$s</string>
+    <string name="summary_kg">In the exercises done before: %1$s\u00A0kg last time, %2$s\u00A0kg now</string>
+    <string name="summary_reps">With your own weight: %1$s\u00A0reps last time, %2$s now</string>
+</resources>

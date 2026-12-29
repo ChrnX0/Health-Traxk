@@ -419,6 +419,50 @@ class StrengthLogTest {
     }
 
     @Test
+    fun `sets written down after a session ended by hand leave it ended, and no earlier one comes back`() {
+        val before = session(18_000, 18_060)
+        val done = StrengthLog.finish(session(20_000, 20_060), 20_100)
+        // Written down in the middle of a workout that went on after the person said they were done: its time is past that.
+        val more = StrengthLog.addLater(done, "Squat", Entry(8, 60.0, 0), around = 20_900)
+        assertEquals(true, more.ended)
+        assertNull(StrengthLog.underWay(listOf(before, more), 20_950))
+        assertEquals(false, StrengthLog.add(more, "Squat", Entry(8, 60.0, 21_000)).ended, "a set done since goes on with it")
+    }
+
+    @Test
+    fun `the rest after a set is from when its movement ended, also once the clock of the wrist is put right`() {
+        val counted = Session("20000", 20_000, listOf(Exercise("Row", listOf(Entry(9, 40.0, 20_060, stopped = 20_030, estimated = true, wrist = true), Entry(9, 40.0, 20_200, estimated = true, wrist = true)))))
+        assertEquals(mapOf(20_200L to 170), StrengthLog.rests(counted))
+        val right = StrengthLog.shift(counted, 20_100, 100, all = true)
+        assertEquals(listOf(20_130L, null), right.exercises.single().sets.map { it.stopped })
+        assertEquals(mapOf(20_300L to 170), StrengthLog.rests(right))
+    }
+
+    @Test
+    fun `the summary of a session tells what it adds up to and what the same exercises did the last time`() {
+        val before = Session("1000", 1000, listOf(Exercise("Squat", listOf(Entry(8, 50.0, 1000))), Exercise("Push-up", listOf(Entry(10, null, 1100)))))
+        val now = Session(
+            "90000", 90_000,
+            listOf(
+                Exercise("Squat", listOf(Entry(8, 20.0, 90_000, warmUp = true), Entry(8, 60.0, 90_120))),
+                Exercise("Push-up", listOf(Entry(12, null, 90_300))),
+                Exercise("Curl", listOf(Entry(10, 10.0, 90_600))),
+            ),
+        )
+        val all = listOf(before, now)
+        val summary = StrengthSummary.of(now, all, StrengthRecords.of(all))!!
+        assertEquals(3, summary.sets)
+        assertEquals(580.0, summary.volumeKg)
+        assertEquals(600L, summary.seconds)
+        assertEquals(listOf("Squat", "Push-up"), summary.records.map { it.first })
+        assertEquals(StrengthSummary.Change(400.0, 480.0), summary.kg, "the curl is new")
+        assertEquals(StrengthSummary.Change(10, 12), summary.reps)
+        val later = StrengthLog.addLater(now, "Curl", Entry(10, 10.0, 0))
+        assertNull(StrengthSummary.of(later, all, StrengthRecords.of(all))!!.seconds, "one has no time of its own")
+        assertNull(StrengthSummary.of(Session("5", 5, emptyList()), all, emptyList()))
+    }
+
+    @Test
     fun `a set in between that has no time says nothing of the rest around it`() {
         val timed = session(20_000, 20_060, 20_200)
         val one = StrengthLog.join(timed, StrengthLog.addLater(session(20_050), "Row", Entry(10, 40.0, 0), around = 20_100))

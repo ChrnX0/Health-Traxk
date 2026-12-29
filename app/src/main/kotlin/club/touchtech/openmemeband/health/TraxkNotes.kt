@@ -108,7 +108,9 @@ internal object TraxkNotes {
                 val name = note.optString("x").trim().take(MAX_NAME).ifEmpty { return }
                 val kg = if (note.has("w")) note.optDouble("w").takeIf { it.isFinite() && it > 0 && it <= 1000 } else null
                 if (!possible(time, now) || start !in EARLIEST..time) return
-                val set = StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1, wrist = true, said = said)
+                // By the wrist's clock, as far before the tap that noted it as it says: a clock put right moves both alike.
+                val before = note.longOrNull("to")?.let { said.at - it }?.takeIf { it in 0..StrengthLog.MAX_REST_S }
+                val set = StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1, wrist = true, said = said, stopped = before?.let { time - it })
                 StrengthLogStore.change(context, { StrengthLog.ofWrist(it, start, time, estimated) }) { s ->
                     if (StrengthLog.ofWristAt(s, said, time) == null) StrengthLog.add(s, name, set) else s
                 }

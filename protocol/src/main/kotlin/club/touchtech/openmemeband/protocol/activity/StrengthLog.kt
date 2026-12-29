@@ -19,7 +19,12 @@ public object StrengthLog {
         public val wrist: Boolean = false,
         public val later: Boolean = false,
         public val said: Said? = null,
+        /** When its last repetition ended, when the wrist counted it: the set is noted later, by the tap that closes it. */
+        public val stopped: Long? = null,
     ) : java.io.Serializable { // so that the one being put right outlives the phone being turned
+        /** From when the rest after it counts. */
+        public val restFrom: Long get() = stopped ?: at
+
         /** Whether it was noted as it was done, by a clock that was right. Rests and the heart rate go by that. */
         public val timed: Boolean get() = !estimated && !later
     }
@@ -50,8 +55,8 @@ public object StrengthLog {
         /** Some of its times are guesses, so it can't be matched with what was measured at the time. */
         public val estimated: Boolean get() = exercises.any { e -> e.sets.any { it.estimated } }
 
-        /** Whether the person said that they were done, and did no set since. */
-        public val ended: Boolean get() = setCount > 0 && doneAt != null && doneAt >= end
+        /** Whether the person said that they were done, and did no set since. One written down [later] has no time of its own, so it says nothing of that. */
+        public val ended: Boolean get() = setCount > 0 && doneAt != null && exercises.all { e -> e.sets.all { it.later || it.at <= doneAt } }
 
         /** Whether it isn't going on, however little time went by: it was [ended], or its last set was written down once it was over, whichever time that stands at. */
         public val closed: Boolean get() = ended || exercises.flatMap { it.sets }.maxByOrNull { it.at }?.later == true
@@ -196,12 +201,12 @@ public object StrengthLog {
         copy(exercises = exercises.map { e -> e.copy(sets = e.sets.sortedBy { it.at }) }.sortedBy { e -> e.sets.firstOrNull()?.at ?: Long.MAX_VALUE })
 
     /**
-     * Seconds from the set before (of any exercise) to each set of [session], by the set's time. Between two
+     * Seconds from the set before (of any exercise), from when its movement [ended][Entry.restFrom], to each set of [session], by the set's time. Between two
      * estimated sets the pause is real; between an estimated and a measured one it isn't known. One written down later had none.
      */
     public fun rests(session: Session): Map<Long, Int> = session.exercises.flatMap { it.sets }.filter { !it.later }.sortedBy { it.at }
         .zipWithNext().filter { (a, b) -> a.estimated == b.estimated }
-        .mapNotNull { (a, b) -> (b.at - a.at).takeIf { it in 1..MAX_REST_S }?.let { b.at to it.toInt() } }.toMap()
+        .mapNotNull { (a, b) -> (b.at - a.restFrom).takeIf { it in 1..MAX_REST_S }?.let { b.at to it.toInt() } }.toMap()
 
     /**
      * [session] once the clock of the wrist is put right: the workout that was taken to have begun at [from] did at [start]. Its estimated sets are [by] seconds
@@ -216,7 +221,7 @@ public object StrengthLog {
             goes
         }.toSet()
         val moved = session.copy(
-            exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { if (it in going) it.copy(at = it.at + by, estimated = !it.later) else it }) },
+            exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { if (it in going) it.copy(at = it.at + by, stopped = it.stopped?.plus(by), estimated = !it.later) else it }) },
         ).inOrder()
         val begins = minOf(if (session.start == from) start else session.start, moved.exercises.firstOrNull()?.sets?.firstOrNull()?.at ?: Long.MAX_VALUE)
         return moved.copy(
@@ -287,7 +292,7 @@ public object StrengthLog {
      * [around] a time that is surely of it, as the middle of its workout, for another record may take the place of that one, and begin at another time.
      */
     public fun addLater(session: Session, exercise: String, set: Entry, around: Long = session.start, count: Int = 1): Session =
-        (1..count).fold(session) { so, _ -> add(so, exercise, set.copy(at = maxOf(so.end, around), estimated = false, wrist = false, later = true, said = null)) }
+        (1..count).fold(session) { so, _ -> add(so, exercise, set.copy(at = maxOf(so.end, around), estimated = false, wrist = false, later = true, said = null, stopped = null)) }
 
     /** [session] once the person says, [at] this time, that they are done. The page opened at [start] on which they say it goes on being of it. */
     public fun finish(session: Session, at: Long, start: Long = session.start): Session =
