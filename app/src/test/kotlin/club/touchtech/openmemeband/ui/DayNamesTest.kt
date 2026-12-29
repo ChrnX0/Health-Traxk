@@ -3,12 +3,14 @@ package club.touchtech.openmemeband.ui
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.data.Fields
+import club.touchtech.openmemeband.data.SharedAccess
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
+import club.touchtech.openmemeband.protocol.data.AccessGrant
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -83,6 +85,32 @@ class DayNamesTest : WholeTexts() {
         }
         assertEquals("", found.joinToString("\n"))
         assertTrue("only $days days", days > 20)
+    }
+
+    /** The state of the band, its last connections, what changed in the permissions and who may read the data had each day as Android writes it: "28 de dez. de 2026, 20:43". */
+    @Test
+    fun `a day with its hour has the name that it has on every other page`() {
+        SharedAccess.create(app, "Tasker", setOf(AccessGrant.Scope.STEPS), validDays = 3, pastDays = 7)
+        show()
+        val byAndroid = Regex("\\d de \\p{L}+\\.?(?: de \\d{4})?(?:,| às) \\d")
+        fun look(page: String): List<String> {
+            settle(600)
+            assertTrue("$page tells no hour of today: ${texts()}", texts().any { Regex("(?i)hoje, \\d\\d:\\d\\d").containsMatchIn(it) })
+            return texts().filter { byAndroid.containsMatchIn(it) }.map { "$page: $it" }
+        }
+        val pages = listOf(SettingsPage.BAND_CONDITION, SettingsPage.FIRMWARE_MAP, SettingsPage.CONNECTION, SettingsPage.PERMISSION_HISTORY)
+        val found = pages.flatMap {
+            go(Route.SettingsSub(it))
+            look("$it")
+        } + run {
+            go(Route.SettingsSub(SettingsPage.SHARED_ACCESS))
+            assertSees("Até ${name(today.plusDays(3)).lowercase()}, ")
+            texts().filter { byAndroid.containsMatchIn(it) } + "Tasker".let {
+                tap(it)
+                texts().filter { byAndroid.containsMatchIn(it) }
+            }
+        }
+        assertEquals("", found.joinToString("\n"))
     }
 
     /** A record was of "16 de dez. de 2026, 08:40" as Android writes it, the last one of "16 dez.", and the day of two sources of "15 dez. 2026". */

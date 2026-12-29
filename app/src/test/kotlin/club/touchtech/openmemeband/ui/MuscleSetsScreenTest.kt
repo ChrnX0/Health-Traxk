@@ -219,8 +219,8 @@ class MuscleSetsScreenTest : RealApp() {
     fun `with nothing written down the page says where it comes from`() {
         open(height = 6000)
         go(Route.MuscleSets)
+        assertExactly("Nenhuma série anotada")
         assertSees("Depois da primeira série anotada no registro de força, as de cada músculo aparecem aqui.")
-        assertFalse(sees("Nenhuma série anotada"))
     }
 
     @Test

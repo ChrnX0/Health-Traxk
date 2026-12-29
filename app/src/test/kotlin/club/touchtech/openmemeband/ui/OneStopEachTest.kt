@@ -177,7 +177,7 @@ class OneStopEachTest : WholeTexts() {
         rules.edit { listOf(AutomationRule("1", Trigger.WorkoutStarted, Action.LetThrough(Audience.CALLS))) }
         open()
         go(Route.Automations)
-        assertHeard("Quando eu começar um treino, deixe passar só chamadas.")
+        assertHeard("Quando eu começar um treino, deixe passar só chamadas")
         assertHeard("Quando eu começar um treino")
         assertHeard("Excluir a regra: Quando eu começar um treino")
         tap("Quando eu começar um treino")
@@ -317,7 +317,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.SettingsSub(SettingsPage.CONNECTION))
         tap("Conexões recentes")
         assertSees("Apagar histórico")
-        assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("\\d.*\\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
+        assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("(Hoje|Ontem), \\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
     }
 
     /** What a screen reader says by itself as something opens. Of a node that is covered Android isn't told. */

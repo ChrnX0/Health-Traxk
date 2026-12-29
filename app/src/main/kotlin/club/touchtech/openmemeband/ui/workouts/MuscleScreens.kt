@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.protocol.activity.MuscleSets
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Columns
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -134,7 +135,7 @@ internal fun MuscleSetsScreen() {
 
 private fun LazyListScope.week(weeks: List<MuscleSets.Week>, first: LocalDate, running: Boolean, onMuscle: (Muscle) -> Unit, onExercise: (String) -> Unit) {
     if (weeks.all { it.sets == 0 }) {
-        item(key = "empty") { DetailCard { Text(stringResource(R.string.muscle_empty), style = Omb.text.cardTitle, color = Omb.colors.text) } }
+        item(key = "empty") { EmptyCard(stringResource(R.string.muscle_none_week), stringResource(R.string.muscle_empty)) }
         return
     }
     val week = weeks.firstOrNull { it.window.start == first }?.takeIf { it.sets > 0 }

@@ -2,7 +2,7 @@
 <resources>
     <string name="light_title">Light and movement</string>
     <string name="light_on">Measure light and movement</string>
-    <string name="light_on_sub">Uses more battery; how much hasn’t been measured yet.</string>
+    <string name="light_on_sub">Uses more battery; how much hasn’t been measured yet</string>
     <string name="light_intro">The band reads the light that reaches your wrist and how your arm moves, day and night, and keeps a number of each for every minute. With them the app shows the light of your days and of your nights, the hours in which you move the most, and how much your days are alike.</string>
     <string name="light_note_when">The numbers begin in the minute after you turn it on, and come with each sync. What happened before was not measured.</string>
     <string name="light_note_sleeve">The light is the one on your wrist: a long sleeve covers the sensor.</string>

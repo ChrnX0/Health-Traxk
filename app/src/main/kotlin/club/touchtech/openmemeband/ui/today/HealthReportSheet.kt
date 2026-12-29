@@ -134,19 +134,28 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                 lines += Report.Line(resources.getString(R.string.phase9_report_trend, formatMinutes(earlier.minutes), resources.counted(R.plurals.count_nights, earlier.nights),
                     formatMinutes(recent.minutes), resources.counted(R.plurals.count_nights, recent.nights)))
             }
+            // Where a night comes from is told once for all of them, and beside a night only where they come from two places.
+            val told = report.days.filter { it.hasNight }
+            val imported = told.filter { it.origin == HealthReportPeriod.Origin.IMPORT }
+            val mixed = imported.isNotEmpty() && imported.size < told.size
             report.days.forEach { row ->
                 val duration = row.recordedMinutes
                 val value = when {
                     row.omitted -> resources.getString(R.string.phase9_report_omitted)
                     !row.hasNight -> resources.getString(R.string.phase9_report_gap)
                     duration == null -> resources.getString(R.string.phase9_report_no_duration)
-                    else -> resources.getString(R.string.phase9_report_duration, formatMinutes(duration))
+                    else -> formatMinutes(duration)
                 }
-                val rendered = if (row.hasNight) resources.getString(R.string.phase9_report_with_source, value,
-                    resources.getString(if (row.origin == HealthReportPeriod.Origin.IMPORT) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
-                lines += Report.Line(rendered, of = dateFormat.format(row.day))
+                lines += Report.Line(if (mixed && row in imported) resources.getString(R.string.phase9_report_night_imported, value) else value, of = dateFormat.format(row.day))
             }
             lines += Report.Line(resources.getString(R.string.phase9_report_sleep_limit))
+            val source = when {
+                told.isEmpty() -> null
+                mixed -> R.string.phase9_report_source_both
+                imported.isEmpty() -> R.string.phase9_report_source_band
+                else -> R.string.traxk_sleep_source_import
+            }
+            if (source != null) lines += Report.Line(resources.getString(source))
             parts += Report.Part(resources.getString(R.string.phase9_report_sleep), lines)
         }
         if (includeWorkouts) {

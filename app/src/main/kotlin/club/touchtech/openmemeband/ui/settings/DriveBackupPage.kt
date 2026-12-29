@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.app.Activity
 import android.app.PendingIntent
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,9 +32,10 @@ import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.workouts.whenText
 import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -203,11 +203,7 @@ internal fun DriveBackupPage() {
             RowGroup {
                 copies.forEach { copy ->
                     row {
-                        val made = dateTimeText(
-                            context, copy.modifiedAt,
-                            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
-                        )
-                        SettingsNavRow(made, context.fileSize(copy.size)) {
+                        SettingsNavRow(whenText(copy.modifiedAt / 1000), context.fileSize(copy.size)) {
                             chosen = copy
                             copies = emptyList()
                             passwordAction = PasswordAction.RESTORE
@@ -231,8 +227,7 @@ private fun DriveBackup.Progress.told(@StringRes text: Int): String =
     LocalContext.current.let { stringResource(text, it.fileSize(sent), it.fileSize(size)) }
 
 @Composable
-private fun lastCopyText(at: Long): String =
-    stringResource(R.string.traxk_drive_last, dateTimeText(LocalContext.current, at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME))
+private fun lastCopyText(at: Long): String = stringResource(R.string.traxk_drive_last, momentText(at))
 
 /** What the row that leads to the page says of the automatic copies. */
 @Composable

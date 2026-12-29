@@ -7,7 +7,7 @@
     <string name="traxk_drive_access">Autorize o acesso à área privada do app no Drive</string>
     <string name="traxk_drive_switch_account">Escolher ou autorizar a conta novamente</string>
     <string name="traxk_drive_disconnect">Desvincular conta</string>
-    <string name="traxk_drive_disconnect_sub">Interrompe os envios automáticos e preserva a cópia existente.</string>
+    <string name="traxk_drive_disconnect_sub">Interrompe os envios automáticos e preserva a cópia existente</string>
     <string name="traxk_drive_copies">Cópias criptografadas</string>
     <string name="traxk_drive_turn_on">Ativar backup automático</string>
     <string name="traxk_drive_turn_off">Desativar backup automático</string>
@@ -15,7 +15,7 @@
     <string name="traxk_drive_upload">Fazer backup agora</string>
     <string name="traxk_drive_queued">Backup agendado.</string>
     <string name="traxk_drive_restore">Restaurar do Drive</string>
-    <string name="traxk_drive_restore_sub">Confira a cópia antes de trocar os dados deste celular pelos dela.</string>
+    <string name="traxk_drive_restore_sub">Confira a cópia antes de trocar os dados deste celular pelos dela</string>
     <string name="traxk_drive_scope">O Drive guarda a cópia criptografada mais recente deste celular. As cópias feitas antes de reinstalar o app ou de restaurar um backup, e as de outro celular, continuam lá, e você escolhe qual restaurar. Guarde a senha do backup, porque ela é necessária para restaurar.</string>
     <string name="traxk_drive_last">Última cópia: %1$s</string>
     <string name="traxk_drive_working">Processando…</string>

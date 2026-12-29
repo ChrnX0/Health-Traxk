@@ -68,13 +68,13 @@
     <string name="photo_face_data_note">Os números da prévia são exemplos.</string>
     <string name="photo_face_turns_one">Com duas fotos ou mais, elas podem se revezar no mostrador.</string>
     <string name="photo_face_turns_minute">A cada minuto</string>
-    <string name="photo_face_turns_minute_sub">Outra foto quase sempre que você olhar.</string>
+    <string name="photo_face_turns_minute_sub">Outra foto quase sempre que você olhar</string>
     <string name="photo_face_turns_day">Ao longo do dia</string>
     <string name="photo_face_turns_day_sub">Na ordem das fotos, de manhã até a noite. A última fica de madrugada.</string>
     <string name="photo_face_turns_daily">Uma por dia</string>
-    <string name="photo_face_turns_daily_sub">Troca de um dia para o outro.</string>
+    <string name="photo_face_turns_daily_sub">Troca de um dia para o outro</string>
     <string name="photo_face_turns_hand">Só quando eu trocar</string>
-    <string name="photo_face_turns_hand_sub">Cada foto vira um estilo: troque na pulseira ou em Mostradores e apps.</string>
+    <string name="photo_face_turns_hand_sub">Cada foto vira um estilo: troque na pulseira ou em Mostradores e apps</string>
 
     <!-- Para a pulseira -->
     <string name="photo_face_install">Pôr na pulseira</string>
@@ -84,7 +84,7 @@
     <string name="photo_face_first_risk">Se ela travar com ele, pode abrir uma tela de emergência: escolha reiniciar. No pior caso ela só volta restaurada de fábrica, o que apaga tudo nela e desfaz o pareamento. Por isso o app traz antes o que ela guardou.</string>
     <string name="photo_face_first_spare">Se você tem uma pulseira reserva, comece por ela.</string>
     <string name="photo_face_right">O mostrador apareceu certo na pulseira?</string>
-    <string name="photo_face_right_sub">Confira a foto, a hora e os dados no seu pulso.</string>
+    <string name="photo_face_right_sub">Confira a foto, a hora e os dados no seu pulso</string>
     <string name="photo_face_wrong_back">Não, voltar ao anterior</string>
     <string name="photo_face_wrong_other">Não, escolher outro</string>
     <string name="photo_face_back">Voltar ao mostrador “%1$s”</string>

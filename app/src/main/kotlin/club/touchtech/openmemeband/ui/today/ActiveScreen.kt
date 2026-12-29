@@ -70,6 +70,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.trends.SealedTitle
 import club.touchtech.openmemeband.ui.workouts.sportIcon
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.min
@@ -287,7 +288,6 @@ private val DAY_GAP = 8.dp
 @Composable
 private fun SourcesCard(page: ActivePage) {
     val navigator = nav
-    val clock = rememberClock()
     val brought = page.week.workouts
     val workouts = page.workouts.values.map { it to (brought[it.start] ?: ActiveMinutes.NONE) }.sortedWith(compareByDescending<Pair<*, ActiveMinutes>> { it.second.points })
     val listed = if (workouts.size > LISTED) workouts.take(LISTED - 1) else workouts
@@ -299,7 +299,7 @@ private fun SourcesCard(page: ActivePage) {
         CardHeader(stringResource(R.string.active_sources))
         listed.forEach { (workout, minutes) ->
             val sport = Sports.of(workout)
-            Source(sportIcon(sport), stringResource(sport.nameRes), readingTime(workout.start, clock), minutes, most) { navigator.push(Route.Workout(workout.start)) }
+            Source(sportIcon(sport), stringResource(sport.nameRes), whenText(workout.start), minutes, most) { navigator.push(Route.Workout(workout.start)) }
         }
         if (rest.isNotEmpty()) Source(R.drawable.ic_directions_run, counted(R.plurals.active_more_workouts, rest.size), null, others, most)
         Source(R.drawable.ic_directions_walk, stringResource(R.string.active_elsewhere), null, elsewhere, most)
