@@ -30,9 +30,11 @@ import club.touchtech.openmemeband.protocol.ask.QuestionReader
 import club.touchtech.openmemeband.protocol.ask.Understood
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.nav.nav
@@ -115,7 +117,7 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
         item(key = "field") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SearchField(typed, { typed = it }, label = stringResource(R.string.ask_field), onSearch = { ask(typed) })
-                PillButton(stringResource(R.string.ask_send), { ask(typed) }, Modifier.fillMaxWidth(), enabled = typed.isNotBlank())
+                PillButton(stringResource(R.string.ask_send), { ask(typed) }, Modifier.fillMaxWidth(), large = true, enabled = typed.isNotBlank())
                 Footnote(stringResource(R.string.ask_intro))
             }
         }
@@ -124,12 +126,20 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
         // The newest first: it is the one that was just asked, and it is right under the field.
         exchanges.asReversed().forEachIndexed { i, exchange ->
             val n = exchanges.size - i
-            item(key = "asked-$n") { ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty(), ::ask) }
+            item(key = "asked-$n") { ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty()) { ask(it) } }
         }
         if (texts.isEmpty()) {
             item(key = "try") { SectionTitle(stringResource(R.string.ask_try)) }
-            item(key = "suggestions") { Choices(suggestions, ::ask) }
+            item(key = "suggestions") { Suggestions(suggestions) { ask(it) } }
         }
+    }
+}
+
+/** Whole questions, one under the other: beside each other they would be buttons of two lines. */
+@Composable
+private fun Suggestions(texts: List<String>, onPick: (String) -> Unit) {
+    RowGroup {
+        texts.forEach { text -> row { NavRow(text) { onPick(text) } } }
     }
 }
 
