@@ -18,6 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.ui.components.BandCard
+import club.touchtech.openmemeband.ui.components.BandState
+import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -49,7 +52,11 @@ fun FavouriteContactsScreen() {
 
     PushedScreen(stringResource(R.string.alerts_favourites), onBack = { navigator.back() }) {
         if (support[BandSupport.FAVOURITES] == false) {
-            item { Footnote(stringResource(R.string.control_no_favourites)) }
+            item {
+                BandCard(null, where = null) {
+                    BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.alerts_state_not_offered), stringResource(R.string.control_no_favourites), null) {}
+                }
+            }
             return@PushedScreen
         }
         item {

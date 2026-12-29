@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -51,7 +52,8 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
     val navigator = nav
     val context = LocalContext.current
     val apps by files.apps.collectAsStateWithLifecycle()
-    val bundled by files.bundledTraxk.collectAsStateWithLifecycle()
+    val carried by files.bundled.collectAsStateWithLifecycle()
+    val bundled = carried[OurApp.TRAXK]
     val job by files.job.collectAsStateWithLifecycle()
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()
@@ -86,10 +88,20 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
             }
         }
         item(key = "how") { Footnote(stringResource(R.string.traxk_band_how)) }
+        item(key = "strength") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.traxk_strength_title), stringResource(R.string.traxk_band_strength), icon = R.drawable.ic_fitness_center) {
+                        navigator.push(Route.StrengthLog)
+                    }
+                }
+            }
+        }
+        item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
         item(key = "mood-title") { SectionTitle(stringResource(R.string.traxk_mood_title)) }
         item(key = "moods") {
             if (moods.isEmpty()) {
-                Footnote(stringResource(R.string.traxk_mood_none))
+                EmptyCard(stringResource(R.string.traxk_mood_none), stringResource(R.string.traxk_mood_none_sub))
             } else {
                 RowGroup {
                     moods.forEach { m ->
@@ -104,16 +116,6 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                 }
             }
         }
-        item(key = "strength") {
-            RowGroup {
-                row {
-                    NavRow(stringResource(R.string.traxk_strength_title), stringResource(R.string.traxk_band_strength), icon = R.drawable.ic_fitness_center) {
-                        navigator.push(Route.StrengthLog)
-                    }
-                }
-            }
-        }
-        item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
         if (app != null) {
             item(key = "app-title") { SectionTitle(stringResource(R.string.qrc_on_band)) }
             item(key = "app") {

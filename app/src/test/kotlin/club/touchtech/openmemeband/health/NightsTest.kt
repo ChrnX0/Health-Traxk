@@ -162,7 +162,11 @@ class NightsTest {
         (parts + evening).forEach { store.putSleep(it, stages(it), "file${it.start}") }
         store.putHrv(HealthStore.Hrv(evening.start, evening.end, 0, 50.0, 60, 50), "a")
         store.putHrv(HealthStore.Hrv(parts[1].start, parts[1].end, 0, 50.0, 60, 50), "b")
-        val scores = ReadinessCalc.days(store, listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 22)), zone).map { it.sleepScore }
+        val days = listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 22))
+        assertEquals(listOf(480, 525), ReadinessCalc.days(store, days, zone).map { it.sleepMinutes })
+        val sleeps = store.sleeps(parts[0].start, evening.end)
+        val nights = store.whole(sleeps.byDay(zone))
+        val scores = days.map { day -> nights.getValue(day).let { SleepScores.of(it.session, it.stages, sleeps)?.value } }
         val unbroken = here("2026-12-20T21:30", "2026-12-21T06:15", 480).copy(awakeMin = 45)
         val up = HealthStore.Stage(parts[0].end, parts[1].start, SleepStage.AWAKE)
         assertEquals(SleepScores.of(unbroken, stages(parts[0]) + up + stages(parts[1]), emptyList())?.value, scores[0])

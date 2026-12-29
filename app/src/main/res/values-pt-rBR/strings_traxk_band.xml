@@ -16,7 +16,8 @@
     <string name="traxk_band_remove_sub">O que já chegou ao celular continua aqui</string>
     <string name="traxk_band_remove_q">Remover o Traxk da pulseira? As notas que ainda não chegaram ao celular se perdem.</string>
     <string name="traxk_mood_title">Humor</string>
-    <string name="traxk_mood_none">Nenhuma nota de humor ainda. Anote pelo Traxk na pulseira.</string>
+    <string name="traxk_mood_none">Nenhuma nota de humor ainda</string>
+    <string name="traxk_mood_none_sub">Anote pelo Traxk na pulseira.</string>
     <string name="traxk_mood_delete">Excluir esta nota</string>
     <string name="traxk_mood_1">Péssimo</string>
     <string name="traxk_mood_2">Mal</string>

@@ -60,6 +60,8 @@ hass-omron (messages, pairing key and   MIT                 hass-omron-MIT.txt
   records of Omron's devices)
 omron-viva (records of the Omron        MIT                 omron-viva-MIT.txt
   HBF-222T scale)
+androidtvremote2 (messages and pairing  Apache-2.0          material-symbols-Apache-2.0.txt
+  of TVs with Google TV)                                      (same licence text)
 You Snooze You Win, PhysioNet/CinC      ODC-By-1.0          physionet-challenge-2018-ODC-By-1.0.txt
   Challenge 2018 (its nights trained
   what looks for pauses in breathing)

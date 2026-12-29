@@ -1,8 +1,11 @@
 package club.touchtech.openmemeband.ui
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -18,6 +21,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.State
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +36,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -59,11 +66,13 @@ import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.endProcess
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -92,6 +101,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -109,6 +119,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /**
  * Puts over [window] what a phone does, in dp: its [bars], its [camera], and its [keyboard], which comes from the bottom. Robolectric has
@@ -145,17 +157,24 @@ abstract class RealApp {
     /** What nobody caught. On a phone each of them closes the app; here it would only be a line in the log. */
     private val crashes = CopyOnWriteArrayList<String>()
     private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+    private var endBefore = endProcess
+
+    /** All that the app wrote down in this test. What it says over and over, like a question that it keeps asking the band, is here three times. */
+    private var log = emptyList<String>()
 
     /** The report of a test that failed has what the app wrote down as well: the screen it ended on seldom tells why. */
     @get:Rule
     val inTheReport = object : TestWatcher() {
-        override fun failed(e: Throwable, description: Description) = System.err.println("The log of the app in $description:\n${LogBook.tail.value.joinToString("\n")}")
+        override fun failed(e: Throwable, description: Description) = System.err.println("The log of the app in $description:\n${log.joinToString("\n")}")
     }
 
     @Before
     fun watchForCrashes() {
         handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
+        // An app that ends itself would take the tests that are left with it, and the build would call that a success.
+        endBefore = endProcess
+        endProcess = { crashes += "it ended itself: ${Throwable().stackTraceToString()}" }
     }
 
     /**
@@ -213,6 +232,9 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         leaveNothing()
+        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
+        // for among the files of the first test.
+        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
@@ -295,7 +317,11 @@ abstract class RealApp {
             if (opened) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         }
         // These the app catches, but what was collecting is gone: whatever it kept up to date stands still from then on.
-        val stopped = LogBook.fileContents().lines().filter { STOPPED in it }
+        val written = LogBook.fileContents().lines()
+        val stopped = written.filter { STOPPED in it }
+        val times = HashMap<String, Int>()
+        // Without the day and the time, which come first.
+        log = written.filter { times.merge(it.substringAfter(' ').substringAfter(' '), 1, Int::plus)!! <= 3 }
         // This part doesn't end with the screen, and would go on into the next test.
         app.features.scope.cancel()
         await { app.features.scope.coroutineContext.job.isCompleted }
@@ -303,6 +329,7 @@ abstract class RealApp {
         // see the settings go back before its eyes, as a change of the user's.
         leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        endProcess = endBefore
         val bands = SimulatedBand.made.toList()
         SimulatedBand.made.clear()
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
@@ -314,6 +341,8 @@ abstract class RealApp {
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
             assertTrue("the app sent what a Band 10 can't read: ${band.unreadable.sorted()}", band.unreadable.isEmpty())
             assertTrue("the simulated band said what no Band 10 says: ${band.impossible.sorted()}", band.impossible.isEmpty())
+            val endless = band.mostInARow().filter { (message, times) -> times > IN_A_ROW && message != "8/48" }
+            assertTrue("app and band answered each other over and over: $endless", endless.isEmpty())
         }
         // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
         val found = left.getOrThrow()
@@ -616,6 +645,15 @@ abstract class RealApp {
         return layouts().first { (n, _) -> words(n) == text }.second
     }
 
+    /** Where the first line of [text] begins, in dp from the edge of the window. */
+    protected fun beginsAt(text: String): Float {
+        assertSees(text)
+        val (node, laid) = layouts().first { (n, _) -> words(n) == text }
+        // Compose tells the lines of a text in the middle as if it filled all the room that it was offered.
+        val more = if (laid.layoutInput.style.textAlign == TextAlign.Center) (laid.multiParagraph.width - node.size.width) / 2 else 0f
+        return (node.boundsInRoot.left + laid.getLineLeft(0) - more) / node.layoutInfo.density.density
+    }
+
     /** [text] as it is broken on screen, line by line. */
     protected fun lines(text: String): List<String> {
         val laid = laid(text)
@@ -731,11 +769,31 @@ abstract class RealApp {
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
     }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
 
-    /** A page over a tab, or a step of the setup, whose name a screen reader doesn't say as it opens. */
+    private val screenReader by lazy { shadowOf(app.getSystemService(AccessibilityManager::class.java)) }
+
+    /** Turns a screen reader on, for [spoken] to have what it says from here on. */
+    protected fun withScreenReader() {
+        screenReader.setEnabled(true)
+        screenReader.setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+    }
+
+    /** What it said by itself: the name of each thing that opened, or that went on to something else. */
+    protected fun spoken(): List<String> {
+        // It is told a tenth of a second later.
+        settle(300)
+        val names = setOf(AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED, AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE)
+        return screenReader.sentAccessibilityEvents.filter { it.contentChangeTypes in names }.map { it.text.joinToString().replace('\u00a0', ' ') }
+    }
+
+    /** A page over a tab, a step of the setup, or a sheet, whose name a screen reader doesn't say as it opens. */
     private fun untitled(): List<String> {
         val page = ViewModelProvider(activity)[Navigator::class].top
         val titles = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
-        return if (page == null || titles.any { it.isNotBlank() }) emptyList() else listOf("doesn't say as it opens that it is $page")
+        return listOfNotNull(
+            "doesn't say as it opens that it is $page".takeIf { page != null && titles.none { it.isNotBlank() } },
+            // What Material calls each of them.
+            "doesn't say as it opens which sheet it is".takeIf { activity.getString(R.string.m3c_bottom_sheet_pane_title) in titles },
+        )
     }
 
     /** Fields that don't say what they are for, or not what was typed in them: a contentDescription is said in the place of it. */
@@ -910,6 +968,29 @@ abstract class RealApp {
     protected fun typed(label: String): String =
         find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
 
+    /** The person answers Android's question about a permission, [after] this many milliseconds. After a no for good Android answers by itself, at once. */
+    protected fun answer(yes: Boolean, after: Long = 2_000) {
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
+        if (yes) shadowOf(app).grantPermissions(*asked.requestedPermissions)
+        val said = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions).putExtra(
+            "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS",
+            IntArray(asked.requestedPermissions.size) { if (yes) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED },
+        )
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            Activity::class.java, activity, "dispatchRequestPermissionsResult",
+            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, said),
+        )
+        settle(600)
+    }
+
+    /** Android's windows that opened before this don't count. */
+    protected fun forgetWhatWasOpened() {
+        generateSequence { shadowOf(activity).nextStartedActivity }.count()
+        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
+    }
+
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
 
@@ -1003,8 +1084,39 @@ abstract class RealApp {
         return drawn.first()..drawn.last()
     }
 
+    /** The row, from one side of its card to the other, that says [title]. */
+    protected fun rowSaying(title: String): SemanticsNode = nodes().first { title in words(it) && it.boundsInRoot.width > 300 * it.layoutInfo.density.density }
+
+    /** How strong the strongest dot is on the row that says [title], between two places told in dp from its start or, below zero, from its end. */
+    protected fun Bitmap.ink(title: String, from: Int, to: Int): Int {
+        val row = rowSaying(title)
+        val (box, dp) = row.boundsInRoot to row.layoutInfo.density.density
+        fun at(far: Int) = ((if (far < 0) box.right else box.left) + far * dp).toInt().coerceIn(0, width - 1)
+        val ground = getPixel((box.left + 4 * dp).toInt(), box.center.y.toInt())
+        return (box.top.toInt() until box.bottom.toInt()).maxOf { y ->
+            (at(from) until at(to)).maxOf { x -> listOf(0, 8, 16).sumOf { abs((getPixel(x, y) shr it and 0xFF) - (ground shr it and 0xFF)) } }
+        }
+    }
+
     /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
     protected fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
+
+    /** What is wrong with the card that says [title] where the page in front has nothing to show: what is missing and, under it, what brings it. */
+    protected fun emptyCard(title: String): String? {
+        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) }.sortedBy { it.boundsInRoot.top }
+        val head = texts.firstOrNull { words(it) == title } ?: return "nothing says '$title': ${texts.map(::words)}"
+        val dp = head.layoutInfo.density.density
+        val left = head.boundsInRoot.left / dp
+        val body = texts.firstOrNull { it.boundsInRoot.top >= head.boundsInRoot.bottom && it.boundsInRoot.left == head.boundsInRoot.left } ?: return "nothing under '$title'"
+        val gap = (body.boundsInRoot.top - head.boundsInRoot.bottom) / dp
+        fun size(text: SemanticsNode) = mutableListOf<TextLayoutResult>().also { text.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first().layoutInput.style.fontSize
+        return listOfNotNull(
+            "it begins at $left dp".takeIf { left != 32f },
+            "the title is of ${size(head)}".takeIf { size(head) != 16.sp },
+            "the text '${words(body).take(40)}' is of ${size(body)}".takeIf { size(body) != 15.sp },
+            "the text '${words(body).take(40)}' stands $gap dp under it".takeIf { gap != 6f },
+        ).ifEmpty { null }?.joinToString(", ", "'$title': ")
+    }
 
     /** The window at the front as it is drawn. */
     protected fun screen(): Bitmap = windows().last().let { front -> Bitmap.createBitmap(front.width, front.height, Bitmap.Config.ARGB_8888).also { front.draw(Canvas(it)) } }
@@ -1040,6 +1152,9 @@ abstract class RealApp {
         @AfterClass
         @JvmStatic
         fun giveTheInternetBack() = ProxySelector.setDefault(internet)
+
+        /** How often the app has a reason to send the band the same kind of message with nothing else in between, other than where the phone is (8/48). */
+        private const val IN_A_ROW = 30
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")

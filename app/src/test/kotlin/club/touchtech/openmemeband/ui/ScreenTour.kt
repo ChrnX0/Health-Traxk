@@ -66,6 +66,13 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.tv.SimulatedTv
+import club.touchtech.openmemeband.tv.FoundTv
+import club.touchtech.openmemeband.tv.Pairing
+import club.touchtech.openmemeband.tv.PretendHouse
+import club.touchtech.openmemeband.tv.TvBandApp
+import club.touchtech.openmemeband.tv.TvFeature
+import club.touchtech.openmemeband.tv.TvTrouble
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
@@ -172,11 +179,14 @@ class ScreenTour {
         air.cancel()
         OmronInReach.near.clear()
         work.cancel()
-        repeat(2_000) {
-            if (work.coroutineContext.job.isCompleted) return
+        for (i in 1..2_000) {
+            if (work.coroutineContext.job.isCompleted) break
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
+        // Only now: on its way out the app would look for its TV in the house of whoever draws the pictures.
+        house.close()
+        TvFeature.replacement = null
     }
 
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
@@ -222,6 +232,8 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
+                step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
                 step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
                 step.startsWith("history:") -> history(app, step.drop(8))
                 step.startsWith("page:") -> {
@@ -592,6 +604,39 @@ class ScreenTour {
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
+    }
+
+    private var house = PretendHouse()
+
+    /**
+     * A house with three TVs, of which this phone commands the bedroom's and the living room's, the one in use. That one is on, or how [now] says: "off", out
+     * of the wall when "away", with no memory of this phone when it "refuses" it, and out of its reach when the phone has "nowifi". With "none" no TV is paired.
+     */
+    private fun tvs(app: OpenMemeBandApp, now: String) {
+        SoftwareKeyStore.install()
+        val feature = app.features.tv
+        feature.remote.rest()
+        feature.tvs.read().list.forEach { feature.tvs.forget(it.id) }
+        house.close()
+        house = PretendHouse()
+        TvFeature.replacement = house
+        val names = listOf("Quarto", "Sala de estar", "Escritório")
+        val there = names.mapIndexed { i, name -> house.put(SimulatedTv("Chromecast", "AA:BB:CC:DD:EE:0$i"), "192.168.0.2$i", name) }
+        if (now != "none") for (i in 0..1) {
+            feature.pairer.begin(FoundTv(names[i], "192.168.0.2$i", there[i].mac))
+            repeat(200) { if (feature.pairer.state.value !is Pairing.Code) settle(60) }
+            feature.pairer.code(there[i].code.orEmpty())
+            repeat(200) { if (feature.pairer.state.value !is Pairing.Done) settle(60) }
+            feature.pairer.stop()
+        }
+        println("TOUR paired with ${feature.tvs.read().list.map { it.name }}")
+        when (now) {
+            "off" -> there[1].turn(false)
+            "away" -> there[1].unplug()
+            "refuses" -> there[1].forgetPhones()
+            "nowifi" -> house.barred = TvTrouble.NO_NETWORK
+        }
+        feature.remote.rest()
     }
 
     /** Lets the background readers finish (real threads) and then the screen (the paused main looper). */

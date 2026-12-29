@@ -65,7 +65,8 @@ class NotOnThisBandTest : RealUse() {
         back()
         // The page itself can still be there, as the one that was open when the app was updated.
         go(Route.FavouriteContacts)
-        assertSees("A Band 10 não tem lista de contatos favoritos, por isso o app não oferece.")
+        // It says so as every other page does that has nothing for this band.
+        assertUnder("Indisponível nesta pulseira", "A Band 10 não tem lista de contatos favoritos, por isso o app não oferece")
         assertFalse(hasSwitch("Sincronizar contatos favoritos"))
     }
 
@@ -74,13 +75,13 @@ class NotOnThisBandTest : RealUse() {
         allOn()
         tap("Controle")
         for ((word, name, why) in listOf(
-            Triple("preferidos", "Contatos favoritos", "A Band 10 não tem lista de contatos favoritos, por isso o app não oferece."),
-            Triple("esportes", "Lista de treinos", "A pulseira não deixa o celular mudar a lista de treinos, por isso o app não oferece."),
-            Triple("print", "Salvar as capturas da pulseira", "A Band 10 não faz capturas da própria tela, por isso o app não oferece."),
+            Triple("preferidos", "Contatos favoritos", "A Band 10 não tem lista de contatos favoritos, por isso o app não oferece"),
+            Triple("esportes", "Lista de treinos", "A pulseira não deixa o celular mudar a lista de treinos, por isso o app não oferece"),
+            Triple("print", "Salvar as capturas da pulseira", "A Band 10 não faz capturas da própria tela, por isso o app não oferece"),
         )) {
             search(word)
             assertSees(name)
-            assertSees(why)
+            assertUnder(name, why)
             assertFalse("$name can be switched", hasSwitch(name))
             tap("Limpar")
         }

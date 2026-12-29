@@ -38,9 +38,6 @@
     <string name="settings_goal_alert_title">Goal reached</string>
 
     <!-- Band health settings -->
-    <string name="settings_note_connect">Connect to see this</string>
-    <string name="settings_note_connecting">Connecting…</string>
-    <string name="settings_note_no_answer">The band didn’t answer</string>
     <string name="settings_state_connect_sub">These settings are read from the band</string>
     <string name="settings_state_connecting_sub">Settings show once the band answers</string>
     <string name="settings_state_no_answer">The band didn’t answer</string>

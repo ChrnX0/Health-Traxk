@@ -3,14 +3,14 @@
     <string name="alarms_delete">Excluir</string>
     <string name="alarms_edit">Editar alarme</string>
     <string name="alarms_new">Novo alarme</string>
-    <string name="alarms_none">Nenhum alarme configurado.</string>
+    <string name="alarms_none">Nenhum alarme na pulseira</string>
+    <string name="alarms_none_sub">Crie um e a pulseira vibra na hora marcada, mesmo longe do celular.</string>
     <string name="alarms_once">Uma vez</string>
     <string name="alarms_other">Definido em outro app</string>
     <string name="alarms_working_days">Dias de trabalho</string>
     <string name="alarms_days_off">Dias de folga</string>
     <string name="alarms_save">Salvar</string>
     <string name="alarms_smart">Despertador inteligente</string>
-    <string name="alarms_title">Alarmes na pulseira</string>
     <string name="alerts_access_missing">Toque para permitir o acesso às notificações</string>
     <string name="alerts_access_ok">Acesso às notificações concedido</string>
     <string name="alerts_answer">Atender pela pulseira</string>
@@ -352,7 +352,8 @@
     <string name="band_task_untitled">Sem título</string>
     <string name="band_tasks_all_done">Tudo concluído</string>
     <string name="band_tasks_done">Concluídas</string>
-    <string name="band_tasks_none">Nenhuma tarefa na pulseira.</string>
+    <string name="band_tasks_none">Nenhuma tarefa na pulseira</string>
+    <string name="band_tasks_none_sub">Crie uma e a pulseira avisa no dia e na hora dela.</string>
     <plurals name="band_tasks_open">
         <item quantity="one">%d\u00A0pendente</item>
         <item quantity="other">%d\u00A0pendentes</item>
@@ -554,7 +555,9 @@
     <string name="fa_delete_built_in_q">Excluir o mostrador “%1$s” da pulseira? Ele veio de fábrica, e o app ainda não consegue trazê-lo de volta.</string>
     <string name="fa_delete_face_q">Excluir o mostrador “%1$s” da pulseira?</string>
     <string name="fa_faces">Mostradores</string>
-    <string name="fa_none">Nenhum.</string>
+    <string name="fa_none_sub">O que você instalar aparece aqui.</string>
+    <string name="fa_no_apps">Nenhum app instalado</string>
+    <string name="fa_no_faces">Nenhum mostrador instalado</string>
     <string name="fa_remove">Remover</string>
     <string name="fa_remove_app_q">Remover “%1$s” da pulseira?</string>
     <string name="fa_use">Usar</string>
@@ -589,7 +592,8 @@
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
-    <string name="info_readiness_what">Uma pontuação de 0\u00A0a\u00A0100 que combina a VFC noturna e a frequência cardíaca em repouso, cada uma comparada com o que é normal para você, com a pontuação do sono e a carga de treino recente.</string>
+    <string name="info_readiness_more">Nas manhãs de 21\u00A0pessoas com outro relógio, ela foi maior quando a pessoa disse que acordou com disposição do que quando disse que acordou com cansaço em 7\u00A0de cada\u00A010 comparações. Por acaso, seria em 5\u00A0de cada\u00A010. Ela não acompanhou tensão nem ansiedade.\n\nEla compara você com você: dormir pouco todas as noites não aparece aqui, e sim em Sono em atraso.\n\nCom 14, 28, 56 e 112\u00A0respostas suas, o app confere se outros pesos batem mais com o que você sente. Se você respondesse ao acaso, ele proporia outros pesos cerca de 3\u00A0vezes em cada\u00A0100.</string>
+    <string name="info_readiness_what">Uma pontuação de 0\u00A0a\u00A0100 que junta a VFC noturna, a frequência cardíaca em repouso e as horas de sono, cada uma comparada com o que é normal para você, e a carga de treino recente.</string>
     <string name="info_recovery_how">É uma estimativa aproximada, baseada na frequência cardíaca dos treinos. Você não precisa ficar parado até chegar a zero: movimento leve, alongamento ou treinos leves costumam ser adequados.</string>
     <string name="info_recovery_what">A estimativa da pulseira de quantas horas faltam para o corpo se recuperar dos treinos recentes.</string>
     <string name="info_vitality_how">Os pontos vêm do movimento diário e dos treinos, então caminhadas e tarefas de casa também contam. É uma referência semanal, não algo que você precise levar ao máximo todos os dias.</string>
@@ -766,7 +770,6 @@
     <string name="settings_inspector_send">Consultar a pulseira</string>
     <string name="settings_inspector_sub">Inspecionar mensagens não tratadas</string>
     <string name="settings_kg">%1$s\u00A0kg</string>
-    <string name="settings_note_connect">Conecte para ver</string>
     <string name="settings_perm_companion_body">O Android inicia o app quando a pulseira se aproxima, e a reconexão acontece sozinha.</string>
     <string name="settings_perm_companion_eyebrow">Para reconectar automaticamente</string>
     <string name="settings_perm_companion_privacy">Usa o recurso de dispositivo complementar do Android</string>
@@ -834,8 +837,8 @@
     <string name="sleep_bpm">%1$d\u00A0bpm</string>
     <string name="sleep_hrv_value">%1$d\u00A0ms</string>
     <plurals name="sleep_naps_count">
-        <item quantity="one">%1$d cochilo\u00A0· %2$s</item>
-        <item quantity="other">%1$d cochilos\u00A0· %2$s</item>
+        <item quantity="one">%1$d\u00A0cochilo</item>
+        <item quantity="other">%1$d\u00A0cochilos</item>
     </plurals>
     <string name="sleep_no_beats_sub">A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
@@ -857,7 +860,8 @@
     <string name="sos_first">Primeiro a ser chamado\u00A0· %s</string>
     <string name="sos_full">A pulseira aceita até %d contatos de emergência.</string>
     <string name="sos_name">Nome</string>
-    <string name="sos_no_contacts">Nenhum contato de emergência. Adicione até três pessoas para a pulseira chamar.</string>
+    <string name="sos_no_contacts">Nenhum contato de emergência</string>
+    <string name="sos_no_contacts_sub">Adicione até três pessoas para a pulseira chamar.</string>
     <string name="sos_no_number">Esse contato não tem número de telefone.</string>
     <string name="sos_number">Número de telefone</string>
     <string name="sos_off_saved">SOS de emergência desativado</string>
@@ -878,10 +882,6 @@
     <string name="sos_type">Digitar um número</string>
     <string name="sos_type_title">Adicionar contato</string>
     <string name="sos_value_on">Ativado</string>
-    <string name="star_nudge_action">Dar estrela</string>
-    <string name="star_nudge_close">Não mostrar novamente</string>
-    <string name="star_nudge_sub">Uma estrela no GitHub ajuda outras pessoas a encontrar o app</string>
-    <string name="star_nudge_title">Está gostando do Health-Traxk?</string>
     <string name="today_bpm">bpm</string>
     <string name="today_bpm_value">%1$d\u00A0bpm</string>
     <string name="today_celsius">%1$s\u00A0°C</string>
@@ -945,7 +945,7 @@
     <string name="trends_on_track">%1$s dentro da meta.</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
-    <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
+    <string name="trends_readiness_note">VFC, frequência em repouso e horas de sono comparadas com o que é normal para você, mais a carga recente.</string>
     <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
     <string name="trends_rem_chip">REM\u00A0%1$s</string>
     <string name="trends_short_days">%1$s abaixo da meta na maioria dos dias.</string>
@@ -1016,7 +1016,8 @@
     <string name="upd_waiting_for_stable">Você está em uma versão noturna. A mudança para o canal Estável acontece no próximo lançamento.</string>
     <string name="upd_whats_new">Novidades</string>
     <string name="wc_add">Adicionar cidade</string>
-    <string name="wc_none">Nenhum relógio mundial.</string>
+    <string name="wc_none">Nenhum relógio mundial</string>
+    <string name="wc_none_sub">Adicione uma cidade e veja a hora de lá na pulseira.</string>
     <string name="wc_remove">Remover</string>
     <string name="workouts_day_at">%1$s, %2$s</string>
     <string name="workouts_detail_when">%1$s\u00A0· %2$s\u00A0– %3$s</string>

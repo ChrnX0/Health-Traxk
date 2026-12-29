@@ -6,7 +6,6 @@ import club.touchtech.openmemeband.protocol.features.VibrationStrength.LIGHT
 import club.touchtech.openmemeband.protocol.features.VibrationStrength.MEDIUM
 import club.touchtech.openmemeband.protocol.features.VibrationStrength.STRONG
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

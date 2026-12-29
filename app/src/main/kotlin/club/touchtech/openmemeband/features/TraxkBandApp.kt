@@ -167,7 +167,7 @@ class TraxkBandApp(
         val minutes = latest.sleptMinutes?.takeIf { it > 0 } ?: return null to message
         val time = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm")
         fun clock(at: Long) = time.format(Instant.ofEpochSecond(at).atZone(zone))
-        val body = ReadinessCalc.days(store, listOf(latest.date), zone, loads = emptyMap(), sleepScores = emptyMap()).single()
+        val body = ReadinessCalc.days(store, listOf(latest.date), zone, loads = emptyMap()).single()
         message.put("d", latest.date.toString()).put("m", minutes)
             .putOpt("u", latest.usual?.typical?.value?.roundToInt())
             .put("a", clock(sleep.start)).put("b", clock(sleep.end))

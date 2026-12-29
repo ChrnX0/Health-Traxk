@@ -23,6 +23,7 @@ class EveryStoreTest {
         "shared_prefs/after_workout.xml" to "diagnostics",
         "shared_prefs/phone_workout_reports.xml" to "diagnostics",
         "shared_prefs/calls.xml" to "a call under way",
+        "shared_prefs/damaged_history.xml" to "how the history's file on this phone is laid out, and what became of a damaged one",
         "shared_prefs/find_phone.xml" to "the phone rings to be found",
         "shared_prefs/live_workout.xml" to "a workout under way",
         "shared_prefs/phone_workout.xml" to "a workout under way",
@@ -48,6 +49,7 @@ class EveryStoreTest {
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",
         "shared_prefs/favourite_contacts.xml" to "which bands have them, to send them again",
         "files/shared_access.json" to "keys that apps of this phone hold",
+        "files/tvs.json" to "the TVs that let this phone in, and the secret they know it by, sealed by this phone",
         "files/permission_history.json" to "about this phone",
         "files/connection_history.json" to "about this phone",
         "files/phone_alarm.json" to "about this phone",
@@ -86,6 +88,17 @@ class EveryStoreTest {
         assertEquals(emptyList<String>(), AppBackup.PATHS.filter { it.trimEnd('/') !in stores && it != "databases/health.db-wal" }, "never written, so never in a backup")
     }
 
+    @Test
+    fun `a backup made by any older version is still taken`() {
+        val known = AppBackup.PATHS + AppBackup.FORMER
+        assertEquals(emptyList<String>(), EVER.filter { it !in known }, "gone from AppBackup.PATHS: it goes to AppBackup.FORMER, or every backup made before is refused as one of a newer version")
+        assertEquals(emptyList<String>(), known.filter { it !in EVER }, "new in a backup: write it in EVER, which never gets shorter")
+        assertEquals(emptyList<String>(), AppBackup.FORMER.filter { it in stores }, "the app keeps it again: it goes back to AppBackup.PATHS")
+        // The settings on their own have a list of their own, with the same trap, and none ever left it.
+        assertEquals(emptyList<String>(), SETTINGS_EVER.filter { it !in PreferencesTransfer.PATHS }, "older files of settings are refused without it")
+        assertEquals(emptyList<String>(), PreferencesTransfer.PATHS.filter { it !in SETTINGS_EVER }, "new among the settings: write it in SETTINGS_EVER")
+    }
+
     private companion object {
         /** Where a name of a store stands in the code, and the path it makes. */
         val PLACES = listOf(
@@ -95,6 +108,78 @@ class EveryStoreTest {
             Regex("File\\((?:context\\.)?filesDir, (\"[^\"]+\"|\\w+)\\)") to "files/%s",
             Regex("preferencesDataStore\\(name = (\"[^\"]+\")\\)") to "files/datastore/%s.preferences_pb",
             Regex("SQLiteOpenHelper\\(context, (\"[^\"]+\")") to "databases/%s",
+        )
+
+        /** All that a backup ever held, in any version. */
+        val EVER = listOf(
+            "databases/health.db",
+            "databases/health.db-wal",
+            "files/datastore/features.preferences_pb",
+            "files/qr_codes.json",
+            "files/cycle.json",
+            "files/sleep_diary.json",
+            "files/sleep_adjustments.json",
+            "files/sleep_marks.json",
+            "files/personal_alerts.json",
+            "files/irregular_rhythm.json",
+            "files/sport_zones.json",
+            "files/work_week.json",
+            "files/days_off.json",
+            "files/records.json",
+            "files/felt_effort.json",
+            "files/typed_body.json",
+            "files/workout_suggestions.json",
+            "files/training_plan.json",
+            "files/strength_log.json",
+            "files/exercise_muscles.json",
+            "files/rest_times.json",
+            "files/rep_goals.json",
+            "files/weekly_exercise.json",
+            "files/competed_lifts.json",
+            "files/wellbeing.json",
+            "files/guidance.json",
+            "files/readiness_feedback.json",
+            "files/wrist_questions.json",
+            "files/life_modes.json",
+            "files/discoveries.json",
+            "files/battery_log.json",
+            "files/wear_log.json",
+            "files/sleep_signal_log.json",
+            "files/automation_rules.json",
+            "files/automation_log.json",
+            "files/sensor_profile.json",
+            "files/traxk_band.json",
+            "files/vibrations.json",
+            "files/firmware_answers.json",
+            "files/band_choices.json",
+            "files/face-previews/",
+            "files/photo_face.json",
+            "files/photo-face/",
+            "shared_prefs/activity_sync.xml",
+            "shared_prefs/band_sync_plan.xml",
+            "shared_prefs/band_card.xml",
+            "shared_prefs/band_support.xml",
+            "shared_prefs/calendar_feed.xml",
+            "shared_prefs/health_connect.xml",
+            "shared_prefs/phone_gps.xml",
+            "shared_prefs/star_nudge.xml",
+            "shared_prefs/sleep_notes.xml",
+            "shared_prefs/sleep_briefing.xml",
+        )
+
+        /** All that a file of the settings on their own ever held. */
+        val SETTINGS_EVER = listOf(
+            "files/datastore/features.preferences_pb",
+            "files/band_choices.json",
+            "files/days_off.json",
+            "files/guidance.json",
+            "files/readiness_feedback.json",
+            "files/sport_zones.json",
+            "files/vibrations.json",
+            "files/work_week.json",
+            "shared_prefs/band_sync_plan.xml",
+            "shared_prefs/phone_gps.xml",
+            "shared_prefs/sleep_briefing.xml",
         )
     }
 }

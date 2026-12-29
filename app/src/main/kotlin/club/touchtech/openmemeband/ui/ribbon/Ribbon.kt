@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +18,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
@@ -35,11 +28,8 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.chargeText
 import club.touchtech.openmemeband.ui.today.formatMinutes
-import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.workouts.sportName
-import java.time.Instant
-import java.time.ZoneId
 
 /** Below, at and above the user's normal. Each stays at 3:1 or more on its own background. */
 internal data class RibbonColors(val low: Color, val normal: Color, val high: Color, val unknown: Color) {
@@ -56,54 +46,6 @@ internal fun ribbonColors(): RibbonColors = ribbonColors(Omb.colors)
 
 internal fun ribbonColors(c: OmbColors) =
     if (c.isDark) RibbonColors(c.water, Color(0xFFB9A58C), c.heart, Color(0xFF8A968F)) else RibbonColors(c.water, Color(0xFF8C7654), c.heart, Color(0xFF737E78))
-
-@Composable
-private fun clock(): (Long) -> String {
-    val format = timeFormat()
-    return { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(format) }
-}
-
-/** The day top to bottom: hours on the left, the ribbon, and only sleep and workouts named. */
-@Composable
-internal fun DayRibbonView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier: Modifier = Modifier, height: Dp = 460.dp) {
-    val colors = ribbonColors()
-    val time = clock()
-    val span = (day.end - day.start).coerceAtLeast(1L)
-    fun y(at: Long) = height * ((at - day.start).toFloat() / span)
-    val description = momentLines(day, sports).joinToString(". ") { "${it.first}, ${it.second}" }
-    val labels = buildList {
-        day.moments.forEach { m ->
-            when (m.kind) {
-                MomentKind.SLEEP, MomentKind.NAP -> {
-                    if (m.start >= day.start) add(m.start to stringResource(R.string.ribbon_asleep_at, time(m.start)))
-                    if (m.end <= day.end) add(m.end to stringResource(R.string.ribbon_awake_at, time(m.end)))
-                }
-                MomentKind.WORKOUT -> add(m.start to "${sportName(sports[m.start] ?: 0)} ${time(m.start)}")
-                else -> Unit
-            }
-        }
-    }.sortedBy { it.first }
-    val line = with(LocalDensity.current) { 19.sp.toDp() }
-    val hours = generateSequence(day.start - Math.floorMod(day.start, 3600L) + 3600L) { it + 3600L }.takeWhile { it < day.end }
-        .filter { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).hour % 3 == 0 }.toList()
-
-    Box(modifier.fillMaxWidth().height(height + line).clearAndSetSemantics { contentDescription = description }) {
-        hours.forEach { at ->
-            Text(time(at), Modifier.offset(y = y(at) - line / 2), style = Omb.text.meta, color = Omb.colors.textSecondary)
-        }
-        Canvas(Modifier.offset(x = 56.dp).width(96.dp).height(height)) {
-            val span = (day.end - day.start).coerceAtLeast(1L)
-            drawRibbon(day, colors) { size.height * (it - day.start) / span }
-        }
-        // Labels keep the time order and step down when two would overlap.
-        var free = (-line.value).dp
-        labels.forEach { (at, text) ->
-            val top = maxOf(y(at) - line / 2, free)
-            free = top + line
-            Text(text, Modifier.offset(x = 164.dp, y = top), style = Omb.text.rowSub, color = Omb.colors.text, maxLines = 1)
-        }
-    }
-}
 
 /** [at] places a moment along the ribbon. [across] draws it lying down, with time running to the right. */
 internal fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors, across: Boolean = false, at: (Long) -> Float) {
@@ -140,26 +82,6 @@ internal fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors, acro
         // Covers the hairline antialiasing leaves between neighbours.
         drawPath(path, color, style = Stroke(1f))
     }
-}
-
-/** The same day as a plain list by the hour. */
-@Composable
-internal fun DayListView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        momentLines(day, sports).forEach { (time, text) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(time, Modifier.width(72.dp), style = Omb.text.rowTitle, color = Omb.colors.textSecondary)
-                Text(text, Modifier.weight(1f), style = Omb.text.rowTitle, color = Omb.colors.text)
-            }
-        }
-        if (day.moments.isEmpty()) Text(stringResource(R.string.ribbon_list_empty), style = Omb.text.body, color = Omb.colors.textSecondary)
-    }
-}
-
-@Composable
-private fun momentLines(day: DayRibbon.Day, sports: Map<Long, Int>): List<Pair<String, String>> {
-    val time = clock()
-    return day.moments.map { m -> time(m.start) to momentText(m, sports[m.start] ?: 0) }
 }
 
 /** "Walk, 1,200 steps in 14 min". */

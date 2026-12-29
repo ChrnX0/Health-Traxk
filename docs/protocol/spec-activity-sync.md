@@ -183,7 +183,7 @@ All of these are type 8 on channel 1, encrypted.
 
 ### 4.2 Step by step
 
-1. After login (and after the usual connect-time commands), send **8/1**.
+1. After login, send **8/1**. §7 says when OpenMemeBand does.
 2. Read the 8/1 reply (§4.3). Queue every ID, skipping those in §2.7 and daily subtype 5 (user profile).
 3. Send **8/2** and queue its IDs the same way.
 4. Request files (§4.4) and assemble each one from channel 5 (§4.5).
@@ -196,7 +196,7 @@ All of these are type 8 on channel 1, encrypted.
 - **Usual form:** `Health.2` holds N × 7 bytes. If the length is not a multiple of 7, reject the whole list and log it.
 - **Single-ID form:** `Health.3` holds one 7-byte ID. Read `Health.2` first and fall back to `Health.3`. Whether the Band 10 ever uses field 3 here is **Not yet confirmed on hardware**.
 - **Nothing to send:** neither field is present, or field 2 is empty.
-- OpenMemeBand waits up to 20 s for each list.
+- OpenMemeBand waits up to 20 s for each list, and asks for it once more after 5 s without one.
 
 ### 4.4 Requesting files
 
@@ -211,7 +211,7 @@ OpenMemeBand uses **one at a time** (**Confirmed on a Band 10**). It keeps exact
 
 Chunks of two files never interleave.
 
-**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for. The night comes like that too, at any time (§7.2).
+**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for. The night comes like that too, at any time (§7.2). Acknowledge these as well: in a log of the official app nothing more came after the acknowledgement of a file that had come by itself. In case a band does answer every acknowledgement with the same file, OpenMemeBand doesn't acknowledge one a second time before the next sync if it came by itself with nothing new in it: otherwise the two would go on for ever.
 
 ### 4.5 How file data arrives (channel 5)
 
@@ -437,7 +437,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 - When a workout ends (8/26 status 3, or the end of one that the phone runs), the app keeps the stream for another 150 s, because the band goes back to one stored reading a minute. After 6 s without an 8/47 it sends 8/45 again. What came in is stored as it came, with the second it arrived in (`AfterWorkout`, table `workout_samples` under workout 0), and gives the fall in heart rate after the workout. Nobody knows whether the band has a new number in every 8/47 of that time or says an old one again until the next, so the sum counts each number once, from the moment it came (`HeartRateRecovery`). Whether the band goes on with 8/47 at that moment is **Not yet confirmed on hardware**: the diagnostic line `Heart rate after the last workout` tells how many readings came, how far apart, and for how long the same number stood.
 - If an 8/47 arrives while nobody wants it, send 8/46. This catches a band and app that have drifted out of step.
 - Assume the stream does not survive a reconnect. Send 8/45 again after reconnecting if something still needs the stream.
-- Don't take the last number for a live one for ever. While a screen shows it, the app answers 10 s without an 8/47 with another 8/45, which also covers a band that only tells changes, and after 20 s it stops calling the number live. From then on it asks every 30 s. In the diagnostic log these are the lines `live stats on (none came)`: many of them with a pulse on the wrist would mean "on change".
+- Don't take the last number for a live one for ever. While a screen shows it, the app answers 10 s without an 8/47 with another 8/45, which also covers a band that only tells changes, and after 20 s it stops calling the number live. From then on it asks every 30 s. When the first 8/45 after a login brings none, the second one also goes after 10 s. In the diagnostic log these are the lines `live stats on (none came)`: many of them with a pulse on the wrist would mean "on change".
 - It is not a substitute for file sync. History comes only from files.
 
 ---
@@ -447,13 +447,14 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 - **The band does not announce new daily data.** No band-initiated "new data" message is known, so the phone has to poll. The night is the exception: the band hands it over by itself (§7.2).
 - The end of a workout is announced: the band sends 8/26 with status 3, but before the workout's files can be fetched, and without their IDs ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7.4).
 - OpenMemeBand syncs:
-  1. 8 s after login, so the connect-time burst (weather, music, alarms, settings) finishes first, and after a minute or more out of reach again 20 s, 90 s and 6 min 30 s later, for a workout that ended just before the band was back;
+  1. after login: at once while a screen is open that shows what the band measures, otherwise after 8 s, so that the connect-time burst (weather, music, alarms, settings) goes first. For a workout that ended just before the band was back, again 10 s, 30 s, 90 s and 6 min 30 s later. That is done after a minute or more out of reach, and after any shorter while if the link was lost in the middle of a workout, until the band says that it goes on;
   2. when the user presses the button, and when they open the app or a health screen, at most every 5 minutes;
   3. every hour in the background while connected;
   4. after the band reports a finished workout (8/26 status 3): from 5 s on, again and again until its record is there, for up to 10 minutes in reach;
   5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead;
   6. 10 s after the band says that its wearer woke up: 23/18 on firmware 3.2.7 ([spec-phone-use.md](spec-phone-use.md)), 2/79 on one that sends it ([spec-band-settings-extra.md](spec-band-settings-extra.md) §8). If they woke up with the phone out of reach, 3 minutes after it is back. The night has often come by itself before that (§7.2); this one is for when it got lost, and for the rest of the day.
-- Only the second kind goes with reason 0 in 8/1, and not in the middle of the night (§7.1).
+- Only the second kind goes with reason 0 in 8/1, and the first with such a screen open. In the middle of the night none does (§7.1).
+- A Band 10 was never seen being asked for its files in the middle of the connect-time burst (**not yet confirmed on hardware**). Should it drop that request, the next one goes 5 s later: two lines `Sent today's file list` 5 s apart in the log, right after a login, would tell.
 - Avoid syncing while a file upload (watch face, icons) is using the link.
 
 ### 7.1 A sync that ends the night

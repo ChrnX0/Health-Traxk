@@ -53,7 +53,7 @@
     <string name="hcx_records">Records kept: %1$s</string>
     <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest, and Send, beside a kind, only what there is of that one. If you close the app, it goes on from where it was.</string>
     <string name="hcx_why_twice">A workout, a night or a measurement another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
-    <string name="hcx_why_devices">From the scale go your weight, body fat and basal metabolism and, from the monitor, your blood pressure, always since the first measurement. Muscle, visceral fat, BMI, pulse and the monitor’s warnings stay here.</string>
+    <string name="hcx_why_devices">From the scale go your weight, body fat and basal metabolism and, from the monitor, your blood pressure, always since the first measurement. The weight and height you type in your profile go as typed, with the hour you saved them. Muscle, visceral fat, BMI, pulse and the monitor’s warnings stay here.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100\u00A0a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load, and so does your rating of it, where Health Connect already takes one. A planned workout only goes when it has a length. The texts you write and your symptoms never go to Health Connect.</string>
     <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
@@ -165,6 +165,7 @@
     <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes, and the light received and the movement of the arm if you turn that on. The rest is worked out right here, such as overnight heart rate variability.</string>
     <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
     <string name="hc_privacy_here_omron">What you read from your Omron scale and blood pressure monitor: weight, body composition, blood pressure and pulse. The measurements of other people that the device keeps are only shown for you to say which of them is you, and don’t stay here. The key that opens the device is sealed with a key of the phone, and stays out of backups and of a move to another phone.</string>
+    <string name="hc_privacy_here_tv">The TVs you paired: their name, their address on the network and the key they accept, kept out of backups and of a move to another phone. All a TV gets is the name of the app and the keys you tap on the band.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
     <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
@@ -175,7 +176,7 @@
     <string name="hc_privacy_in_gone">If you take a permission away, the copy of what it let the app read is deleted at the next read.</string>
     <string name="hc_privacy_in_cpap">If you sign in to your myAir account, from ResMed, the app reads the nights of your CPAP from it and keeps them on this phone. The email and the password are sealed with a key of the phone, and stay out of backups and of a move to another phone.</string>
     <string name="hc_privacy_out_title">Leaves only if you turn it on or ask</string>
-    <string name="hc_privacy_out_hc">What the band, the scale and the blood pressure monitor measured and the workouts you wrote down or planned, of the kinds you allow. The apps you allow there can read it.</string>
+    <string name="hc_privacy_out_hc">What the band, the scale and the blood pressure monitor measured, the weight and height you typed and the workouts you wrote down or planned, of the kinds you allow. The apps you allow there can read it.</string>
     <string name="hc_privacy_out_drive">An automatic copy, encrypted with your password.</string>
     <string name="hc_privacy_out_ai_title">AI requests</string>
     <string name="hc_privacy_out_ai">Your question and the report of the night, which you check before sending, to the service you choose.</string>
@@ -188,6 +189,7 @@
     <string name="hc_privacy_erase_copies">What came from other apps: on the app’s %1$s page, turn the sync off and open %2$s. “%3$s” is there.</string>
     <string name="hc_privacy_erase_cpap">The nights of the CPAP: on the page %1$s, tap “%2$s”, which deletes the email and the password from here. “%3$s” shows up there after that.</string>
     <string name="hc_privacy_erase_omron">The key of the scale and that of the monitor: on the page of each one, in %1$s, tap “%2$s”. A single measurement is deleted on that same page and, with Health Connect on, it leaves there too.</string>
+    <string name="hc_privacy_erase_tv">The TVs and their key: on the page %1$s, remove each TV.</string>
     <string name="hc_privacy_erase_all">Uninstalling the app deletes all that it keeps on this phone.</string>
-    <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Health Connect, in Google Drive or in the app that got it.</string>
+    <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Google Drive or in the app that got it. From Health Connect the app takes sleep and workouts back when you delete them here, if you ask it to.</string>
 </resources>

@@ -12,9 +12,9 @@ import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.DayExtremes
 import club.touchtech.openmemeband.health.Heard
 import club.touchtech.openmemeband.health.Pulses
-import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.HealthConnectWorker
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LocalRecords
@@ -58,7 +58,6 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
-import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.settings.healthMetricLabel
 import java.time.Instant
@@ -505,8 +504,13 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     internal suspend fun countRecords(kind: RecordKind, time: RecordTime): RecordCount = withContext(Dispatchers.IO) { records.count(kind, time) }
 
-    internal fun deleteRecords(kind: RecordKind, time: RecordTime) {
-        viewModelScope.launch(Dispatchers.IO) { tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, records.delete(kind, time))) }
+    /** With [there], what was sent of them leaves Health Connect too: at once, or as soon as it can. */
+    internal fun deleteRecords(kind: RecordKind, time: RecordTime, there: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val gone = records.delete(kind, time, hub.healthConnect.takeIf { there })
+            if (there) HealthConnectWorker.enqueue(getApplication())
+            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, gone))
+        }
     }
 
     private val _phoneGpsEnabled = MutableStateFlow(hub.gps.enabled)
@@ -516,8 +520,6 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         hub.useLocation(on)
         _phoneGpsEnabled.value = on
     }
-
-    val phoneGpsEnabled: Boolean get() = hub.gps.enabled
 
     private fun load(date: LocalDate): DayData {
         val (start, end) = LocalDayWindow.bounds(date, zone)
