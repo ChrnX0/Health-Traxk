@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.tv.TvFeature
 import club.touchtech.openmemeband.tv.TvTrouble
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -280,8 +281,8 @@ class TvRemoteScreenTest : RealTv() {
         tap("Cancelar")
         assertClosed()
         forgetWhatWasOpened()
-        tap("Parear uma TV")
-        answer(false, after = 100)
+        find("Parear uma TV", ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+        answer(false, after = 20)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
         assertOnSheet("Falta uma permissão")
         // Given there, and back in the app.
@@ -439,5 +440,22 @@ class TvRemoteScreenTest : RealTv() {
         tap("TV pelo pulso Suas TVs · Gerenciar")
         assertSees("Parear uma TV")
         assertSees("Abrir na pulseira")
+    }
+
+    @Test
+    fun `Controle has it among what the band carries, and the search finds it by what people call it`() {
+        fun row() = texts().firstOrNull { it.startsWith("TV pelo pulso ") }.orEmpty()
+        use()
+        go(Tab.BAND)
+        tap("O que ela leva")
+        assertTrue("${texts()}", await { "Setas, OK, volume e ligar, na pulseira" in row() })
+        assertTrue("it doesn't say that nobody has seen it work: ${row()}", await { "em teste" in row() })
+        for (word in listOf("televisão", "controle remoto", "chromecast", "google tv", "ligar a tv", "volume da televisão")) {
+            type("Buscar qualquer ajuste", word)
+            assertTrue("'$word' finds ${texts()}", await { "Setas, OK, volume e ligar, na pulseira" in row() })
+            tap("Limpar")
+        }
+        tap("TV pelo pulso")
+        assertSees("Parear uma TV")
     }
 }

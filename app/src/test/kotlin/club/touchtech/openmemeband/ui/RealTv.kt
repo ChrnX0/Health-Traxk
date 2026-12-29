@@ -1,29 +1,32 @@
 package club.touchtech.openmemeband.ui
 
-import android.app.Activity
-import android.content.Intent
-import android.content.pm.PackageManager
 import club.touchtech.openmemeband.backup.PhoneMove
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.tv.SimulatedTv
 import club.touchtech.openmemeband.tv.FoundTv
+import club.touchtech.openmemeband.tv.House
 import club.touchtech.openmemeband.tv.Pairing
 import club.touchtech.openmemeband.tv.PretendHouse
 import club.touchtech.openmemeband.tv.RemoteState
 import club.touchtech.openmemeband.tv.SavedTv
 import club.touchtech.openmemeband.tv.TvFeature
-import java.time.Duration
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.ExternalResource
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowSystemClock
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+/** The app of a test lives in [house] until it is gone: on its way out it would look for its TV in the house of whoever runs the tests. */
+internal class LivesIn(private val house: House) : ExternalResource() {
+    override fun before() {
+        TvFeature.replacement = house
+    }
+
+    override fun after() {
+        TvFeature.replacement = null
+    }
+}
 
 /**
  * The real app in a house with TVs, which speak as one with Google TV does. Only what Android does is played: finding them on the network and
@@ -32,17 +35,8 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 abstract class RealTv : RealUse() {
     internal val house = PretendHouse { PhoneMove.needsPermission(app) }
 
-    /** Until the app of this test is gone: on its way out it would look for its TV in the house of whoever runs the tests. */
     @get:Rule
-    val movedIn = object : ExternalResource() {
-        override fun before() {
-            TvFeature.replacement = house
-        }
-
-        override fun after() {
-            TvFeature.replacement = null
-        }
-    }
+    internal val livesIn = LivesIn(house)
 
     @Before
     fun getTheKeys() {
@@ -89,27 +83,4 @@ abstract class RealTv : RealUse() {
 
     /** No sheet is over the page any more. */
     protected fun assertClosed() = assertGone("Alça do painel")
-
-    /** The person answers Android's question about a permission, [after] this many milliseconds. */
-    protected fun answer(yes: Boolean, after: Long = 2_000) {
-        val asked = shadowOf(activity).lastRequestedPermission
-        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
-        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
-        if (yes) shadowOf(app).grantPermissions(*asked.requestedPermissions)
-        val said = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions).putExtra(
-            "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS",
-            IntArray(asked.requestedPermissions.size) { if (yes) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED },
-        )
-        ReflectionHelpers.callInstanceMethod<Unit>(
-            Activity::class.java, activity, "dispatchRequestPermissionsResult",
-            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, said),
-        )
-        settle(600)
-    }
-
-    /** Android's windows that opened before this don't count. */
-    protected fun forgetWhatWasOpened() {
-        generateSequence { shadowOf(activity).nextStartedActivity }.count()
-        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
-    }
 }

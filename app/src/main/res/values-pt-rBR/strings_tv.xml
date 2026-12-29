@@ -74,6 +74,6 @@
     <string name="tv_how_hold">Segurar uma seta ou o volume repete a tecla. Segurar OK vale como no controle da TV.</string>
     <string name="tv_how_standby">Algumas TVs desligam a rede junto com a tela, e aí só o controle delas as liga. Procure nos ajustes de rede da TV uma opção como “Ligar com Wi-Fi”.</string>
     <string name="tv_how_open">A ligação com a TV fica aberta enquanto você usa, e fecha sozinha um minuto depois.</string>
-    <string name="tv_how_key">A chave que a TV aceita fica protegida neste celular, fora das cópias de segurança. O app não vê nem guarda o que passa na TV.</string>
+    <string name="tv_how_key">A chave que a TV aceita fica protegida neste celular, fora dos backups. O app não vê nem guarda o que passa na TV.</string>
     <string name="tv_how_unseen">Isto foi testado com TVs e pulseiras de mentira: ninguém ainda viu numa Band 10. O primeiro toque que chegar a uma TV tira a marca “%1$s” desta página.</string>
 </resources>

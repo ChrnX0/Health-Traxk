@@ -7,6 +7,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,10 @@ internal class PretendHouse(private val lacksPermission: () -> Boolean = { false
 
     @Volatile
     var barred: TvTrouble? = null
+
+    /** While it isn't null, whatever is spoken to takes until it is down to zero to answer. */
+    @Volatile
+    var slow: CountDownLatch? = null
 
     /** How many times the app tried to connect to an address. */
     val dials: Int get() = asked.get()
@@ -87,10 +92,12 @@ internal class PretendHouse(private val lacksPermission: () -> Boolean = { false
 
     override fun dial(host: String) = TvDial { port ->
         asked.incrementAndGet()
+        slow?.await()
         others[host]?.let { Socket(it.inetAddress, it.localPort) } ?: tvs[host]?.dial?.connect(port) ?: throw ConnectException("nobody at $host")
     }
 
     override fun close() {
+        slow?.countDown()
         tvs.values.forEach { it.close() }
         others.values.forEach { it.close() }
     }
