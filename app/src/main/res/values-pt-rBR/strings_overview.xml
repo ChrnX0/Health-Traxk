@@ -22,9 +22,9 @@
     <string name="ov_head_learning">Ainda são poucos dias para concluir</string>
     <string name="ov_head_known">%1$d de %2$d áreas com dados</string>
     <plurals name="ov_head_changed">
-        <item quantity="one">%1$d mudou</item>
-        <item quantity="many">%1$d mudaram</item>
-        <item quantity="other">%1$d mudaram</item>
+        <item quantity="one">%1$d\u00A0mudou</item>
+        <item quantity="many">%1$d\u00A0mudaram</item>
+        <item quantity="other">%1$d\u00A0mudaram</item>
     </plurals>
 
     <!-- As partes da saúde -->
@@ -65,16 +65,21 @@
     <string name="ov_u_grams">%1$s\u00A0g</string>
     <string name="ov_u_of_five">%1$s\u00A0de\u00A05</string>
     <string name="ov_u_of">%1$d\u00A0de\u00A0%2$d</string>
+    <plurals name="ov_u_days">
+        <item quantity="one">%1$s\u00A0dia</item>
+        <item quantity="many">%1$s\u00A0dias</item>
+        <item quantity="other">%1$s\u00A0dias</item>
+    </plurals>
 
     <!-- Uma linha para uma parte, sob o nome dela e ao lado do número -->
-    <string name="ov_line_sleep">Média por noite; o recomendado é 7\u00A0horas ou mais</string>
-    <string name="ov_line_active">Minutos ativos por semana; o recomendado é 150 ou mais</string>
+    <string name="ov_line_sleep">Média por noite; recomendado: 7\u00A0horas ou mais</string>
+    <string name="ov_line_active">Minutos ativos por semana; recomendado: 150 ou mais</string>
     <string name="ov_line_pressure_high">Média em casa; alta a partir de 130/80</string>
     <string name="ov_line_pressure_normal">Média em casa; o normal é abaixo de 130/80</string>
     <string name="ov_line_pressure_open">Média em casa; faltam medidas para concluir</string>
-    <string name="ov_line_cpap">Noites com 4\u00A0horas ou mais de CPAP; uso regular são 7\u00A0em\u00A0cada\u00A010</string>
+    <string name="ov_line_cpap">Noites com 4\u00A0horas de CPAP; uso regular: 7\u00A0em\u00A0cada\u00A010</string>
     <string name="ov_line_resting">Coração em repouso; até 99\u00A0bpm é normal</string>
-    <string name="ov_line_oxygen">Oxigênio dormindo; pessoas saudáveis têm cerca de 96%</string>
+    <string name="ov_line_oxygen" formatted="false">Oxigênio dormindo; pessoas saudáveis têm cerca de 96%</string>
     <string name="ov_line_night">A última noite ficou longe do seu normal</string>
     <string name="ov_line_average">%1$s: média de %2$s</string>
     <string name="ov_line_days">%1$s: dias em 4\u00A0semanas</string>
@@ -106,14 +111,18 @@
     <string name="ov_plot_less">menos</string>
     <string name="ov_plot_more">mais</string>
     <string name="ov_plot_how">Em cada desenho, o ponto é a diferença encontrada, e a linha em volta dele é onde ela deve estar. Dentro da faixa clara, ninguém notaria.</string>
-    <string name="ov_more_than">%1$s a mais que nas 4\u00A0semanas anteriores.</string>
-    <string name="ov_less_than">%1$s a menos que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_more_than">%1$s a\u00A0mais que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_less_than">%1$s a\u00A0menos que nas 4\u00A0semanas anteriores.</string>
+    <string name="ov_for_length">%1$s para o tamanho da noite</string>
+    <string name="ov_more_as_long">%1$s a\u00A0mais que em noites do mesmo tamanho das 4\u00A0semanas anteriores.</string>
+    <string name="ov_less_as_long">%1$s a\u00A0menos que em noites do mesmo tamanho das 4\u00A0semanas anteriores.</string>
     <string name="ov_later_than">%1$s mais tarde que nas 4\u00A0semanas anteriores.</string>
     <string name="ov_earlier_than">%1$s mais cedo que nas 4\u00A0semanas anteriores.</string>
-    <string name="ov_more_in">%1$s a mais em %2$s.</string>
-    <string name="ov_less_in">%1$s a menos em %2$s.</string>
-    <string name="ov_alike">Sem diferença que dê para notar em relação às 4\u00A0semanas anteriores.</string>
-    <string name="ov_unknown">Os dias variam demais para saber se mudou.</string>
+    <string name="ov_more_in">%1$s a\u00A0mais em %2$s.</string>
+    <string name="ov_less_in">%1$s a\u00A0menos em %2$s.</string>
+    <string name="ov_alike">Sem diferença que dê para notar.</string>
+    <string name="ov_unknown">Varia demais para saber se mudou.</string>
+    <string name="ov_few">Poucos dias para comparar.</string>
 
     <!-- O que se recomenda a todo adulto -->
     <string name="ov_advice">O que se recomenda a todo adulto</string>
@@ -126,7 +135,7 @@
     <string name="ov_goal_sleep">7\u00A0horas ou mais</string>
     <string name="ov_goal_active">150\u00A0minutos ou mais</string>
     <string name="ov_goal_strength">2\u00A0dias ou mais</string>
-    <string name="ov_goal_pressure">abaixo de 130/80</string>
+    <string name="ov_goal_pressure">Abaixo de 130/80</string>
     <string name="ov_goal_cpap">7\u00A0noites em\u00A0cada\u00A010</string>
     <string name="ov_v_met">Dentro do recomendado</string>
     <string name="ov_v_close">Perto do recomendado</string>
@@ -136,23 +145,23 @@
     <string name="ov_v_under">Abaixo do normal</string>
 
     <!-- A página de uma parte -->
-    <string name="ov_said_sleep">Média de %1$s por noite. A adultos se recomendam 7\u00A0horas ou mais.</string>
-    <string name="ov_said_active">Média de %1$s ativos por semana, em %2$s. A Organização Mundial da Saúde recomenda 150 ou mais, e um minuto intenso conta como dois.</string>
-    <string name="ov_said_strength">Dias por semana com treino de força registrado, em média: %1$s. A Organização Mundial da Saúde recomenda 2\u00A0dias ou mais. O que você não registrou não entra na conta.</string>
-    <string name="ov_said_pressure">Média de %1$s, com %2$s (%3$s).</string>
-    <string name="ov_said_cpap">%1$d de %2$s com 4\u00A0horas ou mais de uso. Uso regular são 7\u00A0noites em\u00A0cada\u00A010.</string>
-    <string name="ov_said_cpap_untold">De %1$d delas não há registro.</string>
-    <string name="ov_said_resting">Média de %1$s. Num adulto acordado, o normal vai de 50\u00A0a\u00A099\u00A0bpm. Se continuar assim, procure um médico.</string>
-    <string name="ov_said_oxygen">Média de %1$s durante o sono. Pessoas saudáveis têm cerca de 96%%. Confira com um oxímetro de dedo e, se continuar baixo, procure um médico.</string>
+    <string name="ov_said_active">Média de %1$s. Um minuto intenso conta como dois.</string>
+    <string name="ov_said_strength">Média de %1$s. Treino que você não registrou não entra na conta.</string>
+    <string name="ov_said_pressure">Média de %1$s (%2$s).</string>
+    <string name="ov_said_cpap_untold">De %1$s não há registro.</string>
+    <string name="ov_said_resting">Num adulto acordado, o normal vai de 50\u00A0a\u00A099\u00A0bpm. Se continuar assim, procure um médico.</string>
+    <string name="ov_said_oxygen" formatted="false">Pessoas saudáveis têm cerca de 96% dormindo. Confira com um oxímetro de dedo e, se continuar baixo, procure um médico.</string>
     <string name="ov_said_not_sure">O que foi medido ainda não basta para ter certeza.</string>
     <string name="ov_said_steady">Nada mudou com clareza em relação às 4\u00A0semanas anteriores.</string>
     <string name="ov_said_learning">Cada número abaixo já mostra o que foi medido.</string>
     <string name="ov_mean_of">Média de %1$s</string>
-    <string name="ov_limit">Linha tracejada: %1$s</string>
+    <string name="ov_limit_least">Linha tracejada: %1$s, o mínimo recomendado</string>
+    <string name="ov_limit_normal">Linha tracejada: %1$s, onde acaba o normal</string>
+    <string name="ov_limit_told">Linha tracejada: %1$s, onde o app avisa</string>
     <string name="ov_others">De outras fontes</string>
     <string name="ov_old">Último registro</string>
     <string name="ov_lacking">Ainda sem dados</string>
-    <string name="ov_lacking_sub">Cada um entra sozinho assim que um aparelho ou outro app mandar.</string>
+    <string name="ov_lacking_sub">O que for registrado entra aqui sozinho.</string>
     <plurals name="count_symptoms">
         <item quantity="one">%1$d\u00A0sintoma</item>
         <item quantity="many">%1$d\u00A0sintomas</item>
@@ -183,10 +192,10 @@
     <string name="ov_how_drawing">Cada desenho mostra os dias das últimas 8\u00A0semanas. O fundo claro marca as 4\u00A0últimas, e a linha cheia é a média.</string>
     <string name="ov_how_sleep">A Academia Americana de Medicina do Sono recomenda a adultos 7\u00A0horas ou mais de sono por noite (Watson e colegas, 2015).</string>
     <string name="ov_how_resting">Acordado e em repouso, o normal de um adulto é de 50\u00A0a\u00A099\u00A0bpm (Sociedade Brasileira de Cardiologia, 2022). Dormindo o coração bate mais devagar, por isso aqui só vale o limite de cima.</string>
-    <string name="ov_how_oxygen">Em 350\u00A0pessoas saudáveis, o oxigênio dormindo ficou em 96,5%% na média (Gries e Brooks, 1996). A pulseira não é um oxímetro médico, por isso o app só avisa quando a média está com certeza abaixo de 90%%.</string>
+    <string name="ov_how_oxygen" formatted="false">Em 350\u00A0pessoas saudáveis, o oxigênio dormindo ficou em 96,5% na média (Gries e Brooks, 1996). A pulseira não é um oxímetro médico, por isso o app só avisa quando a média está com certeza abaixo de 90%.</string>
     <string name="ov_how_cpap">Uso regular, de 4\u00A0horas ou mais em 7\u00A0de cada 10\u00A0noites, é o que o sistema de saúde dos Estados Unidos pede de quem usa CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">Febre aqui é 37,8\u00A0°C ou mais, o limite para a axila.</string>
-    <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/dL, são os da American Diabetes Association (2026).</string>
+    <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
     <string name="ov_how_score">Não há uma nota única para a sua saúde: nenhum estudo mostra quanto uma noite pesa perto de uma pressão.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 </resources>

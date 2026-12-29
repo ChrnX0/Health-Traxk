@@ -1,13 +1,14 @@
 package club.touchtech.openmemeband.ui.overview
 
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
@@ -54,10 +56,10 @@ import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
-import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -74,6 +76,7 @@ import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
@@ -89,7 +92,6 @@ import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.insideText
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import kotlinx.coroutines.delay
 
 /** So many parts are named in the headline. More than these are counted. */
@@ -130,7 +132,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
                 val areas = overview.areas.filter { it.state == of }
                 if (areas.isEmpty()) return@forEach
                 card("title-$of") { StateTitle(of) }
-                rowItems(areas, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it) { open(it.area) } }
+                rowItems(areas, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, s.vo2) { open(it.area) } }
             }
             changes(overview.changes, all, onAll = { all = it }, open)
             advice(overview.standings, open)
@@ -138,7 +140,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
         if (missing.isNotEmpty()) {
             // With nothing at all, the card over them has just said it.
             if (overview.headline != Overview.Headline.NOTHING) card("title-${AreaView.State.MISSING}") { StateTitle(AreaView.State.MISSING) }
-            rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it) { open(it.area) } }
+            rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
         }
         card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
         card("links") {
@@ -184,7 +186,7 @@ internal fun LazyListScope.urgent(view: AreaView, history: NightHistory, onOpen:
     val urgent = (reason as? Reason.Now)?.urgent ?: return@forEach
     card("urgent-${urgent.key}") {
         StatusBanner(
-            Tone.ERROR, Indicator.ATTENTION, urgentTitle(urgent), urgentText(urgent, history), action = null, onAction = {},
+            Tone.ERROR, Indicator.ATTENTION, urgentTitle(urgent), urgentSentences(urgent, history).asNote(), action = null, onAction = {},
             onClick = onOpen?.let { { it(view.area) } },
         )
     }
@@ -204,12 +206,12 @@ private val Urgent.key: String
 private fun Hero(overview: Overview, onOpen: (HealthArea) -> Unit) {
     val c = Omb.colors
     val (ground, ink) = if (overview.headline == Overview.Headline.ATTENTION) c.sunContainer to c.onSunContainer else c.primaryContainer to c.onPrimaryContainer
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.hero).background(ground).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.hero).background(ground).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp).saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             WholeText(headline(overview), Omb.text.hero, ink)
             WholeText(known(overview), Omb.text.rowSub, ink)
         }
-        Strip(overview.areas, onOpen)
+        Strip(overview.areas, ground, onOpen)
     }
 }
 
@@ -221,7 +223,7 @@ private fun headline(overview: Overview): String {
     if (asking.isEmpty()) return stringResource(R.string.ov_head_calm)
     if (asking.size > NAMED) return pluralStringResource(R.plurals.ov_head_areas, asking.size, asking.size)
     val names = asking.mapIndexed { i, view -> view.asks().let { if (i > 0) it.insideText() else it } }
-    return pluralStringResource(R.plurals.ov_head_needs, asking.size, ListFormatter.getInstance(uiLocale()).format(names))
+    return pluralStringResource(R.plurals.ov_head_needs, asking.size, listed(names))
 }
 
 /** What of an area needs attention, by a name that can stand beside others in a sentence: those of some areas have an "and" of their own. */
@@ -243,32 +245,43 @@ private fun known(overview: Overview): String {
 
 /** All parts of the health side by side, each with its state. A finger finds a page in it; for a screen reader it is one sentence, and the rows below open the same pages. */
 @Composable
-private fun Strip(areas: List<AreaView>, onOpen: (HealthArea) -> Unit) {
-    val names = ListFormatter.getInstance(uiLocale())
+private fun Strip(areas: List<AreaView>, ground: Color, onOpen: (HealthArea) -> Unit) {
     val said = AreaView.State.entries.mapNotNull { state ->
         val of = areas.filter { it.state == state }.map { stringResource(it.area.title).insideText() }
-        if (of.isEmpty()) null else stringResource(R.string.control_value, stringResource(state.word), names.format(of))
+        if (of.isEmpty()) null else stringResource(R.string.control_value, stringResource(state.word), listed(of))
     }.joinToString(". ")
-    EvenColumns(STRIP_LINE, gap = 4.dp, modifier = Modifier.clearAndSetSemantics { contentDescription = said }) {
-        areas.forEach { view ->
-            Box(contentAlignment = Alignment.Center) { AreaDisc(view) { onOpen(view.area) } }
+    // What a finger needs around a disc reaches into the margin, so the discs themselves begin and end where the words do.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp - (TOUCH - DISC) / 2).clearAndSetSemantics { contentDescription = said }) {
+        val across = (maxWidth / TOUCH).toInt().coerceIn(1, STRIP_LINE)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            areas.chunked(across).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    line.forEach { view -> AreaDisc(view, ground) { onOpen(view.area) } }
+                    repeat(across - line.size) { Spacer(Modifier.size(TOUCH)) }
+                }
+            }
         }
     }
 }
 
-/** With eleven of them, two lines of six where a disc has its 48 dp. */
+/** With eleven of them, two lines of six where there is room. */
 private const val STRIP_LINE = 6
+private val TOUCH = 48.dp
+private val DISC = 40.dp
 
+/** The icon of an area with the mark of its state on the edge, cut out of the disc by a ring of the [ground] that it lies on. */
 @Composable
-private fun AreaDisc(view: AreaView, onOpen: () -> Unit) {
+private fun AreaDisc(view: AreaView, ground: Color, onOpen: () -> Unit) {
     val c = Omb.colors
     val missing = view.state == AreaView.State.MISSING
-    Box(Modifier.size(48.dp).clip(OmbShapes.small).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
-        val ground = if (missing) Modifier.border(1.5.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape) else Modifier.background(c.surfaceContainer, CircleShape)
-        Box(Modifier.size(40.dp).then(ground), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(TOUCH), contentAlignment = Alignment.Center) {
+        val disc = if (missing) Modifier.border(1.5.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape) else Modifier.background(c.surfaceContainer, CircleShape)
+        Box(Modifier.size(DISC).then(disc), contentAlignment = Alignment.Center) {
             Icon(painterResource(view.area.icon), null, Modifier.size(22.dp), tint = if (missing) c.textSecondary.copy(alpha = 0.6f) else view.area.ink())
         }
-        if (view.state.marked) StateMark(view.state, Modifier.align(Alignment.BottomEnd), 18.dp)
+        // Beside the mark and not around it: what is pressed is cut to its own round shape.
+        Box(Modifier.matchParentSize().clip(CircleShape).clickable(onClick = onOpen))
+        if (view.state.marked) StateMark(view.state, Modifier.align(Alignment.BottomEnd).background(ground, CircleShape).padding(2.dp), 16.dp)
     }
 }
 
@@ -304,11 +317,11 @@ internal fun StateMark(state: AreaView.State, modifier: Modifier = Modifier, siz
 
 /** An area, what there is to say of it first and, under its figure, the weeks that led there. */
 @Composable
-private fun AreaRow(view: AreaView, onOpen: () -> Unit) {
+private fun AreaRow(view: AreaView, vo2: Vo2Rating?, onOpen: () -> Unit) {
     val c = Omb.colors
     val missing = view.state == AreaView.State.MISSING
     val ink = if (missing) c.textSecondary else view.area.ink()
-    val told = if (missing && view.old.isEmpty()) Told(null, listOf(stringResource(view.area.bring)).asNote()) else view.told()
+    val told = if (missing && view.old.isEmpty()) Told(null, listOf(stringResource(view.area.bring)).asNote()) else view.told(vo2)
     val figure: (@Composable () -> Unit)? = told.figure?.let { { WholeText(it, Omb.text.figureS, c.text) } }
     val weeks = view.lead?.takeIf { it.hasLine }
     val below = largeText
@@ -337,7 +350,8 @@ private fun LazyListScope.changes(changes: List<Change>, all: Boolean, onAll: (B
             WholeLines(stringResource(R.string.ov_changes_sub), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage())
         }
     }
-    rowItems(if (all) changes else told, key = { "change-${it.kind.key}" }, gap = CARD_GAP) { ChangeRow(it) { onOpen(it.kind.area) } }
+    val shown = if (all) changes else told
+    rowItems(shown, key = { "change-${it.kind.key}" }, gap = CARD_GAP) { ChangeRow(it, last = it === shown.last()) { onOpen(it.kind.area) } }
     card("compared") {
         Column(Modifier.onPage(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             WholeLines(compared(changes), Omb.text.rowSub, Omb.colors.textSecondary)
@@ -362,8 +376,9 @@ private fun compared(changes: List<Change>): String {
     return if (changes.any { it.told }) counts else "${stringResource(R.string.ov_changes_none)} $counts"
 }
 
+/** A number beside itself four weeks before. The [last] of them also says which way is which: all stand on the same scale. */
 @Composable
-private fun ChangeRow(change: Change, onOpen: () -> Unit) {
+private fun ChangeRow(change: Change, last: Boolean, onOpen: () -> Unit) {
     val c = Omb.colors
     val ink = change.kind.ink()
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,6 +391,7 @@ private fun ChangeRow(change: Change, onOpen: () -> Unit) {
             Chevron()
         }
         ChangePlot(change, ink)
+        if (last) LabelsAlong(listOf(stringResource(R.string.ov_plot_less), stringResource(R.string.ov_plot_more)), Omb.text.meta, c.textSecondary, Modifier.forTheEye())
     }
 }
 
@@ -384,7 +400,7 @@ private fun ChangeRow(change: Change, onOpen: () -> Unit) {
 private fun LazyListScope.advice(standings: List<Standing>, onOpen: (HealthArea) -> Unit) {
     if (standings.isEmpty()) return
     card("advice-title") { SectionTitle(stringResource(R.string.ov_advice)) }
-    rowItems(standings, key = { "advice-${it::class.simpleName}" }, gap = CARD_GAP) { standing ->
+    rowItems(standings, key = { "advice-${it.key}" }, gap = CARD_GAP) { standing ->
         val open = { onOpen(standing.area) }
         Row(
             Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp, 12.dp),
@@ -396,9 +412,20 @@ private fun LazyListScope.advice(standings: List<Standing>, onOpen: (HealthArea)
     }
 }
 
-/** Something published for every adult: what it is, what the person has of it, how far on the way that is and, in a word, where they stand. */
+private val Standing.key: String
+    get() = when (this) {
+        is Standing.Sleep -> "sleep"
+        is Standing.Activity -> "activity"
+        is Standing.Strength -> "strength"
+        is Standing.Pressure -> "pressure"
+        is Standing.Cpap -> "cpap"
+        is Standing.RestingHr -> "resting"
+        is Standing.Oxygen -> "oxygen"
+    }
+
+/** Something published for every adult: what it is, what the person has of it, how far on the way that is and, in a word and unless it is near already, where they stand. */
 @Composable
-internal fun StandingFigure(standing: Standing, modifier: Modifier = Modifier) {
+internal fun StandingFigure(standing: Standing, modifier: Modifier = Modifier, withVerdict: Boolean = true) {
     val c = Omb.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextWithSide(Modifier.fillMaxWidth(), side = { standingValue(standing)?.let { WholeText(it, Omb.text.figureS, c.text) } }) {
@@ -408,9 +435,11 @@ internal fun StandingFigure(standing: Standing, modifier: Modifier = Modifier) {
             }
         }
         standing.way?.let { WayTrack(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OnFirstLine(Omb.text.rowSub) { StateMark(standing.state, size = 18.dp) }
-            WholeText(stringResource(standing.verdict), Omb.text.rowSub, c.text)
+        if (withVerdict) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OnFirstLine(Omb.text.rowSub) { StateMark(standing.state, size = 18.dp) }
+                WholeText(stringResource(standing.verdict), Omb.text.rowSub, c.text)
+            }
         }
     }
 }

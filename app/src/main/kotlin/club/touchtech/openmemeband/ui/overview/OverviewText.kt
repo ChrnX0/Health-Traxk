@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.activity.HomePressure
+import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.overview.AreaView
@@ -26,6 +28,7 @@ import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.countedInTenths
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
 import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.settings.externalText
@@ -45,8 +48,10 @@ import club.touchtech.openmemeband.ui.today.minutesText
 import club.touchtech.openmemeband.ui.today.rangeText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.trends.hm
+import club.touchtech.openmemeband.ui.trends.label
 import club.touchtech.openmemeband.ui.trends.lengthOf
 import club.touchtech.openmemeband.ui.trends.timesAnHour
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
 import java.time.LocalTime
@@ -169,7 +174,7 @@ internal fun amountText(kind: NumberKind, amount: Double): String {
         "rating", "energy", "mood" -> number(told, 1)
         "sleep_score", "readiness", "stress" -> counted(R.plurals.effort_points, told.roundToInt())
         // As the page of the scale has it: "2 pontos percentuais" and "1,3 ponto percentual".
-        "body_fat" -> (told * 10).roundToInt().let { tenths -> pluralStringResource(R.plurals.wt_points, tenths / 10, number(tenths / 10.0, if (tenths % 10 == 0) 0 else 1)) }
+        "body_fat" -> countedInTenths(R.plurals.wt_points, told)
         else -> numberText(kind, told)
     }
 }
@@ -191,6 +196,13 @@ private val OF_CPAP = setOf("cpap_use", "cpap_events")
 private val OF_DIARY = setOf("rating", "energy", "symptoms")
 private const val DAY_MINUTES = 24 * 60
 
+/** [names] as a sentence has them. Where the last one has an "and" of its own, that is the "and" of all: "humor, meditação e respiração". */
+@Composable
+internal fun listed(names: List<String>): String {
+    val list = ListFormatter.getInstance(uiLocale())
+    return if (names.size > 1 && list.format("", "") in names.last()) names.joinToString(", ") else list.format(names)
+}
+
 /** Days, or nights where the number is one of the night. */
 @Composable
 internal fun daysOf(kind: NumberKind, count: Int): String =
@@ -201,7 +213,7 @@ private val OF_NIGHTS = setOf("sleep_score", "until_asleep", "moves", "evening_l
 
 // ---------------------------------------------------------------- What changed
 
-/** "Passos: 2.300 a mais", and of a weight in how many days. */
+/** "Passos: 2.300 a mais", of a weight in how many days, and of a stage of the sleep that it is so for the length of the night. */
 @Composable
 internal fun changeText(change: Change): String {
     val up = change.by.value > 0
@@ -211,7 +223,11 @@ internal fun changeText(change: Change): String {
         else -> R.string.traxk_patterns_less
     }
     val said = stringResource(phrase, numberName(change.kind), amountText(change.kind, change.by.value))
-    return if (change.ofScale) stringResource(R.string.occ_times_in_days, said, counted(R.plurals.count_days, change.by.nights)) else said
+    return when {
+        change.ofScale -> stringResource(R.string.occ_times_in_days, said, counted(R.plurals.count_days, change.by.nights))
+        change.forLength -> stringResource(R.string.ov_for_length, said)
+        else -> said
+    }
 }
 
 /** The same where the number has already been named. */
@@ -222,6 +238,7 @@ internal fun changedBy(change: Change): String {
     if (change.ofScale) return stringResource(if (up) R.string.ov_more_in else R.string.ov_less_in, amount, counted(R.plurals.count_days, change.by.nights))
     val phrase = when {
         change.kind.ofClock -> if (up) R.string.ov_later_than else R.string.ov_earlier_than
+        change.forLength -> if (up) R.string.ov_more_as_long else R.string.ov_less_as_long
         up -> R.string.ov_more_than
         else -> R.string.ov_less_than
     }
@@ -275,7 +292,7 @@ internal fun standingName(standing: Standing): String = stringResource(
 internal fun standingValue(standing: Standing): String? = when (standing) {
     is Standing.Sleep -> numberText(HealthNumbers.SLEEP, standing.average.value)
     is Standing.Activity -> minutesText(standing.points)
-    is Standing.Strength -> number(standing.days, if (standing.days % 1 == 0.0) 0 else 1)
+    is Standing.Strength -> countedInTenths(R.plurals.ov_u_days, standing.days)
     is Standing.Pressure -> standing.period.all?.let { pressureText(it) }
     is Standing.Cpap -> stringResource(R.string.ov_u_of, standing.long, standing.nights)
     is Standing.RestingHr -> numberText(HealthNumbers.RESTING_HR, standing.average.value)
@@ -316,23 +333,20 @@ internal val Standing.verdict: Int
         }
     }
 
-/** All of it in whole sentences. */
+/** What its figure, its goal and its verdict don't say yet: what it is an average of, and what to do. Null where they say it all. */
 @Composable
-internal fun standingText(standing: Standing): String {
+internal fun standingNote(standing: Standing): String? {
     val said = when (standing) {
-        is Standing.Sleep -> listOf(stringResource(R.string.ov_said_sleep, standingValue(standing).orEmpty()))
-        is Standing.Activity -> listOf(stringResource(R.string.ov_said_active, minutesText(standing.points), counted(R.plurals.count_weeks, standing.weeks)))
-        is Standing.Strength -> listOf(stringResource(R.string.ov_said_strength, standingValue(standing).orEmpty()))
+        is Standing.Sleep -> emptyList()
+        is Standing.Activity -> listOf(stringResource(R.string.ov_said_active, counted(R.plurals.count_weeks, standing.weeks)))
+        is Standing.Strength -> listOf(stringResource(R.string.ov_said_strength, counted(R.plurals.count_weeks, standing.weeks)))
         is Standing.Pressure -> pressureSaid(standing.period, standing.place)
-        is Standing.Cpap -> listOfNotNull(
-            stringResource(R.string.ov_said_cpap, standing.long, counted(R.plurals.count_nights, standing.nights)),
-            if (standing.untold > 0) stringResource(R.string.ov_said_cpap_untold, standing.untold) else null,
-        )
-        is Standing.RestingHr -> listOf(stringResource(R.string.ov_said_resting, standingValue(standing).orEmpty()))
-        is Standing.Oxygen -> listOf(stringResource(R.string.ov_said_oxygen, standingValue(standing).orEmpty()))
+        is Standing.Cpap -> if (standing.untold > 0) listOf(stringResource(R.string.ov_said_cpap_untold, counted(R.plurals.count_nights, standing.untold))) else emptyList()
+        is Standing.RestingHr -> listOf(stringResource(R.string.ov_said_resting))
+        is Standing.Oxygen -> listOf(stringResource(R.string.ov_said_oxygen))
     }
     val unsure = standing.place == Place.UNKNOWN && standing !is Standing.Pressure
-    return (said + listOfNotNull(if (unsure) stringResource(R.string.ov_said_not_sure) else null)).joinToString(" ")
+    return (said + listOfNotNull(if (unsure) stringResource(R.string.ov_said_not_sure) else null)).joinToString(" ").ifEmpty { null }
 }
 
 /** As the page of the pressure says it. */
@@ -340,13 +354,25 @@ internal fun standingText(standing: Standing): String {
 private fun pressureSaid(period: HomePressure.Period, place: Place): List<String> {
     val all = period.all ?: return listOf(stringResource(R.string.bp_none_counts))
     if (all.readings == 1) return listOf(stringResource(R.string.bp_only_one))
-    val measured = stringResource(R.string.occ_times_in_days, counted(R.plurals.count_measured, all.readings), counted(R.plurals.count_days, period.days))
     val says = when (place) {
         Place.MISSED -> R.string.bp_high_sub
-        Place.MET, Place.CLOSE -> R.string.bp_normal_sub
+        Place.MET, Place.CLOSE -> null
         Place.UNKNOWN -> if (all.high) R.string.bp_so_far_high else R.string.bp_so_far_normal
     }
-    return listOf(stringResource(R.string.ov_said_pressure, pressureText(all), measured, dateRange(period.from, period.to)), stringResource(says))
+    return listOfNotNull(stringResource(R.string.ov_said_pressure, measuredIn(period, all), dateRange(period.from, period.to)), says?.let { stringResource(it) })
+}
+
+/** "16 medidas em 7 dias". */
+@Composable
+private fun measuredIn(period: HomePressure.Period, of: HomePressure.Average): String =
+    stringResource(R.string.occ_times_in_days, counted(R.plurals.count_measured, of.readings), counted(R.plurals.count_days, period.days))
+
+/** What the dashed line of the days of a number is, which stands at [limit]. */
+@Composable
+internal fun limitText(kind: NumberKind, limit: Double): String = when (kind.key) {
+    "sleep", "cpap_use" -> stringResource(R.string.ov_limit_least, counted(R.plurals.count_hours, (limit / 60).roundToInt()))
+    "spo2" -> stringResource(R.string.ov_limit_told, numberText(kind, limit))
+    else -> stringResource(R.string.ov_limit_normal, numberText(kind, limit))
 }
 
 // ---------------------------------------------------------------- What can't wait
@@ -361,14 +387,14 @@ internal fun urgentTitle(urgent: Urgent): String = stringResource(
     },
 )
 
-/** What was measured and when, and what to do now. [history] has what is usual for the nights. */
+/** What was measured and when, and what to do now, in whole sentences. [history] has what is usual for the nights. */
 @Composable
-internal fun urgentText(urgent: Urgent, history: NightHistory): String {
+internal fun urgentSentences(urgent: Urgent, history: NightHistory): List<String> {
     @Composable
-    fun measured(at: Long, value: String, what: Int) = "${stringResource(R.string.ov_measured_at, whenText(at, inside = true), value)} ${stringResource(what)}"
+    fun measured(at: Long, value: String, what: Int) = listOf(stringResource(R.string.ov_measured_at, whenText(at, inside = true), value), stringResource(what))
     return when (urgent) {
         // One line for each signal, as the notice of the morning has it.
-        is Urgent.Night -> (urgent.alert.worst.words(LocalResources.current, history) + stringResource(R.string.sentinel_morning_ending)).joinToString("\n")
+        is Urgent.Night -> listOf((urgent.alert.worst.words(LocalResources.current, history) + stringResource(R.string.sentinel_morning_ending)).joinToString("\n"))
         is Urgent.Pressure -> measured(urgent.at, externalText(PRESSURE, urgent.systolic, urgent.diastolic), R.string.bp_alarm_sub)
         is Urgent.Fever -> measured(urgent.at, externalText("body_temp", urgent.value, null), R.string.ov_fever_sub)
         is Urgent.Glucose -> measured(urgent.at, externalText("glucose", urgent.value, null), if (urgent.low) R.string.ov_glucose_low_sub else R.string.ov_glucose_high_sub)
@@ -460,22 +486,24 @@ internal val AreaView.State.icon: Int
 /** What a part says at first sight: a figure, where one number speaks for it, and a [line] on what that is. */
 internal class Told(val figure: String?, val line: String)
 
+/** [vo2] is how that one stands, where it is known. */
 @Composable
-internal fun AreaView.told(): Told = when (val first = foremost) {
+internal fun AreaView.told(vo2: Vo2Rating? = null): Told = when (val first = foremost) {
     is Reason.Now -> told(first.urgent)
     is Reason.Limit -> Told(standingValue(first.standing), stringResource(line(first.standing)))
     is Reason.Changed -> Told(numbers.firstOrNull { it.kind == first.change.kind }?.figure(), changeText(first.change))
-    null -> plain()
+    null -> plain(vo2)
 }
 
 /** What the number of an area is, where nothing has to be said of it. */
 @Composable
-private fun AreaView.plain(): Told {
+private fun AreaView.plain(vo2: Vo2Rating?): Told {
     // Of a pressure with too few readings the average says more than the last one, which swings.
     val open = reasons.firstNotNullOfOrNull { (it as? Reason.Limit)?.standing as? Standing.Pressure }
     if (open != null) return Told(standingValue(open), stringResource(R.string.ov_line_pressure_open))
     val number = lead ?: return old.firstOrNull()?.told() ?: Told(null, stringResource(R.string.ov_line_nothing))
     val name = numberName(number.kind)
+    if (vo2 != null && number.kind == HealthNumbers.VO2) return Told(number.figure(), stringResource(R.string.control_value, name, ratingText(vo2).insideText()))
     val line = when (number.kind.told) {
         NumberKind.Told.AVERAGE -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
         NumberKind.Told.LATEST -> number.newest?.let { stringResource(R.string.today_sub, name, dayName(LocalDate.ofEpochDay(it.day), inside = true)) } ?: name
@@ -483,6 +511,10 @@ private fun AreaView.plain(): Told {
     }
     return Told(number.figure(), line)
 }
+
+/** "Bom para sua idade", as the page of the VO₂ max says it. */
+@Composable
+internal fun ratingText(vo2: Vo2Rating): String = stringResource(R.string.trends_vo2_rating, stringResource(vo2.label()))
 
 @Composable
 internal fun NumberView.figure(): String? = value?.let { numberText(kind, it, source) }
@@ -524,8 +556,7 @@ internal fun NumberView.origin(period: HomePressure.Period? = null): String {
     val name = sourceName(kind, source, newest?.app)
     val of = when (kind.told) {
         NumberKind.Told.AVERAGE -> {
-            val measured = period?.all?.let { stringResource(R.string.occ_times_in_days, counted(R.plurals.count_measured, it.readings), counted(R.plurals.count_days, period.days)) }
-            stringResource(R.string.ov_mean_of, measured ?: daysOf(kind, known))
+            stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known))
         }
         NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
         NumberKind.Told.LATEST -> newest?.let { dayName(LocalDate.ofEpochDay(it.day), inside = true) }

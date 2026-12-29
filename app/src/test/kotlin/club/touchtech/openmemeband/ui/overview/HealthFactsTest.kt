@@ -1,33 +1,34 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.content.Context
-import club.touchtech.openmemeband.health.putManual
-import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.DayShown
+import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.OmronOwner
-import club.touchtech.openmemeband.health.ReadinessCalc
-import club.touchtech.openmemeband.health.SleepDiaryStore
-import club.touchtech.openmemeband.health.StrengthLogStore
-import club.touchtech.openmemeband.health.WellbeingStore
-import club.touchtech.openmemeband.health.WorkWeekStore
-import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.once
+import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.putHrv
+import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
-import club.touchtech.openmemeband.health.measuredUntil
+import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.recorded
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.AlertReading
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
@@ -61,7 +62,6 @@ import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
-import club.touchtech.openmemeband.ui.pressure.pressure
 import club.touchtech.openmemeband.ui.settings.Reach
 import club.touchtech.openmemeband.ui.weight.ScaleReadings
 import club.touchtech.openmemeband.ui.weight.WEIGHT
@@ -81,11 +81,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Test
+import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
 /** All that the store and the files have of somebody's health, on one page: each number is the one that its own page tells. */
 @RunWith(RobolectricTestRunner::class)
@@ -626,6 +626,9 @@ class HealthFactsTest {
         LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day(9), day(3)))
         assertEquals("days out of the usual", (day(9)..day(3)).toSet(), HealthFacts.read(context, store, null, 190, today, zone).history.unusual)
         assertNotNull(HealthFacts.read(context, store, Weighing(80f, at(0, "07:10")), 190, today, zone).of("weight"))
+        others(listOf(other("water", 1, 1_500.0)))
+        store.notifyCopied()
+        assertNotNull("another app's record came", HealthFacts.read(context, store, null, 190, today, zone).of("water", watch))
     }
 
     private companion object {

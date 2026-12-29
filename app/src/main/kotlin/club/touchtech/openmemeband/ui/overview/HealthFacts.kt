@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.content.Context
-import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.ActiveCalc
 import club.touchtech.openmemeband.health.DailyMeasures
 import club.touchtech.openmemeband.health.DiscoveryHistory
@@ -81,18 +80,15 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
-/** What changes an answer of the overview and isn't among the changes of the store: what the user says or sets, and what is copied from other apps. */
+/** What changes an answer of the overview and isn't in the store: what the user says or sets. */
 internal object OverviewChanges {
     private val said = listOf(
         WellbeingStore.changes, StrengthLogStore.changes, SportZonesStore.changes, FirmwareAnswersStore.changes, GuidancePrefs.changes, ReadinessFeedbackStore.changes,
     )
 
-    private fun others(context: Context) = context.features.health.others.state
-
-    fun flow(context: Context): Flow<Long> = combine(said + UsualChanges.flow + others(context).map { it.version }) { it.sum() }.distinctUntilChanged()
-    fun now(context: Context): Long = said.sumOf { it.value } + UsualChanges.now + others(context).value.version
+    val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }.distinctUntilChanged()
+    val now: Long get() = said.sumOf { it.value } + UsualChanges.now
 }
 
 /**
@@ -126,7 +122,7 @@ internal class HealthFacts(
     companion object {
         /** Kept until something new is stored: the tab and the page of each area ask for the same. [weight] is the one that counts now. Call off the main thread. */
         fun read(context: Context, store: HealthStore, weight: Weighing?, maxHeartRate: Int?, today: LocalDate, zone: ZoneId): HealthFacts {
-            val says = listOf(OverviewChanges.now(context), MyAirSyncer.readWhole(context), Period.firstDayOfWeek())
+            val says = listOf(OverviewChanges.now, MyAirSyncer.readWhole(context), Period.firstDayOfWeek())
             return store.kept(listOf("overview", today, zone, weight, maxHeartRate, says)) { FactsReader(context, store, weight, maxHeartRate, today, zone).read() }
         }
     }
@@ -183,7 +179,7 @@ private class FactsReader(
         NightMetric.SPO2 to HealthNumbers.SPO2, NightMetric.BREATHING to HealthNumbers["breathing"],
     ).map { (metric, kind) -> own(kind, history.readings[metric].orEmpty().filter { it.day in days }) }
 
-    /** The score of each night, and the recovery that goes by it. */
+    /** The score of each night, and the recovery of each day. */
     private fun scores(): List<Known?> {
         // Two days more: how regular a night is goes by the one before it.
         val sleeps = store.sleeps(start(first.minusDays(2)), start(today.plusDays(1)))

@@ -22,11 +22,13 @@ import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
 import club.touchtech.openmemeband.protocol.overview.HealthLimits
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
+import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.LabelsAlong
@@ -89,8 +91,8 @@ internal class DayPlot private constructor(
     fun down(value: Double): Float = ((high - value) / (high - low)).toFloat()
 
     companion object {
-        /** [over] are the days that the average of [number] is of, where those aren't the four weeks. */
-        fun of(number: NumberView, today: Long, limit: Double? = number.limit, over: LongRange? = null): DayPlot {
+        /** [limit] is what is published for every adult, and [over] are the days that the average of [number] is of where those aren't the four weeks. */
+        fun of(number: NumberView, today: Long, limit: Double? = null, over: LongRange? = null): DayPlot {
             val kind = number.kind
             val weeks = FourWeeks.of(kind, today)
             // Whoever has only begun sees the four weeks alone, and no empty ones before them.
@@ -125,17 +127,22 @@ internal val NumberKind.addsUp: Boolean get() = told == NumberKind.Told.DAYS || 
 private val ExternalKind?.addsUp: Boolean get() = this?.day == ExternalDays.Rule.TOTAL
 private val SUMS = setOf("bright_light", "cpap_use", "steps", "active", "standing", "movement", "effort", "exercise", "protein", "carbs")
 
-/** What is published for every adult of a number that is drawn day by day. */
-internal val NumberView.limit: Double?
-    get() = when (kind.key) {
-        "sleep" -> HealthLimits.SLEEP_MINUTES.toDouble()
-        "resting_hr" -> HealthLimits.RESTING_HR.toDouble()
-        "spo2" -> HealthLimits.OXYGEN.toDouble()
-        "systolic" -> HomePressure.SYSTOLIC_LIMIT.toDouble()
-        "diastolic" -> HomePressure.DIASTOLIC_LIMIT.toDouble()
-        "cpap_use" -> HealthLimits.CPAP_MINUTES.toDouble()
+/**
+ * What is published for every adult of a number of this area that is drawn day by day. A pulse at rest and an oxygen are only spoken of where they are far from
+ * normal: elsewhere the line would look like something to stay near.
+ */
+internal fun AreaView.limit(kind: NumberKind): Double? {
+    val standings = reasons.mapNotNull { (it as? Reason.Limit)?.standing }
+    return when (kind.key) {
+        "sleep" -> HealthLimits.SLEEP_MINUTES
+        "systolic" -> HomePressure.SYSTOLIC_LIMIT
+        "diastolic" -> HomePressure.DIASTOLIC_LIMIT
+        "cpap_use" -> HealthLimits.CPAP_MINUTES
+        "resting_hr" -> HealthLimits.RESTING_HR.takeIf { standings.any { it is Standing.RestingHr } }
+        "spo2" -> HealthLimits.OXYGEN.takeIf { standings.any { it is Standing.Oxygen } }
         else -> null
-    }
+    }?.toDouble()
+}
 
 /**
  * The days of a [plot] as [ChartScrub] has them, with the first and the last under it. [name] is what they are of, and [tip] says a day and its value. On a card
@@ -209,19 +216,20 @@ private const val REACH = 6.0
 internal fun ChangePlot(change: Change, ink: Color, modifier: Modifier = Modifier) {
     val c = Omb.colors
     Canvas(modifier.fillMaxWidth().height(20.dp)) {
-        val end = 6.dp.toPx()
+        // Beyond the scale there is room for an arrow, which no dot covers.
+        val room = 18.dp.toPx()
         val middle = size.height / 2
-        fun x(value: Double) = size.width / 2 + (value / change.noticeable).coerceIn(-REACH, REACH).toFloat() / REACH.toFloat() * (size.width / 2 - end)
+        fun x(value: Double) = size.width / 2 + (value / change.noticeable).coerceIn(-REACH, REACH).toFloat() / REACH.toFloat() * (size.width / 2 - room)
         val least = x(change.noticeable) - x(0.0)
         drawRoundRect(c.textSecondary.copy(alpha = 0.14f), Offset(size.width / 2 - least, 0f), Size(2 * least, size.height), CornerRadius(4.dp.toPx()))
-        drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(end, middle), Offset(size.width - end, middle), 1.dp.toPx())
+        drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, middle), Offset(size.width, middle), 1.dp.toPx())
         drawLine(c.textSecondary, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
         val tint = if (change.told) ink else c.textSecondary
         drawLine(tint, Offset(x(change.by.low), middle), Offset(x(change.by.high), middle), 3.dp.toPx(), StrokeCap.Round)
-        // One that goes beyond the scale has an arrow there.
         for ((value, way) in listOf(change.by.low to -1, change.by.high to 1)) {
             if (value * way <= REACH * change.noticeable) continue
-            val tip = Offset(size.width / 2 + way * size.width / 2, middle)
+            val tip = Offset(size.width / 2 + way * (size.width / 2 - 1.dp.toPx()), middle)
+            drawLine(tint, Offset(x(value), middle), tip, 3.dp.toPx(), StrokeCap.Round)
             for (side in listOf(-1, 1)) drawLine(tint, tip, tip + Offset(-way * 5.dp.toPx(), side * 5.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
         }
         drawCircle(c.surfaceContainer, 7.dp.toPx(), Offset(x(change.by.value), middle))

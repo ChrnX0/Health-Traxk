@@ -1,13 +1,13 @@
 package club.touchtech.openmemeband.ui.overview
 
-import android.icu.text.ListFormatter
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.HomePressure
+import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.HealthArea
@@ -59,13 +60,11 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.tileFigure
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 
 /** One part of the user's health in the last four weeks: what there is to say of it first, then each of its numbers day by day, with the way to the page that has all of it. */
@@ -84,13 +83,13 @@ internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel()
         val view = s.overview.areas.first { it.area == area }
         urgent(view, s.history, onOpen = null)
         // What can't wait has its own banner.
-        val others = view.reasons.filter { it !is Reason.Now }
+        val rest = view.reasons.filter { it !is Reason.Now }
         if (view.state == AreaView.State.MISSING) {
             card("missing") { EmptyCard(stringResource(R.string.ov_state_missing), stringResource(area.bring)) }
-        } else if (others.isNotEmpty() || view.reasons.isEmpty()) {
-            card("answer") { Answer(view, others) }
+        } else if (rest.isNotEmpty() || view.reasons.isEmpty()) {
+            card("answer") { Answer(view, rest) }
         }
-        view.numbers.forEach { number -> card("number-${number.kind.key}") { NumberCard(number, view, s.overview.today, open) } }
+        view.numbers.forEach { number -> card("number-${number.kind.key}") { NumberCard(number, view, s.overview.today, s.vo2.takeIf { number.kind == HealthNumbers.VO2 }, open) } }
         others(view, open)
         lastRecords(view.old, open)
         lacking(view)
@@ -113,12 +112,18 @@ private fun Answer(view: AreaView, reasons: List<Reason>) {
                 WholeText(stringResource(view.state.word), Omb.text.cardTitle, c.text)
             }
         }
-        reasons.forEach { reason ->
+        reasons.forEachIndexed { i, reason ->
             when (reason) {
                 is Reason.Now -> Unit
-                is Reason.Limit -> Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StandingFigure(reason.standing)
-                    BodyNote(standingText(reason.standing))
+                is Reason.Limit -> {
+                    // Each has several lines of its own.
+                    if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.surface))
+                    Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Alone, it is what the card has just said of the area.
+                        val said = view.reasons.size == 1 && stringResource(reason.standing.verdict) == stringResource(view.state.word)
+                        StandingFigure(reason.standing, withVerdict = !said)
+                        standingNote(reason.standing)?.let { BodyNote(it) }
+                    }
                 }
                 is Reason.Changed -> TextWithIcon(reason.change.kind.icon, reason.change.kind.ink(), changeText(reason.change), Omb.text.rowTitle, c.text)
             }
@@ -131,26 +136,24 @@ private fun Answer(view: AreaView, reasons: List<Reason>) {
 @Composable
 private fun closing(view: AreaView): String? = when {
     view.reasons.any { it is Reason.Changed || it is Reason.Now } -> null
-    view.state == AreaView.State.LEARNING -> stringResource(R.string.ov_said_learning)
+    // A limit that nobody can tell of yet has just said how much is missing.
+    view.state == AreaView.State.LEARNING -> if (view.reasons.isEmpty()) stringResource(R.string.ov_said_learning) else null
     view.numbers.any { it.change != null } -> stringResource(R.string.ov_said_steady)
-    view.numbers.any { it.kind.compared != NumberKind.Compared.OWN } -> tooFew()
+    view.numbers.any { it.kind.compared != NumberKind.Compared.OWN } -> stringResource(R.string.traxk_sleep_cmp_need_more, counted(R.plurals.count_days, DayNumbers.MIN_DAYS))
     else -> null
 }
 
-@Composable
-private fun tooFew(): String = stringResource(R.string.traxk_sleep_cmp_need_more, counted(R.plurals.count_days, DayNumbers.MIN_DAYS))
-
 // ---------------------------------------------------------------- Its numbers
 
-/** One number: what it is, of what and by whom, its days one by one, and how they lie beside those before them. */
+/** One number: what it is, of what and by whom, its days one by one, and how they lie beside those before them. [rating] is how a VO₂ max stands. */
 @Composable
-private fun NumberCard(number: NumberView, view: AreaView, today: Long, onOpen: (Route) -> Unit) {
+private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: Vo2Rating?, onOpen: (Route) -> Unit) {
     val c = Omb.colors
     val kind = number.kind
     val ink = kind.ink()
     val page = number.page()
     val period = view.period.takeIf { kind == HealthNumbers.SYSTOLIC || kind == HealthNumbers.DIASTOLIC }
-    val plot = remember(number, today, period) { DayPlot.of(number, today, over = period?.let { it.from.toEpochDay()..it.to.toEpochDay() }) }
+    val plot = remember(number, view, today) { DayPlot.of(number, today, view.limit(kind), period?.let { it.from.toEpochDay()..it.to.toEpochDay() }) }
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer)
             .then(if (page != null) Modifier.clickable { onOpen(page) } else Modifier.saidAsOne()).padding(16.dp),
@@ -160,6 +163,7 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, onOpen: 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FigureText(number.figure(), tileFigure, c.text, told = true)
             WholeText(number.origin(period), Omb.text.meta, c.textSecondary)
+            rating?.let { WholeText(ratingText(it), Omb.text.rowSub, c.text) }
         }
         if (plot.days.size > 1) {
             DayStrip(
@@ -167,8 +171,8 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, onOpen: 
                 tip = { day, value -> stringResource(R.string.today_sub, shortDate(LocalDate.ofEpochDay(day)), ofDay(kind, value, number.source)) },
                 onOpen = if (page == null) null else ({ day -> onOpen(number.page(LocalDate.ofEpochDay(day)) ?: page) }),
             )
+            plot.limit?.let { WholeLines(limitText(kind, it), Omb.text.rowSub, c.textSecondary) }
         }
-        plot.limit?.let { LegendItem(c.textSecondary, stringResource(R.string.ov_limit, numberText(kind, it)), line = true) }
         val change = number.change
         when {
             change != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +180,8 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, onOpen: 
                 WholeLines(changeSentences(change).asNote(), Omb.text.rowSub, if (change.told) c.text else c.textSecondary)
             }
             // Where none can be held against the weeks before, the answer has said it for all.
-            kind.compared != NumberKind.Compared.OWN && view.numbers.any { it.change != null } -> WholeLines(listOf(tooFew()).asNote(), Omb.text.rowSub, c.textSecondary)
+            kind.compared != NumberKind.Compared.OWN && view.numbers.any { it.change != null } ->
+                WholeLines(listOf(stringResource(R.string.ov_few)).asNote(), Omb.text.rowSub, c.textSecondary)
         }
     }
 }
@@ -212,7 +217,7 @@ private fun LazyListScope.lacking(view: AreaView) {
     card("lacking") {
         SettingsCard(stringResource(R.string.ov_lacking)) {
             val names = lacking.map { numberName(it, inside = true) }
-            BodyNote("${ListFormatter.getInstance(uiLocale()).format(names).firstInText()}. ${stringResource(R.string.ov_lacking_sub)}")
+            BodyNote("${listed(names).firstInText()}. ${stringResource(R.string.ov_lacking_sub)}")
         }
     }
 }
@@ -251,14 +256,13 @@ private fun How(view: AreaView) {
 }
 
 /** Where what is said of an area comes from, and what its numbers can't tell. */
-@StringRes
 private fun sources(area: HealthArea): List<Int> = when (area) {
     HealthArea.SLEEP -> listOf(R.string.ov_how_sleep, R.string.stage_how_limits, R.string.traxk_exp_how_stages, R.string.traxk_sleep_cmp_how_off)
     HealthArea.HEART -> listOf(R.string.ov_how_resting, R.string.info_hrv_what, R.string.info_hrv_how, R.string.low_how_limits)
     HealthArea.PRESSURE -> listOf(R.string.bp_calc_limit, R.string.bp_calc_out, R.string.bp_calc_wrist)
     HealthArea.BREATHING -> listOf(R.string.ov_how_oxygen, R.string.ov_how_cpap, R.string.cpap_note_mean, R.string.cpap_note_doctor)
     HealthArea.MOVEMENT -> listOf(R.string.active_how_who, R.string.active_how_band, R.string.active_how_strength, R.string.active_how_gaps)
-    HealthArea.FITNESS -> listOf(R.string.effort_how_points, R.string.vo2_how_band, R.string.vo2_how_vary)
+    HealthArea.FITNESS -> listOf(R.string.effort_how_points, R.string.vo2_how_classes, R.string.vo2_how_band, R.string.vo2_how_vary)
     HealthArea.BODY -> listOf(R.string.wt_calc_water, R.string.wt_calc_fat)
     HealthArea.RECOVERY -> listOf(R.string.info_readiness_what, R.string.info_readiness_how, R.string.disc_sentinel_intro)
     HealthArea.METABOLISM -> listOf(R.string.ov_how_fever, R.string.ov_how_glucose)

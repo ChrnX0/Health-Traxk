@@ -5,11 +5,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import java.time.LocalDate
+import java.time.Period
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -26,15 +32,22 @@ import kotlinx.coroutines.flow.transform
 
 /** All that is known of the user's health, for the tab and the pages of its areas: worked out again when something that it rests on changes, on this phone. */
 class OverviewViewModel(application: Application) : AndroidViewModel(application) {
-    /** With the nights that say what is usual, for the words of an alert. */
-    internal data class State(val overview: Overview, val history: NightHistory)
+    /** With the nights that say what is usual, for the words of an alert, and with who the user is. */
+    internal data class State(val overview: Overview, val history: NightHistory, val profile: UserProfile? = null) {
+        /** How the last VO₂ max stands among people of the user's sex and of the age that they had on its day. */
+        val vo2: Vo2Rating? = profile?.let { user ->
+            overview.areas.flatMap { it.numbers }.firstOrNull { it.kind == HealthNumbers.VO2 }?.newest?.let {
+                Training.vo2Rating(it.value.roundToInt(), Period.between(user.birthday, LocalDate.ofEpochDay(it.day)).years, user.sex)
+            }
+        }
+    }
 
     private val hub = application.features
     private val store = hub.health.store
 
     private val person = hub.store.state.map { it.weights.now to it.profile?.maxHeartRate }.distinctUntilChanged()
 
-    private val facts: Flow<HealthFacts> = combine(store.changes, OverviewChanges.flow(application), person, PhoneDay.current) { _, _, person, _ -> person }
+    private val facts: Flow<HealthFacts> = combine(store.changes, store.copied, OverviewChanges.flow, person, PhoneDay.current) { _, _, _, person, _ -> person }
         .conflate()
         .transform { (weight, maxHeartRate) ->
             val zone = ZoneId.systemDefault()
@@ -52,8 +65,10 @@ class OverviewViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private val profile = hub.store.state.map { it.profile }.distinctUntilChanged()
+
     /** Null until it has been read once. */
-    internal val state: StateFlow<State?> = combine(facts, hours) { facts, now -> State(facts.overview(now), facts.history) }
+    internal val state: StateFlow<State?> = combine(facts, hours, profile) { facts, now, profile -> State(facts.overview(now), facts.history, profile) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
