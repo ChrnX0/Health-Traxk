@@ -29,7 +29,7 @@ public enum class MaskKind(internal val code: Int) {
     PEDIATRIC(5),
 }
 
-/** The settings from [applied] on, Unix milliseconds by the machine's clock. What the machine didn't say, or this app doesn't know, is null. */
+/** The settings from [applied] on, Unix seconds by the machine's clock. What the machine didn't say, or this app doesn't know, is null. */
 public data class AirSenseSettings(
     val applied: Long,
     /** Null too for the modes that other machines of ResMed have. Those have no pressures here. */
@@ -73,7 +73,7 @@ public data class AirSenseSettings(
                 }
             }
 
-        /** What was set when a day ended at [end]: the last of the [changes] before it. Null when they don't go back so far. */
+        /** What was set when a night ended at [end], Unix seconds: the last of the [changes] before it. Null when they don't go back so far. */
         public fun inForce(changes: List<AirSenseSettings>, end: Long): AirSenseSettings? =
             changes.filter { it.applied < end }.maxByOrNull { it.applied }
 
@@ -87,7 +87,7 @@ public data class AirSenseSettings(
             val ramp = others?.message(3)
             val climate = others?.message(6)
             return AirSenseSettings(
-                applied = applied,
+                applied = applied / 1000,
                 mode = mode,
                 least = pressures?.hundredths(if (mode == TherapyMode.CPAP) 2 else 3),
                 greatest = pressures?.hundredths(if (mode == TherapyMode.CPAP) 2 else 4),

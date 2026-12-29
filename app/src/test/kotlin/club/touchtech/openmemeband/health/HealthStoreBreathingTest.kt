@@ -158,6 +158,7 @@ class HealthStoreBreathingTest {
  * breathing: how unsteady the band found the arm while it lay still.
  */
 internal fun SQLiteDatabase.before18() {
+    before19()
     fun back(table: String, columns: String, values: String) {
         execSQL("ALTER TABLE $table RENAME TO newer")
         execSQL("CREATE TABLE $table (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, $columns, file TEXT)")

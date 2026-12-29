@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.airsense
 
+import club.touchtech.openmemeband.protocol.cpap.CpapDetail
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,17 +19,17 @@ class AirSenseSummaryTest {
         assertEquals(LocalDate.of(2026, 3, 1), day.evening)
         assertEquals(412, day.minutes)
         assertEquals(listOf(MaskSession(noon + 36_000_000, 200), MaskSession(noon + 50_000_000, 212)), day.sessions)
-        val events = listOf(day.ahi, day.apneas, day.hypopneas, day.obstructive, day.central, day.unclassified, day.arousals)
-        assertEquals(listOf(0.9, 0.7, 0.1, 0.3, 0.3, 0.0, 0.2), events)
-        assertEquals(2.5, day.cheyneStokes)
-        // The machine counts the leak by the second.
-        assertEquals(Spread(12.0, 26.4, 40.8), day.leak)
-        assertEquals(Spread(10.2, 11.4, 12.6), day.inspiratory)
-        assertEquals(Spread(7.2, 8.52, 9.6), day.expiratory)
-        assertEquals(Spread(8.0, 9.12, 10.08), day.mask)
-        assertEquals(Spread(0.48, 0.8, 1.12), day.volume)
-        assertEquals(Spread(7.25, 11.13, 14.5), day.ventilation)
-        assertEquals(Spread(14.4, 19.2, 29.6), day.breaths)
+        assertEquals(listOf(0.9, 0.7, 0.1), listOf(day.ahi, day.apneas, day.hypopneas))
+        assertEquals(
+            CpapDetail(
+                obstructive = 0.3, central = 0.3, unclassified = 0.0, arousals = 0.2, cheyneStokes = 2.5,
+                // The machine counts the leak by the second.
+                leak = Spread(12.0, 26.4, 40.8),
+                mask = Spread(8.0, 9.12, 10.08), inspiratory = Spread(10.2, 11.4, 12.6), expiratory = Spread(7.2, 8.52, 9.6),
+                breaths = Spread(14.4, 19.2, 29.6), volume = Spread(0.48, 0.8, 1.12), ventilation = Spread(7.25, 11.13, 14.5),
+            ),
+            day.detail,
+        )
         assertEquals(noon + 50_000_000, day.updated)
     }
 
@@ -46,9 +48,8 @@ class AirSenseSummaryTest {
         val page = PretendPages.day(noon, emptyList(), ahi = 0) + PretendPages.day(noon + 86_400_000, listOf(noon + 126_400_000 to 300))
         val (off, on) = AirSenseSummary.days(page)
         assertEquals(0, off.minutes)
-        assertEquals(List(7) { null }, listOf(off.ahi, off.apneas, off.hypopneas, off.obstructive, off.central, off.unclassified, off.arousals))
-        assertNull(off.cheyneStokes)
-        assertEquals(listOf(null, null, null, null), listOf(off.leak, off.mask, off.breaths, off.volume))
+        assertEquals(listOf(null, null, null), listOf(off.ahi, off.apneas, off.hypopneas))
+        assertNull(off.detail)
         assertEquals(0.9, on.ahi)
     }
 
@@ -58,11 +59,14 @@ class AirSenseSummaryTest {
         assertEquals(300, day.minutes)
         assertEquals(emptyList(), day.sessions)
         assertNull(day.ahi)
-        assertNull(day.leak)
+        assertEquals(CpapDetail(), day.detail)
         assertNull(day.offset)
         // A set with one of its numbers alone.
         val leak = PretendMessage().message(2, PretendMessage().uint(2, noon).uint(5, 300).message(14, PretendMessage().uint(4, 44))).toByteArray()
-        assertEquals(Spread(null, 26.4, null), AirSenseSummary.days(leak).single().leak)
+        assertEquals(Spread(null, 26.4, null), AirSenseSummary.days(leak).single().detail?.leak)
+        // And one with none.
+        val none = PretendMessage().message(2, PretendMessage().uint(2, noon).uint(5, 300).message(14, PretendMessage().uint(9, 1))).toByteArray()
+        assertEquals(CpapDetail(), AirSenseSummary.days(none).single().detail)
     }
 
     @Test

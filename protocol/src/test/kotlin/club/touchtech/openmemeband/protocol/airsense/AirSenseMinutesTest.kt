@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.airsense
 
+import club.touchtech.openmemeband.protocol.cpap.CpapMinute
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -31,8 +33,8 @@ class AirSenseMinutesTest {
         val minutes = day.byMinute(log(leak, pressure, expiratory, breaths, ventilation))
         assertEquals(LENGTH, minutes.size)
         assertEquals(List(LENGTH) { first + it * 60L }, minutes.map { it.time })
-        with(minutes.first()) { assertEquals(listOf(10.2, 7.2, 12.0, 14.5, 7.2), listOf(pressure, expiratory, leak, breaths, ventilation).map { Math.round(it!! * 100) / 100.0 }) }
-        assertEquals(11.4, minutes[9].pressure!!, 1e-9)
+        assertEquals(CpapMinute(first, pressure = 10.2, expiratory = 7.2, leak = 12.0, breaths = 14.5, ventilation = 7.2), minutes.first())
+        assertEquals(11.4, minutes[9].pressure)
     }
 
     @Test
@@ -44,11 +46,11 @@ class AirSenseMinutesTest {
         assertEquals(listOf(MinuteSignal.LEAK), day.doubtful(log(twice, pressure)))
         assertEquals(emptyList(), day.doubtful(log(leak, pressure)))
         // Half of the night agrees by chance with a leak near zero: what 95 % of it reached has to agree too.
-        val dry = day.copy(leak = Spread(0.0, 12.0, 30.0))
+        val dry = day.copy(detail = day.detail?.copy(leak = Spread(0.0, 12.0, 30.0)))
         assertEquals(listOf(MinuteSignal.LEAK), dry.doubtful(log(Triple(1, 4, counts(0, 22)))))
         assertEquals(emptyList(), dry.doubtful(log(Triple(1, 4, counts(0, 10)))))
         // There is nothing to hold it against.
-        assertEquals(listOf(MinuteSignal.LEAK), day.copy(leak = null).doubtful(log(leak)))
+        assertEquals(listOf(MinuteSignal.LEAK), day.copy(detail = null).doubtful(log(leak)))
     }
 
     @Test
@@ -67,10 +69,10 @@ class AirSenseMinutesTest {
         val twice = Triple(1, 4, counts(20, 44))
         val minutes = day.byMinute(log(twice, breaths), finer)
         assertEquals(LENGTH, minutes.size)
-        with(minutes[9]) { assertEquals(listOf(11.4, 24.0, 19.25), listOf(pressure, this.leak, this.breaths).map { Math.round(it!! * 100) / 100.0 }) }
+        assertEquals(CpapMinute(first + 540, pressure = 11.4, expiratory = null, leak = 24.0, breaths = 19.25, ventilation = null), minutes[9])
         assertEquals(List(LENGTH) { first + it * 60L }, minutes.map { it.time })
         // What the log of each minute has right isn't replaced.
-        assertEquals(10.2, day.byMinute(log(pressure), fine(AirSenseSignal.INSPIRATORY_PRESSURE, 40, 40)).first().pressure!!, 1e-9)
+        assertEquals(10.2, day.byMinute(log(pressure), fine(AirSenseSignal.INSPIRATORY_PRESSURE, 40, 40)).first().pressure)
     }
 
     @Test

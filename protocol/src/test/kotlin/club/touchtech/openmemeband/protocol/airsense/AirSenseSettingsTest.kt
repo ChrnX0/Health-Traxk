@@ -25,7 +25,7 @@ class AirSenseSettingsTest {
                 ),
             ),
         )
-        assertEquals(applied, change.applied)
+        assertEquals(applied / 1000, change.applied)
         assertEquals(TherapyMode.AUTOSET, change.mode)
         assertEquals(listOf(7.0, 15.0, 5.0), listOf(change.least, change.greatest, change.first))
         assertEquals(2.0, change.relief)
@@ -88,18 +88,18 @@ class AirSenseSettingsTest {
         val hour = 3_600_000L
         val end = applied + 10 * hour
         fun from(at: Long, least: Int) = settings(at, 1, mapOf(1 to listOf(1 to 2, 2 to 400, 3 to least, 4 to 1500)))
-        val changes = AirSenseSettings.changes(from(applied, 700) + from(applied + 6 * hour, 400) + from(end + 1, 900))
+        val changes = AirSenseSettings.changes(from(applied, 700) + from(applied + 6 * hour, 400) + from(end + hour, 900))
         assertEquals(listOf(7.0, 4.0, 9.0), changes.map { it.least })
-        assertEquals(4.0, AirSenseSettings.inForce(changes, end)?.least)
+        assertEquals(4.0, AirSenseSettings.inForce(changes, end / 1000)?.least)
         // The machine keeps no change from before the first one.
-        assertNull(AirSenseSettings.inForce(changes, applied))
-        assertNull(AirSenseSettings.inForce(emptyList(), end))
+        assertNull(AirSenseSettings.inForce(changes, applied / 1000))
+        assertNull(AirSenseSettings.inForce(emptyList(), end / 1000))
     }
 
     @Test
     fun `a page that was cut gives the whole changes, and what isn't one gives none`() {
         val page = settings(applied, 1, mapOf(AUTOSET)) + settings(applied + 1, 1, mapOf(AUTOSET))
-        assertEquals(listOf(applied), AirSenseSettings.changes(page.copyOf(page.size - 5)).map { it.applied })
+        assertEquals(listOf(applied / 1000), AirSenseSettings.changes(page.copyOf(page.size - 5)).map { it.applied })
         assertEquals(emptyList(), AirSenseSettings.changes(PretendPages.day(applied, listOf(applied to 60))))
         assertEquals(emptyList(), AirSenseSettings.changes(settings(0, 1, mapOf(AUTOSET))))
         assertEquals(emptyList(), AirSenseSettings.changes(byteArrayOf(-1, -1, -1)))

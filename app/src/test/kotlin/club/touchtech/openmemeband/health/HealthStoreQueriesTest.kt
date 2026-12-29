@@ -156,7 +156,7 @@ class HealthStoreQueriesTest {
         store.putRaw(raw(day, 0, 8, 0))
         val queries = store.asked { assertEquals(mapOf("raw_files" to 1, "sleep" to 0), store.counts("raw_files", "sleep")) }
         assertEquals(listOf("SELECT COUNT(*) FROM raw_files", "SELECT COUNT(*) FROM sleep"), queries)
-        assertEquals(19, store.counts().size)
+        assertEquals(22, store.counts().size)
     }
 
     @Test

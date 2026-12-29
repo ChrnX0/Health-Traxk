@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.protocol.airsense
 
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent.Kind
+import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import kotlin.math.abs
 
 /*
@@ -33,7 +35,7 @@ public fun AirSenseDay.night(events: List<StoredEvent>, moments: List<MachineEve
     val machine = moments.filter { it.time * 1000 in start until start + DAY_MS }.distinct().sortedBy { it.time }.takeIf(::fits)
         ?: sessions.sortedBy { it.start }.flatMap { listOf(MachineEvent("maskOn", it.start / 1000), MachineEvent("maskOff", (it.start + it.minutes * MINUTE_MS) / 1000)) }
     val night = CpapNight(
-        evening, usageMinutes = minutes, ahi = ahi, apneas = apneas, hypopneas = hypopneas, leak = leak?.most, apneaSeconds = all?.let(::apnea),
+        evening, usageMinutes = minutes, ahi = ahi, apneas = apneas, hypopneas = hypopneas, leak = detail?.leak?.most, apneaSeconds = all?.let(::apnea),
         breathing = all, machine = machine.ifEmpty { null },
     )
     return night.copy(maskTimes = night.mask.size.takeIf { it > 0 })
@@ -53,20 +55,6 @@ private fun AirSenseDay.fits(moments: List<MachineEvent>): Boolean {
 private fun apnea(events: List<BreathingEvent>): Int? =
     events.filter { it.kind == Kind.OBSTRUCTIVE || it.kind == Kind.CENTRAL || it.kind == Kind.APNEA }.sumOf { it.length ?: return null }
 
-/** What the machine measured in the minute that begins at [time], Unix seconds by its clock. Null is what nobody knows. */
-public data class CpapMinute(
-    val time: Long,
-    /** The pressure while the air goes in and while it goes out, cmH₂O. */
-    val pressure: Double?,
-    val expiratory: Double?,
-    /** Litres a minute. */
-    val leak: Double?,
-    /** How many in that minute. */
-    val breaths: Double?,
-    /** The air breathed, litres. */
-    val ventilation: Double?,
-)
-
 /**
  * The night minute by minute. What the [log] of each minute has of it, but for what is [doubtful]: that comes from the [finer] logs, when they
  * have it.
@@ -76,7 +64,7 @@ public fun AirSenseDay.byMinute(log: List<SignalRun<MinuteSignal>>, finer: List<
         val told = log.filter { it.signal == signal }.takeIf(::fits)?.flatMap { run -> run.counts.indices.map { run.timeOf(it) to run.value(it) } }
         val runs = finer.filter { it.signal == signal.finer }
         (told ?: runs.flatMap { run -> run.counts.indices.groupBy { it * run.interval / MINUTE_MS }.map { (nth, inside) -> run.start + nth * MINUTE_MS to inside.map(run::value).average() } })
-            .filter { (time, _) -> isOf(time) }.associate { (time, value) -> Math.floorDiv(time, MINUTE_MS) * 60 to value }
+            .filter { (time, _) -> isOf(time) }.associate { (time, value) -> Math.floorDiv(time, MINUTE_MS) * 60 to Math.round(value * 100) / 100.0 }
     }
     fun at(signal: MinuteSignal, time: Long) = signals.getValue(signal)[time]
     return signals.values.flatMap { it.keys }.distinct().sorted().map { time ->
@@ -110,11 +98,11 @@ private fun AirSenseDay.fits(runs: List<SignalRun<MinuteSignal>>): Boolean {
 }
 
 private fun AirSenseDay.spread(signal: MinuteSignal): Spread? = when (signal) {
-    MinuteSignal.LEAK -> leak
-    MinuteSignal.INSPIRATORY_PRESSURE -> inspiratory
-    MinuteSignal.EXPIRATORY_PRESSURE -> expiratory
-    MinuteSignal.BREATHS -> breaths
-    MinuteSignal.VENTILATION -> ventilation
+    MinuteSignal.LEAK -> detail?.leak
+    MinuteSignal.INSPIRATORY_PRESSURE -> detail?.inspiratory
+    MinuteSignal.EXPIRATORY_PRESSURE -> detail?.expiratory
+    MinuteSignal.BREATHS -> detail?.breaths
+    MinuteSignal.VENTILATION -> detail?.ventilation
 }
 
 /** How far the middle of the minutes may be from that of the day, which goes by each breath. */

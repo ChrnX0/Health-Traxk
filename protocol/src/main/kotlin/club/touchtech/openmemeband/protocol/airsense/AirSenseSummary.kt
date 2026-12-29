@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.airsense
 
+import club.touchtech.openmemeband.protocol.cpap.CpapDetail
+import club.touchtech.openmemeband.protocol.cpap.Spread
 import club.touchtech.openmemeband.protocol.wire.ProtoException
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.WIRE_LENGTH
@@ -12,9 +14,6 @@ import java.time.ZoneOffset
  * What the machine adds up of each day by itself, and keeps for a year. Which number is which comes from hms-cpapdash-parser and
  * airbreak-plus (both MIT, see NOTICE).
  */
-
-/** How a measure went: half of the time it was at [median] or below, 95 % of the time at [most] or below, and it never passed [top]. */
-public data class Spread(val median: Double?, val most: Double?, val top: Double?)
 
 /** A time with the mask on: from [start], Unix milliseconds by the machine's clock, for so many whole [minutes]. */
 public data class MaskSession(val start: Long, val minutes: Int)
@@ -30,30 +29,11 @@ public data class AirSenseDay(
     /** How long the mask was on, in all. */
     val minutes: Int,
     val sessions: List<MaskSession>,
-    /** Pauses and shallow breaths an hour. The others an hour are what it is made of, to the tenth and never rounded up. */
+    /** Pauses and shallow breaths an hour, and then each of the two. */
     val ahi: Double?,
     val apneas: Double?,
     val hypopneas: Double?,
-    val obstructive: Double?,
-    val central: Double?,
-    /** The pauses whose kind it couldn't tell. */
-    val unclassified: Double?,
-    /** The efforts to breathe that ended in a short awakening. They aren't in [ahi]. */
-    val arousals: Double?,
-    /** Minutes in which the breathing grew and shrank over and over. */
-    val cheyneStokes: Double?,
-    /** Litres a minute. */
-    val leak: Spread?,
-    /** The three pressures, in cmH₂O. */
-    val mask: Spread?,
-    val inspiratory: Spread?,
-    val expiratory: Spread?,
-    /** Breaths a minute. */
-    val breaths: Spread?,
-    /** Litres in one breath. */
-    val volume: Spread?,
-    /** Litres a minute. */
-    val ventilation: Spread?,
+    val detail: CpapDetail?,
     /** When the machine wrote this down. A day can still grow until its last noon. */
     val updated: Long?,
 ) {
@@ -83,11 +63,6 @@ public object AirSenseSummary {
         val start = day.uint(2)?.takeIf { it > 0 } ?: return null
         val minutes = day.int(5) ?: 0
         fun number(field: Int): Double? = if (minutes > 0) day.uint(field)?.let { it / 100.0 } else null
-        fun spread(field: Int, most: Int = 3, times: Int = 1): Spread? {
-            val set = day.message(field)?.takeIf { minutes > 0 } ?: return null
-            fun part(number: Int): Double? = set.uint(number)?.let { it * times / 100.0 }
-            return Spread(part(2), part(most), part(most + 1))
-        }
         return AirSenseDay(
             start = start,
             offset = day.sint(4),
@@ -100,6 +75,18 @@ public object AirSenseSummary {
             ahi = number(7),
             apneas = number(8),
             hypopneas = number(9),
+            detail = if (minutes > 0) detail(day) else null,
+            updated = day.uint(40),
+        )
+    }
+    private fun detail(day: ProtoMessage): CpapDetail {
+        fun number(field: Int): Double? = day.uint(field)?.let { it / 100.0 }
+        fun spread(field: Int, most: Int = 3, times: Int = 1): Spread? {
+            val set = day.message(field) ?: return null
+            fun part(number: Int): Double? = set.uint(number)?.let { it * times / 100.0 }
+            return Spread(part(2), part(most), part(most + 1)).takeIf { it != Spread(null, null, null) }
+        }
+        return CpapDetail(
             obstructive = number(10),
             central = number(11),
             unclassified = number(12),
@@ -113,7 +100,6 @@ public object AirSenseSummary {
             breaths = spread(25),
             volume = spread(22),
             ventilation = spread(23),
-            updated = day.uint(40),
         )
     }
 }

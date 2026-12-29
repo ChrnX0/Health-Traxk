@@ -62,7 +62,7 @@ public data class CpapStretch(val events: List<BreathingEvent>, val mask: List<M
 public data class CpapMachine(val name: String?, val sent: Long?)
 
 /**
- * A night on the CPAP, as myAir tells it. A null says that myAir didn't tell; nothing here is worked out in its place.
+ * A night on the CPAP, as myAir or the CPAP itself tells it. A null says that nobody told; nothing here is worked out in its place.
  */
 public data class CpapNight(
     /** The evening it began. myAir's day goes from noon to noon, so what begins after midnight is still of the evening before. */
