@@ -19,8 +19,14 @@ internal class Report(val title: String, val period: String, val about: List<Str
     /** Lines under a [title]. A part to be kept [whole] isn't begun at the foot of a page that hasn't room for all of it. */
     class Part(val title: String, val lines: List<Line>, val whole: Boolean = false)
 
-    /** A [text], said of a day or of a measure where [of] names one. */
-    class Line(val text: String, val of: String? = null)
+    /**
+     * A [text], said of a day or of a measure where [of] names one. In small letters, a [note] on that name stands under it and what [more] there is to say under
+     * the text. A [drawing] stands at the end of the line.
+     */
+    class Line(val text: String, val of: String? = null, val note: String? = null, val more: String? = null, val drawing: Drawing? = null)
+
+    /** Something that is drawn from its upper left corner on, so many points wide and high. On the page alone: the words beside it say what there is to it. */
+    class Drawing(val width: Int, val height: Int, val draw: (Canvas) -> Unit)
 
     /** Its PDF in [dir], under a name of its own that begins with [name]. Nothing is left there when it can't be written. */
     fun pdf(context: Context, dir: File, name: String): File {
@@ -49,17 +55,24 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         val bottom get() = top + layout.height
     }
 
-    class Page(val texts: List<Text>)
+    /** One drawing in its place. */
+    class Picture(val drawing: Report.Drawing, val left: Int, val top: Int)
 
-    /** What stands side by side, each at so much from the left, [before] points under the row above. One that [stays] is on the page of the next. */
-    private class Row(val texts: List<Pair<StaticLayout, Int>>, val before: Int, val stays: Boolean) {
-        val height = texts.maxOf { (text, _) -> text.height }
+    class Page(val texts: List<Text>, val pictures: List<Picture> = emptyList())
+
+    /** A text in its row, so much from the left and from the top of it. */
+    private class Cell(val text: StaticLayout, val left: Int = 0, val top: Int = 0)
+
+    /** What stands side by side, [before] points under the row above, with a [drawing] at the end of it. One that [stays] is on the page of the next. */
+    private class Row(val cells: List<Cell>, val before: Int, val stays: Boolean, val drawing: Report.Drawing? = null) {
+        val height = maxOf(cells.maxOf { it.top + it.text.height }, drawing?.height ?: 0)
     }
 
     private val green = Color.rgb(25, 66, 62)
     private val big = paint(23f, green, bold = true)
     private val heading = paint(15f, green, bold = true)
     private val name = paint(11f, green)
+    private val figure = paint(12f, Color.rgb(26, 37, 32), bold = true)
     private val body = paint(11f, Color.DKGRAY)
     private val small = paint(9f, Color.DKGRAY)
 
@@ -68,9 +81,11 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
     init {
         val rows = rows(report)
         val filled = mutableListOf(mutableListOf<Text>())
+        val pictures = mutableListOf(mutableListOf<Picture>())
         var y = FIRST_TOP
         fun turn() {
             filled += mutableListOf<Text>()
+            pictures += mutableListOf<Picture>()
             y = TOP
         }
         var next = 0
@@ -81,48 +96,72 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
             if (filled.last().isNotEmpty() && y + together.sumOf { it.before + it.height } > BOTTOM) turn()
             together.forEach { row ->
                 if (filled.last().isNotEmpty()) y += row.before
-                row.texts.forEach { (text, left) -> filled.last() += Text(text, MARGIN + left, y) }
+                row.cells.forEach { cell -> filled.last() += Text(cell.text, MARGIN + cell.left, y + cell.top) }
+                row.drawing?.let { pictures.last() += Picture(it, WIDTH - MARGIN - it.width, y) }
                 y += row.height
             }
             next = last + 1
         }
         pages = filled.mapIndexed { i, texts ->
-            Page(buildList {
-                if (i > 0) add(Text(text("${report.title}\u00A0· ${report.period}", small), MARGIN, EDGE))
-                addAll(texts)
-                if (filled.size > 1) {
-                    val place = number(i + 1, filled.size)
-                    val foot = text(place, small, wide(place, small))
-                    add(Text(foot, WIDTH - MARGIN - foot.width, HEIGHT - EDGE - foot.height))
-                }
-            })
+            Page(
+                buildList {
+                    if (i > 0) add(Text(text("${report.title}\u00A0· ${report.period}", small), MARGIN, EDGE))
+                    addAll(texts)
+                    if (filled.size > 1) {
+                        val place = number(i + 1, filled.size)
+                        val foot = text(place, small, wide(place, small))
+                        add(Text(foot, WIDTH - MARGIN - foot.width, HEIGHT - EDGE - foot.height))
+                    }
+                },
+                pictures[i],
+            )
         }
     }
 
     private fun rows(report: Report): List<Row> = buildList {
-        add(Row(listOf(text(report.title, big) to 0), before = 0, stays = true))
-        (listOf(report.period) + report.about).forEach { add(Row(listOf(text(it, body) to 0), before = 4, stays = false)) }
+        add(Row(listOf(Cell(text(report.title, big))), before = 0, stays = true))
+        (listOf(report.period) + report.about).forEach { add(Row(listOf(Cell(text(it, body))), before = 4, stays = false)) }
         report.parts.forEach { part ->
             // The names of a part have a column of their own, so that what is said of each begins at the same place.
-            val names = part.lines.mapNotNull { it.of }.maxOfOrNull { wide(it, name) }?.coerceAtMost(NAMES) ?: 0
-            val lines = part.lines.mapIndexed { i, line ->
-                val before = if (i > 0) 3 else 6
-                val said = line.of?.let { text(line.text, body, LINE - names - GAP) to names + GAP } ?: (text(line.text, body) to 0)
-                Row(listOfNotNull(line.of?.let { text(it, name, names) to 0 }, said), before, stays = false)
-            }
-            val all = listOf(Row(listOf(text(part.title, heading) to 0), before = 18, stays = lines.isNotEmpty())) + lines
+            val drawn = part.lines.maxOfOrNull { it.drawing?.width ?: 0 } ?: 0
+            val names = part.lines.filter { it.of != null }.maxOfOrNull { maxOf(wide(it.of.orEmpty(), name), wide(it.note.orEmpty(), small)) }
+                ?.coerceAtMost(if (drawn > 0) NAMES_BESIDE else NAMES) ?: 0
+            // Lines that are themselves of several need more between them.
+            val between = if (part.lines.any { it.note != null || it.more != null || it.drawing != null }) 9 else 3
+            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, before = if (i > 0) between else 6) }
+            val all = listOf(Row(listOf(Cell(text(part.title, heading))), before = 18, stays = lines.isNotEmpty())) + lines
             // One longer than a page can't be kept on one.
             val whole = part.whole && all.sumOf { it.before + it.height } <= BOTTOM - TOP
-            all.forEachIndexed { i, row -> add(Row(row.texts, row.before, if (i == all.lastIndex) false else whole || row.stays)) }
+            all.forEachIndexed { i, row -> add(Row(row.cells, row.before, if (i == all.lastIndex) false else whole || row.stays, row.drawing)) }
         }
     }
 
+    /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide. */
+    private fun row(line: Report.Line, names: Int, drawn: Int, before: Int): Row {
+        val cells = mutableListOf<Cell>()
+        fun column(left: Int, width: Int, large: Pair<String, TextPaint>, under: String?) {
+            val first = text(large.first, large.second, width)
+            cells += Cell(first, left)
+            under?.let { cells += Cell(text(it, small, width), left, first.height + 1) }
+        }
+        val from = if (line.of != null) names + GAP else 0
+        line.of?.let { column(0, names, it to name, line.note) }
+        // A sentence that nothing stands beside has the whole line.
+        val to = if (line.of != null && drawn > 0) LINE - drawn - GAP else LINE
+        column(from, to - from, line.text to if (line.more != null || line.drawing != null) figure else body, line.more)
+        return Row(cells, before, stays = false, line.drawing)
+    }
+
     /** Draws a [page] of [pages]. */
-    fun draw(page: Int, canvas: Canvas) = pages[page].texts.forEach { text ->
-        canvas.save()
-        canvas.translate(text.left.toFloat(), text.top.toFloat())
-        text.layout.draw(canvas)
-        canvas.restore()
+    fun draw(page: Int, canvas: Canvas) {
+        fun at(left: Int, top: Int, draw: (Canvas) -> Unit) {
+            canvas.save()
+            canvas.translate(left.toFloat(), top.toFloat())
+            draw(canvas)
+            canvas.restore()
+        }
+        pages[page].texts.forEach { at(it.left, it.top, it.layout::draw) }
+        pages[page].pictures.forEach { at(it.left, it.top, it.drawing.draw) }
     }
 
     fun writeTo(out: OutputStream) {
@@ -150,8 +189,9 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         const val BOTTOM = 785
         const val GAP = 12
 
-        /** The widest column of names: more than half of the line is for what is said of them. */
+        /** The widest column of names: more than half of the line is for what is said of them. Beside a drawing there is less room for both. */
         const val NAMES = LINE * 2 / 5
+        const val NAMES_BESIDE = 150
 
         /** Each letter where the font puts it. Without the last two flags Android puts it at a whole point, which shows at these sizes. */
         fun paint(size: Float, ink: Int, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {

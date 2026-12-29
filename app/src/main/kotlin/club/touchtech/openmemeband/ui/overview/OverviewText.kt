@@ -42,8 +42,10 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.luxText
 import club.touchtech.openmemeband.ui.today.minutesText
@@ -54,7 +56,9 @@ import club.touchtech.openmemeband.ui.trends.label
 import club.touchtech.openmemeband.ui.trends.lengthOf
 import club.touchtech.openmemeband.ui.trends.timesAnHour
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.workouts.timeOfDay
 import club.touchtech.openmemeband.ui.workouts.whenText
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
@@ -129,7 +133,10 @@ internal fun numberName(kind: NumberKind, inside: Boolean = false): String =
 internal val NumberKind.icon: Int get() = LOOKS[key]?.icon ?: external?.icon ?: R.drawable.ic_monitor_heart
 
 @Composable
-internal fun NumberKind.ink(): Color = LOOKS[key]?.ink?.invoke(Omb.colors) ?: external?.ink() ?: Omb.colors.primary
+internal fun NumberKind.ink(): Color = ink(Omb.colors)
+
+/** The same of the colours [c], which on paper aren't those of the screen. */
+internal fun NumberKind.ink(c: OmbColors): Color = LOOKS[key]?.ink?.invoke(c) ?: external?.ink(c) ?: c.primary
 
 /** [value] as every page writes it. [source] is the other app that tells it, or null for this app's own devices. */
 @Composable
@@ -389,18 +396,33 @@ internal fun urgentTitle(urgent: Urgent): String = stringResource(
     },
 )
 
-/** What was measured and when, and what to do now, in whole sentences. [history] has what is usual for the nights. */
+/** What was measured and when. [history] has what is usual for the nights. */
 @Composable
-internal fun urgentSentences(urgent: Urgent, history: NightHistory): List<String> {
+internal fun urgentFact(urgent: Urgent, history: NightHistory, on: ReadOn = ReadOn.SCREEN): String {
     @Composable
-    fun measured(at: Long, value: String, what: Int) = listOf(stringResource(R.string.ov_measured_at, whenText(at, inside = true), value), stringResource(what))
+    fun measured(at: Long, value: String) = stringResource(R.string.ov_measured_at, on.moment(at), value)
     return when (urgent) {
         // One line for each signal, as the notice of the morning has it.
-        is Urgent.Night -> listOf((urgent.alert.worst.words(LocalResources.current, history) + stringResource(R.string.sentinel_morning_ending)).joinToString("\n"))
-        is Urgent.Pressure -> measured(urgent.at, externalText(PRESSURE, urgent.systolic, urgent.diastolic), R.string.bp_alarm_sub)
-        is Urgent.Fever -> measured(urgent.at, externalText("body_temp", urgent.value, null), R.string.ov_fever_sub)
-        is Urgent.Glucose -> measured(urgent.at, externalText("glucose", urgent.value, null), if (urgent.low) R.string.ov_glucose_low_sub else R.string.ov_glucose_high_sub)
+        is Urgent.Night -> urgent.alert.worst.words(LocalResources.current, history).joinToString("\n")
+        is Urgent.Pressure -> measured(urgent.at, externalText(PRESSURE, urgent.systolic, urgent.diastolic))
+        is Urgent.Fever -> measured(urgent.at, externalText("body_temp", urgent.value, null))
+        is Urgent.Glucose -> measured(urgent.at, externalText("glucose", urgent.value, null))
     }
+}
+
+/** The same, and what to do now, in whole sentences. */
+@Composable
+internal fun urgentSentences(urgent: Urgent, history: NightHistory): List<String> {
+    val fact = urgentFact(urgent, history)
+    val now = stringResource(
+        when (urgent) {
+            is Urgent.Night -> R.string.sentinel_morning_ending
+            is Urgent.Pressure -> R.string.bp_alarm_sub
+            is Urgent.Fever -> R.string.ov_fever_sub
+            is Urgent.Glucose -> if (urgent.low) R.string.ov_glucose_low_sub else R.string.ov_glucose_high_sub
+        },
+    )
+    return if (urgent is Urgent.Night) listOf("$fact\n$now") else listOf(fact, now)
 }
 
 // ---------------------------------------------------------------- The parts of the health
@@ -490,25 +512,25 @@ internal class Told(val figure: String?, val line: String)
 
 /** [vo2] is how that one stands, where it is known. */
 @Composable
-internal fun AreaView.told(vo2: Vo2Rating? = null): Told = when (val first = foremost) {
-    is Reason.Now -> told(first.urgent)
+internal fun AreaView.told(vo2: Vo2Rating? = null, on: ReadOn = ReadOn.SCREEN): Told = when (val first = foremost) {
+    is Reason.Now -> told(first.urgent, on)
     is Reason.Limit -> Told(standingValue(first.standing), stringResource(line(first.standing)))
     is Reason.Changed -> Told(numbers.firstOrNull { it.kind == first.change.kind }?.figure(), changeText(first.change))
-    null -> plain(vo2)
+    null -> plain(vo2, on)
 }
 
 /** What the number of an area is, where nothing has to be said of it. */
 @Composable
-private fun AreaView.plain(vo2: Vo2Rating?): Told {
+private fun AreaView.plain(vo2: Vo2Rating?, on: ReadOn): Told {
     // Of a pressure with too few readings the average says more than the last one, which swings.
     val open = reasons.firstNotNullOfOrNull { (it as? Reason.Limit)?.standing as? Standing.Pressure }
     if (open != null) return Told(standingValue(open), stringResource(if (open.period.all?.readings == 1) R.string.ov_line_pressure_one else R.string.ov_line_pressure_open))
-    val number = lead ?: return old.firstOrNull()?.told() ?: Told(null, stringResource(R.string.ov_line_nothing))
+    val number = lead ?: return old.firstOrNull()?.told(on) ?: Told(null, stringResource(R.string.ov_line_nothing))
     val name = numberName(number.kind)
     if (vo2 != null && number.kind == HealthNumbers.VO2) return Told(number.figure(), stringResource(R.string.control_value, name, ratingText(vo2).insideText()))
     val day = number.day()
     val line = when {
-        day != null -> stringResource(R.string.today_sub, name, dayName(day, inside = true))
+        day != null -> stringResource(R.string.today_sub, name, on.day(day))
         number.kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_line_days, name)
         else -> stringResource(R.string.ov_line_average, name, daysOf(number.kind, number.known))
     }
@@ -531,23 +553,27 @@ internal fun NumberView.figure(): String? = value?.let { numberText(kind, it, so
 
 /** The last there is of a number that has no day in the four weeks that counts. */
 @Composable
-internal fun Known.told(): Told {
+internal fun Known.told(on: ReadOn = ReadOn.SCREEN): Told {
     val last = newest ?: return Told(null, numberName(kind))
-    val day = LocalDate.ofEpochDay(last.day)
-    val line = if (day == currentDate()) stringResource(R.string.ov_line_so_far, numberName(kind)) else stringResource(R.string.today_sub, numberName(kind), dayName(day, inside = true))
-    return Told(numberText(kind, last.value, source), line)
+    return Told(numberText(kind, last.value, source), since(numberName(kind), LocalDate.ofEpochDay(last.day), on))
 }
 
+/** "Peso · 3 de nov.", and of a day that isn't over yet that it is so until now. */
 @Composable
-private fun told(urgent: Urgent): Told = when (urgent) {
-    is Urgent.Night -> Told(null, stringResource(R.string.ov_line_night))
-    is Urgent.Pressure -> Told(externalText(PRESSURE, urgent.systolic, urgent.diastolic), lastOf(PRESSURE, urgent.at))
-    is Urgent.Fever -> Told(externalText("body_temp", urgent.value, null), lastOf("body_temp", urgent.at))
-    is Urgent.Glucose -> Told(externalText("glucose", urgent.value, null), lastOf("glucose", urgent.at))
-}
+private fun since(name: String, day: LocalDate, on: ReadOn): String =
+    if (on == ReadOn.SCREEN && day == currentDate()) stringResource(R.string.ov_line_so_far, name) else stringResource(R.string.today_sub, name, on.day(day))
 
 @Composable
-private fun lastOf(key: String, at: Long): String = stringResource(R.string.today_sub, externalName(key), whenText(at, inside = true))
+private fun told(urgent: Urgent, on: ReadOn): Told {
+    @Composable
+    fun last(key: String, at: Long) = stringResource(R.string.today_sub, externalName(key), on.moment(at))
+    return when (urgent) {
+        is Urgent.Night -> Told(null, stringResource(R.string.ov_line_night))
+        is Urgent.Pressure -> Told(externalText(PRESSURE, urgent.systolic, urgent.diastolic), last(PRESSURE, urgent.at))
+        is Urgent.Fever -> Told(externalText("body_temp", urgent.value, null), last("body_temp", urgent.at))
+        is Urgent.Glucose -> Told(externalText("glucose", urgent.value, null), last("glucose", urgent.at))
+    }
+}
 
 @StringRes
 private fun line(standing: Standing): Int = when (standing) {
@@ -560,13 +586,24 @@ private fun line(standing: Standing): Int = when (standing) {
     is Standing.Oxygen -> R.string.ov_line_oxygen
 }
 
+/** Where a day is read: on a screen it is named beside today, and on paper, which is read some other day, by its date. */
+internal enum class ReadOn { SCREEN, PAPER }
+
+@Composable
+internal fun ReadOn.day(day: LocalDate): String = if (this == ReadOn.SCREEN) dayName(day, inside = true) else fullDate(uiLocale()).format(day)
+
+@Composable
+internal fun ReadOn.moment(at: Long): String =
+    if (this == ReadOn.SCREEN) whenText(at, inside = true)
+    else stringResource(R.string.workouts_day_at, day(Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()), timeOfDay(at))
+
 /** Under a figure: who measured it and what it is of, "Pulseira · média de 26 noites". [period] are the days that the average of a pressure is of. */
 @Composable
-internal fun NumberView.origin(period: HomePressure.Period? = null): String {
+internal fun NumberView.origin(period: HomePressure.Period? = null, on: ReadOn = ReadOn.SCREEN): String {
     val name = sourceName(kind, source, newest?.app)
     val day = day(period)
     val of = when {
-        day != null -> dayName(day, inside = true)
+        day != null -> on.day(day)
         kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_period).insideText()
         else -> stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known)).insideText()
     }
@@ -575,10 +612,10 @@ internal fun NumberView.origin(period: HomePressure.Period? = null): String {
 
 /** The same of one that has no day in the four weeks that counts. */
 @Composable
-internal fun Known.origin(): String {
+internal fun Known.origin(on: ReadOn = ReadOn.SCREEN): String {
     val name = sourceName(kind, source, newest?.app)
     val day = newest?.let { LocalDate.ofEpochDay(it.day) } ?: return name
-    return if (day == currentDate()) stringResource(R.string.ov_line_so_far, name) else stringResource(R.string.today_sub, name, dayName(day, inside = true))
+    return since(name, day, on)
 }
 
 /** What a single day has of a number: "7h 12m", or "2 avisos" of one that is told by its days. */

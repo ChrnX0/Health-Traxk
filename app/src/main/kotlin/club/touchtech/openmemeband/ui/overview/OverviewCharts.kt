@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.health.ExternalKind
@@ -34,6 +35,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.shortDate
 import java.time.LocalDate
 
@@ -154,9 +156,6 @@ internal fun DayStrip(
     height: Dp = 72.dp,
 ) {
     val c = Omb.colors
-    val bars = kind.addsUp
-    // What is measured once in a while is joined, for the eye to go from one to the next.
-    val joined = kind.told == NumberKind.Told.LATEST
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ChartScrub(
             slots = plot.slots,
@@ -164,42 +163,45 @@ internal fun DayStrip(
             tip = { i -> plot.days[i]?.let { tip(plot.first + i, it) } },
             modifier = Modifier.fillMaxWidth().height(height),
             tapToPick = onOpen == null,
-            guide = if (bars) null else c.text,
+            guide = if (kind.addsUp) null else c.text,
             onOpen = onOpen?.let { open -> { i -> open(plot.first + i) } },
-        ) { picked ->
-            Canvas(Modifier.fillMaxSize()) {
-                val slot = size.width / plot.slots
-                val pad = if (bars) 0f else 6.dp.toPx()
-                fun x(i: Int) = slot * (i + 0.5f)
-                fun y(value: Double) = pad + (size.height - 2 * pad) * plot.down(value)
-                fun tint(i: Int) = (if (i >= plot.began) ink else ink.copy(alpha = ink.alpha * BEFORE)).dimmedUnless(picked == i, picked != null)
-                // The four weeks that the words speak of have a ground of their own.
-                if (plot.began > 0) drawRoundRect(ink.copy(alpha = 0.08f), Offset(slot * plot.began, 0f), Size(size.width - slot * plot.began, size.height), CornerRadius(8.dp.toPx()))
-                if (bars) drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-                if (joined) {
-                    plot.days.keys.sorted().zipWithNext { a, b ->
-                        drawLine(ink.copy(alpha = 0.35f), Offset(x(a), y(plot.days.getValue(a))), Offset(x(b), y(plot.days.getValue(b))), 2.dp.toPx(), StrokeCap.Round)
-                    }
-                }
-                plot.days.forEach { (i, value) ->
-                    if (bars) {
-                        val width = (slot * 0.7f).coerceAtMost(12.dp.toPx())
-                        val top = y(value).coerceAtMost(size.height - 1.dp.toPx())
-                        drawRoundRect(tint(i), Offset(x(i) - width / 2, top), Size(width, size.height - top), CornerRadius(width / 3))
-                    } else {
-                        drawCircle(tint(i), (if (picked == i) 5.dp else 2.5.dp).toPx(), Offset(x(i), y(value)))
-                    }
-                }
-                plot.average?.let { drawLine(c.text, Offset(slot * plot.averaged.first, y(it)), Offset(slot * (plot.averaged.last + 1), y(it)), 1.5.dp.toPx()) }
-                plot.limit?.let {
-                    val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-                    drawLine(c.textSecondary, Offset(0f, y(it)), Offset(size.width, y(it)), 1.5.dp.toPx(), pathEffect = dashes)
-                }
-            }
-        }
+        ) { picked -> Canvas(Modifier.fillMaxSize()) { drawDays(plot, kind, ink, c, picked) } }
         val last = plot.first + plot.slots - 1
         // The one in the middle is the day on which the four weeks begin.
         LabelsAlong(listOfNotNull(plot.first, (plot.first + plot.began).takeIf { plot.began > 0 }, last).map { shortDate(LocalDate.ofEpochDay(it)) }, Omb.text.meta, c.textSecondary)
+    }
+}
+
+/** The days of a [plot], for a screen or for paper, in the colours that [c] has for it. The one that is [picked] stands out. */
+internal fun DrawScope.drawDays(plot: DayPlot, kind: NumberKind, ink: Color, c: OmbColors, picked: Int? = null) {
+    val bars = kind.addsUp
+    val slot = size.width / plot.slots
+    val pad = if (bars) 0f else 6.dp.toPx()
+    fun x(i: Int) = slot * (i + 0.5f)
+    fun y(value: Double) = pad + (size.height - 2 * pad) * plot.down(value)
+    fun tint(i: Int) = (if (i >= plot.began) ink else ink.copy(alpha = ink.alpha * BEFORE)).dimmedUnless(picked == i, picked != null)
+    // The four weeks that the words speak of have a ground of their own.
+    if (plot.began > 0) drawRoundRect(ink.copy(alpha = 0.08f), Offset(slot * plot.began, 0f), Size(size.width - slot * plot.began, size.height), CornerRadius(8.dp.toPx()))
+    if (bars) drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+    // What is measured once in a while is joined, for the eye to go from one to the next.
+    if (kind.told == NumberKind.Told.LATEST) {
+        plot.days.keys.sorted().zipWithNext { a, b ->
+            drawLine(ink.copy(alpha = 0.35f), Offset(x(a), y(plot.days.getValue(a))), Offset(x(b), y(plot.days.getValue(b))), 2.dp.toPx(), StrokeCap.Round)
+        }
+    }
+    plot.days.forEach { (i, value) ->
+        if (bars) {
+            val width = (slot * 0.7f).coerceAtMost(12.dp.toPx())
+            val top = y(value).coerceAtMost(size.height - 1.dp.toPx())
+            drawRoundRect(tint(i), Offset(x(i) - width / 2, top), Size(width, size.height - top), CornerRadius(width / 3))
+        } else {
+            drawCircle(tint(i), (if (picked == i) 5.dp else 2.5.dp).toPx(), Offset(x(i), y(value)))
+        }
+    }
+    plot.average?.let { drawLine(c.text, Offset(slot * plot.averaged.first, y(it)), Offset(slot * (plot.averaged.last + 1), y(it)), 1.5.dp.toPx()) }
+    plot.limit?.let {
+        val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+        drawLine(c.textSecondary, Offset(0f, y(it)), Offset(size.width, y(it)), 1.5.dp.toPx(), pathEffect = dashes)
     }
 }
 

@@ -133,7 +133,7 @@ private fun Answer(view: AreaView, reasons: List<Reason>) {
 
 /** What there is to say of the four weeks before where no number changed. */
 @Composable
-private fun closing(view: AreaView): String? = when {
+internal fun closing(view: AreaView): String? = when {
     view.reasons.any { it is Reason.Changed || it is Reason.Now } -> null
     // A limit that nobody can tell of yet has just said how much is missing.
     view.state == AreaView.State.LEARNING -> if (view.reasons.isEmpty()) stringResource(R.string.ov_said_learning) else null
@@ -151,8 +151,8 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
     val kind = number.kind
     val ink = kind.ink()
     val page = number.page()
-    val period = view.period.takeIf { kind == HealthNumbers.SYSTOLIC || kind == HealthNumbers.DIASTOLIC }
-    val plot = remember(number, view, today) { DayPlot.of(number, today, view.limit(kind), period?.let { it.from.toEpochDay()..it.to.toEpochDay() }) }
+    val period = view.period(kind)
+    val plot = remember(number, view, today) { view.plot(number, today) }
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer)
             .then(if (page != null) Modifier.clickable { onOpen(page) } else Modifier.saidAsOne()).padding(16.dp),
@@ -189,8 +189,14 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
     }
 }
 
-/** The days that the average of the pressure is of, as its page has them. */
-private val AreaView.period: HomePressure.Period? get() = reasons.firstNotNullOfOrNull { ((it as? Reason.Limit)?.standing as? Standing.Pressure)?.period }
+/** The days that the average of a pressure is of, as its page has them. Null of any other [kind]. */
+internal fun AreaView.period(kind: NumberKind): HomePressure.Period? =
+    if (kind != HealthNumbers.SYSTOLIC && kind != HealthNumbers.DIASTOLIC) null
+    else reasons.firstNotNullOfOrNull { ((it as? Reason.Limit)?.standing as? Standing.Pressure)?.period }
+
+/** What the drawing of a [number] of this area is made of. */
+internal fun AreaView.plot(number: NumberView, today: Long): DayPlot =
+    DayPlot.of(number, today, limit(number.kind), period(number.kind)?.let { it.from.toEpochDay()..it.to.toEpochDay() })
 
 /** The same numbers by whoever else measured them. */
 private fun LazyListScope.others(view: AreaView, onOpen: (Route) -> Unit) {
@@ -259,7 +265,7 @@ private fun How(view: AreaView) {
 }
 
 /** Where what is said of an area comes from, and what its numbers can't tell. */
-private fun sources(area: HealthArea): List<Int> = when (area) {
+internal fun sources(area: HealthArea): List<Int> = when (area) {
     HealthArea.SLEEP -> listOf(R.string.ov_how_sleep, R.string.stage_how_limits, R.string.traxk_exp_how_stages, R.string.traxk_sleep_cmp_how_off)
     HealthArea.HEART -> listOf(R.string.ov_how_resting, R.string.info_hrv_what, R.string.info_hrv_how, R.string.low_how_limits)
     HealthArea.PRESSURE -> listOf(R.string.bp_calc_limit, R.string.bp_calc_out, R.string.bp_calc_wrist)
