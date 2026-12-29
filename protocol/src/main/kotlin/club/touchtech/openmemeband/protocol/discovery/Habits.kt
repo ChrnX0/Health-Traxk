@@ -205,8 +205,14 @@ public object Habits {
     }
 
     /** The nights of the [PERIOD_DAYS] up to [last] against those of as many days before. */
-    public fun lately(nights: List<Night>, last: Long, unusual: Set<Long> = emptySet()): Found =
-        between(nights, last - PERIOD_DAYS + 1..last, last - 2 * PERIOD_DAYS + 1..last - PERIOD_DAYS, unusual)
+    public fun lately(nights: List<Night>, last: Long, unusual: Set<Long> = emptySet()): Found = between(nights, period(last), period(last - PERIOD_DAYS), unusual)
+
+    private fun period(last: Long) = last - PERIOD_DAYS + 1..last
+
+    /** The [Measure.BEDTIME_OFF] of each night that [lately] goes by, by the day it ended on: minutes from the middle bedtime of its four weeks and its kind of day. */
+    public fun bedtimesOff(nights: List<Night>, last: Long, unusual: Set<Long> = emptySet()): Map<Long, Double> =
+        listOf(period(last - PERIOD_DAYS), period(last)).flatMap { days -> withOffs(nights.filter { it.day in days && it.day !in unusual }) }
+            .mapNotNull { night -> night.values[Measure.BEDTIME_OFF]?.let { night.day to it } }.toMap()
 
     /**
      * The nights of the days of [now] as those with it, and all of those of [before], some earlier ones, as those without. The [unusual] days count in neither.
@@ -216,9 +222,9 @@ public object Habits {
     public fun between(nights: List<Night>, now: LongRange, before: LongRange, unusual: Set<Long> = emptySet()): Found {
         val reach = (now.last - before.first).toInt()
         val ordinary = withThirds(nights.filter { it.day !in unusual && (it.day in now || it.day in before) }.sortedBy { it.day }, reach)
-        fun period(days: LongRange) = withOffs(ordinary.filter { it.day in days })
-        val earlier = period(before)
-        val found = judged(listOf(Sides(period(now), earlier, least = MIN_OF_PERIOD, leastWithout = MIN_OF_PERIOD, reach = reach))).single()
+        fun those(days: LongRange) = withOffs(ordinary.filter { it.day in days })
+        val earlier = those(before)
+        val found = judged(listOf(Sides(those(now), earlier, least = MIN_OF_PERIOD, leastWithout = MIN_OF_PERIOD, reach = reach))).single()
         return found.copy(without = earlier.map { it.day }.asReversed())
     }
 

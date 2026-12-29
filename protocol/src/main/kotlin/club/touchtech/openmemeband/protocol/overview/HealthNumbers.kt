@@ -186,8 +186,8 @@ public object HealthNumbers {
     /** Where [kind] comes among those of its area. */
     internal fun place(kind: NumberKind): Int = places[kind.key] ?: ALL.size
 
-    /** By which key the overview knows what of a night [Habits] compares. */
-    internal fun of(measure: Habits.Measure): NumberKind = byKey.getValue(
+    /** The number that is what [Habits] compares of a night. */
+    public fun of(measure: Habits.Measure): NumberKind = byKey.getValue(
         when (measure) {
             Habits.Measure.SLEEP_MINUTES -> "sleep"
             Habits.Measure.DEEP -> "deep"
