@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.features.withCity
 import club.touchtech.openmemeband.features.withMainCity
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -201,8 +200,7 @@ class WeatherInUseTest : RealUse() {
         leave()
         asleep(24)
         comeBack()
-        val day = LocalDate.now().minusDays(1).dayOfMonth
-        assertTrue("it would pass for today's: '${came()}'", await { came().startsWith("$day de ") })
+        assertTrue("it would pass for today's: '${came()}'", await { Regex("ontem, \\d\\d:\\d\\d.*").matches(came()) })
     }
 
     @Test
