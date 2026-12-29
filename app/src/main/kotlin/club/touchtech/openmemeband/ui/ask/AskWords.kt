@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.ask
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayKind
@@ -81,12 +82,16 @@ private fun sportName(sport: String?, sports: SportNames): String =
 @Composable
 private fun tagName(key: String): String = HABIT_NAMES[key]?.let { stringResource(it) } ?: factorName(key, inside = true)
 
+/** The phone's language, read so that the page is written again when it changes. */
+@Composable
+private fun locale(): Locale = LocalConfiguration.current.locales[0]
+
 /** What a workout's [figure] is written as. */
 @Composable
 private fun figureText(figure: Figure, value: Double): String = when (figure) {
     Figure.TIME -> hm((value).roundToInt())
     // A number keeps its unit on its line.
-    Figure.DISTANCE, Figure.LENGTH -> "%.2f\u00a0km".format(Locale.getDefault(), value / 1000)
+    Figure.DISTANCE, Figure.LENGTH -> "%.2f\u00a0km".format(locale(), value / 1000)
     Figure.ENERGY -> "${value.roundToInt()}\u00a0kcal"
     Figure.PACE -> "${value.roundToInt() / 60}:%02d\u00a0/km".format(value.roundToInt() % 60)
     Figure.HEART, Figure.PEAK -> stringResource(R.string.sleep_bpm, value.roundToInt())
@@ -127,8 +132,9 @@ private fun apart(about: About, amount: Amount): String {
     }
 }
 
+@Composable
 private fun plain(value: Double): String =
-    if (abs(value - value.roundToInt()) < 0.05) value.roundToInt().toString() else "%.1f".format(Locale.getDefault(), value)
+    if (abs(value - value.roundToInt()) < 0.05) value.roundToInt().toString() else "%.1f".format(locale(), value)
 
 @Composable
 private fun day(epochDay: Long): String = shortDate(LocalDate.ofEpochDay(epochDay))
@@ -170,7 +176,7 @@ private fun which(which: Which, sports: SportNames): String = when (which) {
     is Which.Weekdays -> when {
         which.weekend -> stringResource(R.string.ask_weekend)
         which.week -> stringResource(R.string.ask_weekdays)
-        else -> listed(which.days.sorted().map { it.getDisplayName(TextStyle.FULL, Locale.getDefault()) })
+        else -> listed(which.days.sorted().map { it.getDisplayName(TextStyle.FULL, locale()) })
     }
     is Which.Kind -> stringResource(if (which.kind == DayKind.WORK) R.string.ask_work else R.string.ask_off)
     Which.Holiday -> stringResource(R.string.ask_holiday)
@@ -249,7 +255,7 @@ private fun rowName(row: Row, sports: SportNames): String {
     val first = row.first
     val last = row.last
     return when {
-        row.weekday != null -> row.weekday!!.getDisplayName(TextStyle.FULL, Locale.getDefault()).replaceFirstChar(Char::uppercase)
+        row.weekday != null -> row.weekday!!.getDisplayName(TextStyle.FULL, locale()).replaceFirstChar(Char::uppercase)
         row.part != null -> stringResource(if (row.part == HomePressure.Part.MORNING) R.string.ask_morning else R.string.ask_night)
         first != null && last != null && last != first -> dateRange(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(last))
         first != null -> if (row.sport != null) "${day(first)}\u00a0· ${sportName(row.sport, sports)}" else day(first)
@@ -332,8 +338,8 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             Told(days(said.count), stringResource(R.string.ask_workouts), lines)
         }
         is Said.Two -> {
-            val one = said.one.amount?.let { value(about, it) } ?: said.one.total?.let(::plain) ?: stringResource(R.string.ask_no_data)
-            val other = said.other.amount?.let { value(question.other ?: about, it) } ?: said.other.total?.let(::plain) ?: stringResource(R.string.ask_no_data)
+            val one = said.one.amount?.let { value(about, it) } ?: said.one.total?.let { plain(it) } ?: stringResource(R.string.ask_no_data)
+            val other = said.other.amount?.let { value(question.other ?: about, it) } ?: said.other.total?.let { plain(it) } ?: stringResource(R.string.ask_no_data)
             val lines = mutableListOf<String>()
             val by = said.by
             if (by != null) {
