@@ -502,6 +502,7 @@ class OpenedFromOutsideTest : InTheMorning() {
             for ((action, wanted) in listOf<Pair<String?, Pair<Tab?, Route?>>>(
                 null to none, RouteRequest.DISCOVERIES to (null to Route.Discoveries), RouteRequest.BAND to (Tab.BAND to null), null to (Tab.BAND to null),
                 RouteRequest.SLEEP to (null to Route.Sleep()), RouteRequest.TODAY to (Tab.TODAY to null),
+                RouteRequest.PRESSURE to (null to Route.OtherAppMetric("pressure")),
             )) {
                 RouteRequest.take(RouteRequest.intent(app, action))
                 assertEquals("after $action", wanted, asked())

@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withDailyGoals
 import club.touchtech.openmemeband.features.withProfile
 import club.touchtech.openmemeband.features.withProfileGoals
+import club.touchtech.openmemeband.health.TypedBodyStore
 import club.touchtech.openmemeband.health.usualWakingUp
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SensorProfile
@@ -365,7 +366,14 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         // One saved as it was doesn't go again.
         val goes = near && profile != settings.value.profile
         if (goes) asked += FeatureHub.PROFILE
-        update { it.withProfile(profile) }
+        val before = settings.value
+        val now = System.currentTimeMillis() / 1000
+        // Only what is new: the same weight is still the one of its own day, or the scale's.
+        TypedBodyStore.typed(
+            getApplication(), before.weights.typing(profile.weightKg, now).typed?.takeIf { it != before.weights.typed }?.kg,
+            profile.heightCm.takeIf { it != before.profile?.heightCm }, now,
+        )
+        update { it.withProfile(profile, now) }
         if (goes) say(R.string.traxk_profile_sent) else if (!near) say(R.string.traxk_profile_waiting)
     }
 

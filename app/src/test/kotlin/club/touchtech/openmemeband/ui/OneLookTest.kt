@@ -103,6 +103,62 @@ class OneLookTest {
         assertEquals("large = true for a filled one, and only for that", "", unlike.joinToString("\n") { (file, button) -> "$file: PillButton(${button.second.replace(Regex("\\s+"), " ").trim()})" })
     }
 
+    /** "Sair da conta" and "Esquecer o aparelho" stood in the middle of a page where all else begins at its side, and the second line of a long one in the middle of the first. */
+    @Test
+    fun `a text button begins where the texts around it do, and stands in the middle only at the foot of a sheet or of a page`() {
+        val files = code.walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
+        val ways = files.flatMap { (file, text) -> WAYS.findAll(text).filter { "OmbSheet" !in text.take(it.range.first).open() }.map { file } }
+        // The steps of the pairing are drawn apart from their sheet, and at the foot of two pages these stand under a button as wide as the page.
+        assertEquals("take LineButton", listOf("OmronPairing.kt", "SetupFlowScreen.kt", "Sheets.kt", "StrengthScreens.kt"), ways.sorted())
+        val byHand = files.flatMap { (file, text) ->
+            BUTTON.findAll(text).map { text.drop(it.range.last + 1).call() }.filter { "PillStyle.TEXT" in it && "inLine()" in it }.map { file }
+        }
+        assertEquals("take LineButton", listOf("Buttons.kt"), byHand)
+    }
+
+    /** The words of a row that can't be pressed for a while faded, and its arrow stayed as strong as ever. */
+    @Test
+    fun `the arrow of a row that can be off goes with it`() {
+        val strong = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            file.readText().split(" ListRow(").drop(1).map { it.call() }
+                .filter { row -> "enabled = " in row && row.split("Chevron(").drop(1).any { "on = " !in it.call() } }.map { "${file.name}: ListRow(${it.replace(Regex("\\s+"), " ").trim()})" }
+        }.toList()
+        assertEquals("take Chevron(on = …)", "", strong.joinToString("\n"))
+    }
+
+    /** Fat and lean mass, the zones, the light, the stress and the stages of a night: each page named the parts of its bar in letters of another size, with the colour on the first line or in the middle of two. */
+    @Test
+    fun `the parts of a whole are told by one part`() {
+        val files = code.walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
+        // The scale of the light has no names, but four strengths of one colour in a row.
+        assertEquals("take PartLine, or LegendItem", listOf("DetailParts.kt", "LightWeeks.kt", "TodayCharts.kt"), files.filterValues { SWATCH.containsMatchIn(it) }.keys.sorted())
+    }
+
+    /** The hours and the share of the workouts among the calories were, and on a white card nobody saw them. */
+    @Test
+    fun `no chart is painted with a ground`() {
+        val pale = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val text = file.readText()
+            PAINTED.findAll(text).map { text.drop(it.range.last + 1).callAndLambda() }.filter { GROUND.containsMatchIn(it) }.map { "${file.name}: ${it.replace(Regex("\\s+"), " ").trim()}" }
+        }
+        assertEquals("take a hue, as Omb.colors.energy", "", pale.joinToString("\n"))
+    }
+
+    /** "Excluir" of a trial was green, in its card as well as in the question, and so were "Limpar histórico" and "Apagar histórico". */
+    @Test
+    fun `what erases has the colour that says so`() {
+        val words = Regex("""<string name="(\w+)"[^>]*>(?:Excluir|Apagar|Limpar)\b""")
+        val erase = code.resolveSibling("res/values-pt-rBR").walk().filter { it.extension == "xml" }.flatMap { words.findAll(it.readText()) }.map { it.groupValues[1] }.toSet()
+        assertTrue("only $erase", erase.size > 20)
+        val green = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val text = file.readText()
+            WORDED.findAll(text).map { text.drop(it.range.last + 1).call() }
+                .filter { call -> "PillStyle.TONAL" !in call && ROSE.none { it in call } && NAME.findAll(call).any { it.groupValues[1] in erase } }
+                .map { "${file.name}: ${it.replace(Regex("\\s+"), " ").trim()}" }
+        }.toList()
+        assertEquals("take erases = true, or content = Omb.colors.onRoseContainer", "", green.joinToString("\n"))
+    }
+
     /** What this, the code before a place, has open there: the names of the functions between whose braces the place lies. */
     private fun String.open(): List<String> {
         val names = mutableListOf<String>()
@@ -135,6 +191,19 @@ class OneLookTest {
         }
     }
 
+    /** A call's arguments and, when one follows them, its lambda. */
+    private fun String.callAndLambda(): String {
+        val given = call()
+        val rest = drop(given.length + 1).trimStart()
+        if (!rest.startsWith("{")) return given
+        var depth = 0
+        return given + rest.takeWhile { char ->
+            if (char == '{') depth++
+            if (char == '}') depth--
+            depth > 0
+        }
+    }
+
     private companion object {
         /** What has the size of a sheet's title and is none: the headline of a card, a code to type in elsewhere, a time that runs. */
         const val OWN_TITLES = "{BreathingScreen.kt=1, ListsUi.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
@@ -150,7 +219,7 @@ class OneLookTest {
         val AT_ITS_END = listOf("trailing = ", "markAtEnd", "action = ")
 
         /** What a row does at once, and opens nothing. */
-        val AT_ONCE = Regex("""ic_(?:add|delete_outline|download|edit|ios_share|navigation|play_arrow)\b""")
+        val AT_ONCE = Regex("""ic_(?:add|delete_outline|download|edit|ios_share|link_off|navigation|play_arrow|upload_file)\b""")
 
         /** An arrow that has no name of its own, as the ones between two periods have. */
         val ARROW = Regex("""Icon\(\s*painterResource\([^\n]*ic_chevron_right\),\s*null""")
@@ -158,9 +227,17 @@ class OneLookTest {
         /** A text and nothing else at the end of a row that has more than one. */
         val FIGURE_AT_END = Regex("""trailing = \(?\{\s*(?:Whole|Figure)?Text\(""")
 
+        val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
+        val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")
+
         val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
         val TEXT = Regex("""^(?:Whole)?Text\(""")
         val BUTTON = Regex("""(?<!fun )PillButton\(""")
+        val WORDED = Regex("""(?<!fun )\b(?:Pill|Line)Button\(|(?<!fun )\bWayOut\(""")
+        val ROSE = listOf("erases = true", "onRoseContainer")
+        val NAME = Regex("""R\.string\.(\w+)""")
+        val WAYS = Regex("""(?<![\w.])(?<!fun )Ways(?= ?[({])""")
+        val SWATCH = Regex("""\bSwatch\(""")
         val INK = Regex("""content = (?:fg|c\.on\w+)""")
         val MATERIAL = Regex("""import androidx\.compose\.(?:material3|foundation\.text)\.(\w+)""")
 

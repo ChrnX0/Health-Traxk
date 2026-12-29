@@ -27,7 +27,33 @@ import kotlinx.coroutines.flow.update
  *
  * The app shares one instance, from [get]; the constructor is open to the tests only.
  */
-class HealthStore internal constructor(internal val context: Context) : SQLiteOpenHelper(context, "health.db", null, VERSION) {
+class HealthStore internal constructor(internal val context: Context, internal val damaged: DamagedHistory = DamagedHistory(context)) :
+    SQLiteOpenHelper(context, "health.db", null, VERSION, damaged) {
+
+    override fun getWritableDatabase(): SQLiteDatabase = mended { super.getWritableDatabase() }
+    override fun getReadableDatabase(): SQLiteDatabase = mended { super.getReadableDatabase() }
+
+    /** A damaged file may be found by whoever reads, or right here as it is opened. What can be read of it is brought over before anyone gets the new one. */
+    private inline fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
+        repeat(2) {
+            if (damaged.waits) {
+                close()
+                damaged.mend { fresh ->
+                    onCreate(fresh)
+                    fresh.version = VERSION
+                }
+                notifyChanged()
+            }
+            try {
+                val db = open()
+                if (!damaged.waits) return db
+            } catch (e: RuntimeException) {
+                if (!damaged.waits) throw e
+            }
+        }
+        open()
+    }
+
     private val _changes = MutableStateFlow(0L)
 
     /** Bumps whenever data changes, so screens can reload. */
@@ -38,17 +64,26 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         _changes.update { it + 1 }
     }
 
+    private val _copied = MutableStateFlow(0L)
+
+    /** Bumps when a copy of what other apps measured is done and brought something, or took it away. Not among the [changes]: it comes every few minutes, and most screens show none of it. */
+    val copied: StateFlow<Long> = _copied.asStateFlow()
+
+    fun notifyCopied() {
+        _copied.update { it + 1 }
+    }
+
     private val worked = object : LinkedHashMap<Any, Lazy<Any>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 12
     }
     private var workedAt = 0L
 
     /**
-     * What [work] makes of the data, kept under [key] until something new is stored. For the weeks that say what is usual: more than one
-     * screen goes by them, and two that ask at the same time have them read once.
+     * What [work] makes of the data, kept under [key] until something new is stored, by the band or from another app. For the weeks that say what is
+     * usual: more than one screen goes by them, and two that ask at the same time have them read once.
      */
     internal fun <T : Any> kept(key: Any, work: () -> T): T {
-        val now = changes.value
+        val now = changes.value + copied.value
         val found = synchronized(worked) {
             if (now > workedAt) {
                 worked.clear()
@@ -88,6 +123,24 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         if (db.isReadOnly) return
         // Without them everything still works, only slower: a phone with no room left opens the app all the same.
         runCatching { INDEXES.forEach(db::execSQL) }.onFailure { LogBook.w("Health store: no index", it) }
+        damaged.note(db)
+    }
+
+    /**
+     * Reads the whole file, for the damage that no reader has met yet or that SQLite takes for something else. All that can be read is saved
+     * before the next one reads. It takes seconds, and everyone else waits: for when nobody is looking.
+     */
+    internal fun check(): Boolean {
+        val db = writableDatabase
+        // The pages that this connection has in memory may be better than the file. Nobody writes to that while another one looks at it.
+        db.beginTransactionNonExclusive()
+        val sound = try {
+            DamagedHistory.sound(File(db.path))
+        } finally {
+            db.endTransaction()
+        }
+        if (!sound) if (damaged.fits()) damaged.onCorruption(db) else damaged.lacking = true
+        return sound
     }
 
     override fun onCreate(db: SQLiteDatabase) {

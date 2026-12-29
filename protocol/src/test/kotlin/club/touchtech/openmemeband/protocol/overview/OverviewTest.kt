@@ -92,7 +92,24 @@ class OverviewTest {
         assertEquals(State.STEADY, week.area(HealthArea.METABOLISM).state)
         assertEquals(Headline.CALM, week.headline)
         assertEquals(1, week.known.size)
-        assertEquals(Headline.CALM, of(known("glucose", 1..7) { 90 }, known("stress", 1..2) { 30 }).headline, "one area that stands is something to say")
+    }
+
+    @Test
+    fun `while most areas have only begun nothing is said of the whole`() {
+        fun headline(vararg begun: String) = Overview.of(today, listOf(known("glucose", 1..7) { 90 }) + begun.map { key -> known(key, 1..2) { 30 } }).headline
+        assertEquals(Headline.CALM, headline("stress"))
+        assertEquals(Headline.LEARNING, headline("stress", "steps"), "one that stands doesn't speak for the others")
+        val short = Overview.of(today, listOf("stress", "steps").map { key -> known(key, 1..2) { 30 } }, standings = listOf(Standing.Cpap(0, 30, 0, Place.MISSED)))
+        assertEquals(Headline.ATTENTION, short.headline, "what is surely wrong is said all the same")
+    }
+
+    @Test
+    fun `a stage of the sleep is told for the length of the night, as it was compared`() {
+        fun of(measure: Habits.Measure) = Change.of(Habits.Difference(measure, Answer.LOWER, 70.0, 90.0, Estimate(-20.0, -30.0, -10.0, 28)))
+        assertEquals(listOf(Habits.Measure.DEEP, Habits.Measure.REM), Habits.Measure.entries.filter { of(it).forLength })
+        assertEquals(Change(kind("rem"), null, Answer.LOWER, Estimate(-20.0, -30.0, -10.0, 28), 10.0, forLength = true), of(Habits.Measure.REM))
+        val days = Overview.of(today, listOf(known("deep", source = watch) { 60 + if (it < 28) 30 else 0 })).changes.single()
+        assertFalse(days.forLength, "another app's days are held against each other as they are")
     }
 
     @Test
@@ -109,29 +126,45 @@ class OverviewTest {
     }
 
     @Test
-    fun `a number that changed is told, with the furthest first, and shown for its area`() {
+    fun `a number that changed is told, and shown for its area`() {
         val moved = of(
             known("steps") { 7_000 + 50 * wobble(it, 20) + if (it <= 28) 1_500 else 0 },
             known("floors") { 10 + 0.1 * wobble(it, 10) + if (it <= 28) 8 else 0 },
+            known("active") { 40 + 0.1 * wobble(it, 20) },
             known("stress") { 30 + 0.1 * wobble(it, 20) },
         )
         val area = moved.area(HealthArea.MOVEMENT)
         assertEquals(State.CHANGED, area.state)
-        assertEquals(listOf("floors", "steps"), area.reasons.map { (it as Reason.Changed).change.kind.key })
-        assertEquals("floors", area.lead?.kind?.key)
-        assertEquals(listOf("steps", "floors"), area.numbers.map { it.kind.key }, "the page of the area keeps its order")
+        // Twice as far off as the steps, and yet it is the steps that say how somebody moves.
+        val (steps, floors) = area.reasons.map { (it as Reason.Changed).change }
+        assertEquals(listOf("steps" to Answer.HIGHER, "floors" to Answer.HIGHER), listOf(steps, floors).map { it.kind.key to it.answer })
+        assertTrue(floors.weight > 1.5 * steps.weight)
+        assertEquals("steps", area.lead?.kind?.key)
+        assertEquals(1_500.0, steps.by.value, 200.0)
+        assertEquals(listOf("steps", "active", "floors"), area.numbers.map { it.kind.key })
         assertEquals(State.STEADY, moved.area(HealthArea.RECOVERY).state)
         assertEquals(Headline.CALM, moved.headline, "a change is no reason to worry")
-        assertEquals(listOf("floors" to Answer.HIGHER, "steps" to Answer.HIGHER, "stress" to Answer.ALIKE), moved.changes.map { it.kind.key to it.answer })
-        assertEquals(1_500.0, moved.changes[1].by.value, 200.0)
+        assertEquals(listOf("steps", "floors", "active", "stress"), moved.changes.map { it.kind.key }, "those that changed before those that didn't")
+        assertEquals(Answer.ALIKE, moved.changes.last().answer)
+    }
+
+    @Test
+    fun `the area of the furthest change comes first, with all that changed in it together`() {
+        val moved = Overview.of(
+            today, listOf(known("sleep") { 450 }, known("deep") { 80 }, known("resting_hr") { 60 }, known("hrv") { 50 }),
+            given = listOf(given("sleep", 31.0), given("deep", 11.0), given("resting_hr", 2.1), given("hrv", 40.0)),
+        )
+        val weights = moved.changes.associate { it.kind.key to it.weight }
+        assertTrue(weights.getValue("hrv") > weights.getValue("sleep") && weights.getValue("sleep") > weights.getValue("resting_hr"), "$weights")
+        assertEquals(listOf("resting_hr", "hrv", "sleep", "deep"), moved.changes.map { it.kind.key })
     }
 
     @Test
     fun `what surely changed comes before what only looks like it`() {
-        // Twice as far off as the steps, and so far apart from day to day that it may be nothing.
-        val water = known("water") { 2_000 + 100 * wobble(it, 20) + if (it <= 28) 900 else 0 }
-        val moved = of(water, known("steps") { 7_000 + 50 * wobble(it, 20) + if (it <= 28) 1_500 else 0 })
-        assertEquals(listOf("steps" to Answer.HIGHER, "water" to Answer.UNKNOWN), moved.changes.map { it.kind.key to it.answer })
+        // Further off than the glucose, and so far apart from day to day that it may be nothing.
+        val steps = known("steps") { 7_000 + 700 * wobble(it, 20) + if (it <= 28) 4_000 else 0 }
+        val moved = of(steps, known("glucose") { 100 + 0.1 * wobble(it, 20) + if (it <= 28) 12 else 0 })
+        assertEquals(listOf("glucose" to Answer.HIGHER, "steps" to Answer.UNKNOWN), moved.changes.map { it.kind.key to it.answer })
         assertTrue(moved.changes[1].weight > moved.changes[0].weight)
     }
 
@@ -288,9 +321,35 @@ class OverviewTest {
         assertEquals("steps", Overview.of(today, numbers).area(HealthArea.MOVEMENT).lead?.kind?.key)
         val oxygen = Overview.of(today, listOf(known("cpap_use") { 300 }, known("spo2") { 85 })).area(HealthArea.BREATHING)
         assertEquals("spo2" to State.ATTENTION, oxygen.lead?.kind?.key to oxygen.state)
-        // A limit whose number isn't there leaves the area to the one that speaks for it.
+        // The weeks of another number would stand beside the figure of this one.
         val alone = Overview.of(today, listOf(known("spo2") { 96 }), standings = listOf(Standing.Cpap(0, 30, 0, Place.MISSED))).area(HealthArea.BREATHING)
-        assertEquals("spo2", alone.lead?.kind?.key)
+        assertNull(alone.lead)
+    }
+
+    @Test
+    fun `beside what can't wait stands the same number, or none`() {
+        val numbers = listOf("skin_temp", "body_temp", "glucose", "diastolic", "systolic", "readiness", "stress").map { key -> known(key) { 90 } }
+        val alert = NightSentinel.Alert(listOf(NightSentinel.Night(today, 3.5, emptyList())), today)
+        fun lead(urgent: Urgent, known: List<Known> = numbers) = Overview.of(today, known, urgent = listOf(urgent)).area(urgent.area).lead?.kind?.key
+        assertEquals("systolic", lead(Urgent.Pressure(1_000, 190.0, 100.0, null)))
+        assertEquals("body_temp", lead(Urgent.Fever(1_000, 38.5, null)))
+        assertEquals("glucose", lead(Urgent.Glucose(1_000, 50.0, low = true, null)))
+        assertNull(lead(Urgent.Night(alert)), "it is of several signals together")
+        assertNull(lead(Urgent.Fever(1_000, 38.5, null), numbers.filter { it.kind.key != "body_temp" }))
+    }
+
+    @Test
+    fun `an area is told by what decides it, and not by a limit that nobody can tell of yet`() {
+        val numbers = listOf("active", "steps").map { key -> known(key) { 90 } }
+        fun movement(vararg standings: Standing) = Overview.of(today, numbers, standings = standings.toList()).area(HealthArea.MOVEMENT)
+        val short = Standing.Activity(90, 4, Place.MISSED)
+        val met = Standing.Strength(3.0, 4, Place.MET)
+        val untold = movement(met, Standing.Activity(140, 2, Place.UNKNOWN))
+        assertEquals(2, untold.reasons.size)
+        assertEquals(null to "steps", untold.foremost to untold.lead?.kind?.key)
+        assertEquals(Reason.Limit(short) to "active", movement(met, short).foremost to movement(met, short).lead?.kind?.key)
+        val close = Standing.Activity(140, 4, Place.CLOSE)
+        assertEquals(Reason.Limit(close), movement(met, close).foremost)
     }
 
     @Test
@@ -401,7 +460,7 @@ class OverviewTest {
         kinds.zip(Habits.Measure.entries) { kind, measure ->
             assertEquals(measure.noticeable to NumberKind.Compared.NIGHTS, kind.noticeable to kind.compared)
             val difference = Habits.Difference(measure, Answer.HIGHER, 2.0, 1.0, Estimate(1.0, 0.5, 1.5, 28))
-            assertEquals(Change(kind, null, Answer.HIGHER, difference.by, measure.noticeable), Change.of(difference))
+            assertEquals(Change(kind, null, Answer.HIGHER, difference.by, measure.noticeable, measure.byLength), Change.of(difference))
             assertEquals(difference.weight, Change.of(difference).weight)
         }
     }

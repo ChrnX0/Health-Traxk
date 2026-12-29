@@ -15,7 +15,6 @@ import club.touchtech.openmemeband.protocol.activity.LightMovement
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
-import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.PulseFalls

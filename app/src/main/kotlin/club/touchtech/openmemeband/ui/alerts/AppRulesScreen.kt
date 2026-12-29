@@ -44,15 +44,13 @@ import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.CardList
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageColumn
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WordsField
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
@@ -168,12 +166,11 @@ fun AppRulesScreen(packageName: String) {
             item { BuzzCard(rule) { edit(it) } }
             if (!rule.isDefault) {
                 item {
-                    PillButton(
+                    LineButton(
                         stringResource(R.string.alerts_rules_clear),
-                        onClick = { edit { AppRule() } },
-                        modifier = Modifier.onPage().inLine(),
-                        style = PillStyle.TEXT,
-                        content = c.onRoseContainer,
+                        { edit { AppRule() } },
+                        Modifier.onPage(),
+                        erases = true,
                     )
                 }
             }

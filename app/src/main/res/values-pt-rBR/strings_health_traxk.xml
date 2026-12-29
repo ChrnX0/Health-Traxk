@@ -11,7 +11,7 @@
     <string name="traxk_diary_add_tag">Adicionar etiqueta no diário</string>
     <string name="traxk_diary_tag_label">Nome da etiqueta</string>
     <string name="traxk_diary_unusual">Marcar esta noite como atípica</string>
-    <string name="traxk_diary_unusual_note">A noite continua no histórico. Seu normal e o horário em que você costuma dormir vêm das outras noites em todas as telas, nos avisos e na pulseira, assim como a nota de recuperação e a comparação do diário.</string>
+    <string name="traxk_diary_unusual_note">A noite continua no histórico. Seu normal e o horário em que você costuma dormir vêm das outras noites em todas as telas, nos avisos e na pulseira, assim como a pontuação de recuperação e a comparação do diário.</string>
     <string name="traxk_diary_unusual_mode">Este dia está marcado como “%1$s” nos Modos de vida, então a noite já conta como atípica. Seu normal e o horário em que você costuma dormir vêm das outras noites.</string>
     <plurals name="traxk_hc_pending_files">
         <item quantity="one">%1$,d\u00A0arquivo da pulseira com envio pendente</item>
@@ -230,6 +230,7 @@
     <string name="traxk_firmware_status">A instalação pelo celular está indisponível para esta pulseira.</string>
     <string name="tab_today">Hoje</string>
     <string name="tab_trends">Histórico</string>
+    <string name="tab_health">Saúde</string>
     <string name="tab_workouts">Treinos</string>
     <string name="traxk_hc_syncing">Conexão Saúde em sincronização</string>
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>

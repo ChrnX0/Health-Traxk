@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesViewModel
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
@@ -26,6 +27,7 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.overview.HealthFacts
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodViewModel
@@ -133,6 +135,8 @@ class SpeedMeter : RealUse() {
         val explorer = MeasureReader(app, store, maxHeartRate, today.minusDays(1), ZoneId.systemDefault())
         Measure.entries.forEach { line("measure $it", explorer[it]) }
         line("discoveries", first(fresh<DiscoveriesViewModel>().state) { it.findings.changes != null })
+        val midnight = today.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        line("health", HealthFacts.read(app, store, null, maxHeartRate, today.minusDays(1), ZoneId.systemDefault()).overview(midnight))
     }
 
     /** [value] in full, whatever its class says of itself. Maps and sets are sorted: their order says nothing. */
@@ -219,7 +223,7 @@ class SpeedMeter : RealUse() {
             workouts.map(Route::Workout) + workouts.take(1).map(Route::StrengthSession) + listOf("weight", "pressure").map(Route::OtherAppMetric) +
             OmronModel.entries.map(Route::Omron) + listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.StrengthExercise(FullYears.LIFTS[0])) +
             listOf(Route.CpapNight(store.cpapSummaries().maxOf { it.evening }), Route.NightRecording(RecordingStore.list(app).first().key)) +
-            listOf(Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat")) + SettingsPage.entries.map(Route::SettingsSub)
+            listOf(Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat")) + SettingsPage.entries.map(Route::SettingsSub) + HealthArea.entries.map(Route::HealthArea)
         val others = (Route::class.java.declaredClasses.filter(Route::class.java::isAssignableFrom) - told.map { it.javaClass }.toSet()).sortedBy { it.name }
         val alone = others.associateWith { page ->
             (page.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) ?: page.constructors.firstOrNull { it.parameterCount == 0 }?.newInstance()) as Route?

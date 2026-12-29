@@ -220,7 +220,7 @@ class WholeTextsTest : WholeTexts() {
 
     /** The words are wider, and the names of the cards end with an arrow. */
     @Test
-    fun `the four tabs are whole in Android's bold letters`() {
+    fun `the tabs are whole in Android's bold letters`() {
         aDay()
         atEach(listOf(Size(1f, bold = true), Size(1.15f, bold = true))) { size ->
             for (tab in Tab.entries) {
@@ -333,7 +333,7 @@ class WholeTextsTest : WholeTexts() {
             vo2 = Vo2Snapshot(46, at(8), Training.Vo2Rating.entries[i]),
             recovery = RecoverySnapshot(72, at(8)),
             readiness = Readiness.Level.entries[i % 3].let { level ->
-                ReadinessSnapshot(ReadinessDay(today, Readiness.Score(72, level, emptyList(), Readiness.Factor.entries[i % 4]), 45.0, null, 20, 80, 55, null, null, null), 70, shares)
+                ReadinessSnapshot(ReadinessDay(today, Readiness.Score(72, level, emptyList(), Readiness.Factor.entries[i % 4]), 45.0, null, 20, 410, null, 55, null, null, null), 70, shares)
             },
         )
         atEverySize {

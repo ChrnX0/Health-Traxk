@@ -15,9 +15,13 @@ class ReadinessTest {
     /** Usual 50 ms, with nights 0.2 apart on the log scale. */
     private val hrvUsual = usual(NightMetric.HRV, 50.0, 0.2)
     private val restingUsual = usual(NightMetric.RESTING_HR, 55.0, 2.0)
+    private val sleepUsual = usual(NightMetric.SLEEP_MINUTES, 440.0, 40.0)
 
     /** The HRV of a night [z] spreads from the usual. */
     private fun hrvAt(z: Double) = 50 * exp(0.2 * z)
+
+    /** The time asleep that is worth [part]. */
+    private fun sleptFor(part: Int) = 440 + 40 * (part - 75) / 25
 
     // --- parts ---
 
@@ -45,10 +49,15 @@ class ReadinessTest {
     }
 
     @Test
-    fun sleepPartIsTheScore() {
-        assertEquals(82, Readiness.sleepPart(82))
-        assertEquals(100, Readiness.sleepPart(120))
-        assertEquals(0, Readiness.sleepPart(-3))
+    fun sleepPartIs75AtTheUsualTimeAnd25PerSpread() {
+        assertEquals(75, Readiness.sleepPart(440, sleepUsual))
+        assertEquals(50, Readiness.sleepPart(400, sleepUsual))
+        assertEquals(100, Readiness.sleepPart(480, sleepUsual))
+        assertEquals(25, Readiness.sleepPart(360, sleepUsual))
+        assertEquals(0, Readiness.sleepPart(200, sleepUsual))
+        assertEquals(100, Readiness.sleepPart(700, sleepUsual))
+        // The same six hours are a good night to one person and a poor one to another.
+        assertEquals(100, Readiness.sleepPart(360, usual(NightMetric.SLEEP_MINUTES, 320.0, 40.0)))
     }
 
     @Test
@@ -93,7 +102,7 @@ class ReadinessTest {
     @Test
     fun weightsAllFourInputs() {
         val s = assertNotNull(
-            Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepScore = 60, restingHr = 57, restingUsual = restingUsual, formShare = -0.20)),
+            Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleptFor(60), sleepUsual, restingHr = 57, restingUsual = restingUsual, formShare = -0.20)),
         )
         // (75·40 + 60·25 + 50·15 + 85·20) / 100 = 69.5 → 70
         assertEquals(70, s.value)
@@ -105,7 +114,7 @@ class ReadinessTest {
     @Test
     fun missingInputsRenormalise() {
         // HRV 75 and sleep 40 only: (75·40 + 40·25) / 65 = 61.5 → 62.
-        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepScore = 40)))
+        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleptFor(40), sleepUsual)))
         assertEquals(62, s.value)
         assertEquals(Level.STEADY, s.level)
         assertEquals(2, s.parts.size)
@@ -120,15 +129,26 @@ class ReadinessTest {
 
     @Test
     fun noHrvOrUsualMeansNoScore() {
-        assertNull(Readiness.score(Inputs(null, hrvUsual, sleepScore = 90)))
-        assertNull(Readiness.score(Inputs(50.0, null, sleepScore = 90)))
-        assertNull(Readiness.score(Inputs(0.0, hrvUsual, sleepScore = 90)))
+        assertNull(Readiness.score(Inputs(null, hrvUsual, sleptFor(90), sleepUsual)))
+        assertNull(Readiness.score(Inputs(50.0, null, sleptFor(90), sleepUsual)))
+        assertNull(Readiness.score(Inputs(0.0, hrvUsual, sleptFor(90), sleepUsual)))
     }
 
     @Test
-    fun restingHrNeedsItsUsual() {
-        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, restingHr = 80)))
+    fun restingHrAndSleepNeedTheirUsual() {
+        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepMinutes = 200, restingHr = 80)))
         assertEquals(listOf(Factor.HRV), s.parts.map { it.factor })
+        assertEquals(listOf(Factor.HRV), assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepUsual = sleepUsual, restingUsual = restingUsual))).parts.map { it.factor })
+    }
+
+    @Test
+    fun whatIsLeftOutTakesNoPartButHrvAlwaysDoes() {
+        val all = Inputs(hrvAt(0.0), hrvUsual, sleptFor(40), sleepUsual, restingHr = 57, restingUsual = restingUsual, formShare = 0.0, recoveryHours = 10.0)
+        fun parts(vararg out: Factor) = assertNotNull(Readiness.score(all.without(out.toSet()))).parts.map { it.factor }
+        assertEquals(listOf(Factor.HRV, Factor.RESTING_HR, Factor.LOAD), parts(Factor.SLEEP))
+        assertEquals(listOf(Factor.HRV, Factor.SLEEP, Factor.LOAD), parts(Factor.RESTING_HR))
+        assertEquals(listOf(Factor.HRV, Factor.SLEEP, Factor.RESTING_HR), parts(Factor.LOAD))
+        assertEquals(listOf(Factor.HRV, Factor.SLEEP, Factor.RESTING_HR, Factor.LOAD), parts(Factor.HRV))
     }
 
     @Test
@@ -153,33 +173,37 @@ class ReadinessTest {
 
     @Test
     fun noReasonWhenEverythingIsFine() {
-        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.5), hrvUsual, sleepScore = 80, restingHr = 55, restingUsual = restingUsual, formShare = 0.0)))
+        val s = assertNotNull(Readiness.score(Inputs(hrvAt(0.5), hrvUsual, sleptFor(80), sleepUsual, restingHr = 55, restingUsual = restingUsual, formShare = 0.0)))
         assertNull(s.reason)
     }
 
     @Test
     fun reasonIsThePartThatCostTheMostPoints() {
         // HRV 50 costs 50·40 = 2000; sleep 15 costs 85·25 = 2125.
-        val s = assertNotNull(Readiness.score(Inputs(hrvAt(-1.0), hrvUsual, sleepScore = 15)))
+        val s = assertNotNull(Readiness.score(Inputs(hrvAt(-1.0), hrvUsual, sleptFor(15), sleepUsual)))
         assertEquals(Factor.SLEEP, s.reason)
         // Sleep 55 costs only 45·25 = 1125 but HRV 25 costs 75·40 = 3000.
-        val t = assertNotNull(Readiness.score(Inputs(hrvAt(-2.0), hrvUsual, sleepScore = 55)))
+        val t = assertNotNull(Readiness.score(Inputs(hrvAt(-2.0), hrvUsual, sleptFor(55), sleepUsual)))
         assertEquals(Factor.HRV, t.reason)
+        // Sleep 25 lost more points than HRV 50, but weighs less: 75·25 = 1875.
+        assertEquals(Factor.HRV, assertNotNull(Readiness.score(Inputs(hrvAt(-1.0), hrvUsual, sleptFor(25), sleepUsual))).reason)
     }
 
     @Test
     fun reasonCanBeRestingHrOrLoad() {
-        val rhr = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepScore = 80, restingHr = 62, restingUsual = restingUsual)))
+        val rhr = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleptFor(80), sleepUsual, restingHr = 62, restingUsual = restingUsual)))
         assertEquals(Factor.RESTING_HR, rhr.reason)
-        val load = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleepScore = 80, formShare = -0.5)))
+        val load = assertNotNull(Readiness.score(Inputs(hrvAt(0.0), hrvUsual, sleptFor(80), sleepUsual, formShare = -0.5)))
         assertEquals(Factor.LOAD, load.reason)
     }
 
     @Test
     fun aMildlyLowPartIsNotAReason() {
         // HRV at 60 costs the most, but 60 isn't low enough to name.
-        val s = assertNotNull(Readiness.score(Inputs(hrvAt(-0.6), hrvUsual, sleepScore = 90)))
+        val s = assertNotNull(Readiness.score(Inputs(hrvAt(-0.6), hrvUsual, sleptFor(90), sleepUsual)))
         assertEquals(60, s.parts.first().score)
         assertNull(s.reason)
+        // At 55 it is.
+        assertEquals(Factor.HRV, assertNotNull(Readiness.score(Inputs(hrvAt(-0.8), hrvUsual, sleptFor(90), sleepUsual))).reason)
     }
 }

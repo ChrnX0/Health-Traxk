@@ -51,9 +51,9 @@ import club.touchtech.openmemeband.ui.band.ConnectingStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
-import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -145,17 +145,8 @@ internal fun SettingsNavRow(
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
     enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    ListRow(
-        title = title,
-        subtitle = subtitle,
-        enabled = enabled,
-        onClick = onClick,
-        leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { Chevron() },
-    )
-}
+    onClick: (() -> Unit)?,
+) = NavRow(title, subtitle, icon, iconContainer, iconContent, enabled, onClick)
 
 /**
  * A Settings row with a switch and an optional [icon] tile. Tapping the row runs [onRowClick]
@@ -290,18 +281,6 @@ internal fun rememberBandSetting(kind: SettingKind, features: FeaturesViewModel)
     return state to raw.takeIf { state == BandValueState.READY }
 }
 
-/** The subtitle a Settings row shows while its band value isn't there. */
-@Composable
-internal fun BandValueState.rowNote(): String = stringResource(
-    when (this) {
-        BandValueState.NOT_CONNECTED -> R.string.settings_note_connect
-        BandValueState.CONNECTING -> R.string.settings_note_connecting
-        BandValueState.NO_ANSWER -> R.string.settings_note_no_answer
-        BandValueState.REFUSED -> R.string.band_state_refused
-        BandValueState.READING, BandValueState.READY -> R.string.set_reading
-    },
-)
-
 /**
  * A card for one band setting: the state row until the band has answered, then [content] with
  * the raw bytes it sent. [content] writes back with `features.changeSetting(kind) { View.read(it).copy(…).applyTo(it) }`: from what
@@ -309,7 +288,8 @@ internal fun BandValueState.rowNote(): String = stringResource(
  */
 @Composable
 internal fun BandSettingCard(
-    title: String,
+    /** Null where it would be the title of the page again. */
+    title: String?,
     kind: SettingKind,
     features: FeaturesViewModel,
     /** What this card is about, for when the band is away and only the last values can be told. */

@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.health.WristQuestionStore
@@ -17,9 +18,11 @@ import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.overview.MadeLife
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.monthFormat
@@ -126,18 +129,27 @@ class PageMarginTest : WholeTexts() {
         return title.takeIf { (minOf(line, middle).toInt()..maxOf(line, middle).toInt()).all { y -> plain(box.right - 44 * dp, box.right - 14 * dp, y.toFloat()) } }
     }
 
+    /** Whether nothing but the page itself lies on the line of [y]. */
+    private fun Bitmap.isBare(y: Int) = (0 until width step 4).all { near(getPixel(it, y), getPixel(2, 2)) }
+
+    /** Whether [y] goes through a card: it has its colour on both sides and in the middle, right after its corners. */
+    private fun Bitmap.isCard(y: Int, dp: Float) = y in 0 until height && listOf(32 * dp, width / 2f, width - 32 * dp).all { !near(getPixel(it.toInt(), y), getPixel(2, 2)) }
+
+    /** How far under the title bar, the one with the button [back], the first card of the page begins, in dp. Null where something else stands over it. */
+    private fun Bitmap.firstCard(back: SemanticsNode): Float? {
+        val bar = (back.boundsInRoot.center.y * 2).toInt()
+        val first = (bar until height).firstOrNull { !isBare(it) } ?: return null
+        return ((first - bar) / back.dp).takeIf { isCard(first + (2 * back.dp).toInt(), back.dp) }
+    }
+
     /** The places with nothing between two cards of the page, by where they begin and how high they are, in pixels. */
     private fun Bitmap.betweenCards(dp: Float): List<Pair<Int, Int>> {
-        val sides = listOf(32 * dp, width / 2f, width - 32 * dp).map(Float::toInt)
-        val bare = (0 until height).map { y -> (0 until width step 4).all { near(getPixel(it, y), getPixel(2, 2)) } }
-        // A card has its colour on both sides and in the middle, right after its corners.
-        fun isCard(y: Int) = y in 0 until height && sides.all { !near(getPixel(it, y), getPixel(2, 2)) }
         val found = mutableListOf<Pair<Int, Int>>()
         var from = -1
-        bare.forEachIndexed { y, empty ->
+        (0 until height).map { isBare(it) }.forEachIndexed { y, empty ->
             if (empty && from < 0) from = y
             if (!empty && from >= 0) {
-                if (isCard(from - (2 * dp).toInt()) && isCard(y + (2 * dp).toInt())) found += from to y - from
+                if (isCard(from - (2 * dp).toInt(), dp) && isCard(y + (2 * dp).toInt(), dp)) found += from to y - from
                 from = -1
             }
         }
@@ -276,13 +288,19 @@ class PageMarginTest : WholeTexts() {
             val b = generateSequence(text.parent) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }
             b != null && b.isButton() && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && abs(b.boundsInRoot.center.y - text.boundsInRoot.center.y) <= text.dp
         }.map { "$where: the button '${words(it)}' takes ${it.laid().lineCount} lines" }
+        // The bar says what the page is about, so no card needs to say it again.
+        val title = nodes().firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
+        val again = texts.filter { it.letters == 16f && words(it) == title }.map { "$where: a card has the title of the page again, '$title'" }
+        val first = nodes().firstOrNull { words(it) == "Voltar" && inWindow(it) }?.let { page.firstCard(it) }
+        if (first != null) count("first cards", 1)
+        val sunk = listOfNotNull(first).filter { abs(it - 4) > 1 }.map { "$where: the first card begins $it dp under the title bar, and those of the other pages 4" }
         count("on the page", bare.size)
         count("text buttons", starts.size)
         count("in several lines", long.size)
         count("wide buttons", pills.count { it.boundsInRoot.width > page.width * 0.9f })
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
             starts.filter { b -> !(b.left == 20f && page.plain(2f, b.boundsInRoot.left, b.boundsInRoot.center.y)) && lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + short + uneven + over + steps + low + aside + holes + close + hollow + apart + tight + mute + faint + torn
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + short + uneven + over + steps + low + aside + holes + close + hollow + apart + tight + mute + faint + torn + again + sunk
     }
 
     /** A day with something of everything, and the app open on it. */
@@ -318,7 +336,7 @@ class PageMarginTest : WholeTexts() {
                 Route.StrengthExercise("Supino"), Route.StrengthExercise("Supino reto"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
                 Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
             ),
-            "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, before = tabs,
+            "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, "first cards" to 10, before = tabs,
         )
     }
 
@@ -332,6 +350,18 @@ class PageMarginTest : WholeTexts() {
     fun `so do those of a measurement of a week or a month`() {
         used()
         lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
+    }
+
+    /** Nine weeks of everything: a day has too little in it for these to have their charts, what changed and what is recommended. */
+    @Test
+    fun `so do those of the health as a whole and of its parts`() {
+        atHour(14)
+        daysOff()
+        MadeLife(app.features.health.store).whole()
+        show()
+        go(Tab.HEALTH)
+        assertSees("O que mudou")
+        lookAt(HealthArea.entries.map(Route::HealthArea), "in several lines" to 30, "icons" to 10, "first cards" to 11, before = astray("the tab"))
     }
 
     /** Hoje as a list, and as it was before the ribbon, can still be chosen. */
@@ -358,7 +388,31 @@ class PageMarginTest : WholeTexts() {
     fun `so do those of Controle and of the settings`() {
         used()
         WristQuestionStore.save(app, WristQuestions.Question("q", "Tomou café depois das 14:00?", 22 * 60))
-        lookAt(CONTROL_PAGES, "on the page" to 70, "text buttons" to 12, "in several lines" to 140, "wide buttons" to 12, "fields" to 3)
+        lookAt(CONTROL_PAGES, "on the page" to 70, "text buttons" to 12, "in several lines" to 140, "wide buttons" to 12, "fields" to 3, "first cards" to 20)
+    }
+
+    /** "Tarefas", and right under it a card "Tarefas". */
+    @Test
+    fun `so do those of the lists on a band that is away`() {
+        used()
+        band.disconnect()
+        lookAt(listOf(Route.Alarms, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.SosContacts, Route.QuickReplies, Route.Vibrations, Route.TraxkBand), "first cards" to 4)
+    }
+
+    /** From one tab to the next the title jumped up and down: over it stood a line of its own height, the arrows of a day or a round button. */
+    @Test
+    fun `the titles of the tabs stand at one height, and what is on their line too`() {
+        used()
+        val titles = Tab.entries.associateWith { tab ->
+            go(tab)
+            settle(1000)
+            val title = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) && it.letters >= 24 }.minBy { it.boundsInRoot.top }
+            val line = title.boundsInRoot
+            val beside = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.left > line.left && it.boundsInRoot.run { top < line.bottom && bottom > line.top } }
+            beside.forEach { assertEquals("$tab: '${all(it).map(::words)}' beside '${words(title)}'", line.center.y / title.dp, it.boundsInRoot.center.y / it.dp, 1f) }
+            line.center.y / title.dp
+        }
+        assertTrue("$titles", titles.values.max() - titles.values.min() < 1)
     }
 
     /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */

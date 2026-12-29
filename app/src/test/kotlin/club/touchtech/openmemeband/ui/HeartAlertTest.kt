@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,6 +80,30 @@ class HeartAlertTest : RealApp() {
         assertGone("125 bpm")
     }
 
+    /** Between the switch called [alert] and the first of its options, over the start of that one. */
+    private fun assertNamed(alert: String, first: String) {
+        val (name, option) = nodes().filter { words(it) == "Limite" }.map { it.boundsInRoot } to pills().first { words(it) == first && it.boundsInRoot.top > top(alert) }
+        val (box, dp) = option.boundsInRoot to option.layoutInfo.density.density
+        assertEquals("over '$first' under '$alert': $name, and that one at $box", 1, name.count { it.top > top(alert) && box.top - it.bottom in 7 * dp..9 * dp && abs(it.left - box.left) < 1 })
+    }
+
+    /** Right under a switch and its note, nothing told what the figures were of. */
+    @Test
+    fun `the limits of an alert stand under a name of their own`() {
+        band.heartRate.value = heart(high = 120, lowOn = true)
+        openPage()
+        assertSees("150 bpm")
+        assertNamed("Alertar sobre frequência alta", "100 bpm")
+        assertNamed("Alertar sobre frequência baixa", "40 bpm")
+    }
+
+    @Test
+    fun `so does the limit of blood oxygen`() {
+        openPage(SettingsPage.BLOOD_OXYGEN, model = SimulatedBand.ANOTHER)
+        assertSees("85%")
+        assertNamed("Alertar sobre saturação baixa", "80%")
+    }
+
     /** Three changes the band answers "ok" to and doesn't keep, [answerMs] after each message. */
     private fun changesNotKept(answerMs: Long) {
         band.heartRate.value = heart(high = 120, lowOn = true)
@@ -111,7 +136,7 @@ class HeartAlertTest : RealApp() {
         assertSees("85%")
         band.writes = Answers.NO
         tap("Durante o sono")
-        assertTold(REFUSED, above = "Frequência")
+        assertTold(REFUSED, above = "Intervalo entre medições")
         tap("10 min")
         assertTold(REFUSED, below = "10 min", above = "Alertar sobre saturação baixa")
         tap("85%")

@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TriggerTrialData
+import club.touchtech.openmemeband.health.TypedBodyStore
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.health.bandKey
@@ -41,6 +42,7 @@ import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.noticed
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.weighings
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
@@ -170,6 +172,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private fun <T : Any> StateFlow<T?>.kept(): StateFlow<T?> = filterNotNull().stateIn(scope, SharingStarted.Eagerly, null)
 
     val health = HealthHub(context, connection, scope)
+    internal val pressureWeek = PressureReminder(context, scope, health, notifications)
     val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
     internal val recordsToBand = RecordsBandWriter(context, connection, health.store)
@@ -325,6 +328,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
             BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
+        pressureWeek.check()
         runCatching { calendar.onClockChanged() }.onFailure { LogBook.w("Calendar sync failed", it) }
     }
 
@@ -409,6 +413,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             settingsRead()
             calls.askPhone()
         }
+        scope.launch(Dispatchers.IO) {
+            val s = store.current()
+            // One without a moment of its own is counted from the day of the installation, which says nothing of when it was true.
+            val weight = s.weights.typed?.takeIf { it.at != context.installed.firstInstallTime / 1000 }
+            TypedBodyStore.begin(context, weight?.let { it.kg to it.at }, s.profile?.heightCm, System.currentTimeMillis() / 1000)
+        }
         find.start()
         music.start()
         ContextCompat.registerReceiver(
@@ -433,9 +443,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         contacts.start()
         automations.start()
         scope.launch(Dispatchers.IO) { runCatching { WristClock.check(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
+        pressureWeek.start()
         scope.launch {
             connection.ready.collect {
-                automations.on(Signal.Linked)
+                synchronized(handling) { automations.on(Signal.Linked) }
                 automations.checkTrials()
             }
         }
@@ -467,8 +478,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
         }
-        // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
-        scope.launch { listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() } }
+        // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now. And a card that asked for a star counted days.
+        scope.launch {
+            listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() }
+            context.deleteSharedPreferences("star_nudge")
+        }
 
         scope.launch {
             connection.incoming.collect { event ->
@@ -490,7 +504,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { schedule.refresh() }
                 runCatching { bandApps.onReady(); navigation.onBandInReach() }
                 runCatching { files.refresh() }
-                // The camera read goes after the settings reads: the band drops a second System request sent in a burst.
+                // The camera read goes after the settings, which are read one at a time: see there.
                 runCatching {
                     bandSettings.refreshAll {
                         runCatching { camera.onReady() }
@@ -613,8 +627,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
     }
 
-    /** The band is out of reach, and nothing that it told holds any more. */
-    private fun forget() {
+    /**
+     * The band is out of reach, and nothing that it told holds any more. On a busy phone it can be back before this runs. Most begin with it only
+     * [POST_LOGIN_DELAY_MS] after the login; [health] and the rules begin at once, and aren't ended by a loss from before.
+     */
+    internal fun forget() {
         synchronized(answers) { answers.clear() }
         weather.onDisconnected()
         alarms.onDisconnected()
@@ -635,7 +652,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         cycle.onDisconnected()
         camera.onDisconnected()
         bandState.onDisconnected()
-        automations.on(Signal.Unlinked)
+        if (!connection.isReady) automations.on(Signal.Unlinked)
         misc.onDisconnected()
         vibrations.onDisconnected()
         widgets.onDisconnected()

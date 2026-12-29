@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.nightIsOver
 import club.touchtech.openmemeband.health.omronSource
+import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.health.recorded
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.sleeps
@@ -63,7 +64,6 @@ import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
-import club.touchtech.openmemeband.ui.pressure.pressure
 import club.touchtech.openmemeband.ui.settings.Reach
 import club.touchtech.openmemeband.ui.settings.TOGETHER
 import club.touchtech.openmemeband.ui.settings.choices
@@ -79,13 +79,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** What the user says or sets outside of the store and that changes an answer of the overview. */
+/** What changes an answer of the overview and isn't in the store: what the user says or sets. */
 internal object OverviewChanges {
     private val said = listOf(
         WellbeingStore.changes, StrengthLogStore.changes, SportZonesStore.changes, FirmwareAnswersStore.changes, GuidancePrefs.changes, ReadinessFeedbackStore.changes,
     )
-    val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }
+
+    val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }.distinctUntilChanged()
     val now: Long get() = said.sumOf { it.value } + UsualChanges.now
 }
 
@@ -177,13 +179,13 @@ private class FactsReader(
         NightMetric.SPO2 to HealthNumbers.SPO2, NightMetric.BREATHING to HealthNumbers["breathing"],
     ).map { (metric, kind) -> own(kind, history.readings[metric].orEmpty().filter { it.day in days }) }
 
-    /** The score of each night, and the recovery that goes by it. */
+    /** The score of each night, and the recovery of each day. */
     private fun scores(): List<Known?> {
         // Two days more: how regular a night is goes by the one before it.
         val sleeps = store.sleeps(start(first.minusDays(2)), start(today.plusDays(1)))
         val slept = store.whole(sleeps.byDay(zone).filter { it.date in first..today })
         val scores = slept.mapValues { (_, night) -> SleepScores.of(night.session, night.stages, sleeps) }
-        val readiness = ReadinessCalc.days(store, days.map(LocalDate::ofEpochDay), zone, sleepScores = scores, history = history)
+        val readiness = ReadinessCalc.days(store, days.map(LocalDate::ofEpochDay), zone, history = history)
         return listOf(
             own(HealthNumbers["sleep_score"], scores.entries.mapNotNull { (day, score) -> score?.let { day.toEpochDay() to it.value.toDouble() } }.toMap()),
             own(HealthNumbers["readiness"], readiness.mapNotNull { day -> day.score?.let { day.date.toEpochDay() to it.value.toDouble() } }.toMap()),

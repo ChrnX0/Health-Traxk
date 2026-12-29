@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import android.icu.text.ListFormatter
-import android.icu.text.PluralRules
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,14 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExerciseMusclesStore
@@ -67,6 +64,7 @@ import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.countedInTenths
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -83,7 +81,6 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.trends.uiLocale
-import java.text.NumberFormat
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -201,7 +198,7 @@ private fun MuscleRow(muscle: Muscle, got: MuscleSets.Got?, top: Int, onOpen: ()
     TextWithSide(
         Modifier.fillMaxWidth(),
         side = {
-            if (got != null) Text(sets(got.halves), style = Omb.text.figureS.copy(fontSize = 18.sp), color = c.text)
+            if (got != null) Text(sets(got.halves), style = Omb.text.figureS, color = c.text)
             else Text(stringResource(R.string.muscle_none), style = Omb.text.rowSub, color = c.textSecondary)
         },
     ) {
@@ -389,10 +386,4 @@ private fun told(trained: Trained): String {
 
 /** "2.5 sets", of sets counted in [halves]. */
 @Composable
-private fun sets(halves: Int): String {
-    val locale = uiLocale()
-    val n = halves / 2.0
-    // Whether one and a half is singular is up to the language.
-    val one = halves > 0 && PluralRules.forLocale(locale).select(n) == PluralRules.KEYWORD_ONE
-    return pluralStringResource(R.plurals.muscle_sets, if (one) 1 else 2, NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(n))
-}
+private fun sets(halves: Int): String = countedInTenths(R.plurals.muscle_sets, halves / 2.0)

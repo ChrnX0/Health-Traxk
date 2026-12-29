@@ -44,7 +44,7 @@ abstract class WholeMeasures : WholeTexts() {
 
     /** What is wrong with the page as it stands, once it [says] all of these texts, whatever numbers or days stand in them. */
     protected fun with(what: String, vararg says: Int): List<String> {
-        says.forEach { id -> assertSees(told(id).split(Regex("%\\d\\\$s")).maxBy { it.length }.trim()) }
+        says.forEach { id -> assertSees(told(id).split(Regex("%\\d\\\$[sd]")).maxBy { it.length }.trim()) }
         return still().map { "$what: $it" }
     }
 }

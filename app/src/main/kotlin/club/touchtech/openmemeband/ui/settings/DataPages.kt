@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,8 +56,10 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -71,7 +75,7 @@ internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() ->
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (title != null) Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+        if (title != null) Text(title, Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = Omb.colors.text)
         content()
     }
 }
@@ -298,7 +302,10 @@ private val RecordTime.label: Int
     }
 
 /** What is asked to be deleted, counted at that moment: the question and the deletion are about this, whatever is picked meanwhile. */
-private class Deletion(val kind: RecordKind, val time: RecordTime, val count: RecordCount)
+private class Deletion(val kind: RecordKind, val time: RecordTime, val count: RecordCount) {
+    /** Whether these are taken back from Health Connect only when asked. The measurements of the own devices always are, and the others never went. */
+    val asksThere get() = kind == RecordKind.SLEEP || kind == RecordKind.WORKOUTS
+}
 
 @Composable
 private fun GranularDeleteCard(health: HealthViewModel) {
@@ -307,6 +314,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
     var kind by rememberSaveable { mutableStateOf(RecordKind.SLEEP) }
     var time by rememberSaveable { mutableStateOf(RecordTime.LAST_30D) }
     var asked by retain { mutableStateOf<Deletion?>(null) }
+    val connected by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
 
     SettingsCard(stringResource(R.string.traxk_delete_title)) {
         BodyNote(stringResource(R.string.traxk_delete_body))
@@ -317,19 +325,37 @@ private fun GranularDeleteCard(health: HealthViewModel) {
     }
 
     asked?.takeIf { it.count.all > 0 }?.let { picked ->
+        val offersThere = connected && picked.asksThere
+        // Who only makes room on the phone may want the old years kept there, and once gone they don't come back.
+        var there by retain(picked) { mutableStateOf(picked.time != RecordTime.OLDER_90D) }
         OmbSheet(onDismiss = { asked = null }) {
             val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
             SheetHead(
                 counted(R.plurals.traxk_delete_question, picked.count.all),
-                stringResource(if (picked.kind == RecordKind.OMRON) R.string.omron_delete_warning else R.string.traxk_delete_confirm_warning),
+                stringResource(
+                    when {
+                        picked.kind == RecordKind.OMRON -> R.string.omron_delete_warning
+                        offersThere -> R.string.traxk_delete_choice_warning
+                        else -> R.string.traxk_delete_confirm_warning
+                    },
+                ),
                 if (picked.count.cpap > 0) stringResource(R.string.cpap_with_sleep_deleted) else null,
                 about = chosen.joinToString("\u00A0· "),
             )
+            if (offersThere) RowGroup {
+                row {
+                    SwitchListRow(
+                        stringResource(R.string.traxk_delete_there),
+                        stringResource(if (there) R.string.traxk_delete_there_on else R.string.traxk_delete_there_off),
+                        checked = there,
+                    ) { there = it }
+                }
+            }
             SheetFoot(
-                stringResource(R.string.traxk_delete_confirm_button),
+                stringResource(if (offersThere && there) R.string.traxk_delete_both_button else R.string.traxk_delete_confirm_button),
                 {
                     asked = null
-                    health.deleteRecords(picked.kind, picked.time)
+                    health.deleteRecords(picked.kind, picked.time, there = offersThere && there)
                 },
                 erases = true,
             ) { Cancel { asked = null } }

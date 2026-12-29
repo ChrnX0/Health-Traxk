@@ -27,6 +27,7 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/exercise_muscles.json"))
         // Nor how hard each of them was to the user.
         assertTrue(AppBackup.covered("files/felt_effort.json"))
+        assertTrue(AppBackup.covered("files/typed_body.json"))
         // Nor how long they rest after a set of each exercise.
         assertTrue(AppBackup.covered("files/rest_times.json"))
         // Nor how many repetitions they go for in each.

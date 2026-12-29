@@ -27,7 +27,15 @@ public data class Known(
 public data class Newest(val at: Long, val day: Long, val value: Double, val app: String? = null)
 
 /** How the days of the last four weeks lie above (or, negative, below) those of the four before: [by], with its margin. */
-public data class Change(val kind: NumberKind, val source: String?, val answer: Habits.Answer, val by: Estimate, val noticeable: Double) {
+public data class Change(
+    val kind: NumberKind,
+    val source: String?,
+    val answer: Habits.Answer,
+    val by: Estimate,
+    val noticeable: Double,
+    /** Whether it is the difference between nights as long, and not the one between the averages: shorter nights have less of every stage. */
+    val forLength: Boolean = false,
+) {
     /** How large it is beside the smallest one worth a word. */
     val weight: Double get() = abs(by.value) / noticeable
 
@@ -37,7 +45,7 @@ public data class Change(val kind: NumberKind, val source: String?, val answer: 
     public companion object {
         /** As the account of the nights has it, which the page of the sleep shows. */
         public fun of(difference: Habits.Difference): Change =
-            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.measure.noticeable)
+            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.measure.noticeable, difference.measure.byLength)
 
         /** As the page of the scale has it: within what water alone can change, or an error of the scale, nobody can tell. */
         public fun ofWeight(change: ScaleTrend.Change, source: String?): Change = ofScale(HealthNumbers.WEIGHT, source, change, ScaleTrend.weightMargin(change), ScaleTrend.weightChanged(change))
@@ -75,7 +83,7 @@ public sealed interface Urgent {
     }
 
     public companion object {
-        /** From here on an adult has a fever (https://www.msdmanuals.com/pt/casa/fatos-r%C3%A1pidos-infec%C3%A7%C3%B5es/biologia-das-doen%C3%A7as-infecciosas/febre-em-adultos). */
+        /** From here on it is a fever in the armpit, where most people of Brazil take it (UFRJ, https://ippmg.ufrj.br/wp-content/uploads/2023/02/POP_56_-_Verificacao_da_temperatura_corporea.pdf). */
         public const val FEVER: Double = 37.8
 
         /** Below this a glucose needs sugar at once, and above the other it is far too high whatever was eaten (American Diabetes Association 2026, https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/). */
@@ -170,19 +178,33 @@ public data class AreaView(
         MISSING,
     }
 
-    /** The number to show for the area: the one that the first reason is about or, without any, the one that speaks for it. */
+    /** The reason that tells the area at first sight, where one does: a limit that decides nothing, or that nobody can tell of yet, doesn't. */
+    val foremost: Reason? get() = reasons.firstOrNull { it !is Reason.Limit || it.standing.decides && it.standing.place != Place.UNKNOWN }
+
+    /**
+     * The number to show for the area: the one that [foremost] is about or, without any, the one that speaks for it. Null where there is none that says the same:
+     * the weeks of the time asleep tell nothing beside a fever.
+     */
     val lead: NumberView? get() {
-        val key = when (val first = reasons.firstOrNull()) {
+        val key = when (val first = foremost) {
+            null -> return numbers.firstOrNull()
             is Reason.Changed -> first.change.kind.key
             is Reason.Limit -> when (first.standing) {
+                is Standing.Sleep -> "sleep"
                 is Standing.Activity, is Standing.Strength -> "active"
+                is Standing.Pressure -> "systolic"
                 is Standing.Cpap -> "cpap_use"
-                // Of the number that speaks for the area anyway.
-                is Standing.Sleep, is Standing.RestingHr, is Standing.Oxygen, is Standing.Pressure -> null
+                is Standing.RestingHr -> "resting_hr"
+                is Standing.Oxygen -> "spo2"
             }
-            is Reason.Now, null -> null
+            is Reason.Now -> when (first.urgent) {
+                is Urgent.Night -> null
+                is Urgent.Pressure -> "systolic"
+                is Urgent.Fever -> "body_temp"
+                is Urgent.Glucose -> "glucose"
+            }
         }
-        return numbers.firstOrNull { it.kind.key == key } ?: numbers.firstOrNull()
+        return numbers.firstOrNull { it.kind.key == key }
     }
 }
 
@@ -198,7 +220,7 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
         /** Nothing was measured in four weeks. */
         NOTHING,
 
-        /** Something was, but too little to say anything of it. */
+        /** Something was, but of most of it too little to say anything. */
         LEARNING,
 
         /** Nothing needs attention. */
@@ -212,13 +234,19 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
     val headline: Headline get() = when {
         known.isEmpty() -> Headline.NOTHING
         known.any { it.state == AreaView.State.ATTENTION } -> Headline.ATTENTION
-        known.all { it.state == AreaView.State.LEARNING } -> Headline.LEARNING
+        2 * known.count { it.state == AreaView.State.LEARNING } > known.size -> Headline.LEARNING
         else -> Headline.CALM
     }
 
-    /** Every number that could be held against the four weeks before, those that changed first and the furthest of them before all others. */
-    val changes: List<Change> get() = areas.flatMap { it.numbers }.mapNotNull { it.change }
-        .sortedWith(compareByDescending<Change> { it.told }.thenByDescending { it.weight })
+    /**
+     * Every number that could be held against the four weeks before. Those that changed come first, area by area: that of the furthest change before the others
+     * and, in it, the number that speaks for it before those that say nearly the same. The others stay as the areas have them.
+     */
+    val changes: List<Change> get() {
+        val compared = areas.map { area -> area.numbers.mapNotNull { it.change } }
+        val told = compared.map { of -> of.filter { it.told } }.filter { it.isNotEmpty() }
+        return told.sortedByDescending { of -> of.maxOf { it.weight } }.flatten() + compared.flatten().filterNot { it.told }
+    }
 
     /** Every number held against something published. */
     val standings: List<Standing> get() = areas.flatMap { it.reasons }.mapNotNull { (it as? Reason.Limit)?.standing }
@@ -310,7 +338,8 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
         }
 
         private fun area(today: Long, area: HealthArea, numbers: List<NumberView>, limits: List<Standing>, urgent: List<Urgent>, old: List<Known>): AreaView {
-            val changed = numbers.mapNotNull { it.change }.filter { it.told }.sortedByDescending { it.weight }
+            // As the numbers are, the one that speaks for the area first: a distance goes as the steps go, and which of them went further is only chance.
+            val changed = numbers.mapNotNull { it.change }.filter { it.told }
             fun of(vararg places: Place) = limits.filter { !it.asks && it.place in places }.map(Reason::Limit)
             val reasons = urgent.map(Reason::Now) + limits.filter { it.asks }.map(Reason::Limit) + changed.map(Reason::Changed) +
                 of(Place.MET) + of(Place.CLOSE) + of(Place.MISSED) + of(Place.UNKNOWN)

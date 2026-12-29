@@ -360,7 +360,8 @@ class WeightTrendTest : RealWeight() {
     @Test
     fun `before the first weighing the page says how to do it`() {
         page()
-        assertEquals(listOf("Nenhuma medida ainda", "Como se pesar"), between("Nenhuma medida ainda", "Peso"))
+        val from = "Elas vêm da balança Omron pareada em Controle, ou de outro app pela Conexão Saúde."
+        assertEquals(listOf("Nenhuma medida ainda", from, "Como se pesar"), between("Nenhuma medida ainda", "Peso"))
         tap("Como se pesar")
         assertSees("marca-passo")
     }

@@ -204,7 +204,7 @@
     <string name="traxk_delete_body">Escolha o que apagar deste celular e de quando.</string>
     <string name="traxk_delete_cat_sleep">Sono</string>
     <string name="traxk_delete_cat_workouts">Treinos</string>
-    <string name="traxk_delete_cat_omron">Balança e pressão</string>
+    <string name="traxk_delete_cat_omron">Peso, altura e pressão</string>
     <string name="traxk_delete_cat_diary">Diário matinal</string>
     <string name="traxk_delete_cat_conn">Histórico de conexão</string>
     <string name="traxk_delete_range_7d">Últimos 7\u00A0dias</string>
@@ -219,6 +219,11 @@
     <string name="traxk_delete_none">Nenhum registro para apagar nesta escolha.</string>
     <string name="traxk_delete_confirm_warning">Só o que está neste celular é apagado, e não dá para desfazer. O que já foi enviado à Conexão Saúde ou ao backup do Google Drive precisa ser apagado lá.</string>
     <string name="traxk_delete_confirm_button">Apagar deste celular</string>
+    <string name="traxk_delete_choice_warning">O que for apagado não volta. O que já foi ao backup do Google Drive precisa ser apagado lá.</string>
+    <string name="traxk_delete_there">Apagar também da Conexão Saúde</string>
+    <string name="traxk_delete_there_on">O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.</string>
+    <string name="traxk_delete_there_off">O que este app já enviou continua lá</string>
+    <string name="traxk_delete_both_button">Apagar dos dois lugares</string>
     <string name="traxk_delete_done_count">Registros apagados: %1$,d.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
@@ -400,7 +405,8 @@
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outros avisos (tipo %1$d)</string>
     <string name="vib_yours">Suas vibrações</string>
-    <string name="vib_none">Nenhuma ainda. Crie um ritmo e use no aviso que quiser.</string>
+    <string name="vib_none">Nenhuma vibração sua</string>
+    <string name="vib_none_sub">Crie um ritmo e use no aviso que quiser.</string>
     <string name="vib_unused">Nenhum aviso usa</string>
     <string name="vib_only_phone">Só no celular</string>
     <string name="vib_group_band">Da própria pulseira</string>
@@ -475,7 +481,7 @@
     <string name="phone_use_sub">A pulseira pergunta se você está usando o celular na cama, para não contar isso como sono. O app conta a ela só duas coisas: se a tela está desbloqueada e se o celular se mexe.</string>
     <string name="set_hr_irregular">Verificar ritmo irregular</string>
     <string name="set_hr_irregular_sub">Quem verifica é a pulseira. Não é um diagnóstico.</string>
-    <string name="set_spo2_frequency">Frequência</string>
+    <string name="set_spo2_frequency">Intervalo entre medições</string>
     <string name="set_stand_pause">Pausar os lembretes</string>
     <string name="set_stand_pause_sub">Todos os dias entre estes horários, por pelo menos uma hora</string>
     <string name="band_shots_section">Capturas de tela</string>
@@ -780,8 +786,8 @@
     <string name="traxk_patterns_wake">Despertar</string>
     <string name="traxk_patterns_later">%1$s: %2$s mais tarde</string>
     <string name="traxk_patterns_earlier">%1$s: %2$s mais cedo</string>
-    <string name="traxk_patterns_more">%1$s: %2$s a mais</string>
-    <string name="traxk_patterns_less">%1$s: %2$s a menos</string>
+    <string name="traxk_patterns_more">%1$s: %2$s a\u00A0mais</string>
+    <string name="traxk_patterns_less">%1$s: %2$s a\u00A0menos</string>
     <string name="traxk_patterns_from_to">de %1$s para %2$s</string>
     <string name="traxk_contrast">Alto contraste</string>
     <string name="traxk_contrast_sub">Texto e cores mais fortes, no claro e no escuro</string>
@@ -800,12 +806,12 @@
     <string name="traxk_mark_hidden_body">Eles não contam em nenhum lugar do app. Traga de volta o que tiver ocultado por engano.</string>
     <string name="traxk_mark_restore">Trazer de volta</string>
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
-    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há nota.</string>
+    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há pontuação.</string>
     <string name="traxk_ready_hrv">VFC da noite</string>
-    <string name="traxk_ready_sleep">Pontuação do sono</string>
+    <string name="traxk_ready_sleep">Horas de sono</string>
     <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
-    <string name="traxk_ready_weight">%1$d%% da nota com os ajustes atuais</string>
+    <string name="traxk_ready_weight">%1$d%% da pontuação com os ajustes atuais</string>
     <string name="traxk_ready_out">Fora da conta</string>
     <string name="traxk_alert_channel">Alertas pessoais</string>
     <string name="traxk_alert_title">Alertas pessoais</string>
@@ -1166,6 +1172,11 @@
         <item quantity="one">%1$,d\u00A0dia</item>
         <item quantity="many">%1$,d\u00A0dias</item>
         <item quantity="other">%1$,d\u00A0dias</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%1$,d\u00A0semana</item>
+        <item quantity="many">%1$,d\u00A0semanas</item>
+        <item quantity="other">%1$,d\u00A0semanas</item>
     </plurals>
     <plurals name="count_files">
         <item quantity="one">%1$,d\u00A0arquivo</item>

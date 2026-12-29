@@ -1,11 +1,9 @@
 package club.touchtech.openmemeband.ui
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -22,30 +20,14 @@ import org.junit.Test
 class EmptyPagesTest : RealApp() {
     private val today = LocalDate.now()
 
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
-
-    /** What is wrong with the card that says [title] on the page in front. */
-    private fun wrong(title: String): String? {
-        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) }.sortedBy { it.boundsInRoot.top }
-        val head = texts.firstOrNull { words(it) == title } ?: return "nothing says '$title': ${texts.map(::words)}"
-        val dp = head.layoutInfo.density.density
-        val left = head.boundsInRoot.left / dp
-        val body = texts.firstOrNull { it.boundsInRoot.top >= head.boundsInRoot.bottom && it.boundsInRoot.left == head.boundsInRoot.left } ?: return "nothing under '$title'"
-        val gap = (body.boundsInRoot.top - head.boundsInRoot.bottom) / dp
-        return listOfNotNull(
-            "it begins at $left dp".takeIf { left != 32f },
-            "the title is of ${head.laid().layoutInput.style.fontSize}".takeIf { head.laid().layoutInput.style.fontSize != 16.sp },
-            "the text '${words(body).take(40)}' is of ${body.laid().layoutInput.style.fontSize}".takeIf { body.laid().layoutInput.style.fontSize != 15.sp },
-            "the text '${words(body).take(40)}' stands $gap dp under it".takeIf { gap != 6f },
-        ).ifEmpty { null }?.joinToString(", ", "'$title': ")
-    }
-
     @Test
     fun `every page says in one way that it has nothing to show`() {
         open()
         val places = listOf(
             Tab.TRENDS to "Sem registros neste período",
+            Tab.HEALTH to "Sem dados nas últimas 4 semanas",
             Tab.WORKOUTS to "Sem treinos",
+            Route.HealthArea(HealthArea.HEART) to "Sem dados nas últimas 4 semanas",
             Route.MetricDetail(Metric.HEART_RATE, today) to "Sem registros neste dia",
             Route.LightMovement(today) to "Sem registros neste dia",
             Route.ActiveMinutes(today) to "Sem registros nesta semana",
@@ -58,13 +40,63 @@ class EmptyPagesTest : RealApp() {
             Route.SettingsSub(SettingsPage.WRIST_RECORDS) to "Ainda não há recorde para enviar",
             Route.Discoveries to "Sem noites ainda",
             Route.Automations to "Nenhuma regra ainda",
+            Route.NightRecordings to "Nenhuma noite por enquanto",
+            Route.OtherAppMetric("pressure") to "Nenhuma medida ainda",
+            Route.OtherAppMetric("weight") to "Nenhuma medida ainda",
         )
         val found = places.mapNotNull { (place, title) ->
             if (place is Route) go(place) else go(place as Tab)
             settle(600)
-            wrong(title)?.let { "$place: $it" }
+            emptyCard(title)?.let { "$place: $it" }
         }
         assertEquals("", found.joinToString("\n"))
+    }
+
+    /** A Band 10 doesn't offer them to the app, so nobody saw this on one. */
+    @Test
+    fun `a band that takes contacts to call for help says in the same way that it has none`() {
+        open()
+        val band = SimulatedBand(app)
+        try {
+            band.connect(model = SimulatedBand.ANOTHER)
+            go(Route.SosContacts)
+            assertSees("Nenhum contato de emergência")
+            assertEquals(null, emptyCard("Nenhum contato de emergência"))
+        } finally {
+            band.disconnect()
+        }
+    }
+
+    /** Each said it in a small text on the page itself, and most of them nothing of what brings one. */
+    @Test
+    fun `so do the lists that the band keeps, and that of the latest changes`() {
+        open()
+        app.features.settingMemory.clearChanges()
+        val band = SimulatedBand(app)
+        band.alarms.clear()
+        band.tasks.clear()
+        band.clocks.clear()
+        try {
+            band.connect()
+            val lists = listOf(
+                Route.Alarms to "Nenhum alarme na pulseira",
+                Route.Tasks to "Nenhuma tarefa na pulseira",
+                Route.WorldClocks to "Nenhum relógio mundial",
+                Route.FacesApps to "Nenhum app instalado",
+                Route.Vibrations to "Nenhuma vibração sua",
+                Route.TraxkBand to "Nenhuma nota de humor ainda",
+                Route.ControlHistory to "Nenhuma mudança ainda",
+            )
+            val found = lists.mapNotNull { (page, title) ->
+                go(page)
+                await { sees("Nenhum") }
+                settle(600)
+                emptyCard(title)?.let { "$page: $it" }
+            }
+            assertEquals("", found.joinToString("\n"))
+        } finally {
+            band.disconnect()
+        }
     }
 
     @Test
@@ -74,6 +106,6 @@ class EmptyPagesTest : RealApp() {
         open()
         go(Route.OtherAppMetric("bmr"))
         assertSees("O registro mais recente é de")
-        assertEquals(null, wrong("Nada gravado neste período"))
+        assertEquals(null, emptyCard("Nada gravado neste período"))
     }
 }

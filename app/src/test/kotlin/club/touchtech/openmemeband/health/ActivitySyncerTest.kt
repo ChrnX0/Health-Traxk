@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.BandOccurrence
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.BandWorkout
@@ -404,6 +405,43 @@ class ActivitySyncerTest {
         assertFalse(syncer.status.value.interrupted)
     }
 
+    /** A Band 10 has sent today's details once more as they were acknowledged. If that were its answer to each one, the two would never stop. */
+    @Test
+    fun `a file that comes again as soon as it is acknowledged isn't acknowledged for ever`() = runTest {
+        val details = BandFiles.details(mapOf(1_795_212_600L to BandMinute(steps = 12)))
+        val summary = file(5_000)
+        val news = BandFiles.details(mapOf(1_795_212_600L to BandMinute(steps = 12), 1_795_212_660L to BandMinute(steps = 7)))
+        today = listOf(details)
+        start()
+        var most = 100
+        var again = details
+        link.onSend = { sent ->
+            if (FakeBandLink.commandOf(sent) == "8/5" && most-- > 0) {
+                link.activity.tryEmit(BandEvent.ActivityFileReceived(if (sent.contentEquals(ActivitySync.ack(summary.id))) again else summary))
+            }
+            answer(sent)
+        }
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals("one that was asked for, and one that came with it", listOf(1, 1), listOf(acked(details), acked(summary)))
+
+        // With something new in it the band has to hear that it is here.
+        again = news
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(news))
+        runCurrent()
+        assertEquals(2, acked(news))
+        assertEquals(2, store.counts("minutes").values.single())
+
+        // Listed again, it is asked for, and the band is waiting for the answer.
+        most = 0
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(3, acked(details))
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(summary))
+        runCurrent()
+        assertEquals("the band sends it anew, after another pass", 2, acked(summary))
+    }
+
     /** A Band 10 does it with a night, once its wearer is up. */
     @Test
     fun `a file that the band hands over by itself is taken in at once`() = runTest {
@@ -506,9 +544,23 @@ class ActivitySyncerTest {
         link.onSend = {}
         syncer.sync(background = false)
         advanceTimeBy(40_002)
-        assertEquals(listOf("8/1", "8/2"), link.commands)
+        assertEquals("each asked for twice", listOf("8/1", "8/1", "8/2", "8/2"), link.commands)
         assertTrue(syncer.status.value.interrupted)
         assertFalse(syncer.status.value.running)
+    }
+
+    /** Someone who is looking has the band asked as soon as it logs in, when it has much else to say. */
+    @Test
+    fun `a list that doesn't come is asked for once more`() = runTest {
+        today = listOf(file(3_000))
+        earlier = listOf(file(1_000))
+        start()
+        val missed = mutableSetOf("8/1", "8/2")
+        link.onSend = { if (!missed.remove(FakeBandLink.commandOf(it))) answer(it) }
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertEquals("2 of 2 files", syncer.status.value.lastResult)
+        assertEquals(listOf("8/1", "8/1", "8/2", "8/2", "8/3", "8/5", "8/3", "8/5"), link.commands)
     }
 
     @Test
@@ -522,6 +574,23 @@ class ActivitySyncerTest {
         runCurrent()
         assertFalse("too soon", syncer.sync(background = true, minGapMillis = 60_000))
         assertTrue(syncer.sync(background = false))
+    }
+
+    /** The band can be back in the same second. */
+    @Test
+    fun `a sync that was cut short isn't one that has just been`() = runTest {
+        earlier = listOf(file(1_000))
+        mute += earlier[0].id
+        start()
+        assertTrue(syncer.sync(background = false, minGapMillis = 60_000))
+        runCurrent()
+        syncer.onDisconnected()
+        syncer.awaitInterruptedSync()
+        mute.clear()
+        assertTrue("the band is back, and its files wait", syncer.sync(background = false, minGapMillis = 60_000))
+        runCurrent()
+        assertEquals("1 of 1 files", syncer.status.value.lastResult)
+        assertFalse("too soon", syncer.sync(background = false, minGapMillis = 60_000))
     }
 
     @Test
@@ -710,5 +779,60 @@ class ActivitySyncerTest {
         syncer.sync(background = false)
         runCurrent()
         assertEquals(1, said.size)
+    }
+
+    /** How many minutes there are, and their steps. */
+    private fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
+
+    /** Three days of the band are here, and then a page of their minutes is damaged. Gives back what there was before. */
+    private suspend fun TestScope.damaged(): Pair<Int, Int> {
+        val first = 1_795_212_600L
+        earlier = List(3) { day ->
+            BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62, light = 40) })
+        }
+        start()
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        // The band keeps nothing of what the phone has: a next sync brings none of it.
+        earlier = emptyList()
+        val whole = minutes()
+        LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
+        assertTrue(runCatching { minutes() }.isFailure)
+        val told = store.changes.value
+        assertTrue("nothing was on that page", minutes().first < whole.first)
+        assertTrue("an open page goes on with what is no longer here", store.changes.value > told)
+        return whole
+    }
+
+    @Test
+    fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
+        val whole = damaged()
+        val told = store.changes.value
+        var meanwhile: DamagedHistory.State? = null
+        syncer.onLight = { meanwhile = store.damaged.state.value }
+        runCurrent()
+        assertEquals("for the user it is all one", DamagedHistory.State.MENDING, meanwhile)
+        assertEquals(whole, minutes())
+        assertTrue("the screens go on without it", store.changes.value > told)
+        assertEquals(DamagedHistory.State.SOME_LOST, store.damaged.state.value)
+        assertEquals("once is enough", false, store.damaged.reread)
+    }
+
+    @Test
+    fun `where that isn't possible yet, the next sync tries again`() = runTest { triedAgain("INSERT ON minutes") }
+
+    @Test
+    fun `where it can't even begin, the next sync tries again too`() = runTest { triedAgain("UPDATE ON raw_files") }
+
+    private suspend fun TestScope.triedAgain(impossible: String) {
+        val whole = damaged()
+        store.writableDatabase.execSQL("CREATE TRIGGER no_room BEFORE $impossible BEGIN SELECT RAISE(ABORT, 'no room'); END")
+        runCurrent()
+        assertTrue("it was possible", minutes().first < whole.first)
+        store.writableDatabase.execSQL("DROP TRIGGER no_room")
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(whole, minutes())
+        assertEquals("once is enough", false, store.damaged.reread)
     }
 }

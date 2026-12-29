@@ -176,7 +176,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
         if (r.days.any { it != null }) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
         Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
-        Meta(readinessReason(score.reason), c.text)
+        Meta(readinessReason(r.latest), c.text)
         Meta(stringResource(R.string.trends_readiness_note), c.textSecondary)
     }
 }

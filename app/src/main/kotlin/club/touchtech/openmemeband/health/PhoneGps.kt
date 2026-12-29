@@ -173,6 +173,12 @@ class PhoneGps(
     /** Whether the link was lost after that, and the band came back with one going. Its end and the start of another one may have been missed. */
     private var wasCut = false
 
+    /** Whether it goes on only as far as anyone knows: the band is back and has said nothing of it yet. */
+    private var assumed = false
+
+    /** Whether the link was lost during this workout, and the band is yet to say what became of it. */
+    val unsure: Boolean @Synchronized get() = _state.value.let { it.lostAt != null || it.running && assumed }
+
     /** The start of a file that reached up to the moment it came. If the band lists files that still grow, it is of the workout that goes on. */
     private var growing: Long? = null
     private var counts = Counts()
@@ -302,9 +308,10 @@ class PhoneGps(
     @Synchronized
     private fun settle(file: HealthStore.Workout?, reconnected: Boolean) {
         val s = _state.value
+        val heardOf = s.running && !assumed
         when {
-            file != null && s.running && goesOnDespite(file) -> Unit
-            file != null && s.running && goingAfter(file) -> anotherGoesOn()
+            file != null && heardOf && goesOnDespite(file) -> Unit
+            file != null && heardOf && goingAfter(file) -> anotherGoesOn()
             file != null -> {
                 if (s.running || s.lostAt != null) {
                     LogBook.i("Workout: its file is here, so it is over")
@@ -319,7 +326,10 @@ class PhoneGps(
                 if (rise > 0 && kcal > 0) lastWorkout.edit().putInt("ratio", rise * 100 / kcal).apply()
                 startedOn = null
             }
-            reconnected && s.lostAt != null && (!heardStats || s.pausedAt != null) -> goOn { it }
+            reconnected && s.lostAt != null && (!heardStats || s.pausedAt != null) -> {
+                goOn { it }
+                assumed = true
+            }
         }
     }
 
@@ -362,6 +372,7 @@ class PhoneGps(
     private fun goOn(change: (State) -> State) {
         if (cutAt != null) wasCut = true
         cutAt = null
+        assumed = false
         onGoesOn()
         lostTimer?.cancel()
         lastStats = SystemClock.elapsedRealtime()
@@ -397,6 +408,7 @@ class PhoneGps(
                 if (!connection.isReady || overAt != null) return
                 val now = SystemClock.elapsedRealtime()
                 lastStats = now
+                assumed = false
                 // It began while the link or the app was down, and the band won't say so again.
                 val unheard = cutAt == null && !_state.value.running
                 if (unheard) _state.update { State(active = it.active, sport = question?.sport, fixes = it.fixes, note = it.note) }
@@ -465,6 +477,7 @@ class PhoneGps(
         // A link lost before that cut another one.
         cutAt = null
         wasCut = false
+        assumed = false
     }
 
     private fun newSession(sport: Int?, from: LiveSession.Saved? = null, whole: Boolean = true) {
@@ -619,6 +632,7 @@ class PhoneGps(
 
     private fun onStatus(m: WorkoutMessage.Status) {
         LogBook.i("Workout: status ${m.status} (sport ${m.sport}, ${m.fileIds.size} files)")
+        assumed = false
         when (m.status) {
             0 -> {
                 val asked = question
@@ -726,6 +740,7 @@ class PhoneGps(
         if (known() && before != null && before != sport) missedEnd("another one is going")
         joinUnheard(sport)
         if (stillCut()) goOn { it }
+        assumed = false
         begun = true
         _state.update { it.copy(sport = sport) }
         saidAt = SystemClock.elapsedRealtime()

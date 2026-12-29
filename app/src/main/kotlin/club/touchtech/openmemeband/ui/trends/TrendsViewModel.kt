@@ -324,7 +324,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val loads = ReadinessCalc.dailyLoads(store, zone)
         // Read once, so the recovery and the HRV of a page tell of the same nights.
         val history = DiscoveryHistory.read(getApplication(), store, lead.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
-        val readiness = ReadinessCalc.days(store, lead + days.filter { !it.isAfter(today) }, zone, loads, sleepScores = scores, history = history)
+        val readiness = ReadinessCalc.days(store, lead + days.filter { !it.isAfter(today) }, zone, loads, history = history)
         val training = training(days, summaries, to, zone)
             .copy(hrv = hrv(days, history), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
         return TrendPage(
