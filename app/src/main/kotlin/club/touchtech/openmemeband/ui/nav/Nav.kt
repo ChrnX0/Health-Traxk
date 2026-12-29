@@ -116,6 +116,17 @@ sealed interface Route : Serializable {
     /** The VO₂ max of the workouts, how it stands for the person's age, and the estimate at rest. */
     data object Vo2Max : Route
 
+    /** The tests of the body that need nothing but the phone and the band, and how the last ones went. */
+    data object HomeTests : Route
+
+    /** Standing on one leg: how it went so far. */
+    data object BalanceTest : Route
+    data object BalanceTry : Route
+
+    /** The walk of six minutes: how it went so far, and the one that is about to begin or under way. */
+    data object WalkTest : Route
+    data object WalkRun : Route
+
     /** The training of each week: of the one [sport], by its name in `Sports`, or of all. */
     data class TrainingWeeks(val sport: String? = null) : Route
 

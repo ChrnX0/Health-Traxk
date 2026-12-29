@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
+    <!-- The language that a voice has to read these in. -->
+    <string name="home_walk_voice_language">en-US</string>
+    <string name="home_walk_say_soon">The walk begins in 10\u00A0seconds. Put your phone away and wait for the signal.</string>
+    <string name="home_walk_say_soon_course">The walk begins in 10\u00A0seconds. Stand at the start of the course.</string>
+    <string name="home_walk_say_go">Start walking.</string>
+    <string name="home_walk_say_five">You are doing well. You have 5\u00A0minutes to go.</string>
+    <string name="home_walk_say_four">Keep up the good work. You have 4\u00A0minutes to go.</string>
+    <string name="home_walk_say_half">You are doing well. You are halfway.</string>
+    <string name="home_walk_say_two">Keep up the good work. You have only 2\u00A0minutes left.</string>
+    <string name="home_walk_say_one">You are doing well. You have only 1\u00A0minute to go.</string>
+    <string name="home_walk_say_go_on">Please resume walking whenever you feel able.</string>
+    <string name="home_walk_say_stop">Please stop where you are.</string>
+    <string name="home_walk_say_stop_stand">Please stop where you are. Stand still for 1\u00A0minute.</string>
+    <string name="home_walk_say_done">Done. You walked %1$d\u00A0metres.</string>
+    <string name="home_walk_say_unmeasured">Done. The satellite signal failed, so the distance could not be measured.</string>
+    <string name="home_walk_say_untapped">Done. No tap was counted, so the distance could not be measured.</string>
+
+    <!-- The walk in Android's notifications, for whoever takes the phone out of the pocket. -->
+    <string name="home_tests_channel">Home tests</string>
+    <string name="home_walk_notice">6-minute walk</string>
+    <string name="home_walk_notice_short">Walk</string>
+    <string name="home_walk_notice_ready">Get ready</string>
+    <string name="home_walk_notice_ready_text">Wait for the signal to start walking</string>
+    <string name="home_walk_notice_ready_short">Wait for the signal</string>
+    <string name="home_walk_notice_ready_shortest">Wait</string>
+    <string name="home_walk_notice_still">Stand still</string>
+    <string name="home_walk_notice_still_short">Stand still</string>
+    <!-- Under the time that is left, beside other numbers: at most 10 letters. -->
+    <string name="home_walk_notice_left">left</string>
+    <string name="home_walk_notice_metres">metres</string>
+    <string name="home_walk_notice_metres_value">%1$,d\u00A0m</string>
+    <string name="home_walk_notice_metres_none">—\u00A0m</string>
+    <string name="home_walk_notice_done">You walked %1$,d\u00A0metres</string>
+    <string name="home_walk_notice_done_short">%1$,d\u00A0metres</string>
+    <string name="home_walk_notice_done_text">Tap to see how that compares with people like you.</string>
+    <string name="home_walk_notice_unmeasured">Distance not measured</string>
+    <string name="home_walk_notice_unmeasured_short">No distance</string>
+    <string name="home_walk_notice_unmeasured_text">Tap to try again. The satellite signal failed during the walk.</string>
+    <string name="home_walk_notice_not_kept">Walk not saved</string>
+    <string name="home_walk_notice_not_kept_short">Not saved</string>
+    <string name="home_walk_notice_not_kept_text">Free up some space on the phone. You walked %1$,d\u00A0metres.</string>
+</resources>

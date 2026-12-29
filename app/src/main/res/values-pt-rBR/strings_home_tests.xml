@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dito em voz alta a quem caminha por seis minutos. As frases dos minutos são as do próprio teste (Holland e outros, 2014). -->
+    <!-- A língua em que uma voz tem de ler estas frases. -->
+    <string name="home_walk_voice_language">pt-BR</string>
+    <string name="home_walk_say_soon">A caminhada começa em 10\u00A0segundos. Guarde o celular e espere o aviso.</string>
+    <string name="home_walk_say_soon_course">A caminhada começa em 10\u00A0segundos. Fique no começo do percurso.</string>
+    <string name="home_walk_say_go">Comece a andar.</string>
+    <string name="home_walk_say_five">Você está indo bem. Faltam 5\u00A0minutos.</string>
+    <string name="home_walk_say_four">Continue assim. Faltam 4\u00A0minutos.</string>
+    <string name="home_walk_say_half">Você está indo bem. Já está na metade.</string>
+    <string name="home_walk_say_two">Continue assim. Faltam só 2\u00A0minutos.</string>
+    <string name="home_walk_say_one">Você está indo bem. Falta só 1\u00A0minuto.</string>
+    <string name="home_walk_say_go_on">Volte a andar assim que conseguir.</string>
+    <string name="home_walk_say_stop">Pare onde está.</string>
+    <string name="home_walk_say_stop_stand">Pare onde está. Fique em pé, sem andar, por 1\u00A0minuto.</string>
+    <string name="home_walk_say_done">Pronto. Você andou %1$d\u00A0metros.</string>
+    <string name="home_walk_say_unmeasured">Pronto. O sinal de satélite falhou e não deu para medir a distância.</string>
+    <string name="home_walk_say_untapped">Pronto. Nenhum toque foi contado e não deu para medir a distância.</string>
+
+    <!-- A caminhada nas notificações do Android, para quem tira o celular do bolso. -->
+    <string name="home_tests_channel">Testes em casa</string>
+    <string name="home_walk_notice">Caminhada de 6 minutos</string>
+    <string name="home_walk_notice_short">Caminhada</string>
+    <string name="home_walk_notice_ready">Prepare-se</string>
+    <string name="home_walk_notice_ready_text">Espere o aviso para começar a andar</string>
+    <string name="home_walk_notice_ready_short">Espere o aviso</string>
+    <string name="home_walk_notice_ready_shortest">Espere</string>
+    <string name="home_walk_notice_still">Fique em pé, sem andar</string>
+    <string name="home_walk_notice_still_short">Fique em pé</string>
+    <!-- Embaixo do tempo que falta, ao lado de outros números: no máximo 10 letras. -->
+    <string name="home_walk_notice_left">faltam</string>
+    <string name="home_walk_notice_metres">metros</string>
+    <string name="home_walk_notice_metres_value">%1$,d\u00A0m</string>
+    <string name="home_walk_notice_metres_none">—\u00A0m</string>
+    <string name="home_walk_notice_done">Você andou %1$,d\u00A0metros</string>
+    <string name="home_walk_notice_done_short">%1$,d\u00A0metros</string>
+    <string name="home_walk_notice_done_text">Toque para comparar com pessoas como você.</string>
+    <string name="home_walk_notice_unmeasured">Distância não medida</string>
+    <string name="home_walk_notice_unmeasured_short">Sem distância</string>
+    <string name="home_walk_notice_unmeasured_text">Toque para tentar de novo. O sinal de satélite falhou na caminhada.</string>
+    <string name="home_walk_notice_not_kept">Caminhada não guardada</string>
+    <string name="home_walk_notice_not_kept_short">Não guardada</string>
+    <string name="home_walk_notice_not_kept_text">Libere espaço no celular. Você andou %1$,d\u00A0metros.</string>
+</resources>

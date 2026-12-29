@@ -29,6 +29,8 @@ object RouteRequest {
     const val DISCOVERIES = "club.touchtech.openmemeband.OPEN_DISCOVERIES"
     const val DRIVE_BACKUP = "club.touchtech.openmemeband.OPEN_DRIVE_BACKUP"
     const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
+    const val WALK_TEST = "club.touchtech.openmemeband.OPEN_WALK_TEST"
+    const val WALK_RUN = "club.touchtech.openmemeband.OPEN_WALK_RUN"
 
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
@@ -86,6 +88,8 @@ object RouteRequest {
             DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
             STRENGTH -> session(intent)?.let(Route::StrengthSession) ?: Route.StrengthLog
             PRESSURE -> Route.OtherAppMetric("pressure")
+            WALK_TEST -> Route.WalkTest
+            WALK_RUN -> Route.WalkRun
             else -> null
         }
         if (tab == null && route == null) return

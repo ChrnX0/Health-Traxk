@@ -149,10 +149,10 @@ internal class HomeWalk(
         if (!going.run.begin(ms)) return
         going.start = ms + going.run.at(ms).leftMs!!
         awake.acquire(LONGEST_MS)
-        // On a measured course the phone is in the hand, and its screen stays on.
-        if (going.lengthM == null) HomeWalkService.start(context)
-        guide.say(if (going.lengthM == null) WalkWord.SOON else WalkWord.SOON_ON_COURSE)
         publish(going, ms)
+        // On a measured course the phone is in the hand, and its screen stays on.
+        if (going.lengthM == null) HomeWalkService.start(context, state)
+        guide.say(if (going.lengthM == null) WalkWord.SOON else WalkWord.SOON_ON_COURSE)
         count(going)
     }
 

@@ -22,6 +22,7 @@ class EveryStoreTest {
         "shared_prefs/last_live_workout.xml" to "diagnostics",
         "shared_prefs/after_workout.xml" to "diagnostics",
         "shared_prefs/phone_workout_reports.xml" to "diagnostics",
+        "shared_prefs/home_walk.xml" to "diagnostics",
         "shared_prefs/calls.xml" to "a call under way",
         "shared_prefs/damaged_history.xml" to "how the history's file on this phone is laid out, and what became of a damaged one",
         "shared_prefs/find_phone.xml" to "the phone rings to be found",

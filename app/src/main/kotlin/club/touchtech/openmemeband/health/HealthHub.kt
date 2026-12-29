@@ -87,6 +87,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Hears how the heart settles once one is over. */
     private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
+
+    /** The walk of six minutes, one of the tests done at home. It is no workout: nothing of it goes into the diary of those. */
+    internal val walk = HomeWalk(context, scope, SpokenWalk(context, connection, scope)) { workoutPulse(WALK, it) }
     val importer = MiFitnessImport(context, store, scope)
     internal val routeTimes = RouteTimes(context, store)
 
@@ -122,7 +125,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     @Volatile
     private var liveWatchers = 0
 
-    /** Those following a workout that take its pulse from 8/47, with or without a screen open. */
+    /** Those following a workout, or a walk of six minutes, that take its pulse from 8/47, with or without a screen open. */
     private val pulseFor = ConcurrentHashMap.newKeySet<String>()
 
     /** The number of each band heard since the app opened, by its address. */
@@ -324,6 +327,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 gps.onPulse(stats)
                 phone.onPulse(stats)
                 after.onPulse(stats)
+                walk.onPulse(stats)
                 heard.tryEmit(stats)
                 if (liveWatchers > 0) {
                     liveHeardAt = SystemClock.elapsedRealtime()
@@ -450,7 +454,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + awaited.report() + phone.report() + after.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + awaited.report() + phone.report() + after.report() + walk.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         listOfNotNull(healthConnect.history.value?.let { "Health Connect, ${it.only ?: "whole"} history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
@@ -461,6 +465,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val WRIST = "wrist"
         const val PHONE = "phone"
         const val AFTER = "after"
+        const val WALK = "walk"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
 
         /** Out of reach for this long the band may have begun and ended a workout that it keeps. */
