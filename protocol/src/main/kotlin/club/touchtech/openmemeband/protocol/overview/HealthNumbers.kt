@@ -143,6 +143,9 @@ public object HealthNumbers {
         day("wheelchair", HealthArea.MOVEMENT, 200.0, 0.15),
 
         VO2,
+        last("walk6", HealthArea.FITNESS),
+        last("balance_open", HealthArea.FITNESS),
+        last("balance_closed", HealthArea.FITNESS),
         day("effort", HealthArea.FITNESS, null),
         day("exercise", HealthArea.FITNESS, 10.0, 0.1),
         day("speed", HealthArea.FITNESS, 0.5),

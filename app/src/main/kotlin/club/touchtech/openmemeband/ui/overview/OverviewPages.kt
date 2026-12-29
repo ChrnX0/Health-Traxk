@@ -49,6 +49,8 @@ private fun pageOf(kind: NumberKind, source: String?, typed: Boolean, day: Local
         "body_fat", "systolic", "diastolic" -> ofOthers(kind)
         "bmr" -> Route.Omron(OmronModel.SCALE)
         "vo2" -> Route.Vo2Max
+        "walk6" -> Route.WalkTest
+        "balance_open", "balance_closed" -> Route.BalanceTest
         "exercise" -> Route.TrainingWeeks()
         "mood" -> Route.TraxkBand
         "symptoms" -> Route.Symptoms
