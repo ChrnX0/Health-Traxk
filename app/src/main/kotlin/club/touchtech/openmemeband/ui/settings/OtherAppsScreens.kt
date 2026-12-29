@@ -13,6 +13,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -342,6 +343,7 @@ private fun HistoryCard(
 
 /** Each name over its value, side by side; one a line when a value is wider than its share: "121/78 mmHg", or any with large text. */
 @Composable
+@NonSkippableComposable
 internal fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val gap = 12.dp
     val name = @Composable { text: String -> Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary) }
