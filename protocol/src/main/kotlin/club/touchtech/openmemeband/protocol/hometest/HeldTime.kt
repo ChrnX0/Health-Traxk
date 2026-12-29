@@ -16,6 +16,9 @@ public class HeldTime(private val slipMs: Long = SLIP_MS) {
         public data class Over(public val ms: Long) : Now {
             /** Nobody meant this one: a touch in passing. */
             public val tooShort: Boolean get() = ms < SHORTEST_MS
+
+            /** In whole tenths. Nothing is rounded up: 60 are only those of whoever held them. */
+            public val seconds: Double get() = ms / 100 / 10.0
         }
     }
 

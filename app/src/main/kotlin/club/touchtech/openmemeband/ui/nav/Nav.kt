@@ -260,6 +260,13 @@ class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
         if (same) stack[stack.lastIndex] = route else push(route)
     }
 
+    /** The page [done], while it is on top, is left for [route], and Back doesn't bring it up again. */
+    fun giveWay(done: Route, route: Route) {
+        if (top != done) return
+        back()
+        push(route)
+    }
+
     /** Returns false when there was nothing to pop (the system should handle Back). */
     fun back(): Boolean {
         if (stack.isEmpty()) return false

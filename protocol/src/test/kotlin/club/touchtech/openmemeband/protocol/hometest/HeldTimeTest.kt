@@ -82,6 +82,10 @@ class HeldTimeTest {
     }
 
     @Test
+    fun `the time is told in tenths, and never as more than was held`() =
+        assertEquals(listOf(4.3, 23.4, 59.9, 60.0), listOf(4_300L, 23_499L, 59_999L, 60_000L).map { Over(it).seconds })
+
+    @Test
     fun `for whoever taps for another person there is no slipping`() {
         val taps = HeldTime(slipMs = 0)
         taps.press(1_000)

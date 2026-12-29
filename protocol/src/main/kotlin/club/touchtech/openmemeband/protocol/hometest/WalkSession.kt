@@ -22,7 +22,8 @@ public class WalkSession private constructor(public val walks: List<WalkDone>) {
     public val best: WalkDone get() = walks.maxBy { it.walked.metres }
 
     public companion object {
-        private const val APART_S = 3 * 3600L
+        /** A walk begun later than this after the one before it is of another session. */
+        public const val APART_S: Long = 3 * 3600L
 
         /** The newest first. */
         public fun of(walks: List<WalkDone>): List<WalkSession> = walks.inTurns(APART_S) { it.at }.map(::WalkSession)
