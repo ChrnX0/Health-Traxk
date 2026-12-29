@@ -668,3 +668,13 @@ did I drink yesterday? | tag:alcohol days @12-15
 did I drink on Saturday? | tag:alcohol days @12-12
 did I drink yesterday and today? | tag:alcohol days @12-15 & tag:alcohol days @12-16
 how many times did I drink last week? | tag:alcohol days @12-06..12-12
+
+# What is usual is that of a day
+how many steps a day are normal for me? | steps usual
+
+# The best is one of all days, and better is better than before
+what was my best HRV? | hrv best by=day
+my worst blood pressure this year | pressure worst by=day @2026-01-01..
+did I have better sleep this week? | sleep trend @12-13..
+is my HRV better? | hrv trend
+my worst blood pressure and my best night | pressure worst by=day & sleep best by=day

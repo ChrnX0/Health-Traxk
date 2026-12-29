@@ -1221,3 +1221,27 @@ bebi no sábado? | tag:alcohol days @12-12
 bebi ontem e hoje? | tag:alcohol days @12-15 & tag:alcohol days @12-16
 tomei café hoje? | tag:caffeine days @12-16
 quantos dias bebi semana passada? | tag:alcohol days @12-06..12-12
+
+# What is usual is that of a day
+quantos passos por dia são normais para mim? | steps usual
+
+# "Meu melhor sono" is the best of them all, and "meu sono está melhor" compares with before
+qual foi minha melhor VFC? | hrv best by=day
+qual foi minha pior frequência de repouso? | resting_hr worst by=day
+melhor sono do ano | sleep best by=day @2026-01-01..
+quais foram minhas 3 melhores VFC de novembro? | hrv best top=3 by=day @11
+qual o melhor e o pior sono do mês? | sleep best by=day @12-01.. & sleep worst by=day @12-01..
+minha VFC foi melhor essa semana? | hrv trend @12-13..
+tive um sono melhor essa semana? | sleep trend @12-13..
+meu sono está melhor? | sleep trend
+minha pior pressão e minha melhor noite | pressure worst by=day & sleep best by=day
+quais são minhas piores noites e meus melhores passos? | sleep worst by=day & steps best by=day
+tenho melhor sono quando treino? | sleep groups when=workouts
+estou com melhor sono? | sleep trend
+
+# What gives me better sleep, and how to have it
+o que me dá melhor sono? | sleep causes
+qual esporte me dá mais sono profundo? | deep groups when=workouts
+como dormir melhor? | sleep causes
+como ter mais energia? | energy causes
+como dormi? | sleep how

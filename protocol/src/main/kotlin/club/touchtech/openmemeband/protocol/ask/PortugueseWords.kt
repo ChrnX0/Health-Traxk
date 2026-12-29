@@ -391,7 +391,7 @@ private fun Lexicon.causing() {
     )
     say(Cue.AFFECTED_BY, "depende [(de|do|da)]; dependem [(de|do|da)]; (e|sao) (afetado|afetada|influenciado|influenciada|prejudicado|prejudicada) (por|pelo|pela|pelos|pelas); por causa (de|do|da|dos|das); por conta (de|do|da); devido (a|ao); acompanha; acompanham")
     say(Cue.RELATION, "relacao [(de|do|da|entre|com)]; relacoes; correlacao [(de|do|da|entre|com)]; ligacao [(de|do|da|entre|com)]; conexao [(entre|com)]; associacao [(entre|com)]; vinculo; tem [(a|algo|alguma coisa)] [a] ver [(com|um com o outro)]; relacionado; relacionada; relacionados; relacionadas; relacionam; andam juntos; andam juntas; cruzar; cruze; cruzamento")
-    say(Cue.MAKES, "[me] (faz|fazem|fez|fazer) [com que eu]; [me] (ajuda|ajudam|ajudou|ajudar) a; me (deixa|deixam|deixou); [me] (leva|levam) a")
+    say(Cue.MAKES, "[me] (faz|fazem|fez|fazer) [com que eu]; [me] (ajuda|ajudam|ajudou|ajudar) a; me (deixa|deixam|deixou|da|dao|deu|traz|trazem); [me] (leva|levam) a")
     say(
         Cue.WHAT_AFFECTS,
         "(quais|que|qual) [(os|as|sao os|sao as|e o)] (habitos|habito|fatores|fator|coisas|coisa|costumes|atividades); (fatores|habitos|motivos|causas) [que]; " +
@@ -441,6 +441,9 @@ private fun Lexicon.fillers() {
     say(Sense.Filler(Tense.PAST), "foi; foram; era; eram; houve; rolou; veio; vieram; aconteceu; ocorreu; ocorreram; teve; deu; ja foi; registrei; marquei; marcou; fechei; somei; totalizei")
     say("{ter}; {dar}; {fazer}; {conseguir}; {ficar}; {ir}; {jogar}; {sentir}; me {sentir}; {tirar}; {estar}; {ser}") { Sense.Filler(tense.takeIf { it == Tense.PAST }) }
 }
+
+/** What makes "melhor" the best of all of them. */
+private val BEFORE_BEST = setOf("o", "a", "os", "as", "do", "da", "dos", "das", "no", "na", "meu", "minha", "meus", "minhas", "qual", "quais", "que", "e", "ou")
 
 /** What comes before a noun, which tells "o treino" from "eu treino". */
 private val BEFORE_NOUNS = setOf(
@@ -505,18 +508,24 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
         }
         // "Quais atividades fiz", but "quais atividades melhoram meu sono".
         if (Cue.WHAT_AFFECTS in chunk && words[chunk.to - 1].word == "atividades" && words.getOrNull(chunk.to)?.word in DID) chunk.means(Cue.WHAT, Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true))
+        val prior = chunks.getOrNull(i - 1)?.takeIf { it.to == chunk.from }
+        val before = chunks.take(i).lastOrNull { !it.filler }
+        // "O que faz meu sono melhorar", "qual esporte me dá mais sono".
+        if (Cue.MAKES in chunk && chunk.filler && before != null && (Cue.WHAT_DOES in before || before.the<Sense.Sport>() == Sense.Sport(null))) chunk.means(Cue.MAKES)
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word
         val next = chunks.getOrNull(i + 1)?.let { words[it.from].word }
-        val before = chunks.take(i).lastOrNull { !it.filler }
         val after = chunks.drop(i + 1).firstOrNull { !it.filler }
         when {
             // "Está baixa" says how it is, "baixa quando durmo" what it does.
             Cue.LOW in chunk && Cue.DOWN in chunk -> chunk.means(if (last in BEING || after?.any(Cue.IF) != true && after?.the<Sense.Thing>() == null) Cue.LOW else Cue.DOWN)
-            // "O que faz meu sono melhorar".
-            Cue.MAKES in chunk && chunk.filler && before?.any(Cue.WHAT_DOES) == true -> chunk.means(Cue.MAKES)
+            // "Como dormir melhor" asks what helps, "como dormi" how it was.
+            Cue.HOW in chunk && word == "como" && next?.endsWith("r") == true && (next == "ter" || after?.the<Sense.Act>() != null) -> chunk.means(Cue.WHAT_AFFECTS, Cue.HOW)
             // "Top 10 noites" are the best of them, "top 10 dias com mais passos" those with the most.
             word == "top" -> chunk.means(if (chunks.any { it != chunk && it.any(Cue.MORE, *Cue.RANKING) }) Sense.Filler() else Cue.BETTER)
+            // "Meu melhor sono" is the best of them all, but "tive um sono melhor" compares with before.
+            chunk.any(Cue.BETTER, Cue.WORSE) && (front == null || (front.raw.lowercase() in BEFORE_BEST || prior?.values?.isNotEmpty() == true) && prior?.any(Cue.MAKES) != true) &&
+                chunks.drop(i + 1).firstOrNull { !it.filler && !it.any(Cue.AND, Cue.OR, Cue.BETTER, Cue.WORSE) }?.the<Sense.Thing>() != null -> chunk.means(Cue.OF_ALL, *chunk.senses.toTypedArray())
             // "Qual atividade gasta mais energia", but "minha atividade" is about minutes.
             word == "atividade" && last in setOf("qual", "que") -> chunk.means(Sense.Sport(null), Sense.Of(Measure.SPORTS))
             word == "energia" && chunks.any { it.the<Sense.Act>()?.verb == Verb.BURN } -> chunk.means(Sense.Thing("active_kcal"))

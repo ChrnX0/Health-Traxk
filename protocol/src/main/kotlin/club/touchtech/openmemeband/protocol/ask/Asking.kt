@@ -571,6 +571,8 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
             if (limit == null && !has(Cue.WHAT, Cue.HOW_MUCH, Cue.WHAT_TIME)) return null
             use(Cue.NORMAL)
             if (weighed) use(*Cue.JUDGING)
+            // It always is that of a day.
+            own.filter { it.the<Sense.Per>()?.grain == Grain.DAY }.forEach { it.used = true }
             // The usual time to go to bed is the average one.
             return ask(if (kind?.clock == true && limit == null) Want.AVERAGE else Want.USUAL, limit = limit)
         }

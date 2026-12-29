@@ -145,7 +145,10 @@ internal class Clauses(private val parts: Parts) {
         val asks = one.has(Cue.HOW_MUCH) && one.topics.isEmpty()
         if (one.topics.isEmpty()) {
             val from = (earlier + later).filter { clause -> !asks || clause.topics.any { it.about is About.Workouts } }.firstOrNull { it.topics.isNotEmpty() }
-            from?.topics?.first()?.chunks?.let { taken += it }
+            val topic = from?.topics?.first()
+            // "Minha pior pressão e minha melhor noite": a pressure has no nights, and the best of them is that of the sleep.
+            val asleep = one.has(*FIGURES) && one.own.any { it.unit == Measure.NIGHTS } && (topic?.about is About.Workouts || topic?.number?.let { AskNumbers[it].days == AskNumbers.Days.DAY } == true)
+            if (!asleep) topic?.chunks?.let { taken += it }
             if (from == null && one.own.none { it.unit?.ofDays == true }) (earlier + later).firstNotNullOfOrNull { clause -> clause.own.firstOrNull { it.unit?.ofDays == true } }?.let { taken += it }
         }
         if (one.all(Role.TIME).isEmpty()) take(later + earlier, Role.TIME)
