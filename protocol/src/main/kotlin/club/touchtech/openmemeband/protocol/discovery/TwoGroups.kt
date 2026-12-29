@@ -52,15 +52,12 @@ internal object TwoGroups {
     class Told(val answer: Habits.Answer, val with: Double, val without: Double, val by: Estimate)
 
     class Compared(private val scale: Scale, private val with: Double, private val apart: Double, private val chance: Double, private val free: Double, private val days: Int) {
-        /** Wallace's way from Student's curve with few days to the normal one. */
-        private val shrink = (8 * free + 1.0) / (8 * free + 3)
-
         /** How often luck alone brings days so far apart. */
-        val byLuck: Double = (apart / chance).let { t -> tails(shrink * sqrt(free * ln(1 + t * t / free))) }
+        val byLuck: Double = (apart / chance).let { t -> tails(shrink(free) * sqrt(free * ln(1 + t * t / free))) }
 
         fun told(limit: Double): Told {
             // The same way back, so that the margin leaves out "nothing" when luck does.
-            val margin = chance * sqrt(free * (exp((MARGIN / shrink).pow(2) / free) - 1))
+            val margin = margin(chance, free)
             val middle = scale.unscaled(with)
             fun by(apart: Double) = middle - scale.unscaled(with - apart)
             val by = Estimate(by(apart), by(apart - margin), by(apart + margin), days)
@@ -181,8 +178,14 @@ internal object TwoGroups {
         return (share + (1 + 3 * share) / followed.size).coerceIn(scale.carry, MOST_CARRY)
     }
 
+    /** Wallace's way from Student's curve with few days to the normal one, of which [free] are left. */
+    private fun shrink(free: Double): Double = (8 * free + 1) / (8 * free + 3)
+
+    /** How far either way 95 in 100 lie, of what is usually off by [chance], as known from days of which [free] are left. */
+    fun margin(chance: Double, free: Double): Double = chance * sqrt(free * (exp((MARGIN / shrink(free)).pow(2) / free) - 1))
+
     /** How far the sum of what each day pulls to its side usually is from none, squared, when a day has [carry] of what set the one before it apart. */
-    private fun together(pulls: Map<Long, Double>, carry: Double): Double {
+    fun together(pulls: Map<Long, Double>, carry: Double): Double {
         var carried = 0.0
         var sum = 0.0
         var last = 0L
