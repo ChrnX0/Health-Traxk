@@ -74,9 +74,9 @@ import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
-import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -289,29 +289,13 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             }
         }
         item(key = "install") {
-            AdaptiveCards(
-                { modifier ->
-                    PillButton(
-                        stringResource(R.string.band_install_face),
-                        { pickFace.launch(arrayOf("*/*")) },
-                        modifier,
-                        large = true,
-                        enabled = !working,
-                        icon = R.drawable.ic_upload_file,
-                    )
-                },
-                { modifier ->
-                    PillButton(
-                        stringResource(R.string.band_install_app),
-                        { pickApp.launch(arrayOf("*/*")) },
-                        modifier,
-                        style = PillStyle.TONAL,
-                        large = true,
-                        enabled = !working,
-                        icon = R.drawable.ic_upload_file,
-                    )
-                },
-            )
+            EvenColumns(most = 2, gap = 8.dp, stretch = true, whole = true) {
+                PillButton(stringResource(R.string.band_install_face), { pickFace.launch(arrayOf("*/*")) }, large = true, enabled = !working, icon = R.drawable.ic_upload_file)
+                PillButton(
+                    stringResource(R.string.band_install_app), { pickApp.launch(arrayOf("*/*")) }, style = PillStyle.TONAL, large = true, enabled = !working,
+                    icon = R.drawable.ic_upload_file,
+                )
+            }
         }
         // Only when the band is too low for big files.
         if ((lastBattery ?: 100) <= 20) item(key = "battery") {
