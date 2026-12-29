@@ -120,6 +120,9 @@
     <string name="movers_privacy">Names, places and events stay on this phone only. They don\'t go to the internet, to the backup or to the AI.</string>
     <string name="movers_erase">Delete what was noted</string>
     <string name="movers_erase_q">Delete the messages, app calls, music, apps and places noted so far? The calendar and the phone\'s calls stay in Android.</string>
+    <!-- In Manage and delete data -->
+    <string name="movers_delete_kind">People, apps and places</string>
+    <string name="movers_delete_warning">These are the messages, app calls, music, apps and places noted on this phone, and it can\'t be undone. The calendar and the phone\'s calls stay in Android.</string>
 
     <!-- How it works -->
     <string name="movers_how_compared">Each moment is compared with the same time on the days around it, up to 6\u00A0weeks before or after, without that thing. Days off are compared with days off, and workdays with workdays.</string>

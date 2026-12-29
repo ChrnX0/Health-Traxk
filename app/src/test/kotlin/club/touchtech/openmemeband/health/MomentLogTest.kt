@@ -220,6 +220,56 @@ class MomentLogTest {
     }
 
     @Test
+    fun `only what began in the time picked is erased`() {
+        log.message("chat", ana)
+        log.message("chat", works)
+        log.call("chat", Call(Span(now - 900, now - 600), "Ana"))
+        log.played("songs", Played(Span(now - 901, now - 600), "Marisa"))
+        val game = Used(Span(now - 499, now - 50), "game")
+        log.used(listOf(Used(Span(now - 900, now - 100), "mail"), game), again = now - 60)
+        goToWork()
+        goHome()
+        val before = log.changes.value
+
+        val picked = now - 900..now - 500
+        assertEquals(3, log.count(picked))
+        assertEquals(3, log.erase(now, picked))
+        assertEquals(0, log.count(picked))
+        assertEquals(Noted(messages = 1, calls = 0, played = 1, apps = 1, visits = 2, since = BEGIN), log.noted())
+        assertEquals(listOf(works) to listOf(game), log.messages() to log.used())
+        assertTrue(log.changes.value > before)
+        assertEquals("what came after it is still to be read", now - 60, log.appsReadUntil())
+        log.message("chat", ana)
+        assertEquals("and is still noted", listOf(ana, works), log.messages())
+    }
+
+    @Test
+    fun `erased up to now, nothing from before comes back, and a place that has a name stays known`() {
+        goToWork()
+        goHome()
+        log.namePlace(1, "Casa")
+        log.message("chat", ana)
+        log.used(listOf(Used(Span(now - 900, now - 500), "mail")), again = now - 60)
+        assertTrue(wayKept().isNotEmpty())
+        assertEquals(4, log.erase(now, BEGIN..now + 86_400))
+        assertFalse(log.noted().any)
+        assertEquals(listOf<String?>("Casa"), log.places().map { it.name })
+        assertEquals(emptyList<Int>() to now, wayKept() to log.appsReadUntil())
+        log.message("chat", ana)
+        assertFalse(log.noted().any)
+    }
+
+    @Test
+    fun `nothing is said to be erased where a full phone has no room for it`() {
+        log.message("chat", ana)
+        nothingChanges(true)
+        assertEquals(0, log.erase(now, 0..now))
+        nothingChanges(false)
+        assertEquals(listOf(ana), log.messages())
+        assertNull("and so all is still to be noted", log.appsReadUntil())
+    }
+
+    @Test
     fun `a place is another one after it was erased`() {
         goToWork()
         log.erase(BEGIN)

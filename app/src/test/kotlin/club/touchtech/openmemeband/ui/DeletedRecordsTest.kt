@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.bodyReadings
@@ -12,6 +13,7 @@ import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.discovery.LifeMoments.Message
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -168,6 +170,40 @@ class DeletedRecordsTest : WholeTexts() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
             tap("Apagar os dados escolhidos")
             assertSees("Apagar dos dois lugares")
+        }
+    }
+
+    /** It is on this phone alone, so the question speaks of no other place where it would have to be deleted. */
+    @Test
+    fun `what was noted around the person goes by its time too`() {
+        val log = MomentLog.get(app)
+        listOf(1L, 5, 40).forEach { log.message("chat", Message(at(9, 0, today.minusDays(it)), "Ana", crowd = false)) }
+        page()
+        tap("Pessoas, apps e lugares")
+        tap("Últimos 7 dias")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 2 registros?")
+        assertSees("Pessoas, apps e lugares · Últimos 7 dias")
+        assertSees("A agenda e as chamadas do telefone continuam no Android.")
+        assertGone("precisa ser apagado lá")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 2.")
+        assertEquals(listOf(40L), log.messages().map { ago(it.at) })
+        tap("Tudo")
+        tap("Apagar os dados escolhidos")
+        assertSees("Apagar 1 registro?")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 1.")
+        assertTrue(!log.noted().any)
+    }
+
+    @Test
+    fun `the question about what was noted is whole at any text size`() {
+        MomentLog.get(app).message("chat", Message(at(9, 0, today.minusDays(1)), "Ana", crowd = false))
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.SYNCED_DATA), "Gerenciar e apagar dados") {
+            tap("Pessoas, apps e lugares")
+            tap("Apagar os dados escolhidos")
+            assertSees("Apagar 1 registro?")
         }
     }
 

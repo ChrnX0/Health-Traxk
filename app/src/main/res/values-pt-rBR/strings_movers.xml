@@ -130,6 +130,9 @@
     <string name="movers_privacy">Nomes, lugares e compromissos ficam só neste celular. Não vão para a internet, para o backup nem para a IA.</string>
     <string name="movers_erase">Apagar o que foi anotado</string>
     <string name="movers_erase_q">Apagar as mensagens, as chamadas de apps, as músicas, os apps e os lugares anotados até agora? A agenda e as chamadas do telefone continuam no Android.</string>
+    <!-- Em Gerenciar e apagar dados -->
+    <string name="movers_delete_kind">Pessoas, apps e lugares</string>
+    <string name="movers_delete_warning">São as mensagens, as chamadas de apps, as músicas, os apps e os lugares anotados neste celular, e não dá para desfazer. A agenda e as chamadas do telefone continuam no Android.</string>
 
     <!-- Como funciona -->
     <string name="movers_how_compared">Cada momento é comparado com a mesma hora dos dias em volta, até 6\u00A0semanas antes ou depois, sem aquela coisa. Folga é comparada com folga, e dia de trabalho com dia de trabalho.</string>

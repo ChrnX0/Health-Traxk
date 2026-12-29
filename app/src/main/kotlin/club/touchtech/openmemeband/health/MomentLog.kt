@@ -177,7 +177,8 @@ class MomentLog internal constructor(private val context: Context) : SQLiteOpenH
 
     /** How much there is of each, and since when. */
     data class Noted(val messages: Int, val calls: Int, val played: Int, val apps: Int, val visits: Int, val since: Long?) {
-        val any: Boolean get() = messages + calls + played + apps + visits > 0
+        val all: Int get() = messages + calls + played + apps + visits
+        val any: Boolean get() = all > 0
     }
 
     fun noted(): Noted = Noted(
@@ -211,6 +212,33 @@ class MomentLog internal constructor(private val context: Context) : SQLiteOpenH
         choices.forgetDamaged(context)
     }
 
+    /** How much was noted that began in [time], in Unix seconds. */
+    fun count(time: LongRange): Int = SPANNED.sumOf { (table, first) ->
+        listed("SELECT COUNT(*) FROM $table WHERE $first BETWEEN ? AND ?", "${time.first}", "${time.last}") { it.getInt(0) }.firstOrNull() ?: 0
+    }
+
+    /**
+     * Only what began in [time], and the places where the phone was at no other. Returns how much that was, and nothing where a full phone has no room to
+     * delete. Where [time] goes up to [now], what is still to be found on the phone doesn't come back either.
+     */
+    fun erase(now: Long, time: LongRange): Int {
+        val gone = count(time)
+        val upToNow = now in time
+        try {
+            writableDatabase.together {
+                for ((table, first) in SPANNED + ("fixes" to "at")) this@MomentLog.delete(table, "$first BETWEEN ? AND ?", time.first, time.last)
+                forgetPlaces()
+                if (upToNow) mark(APPS_READ, now)
+            }
+            tidy()
+        } catch (e: SQLiteException) {
+            failed(e)
+            return 0
+        }
+        choices.edit(context) { if (upToNow) it.put(ERASED, now) }
+        return gone
+    }
+
     /** Whether all that was known of [at] was [erased][erase]. A clock that was ahead then would leave nothing to be noted for as long. */
     private fun erased(at: Long): Boolean = choice.erased?.let { at < it && it <= System.currentTimeMillis() / 1000 } == true
 
@@ -218,8 +246,12 @@ class MomentLog internal constructor(private val context: Context) : SQLiteOpenH
     fun prune(oldest: Long) = writableDatabase.together {
         for ((table, first) in SPANNED) this@MomentLog.delete(table, "$first < ?", oldest)
         choice.leftOut.forEach(::forget)
-        execSQL("DELETE FROM places WHERE id NOT IN (SELECT place FROM visits) AND id NOT IN (${choice.places.joinToString()})")
+        forgetPlaces()
     }
+
+    /** Those with no visit left, unless the person named them or left them out. */
+    private fun SQLiteDatabase.forgetPlaces() =
+        execSQL("DELETE FROM places WHERE id NOT IN (SELECT place FROM visits) AND id NOT IN (${choice.places.joinToString()})")
 
     private fun forget(table: String, column: String, key: String) {
         val names = read("SELECT DISTINCT $column FROM $table WHERE $column IS NOT NULL") { it.getString(0) }.filter { LifeMoments.keyOf(it) == key }

@@ -288,6 +288,7 @@ private val RecordKind.label: Int
         RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
         RecordKind.OMRON -> R.string.traxk_delete_cat_omron
         RecordKind.DIARY -> R.string.traxk_delete_cat_diary
+        RecordKind.MOMENTS -> R.string.movers_delete_kind
         RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn
     }
 
@@ -334,6 +335,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                 stringResource(
                     when {
                         picked.kind == RecordKind.OMRON -> R.string.omron_delete_warning
+                        picked.kind == RecordKind.MOMENTS -> R.string.movers_delete_warning
                         offersThere -> R.string.traxk_delete_choice_warning
                         else -> R.string.traxk_delete_confirm_warning
                     },

@@ -5,8 +5,11 @@ import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
 
-/** A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured, and the weights and heights typed. */
-internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, DIARY, CONNECTIONS }
+/**
+ * A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured, and the weights and
+ * heights typed. [MOMENTS] is what was noted of who wrote or called, what played, which apps were in front and where the phone stopped.
+ */
+internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, DIARY, MOMENTS, CONNECTIONS }
 
 /** The time whose records are deleted. The [RecordKind.CONNECTIONS] go all at once. */
 internal enum class RecordTime {
@@ -46,6 +49,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
         RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last) + TypedBodyStore.countRange(context, it.first, it.last)) }
         RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
+        RecordKind.MOMENTS -> RecordCount(MomentLog.get(context).count(time.now()))
         RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
 
@@ -62,6 +66,10 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         }
         RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) + TypedBodyStore.deleteRange(context, it.first, it.last) }
         RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
+        RecordKind.MOMENTS -> MomentLog.get(context).let { log ->
+            val now = System.currentTimeMillis() / 1000
+            if (time == RecordTime.ALL) log.noted().all.also { log.erase(now) } else log.erase(now, time.seconds(now))
+        }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
     }.also { DriveBackup.get(context).onErased() }
 
