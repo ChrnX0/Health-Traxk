@@ -439,3 +439,8 @@ did I work out last night | workouts amount only=evening @12-15
 how is my blood pressure in the morning? > and at night? | pressure how only=evening
 how many calories did I burn last night | no:hour
 stress in the afternoon | no:hour
+
+## While one sleeps, and two things of one day
+what was my heart rate when I slept | sleep_hr amount
+my heart rate when I sleep badly | heart_rate groups when=sleep=bad
+calories eaten vs burned yesterday | food amount @12-15 & active_kcal amount @12-15

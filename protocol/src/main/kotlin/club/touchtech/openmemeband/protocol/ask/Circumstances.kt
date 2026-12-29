@@ -68,7 +68,16 @@ internal class Circumstances(private val all: List<Chunk>) {
             val own = rest.filter { !it.time && !it.any(Cue.AVERAGE, Cue.TOTAL, Cue.MEDIAN, Cue.HISTORY) && it.the<Sense.Per>() == null }
             val said = all.filter { it.to <= later.from }
             later.used = true
-            if (Cue.IF in later && later.unit == null && ofWorkouts(said, own)) return Parts(all)
+            if (Cue.IF in later && later.unit == null) {
+                if (ofWorkouts(said, own)) return Parts(all)
+                val asleep = own.filterNot { it.filler }
+                if (asleep.isNotEmpty() && asleep.all { it.the<Sense.Act>()?.verb == Verb.SLEEP }) {
+                    // "Meu batimento quando durmo" is that of the night, and nothing tells whether it is lower then than by day.
+                    later.means(if (held) Cue.BY_DAY else Cue.AT_NIGHT)
+                    asleep.forEach { it.means(Sense.Filler(it.tenses.firstOrNull())) }
+                    return Parts(all)
+                }
+            }
             return Parts(said + (rest - own.toSet()), own, there = Cue.WITHOUT !in later && !own.has(Cue.NOT))
         }
         // "Quando durmo menos meu estresse aumenta?" has two subjects, "quando durmo menos?" asks for the days.
@@ -84,10 +93,11 @@ internal class Circumstances(private val all: List<Chunk>) {
     }
 
     /** Whether it asks for something of the workouts themselves, "quantas calorias gasto quando corro", and doesn't hold those days against the others. */
-    private fun ofWorkouts(said: List<Chunk>, given: List<Chunk>): Boolean {
-        val held = content.has(Cue.MORE, Cue.LESS, Cue.BETTER, Cue.WORSE, Cue.LATER, Cue.EARLIER, Cue.UP, Cue.DOWN, Cue.IMPROVES, Cue.WORSENS, Cue.CHANGES, Cue.HIGH, Cue.LOW)
-        return !held && Topics.of(given).singleOrNull()?.about is About.Workouts && Topics.of(said).singleOrNull()?.let(Topics::ofWorkouts) == true
-    }
+    private fun ofWorkouts(said: List<Chunk>, given: List<Chunk>): Boolean =
+        !held && Topics.of(given).singleOrNull()?.about is About.Workouts && Topics.of(said).singleOrNull()?.let(Topics::ofWorkouts) == true
+
+    /** Whether some words hold one thing against another. */
+    private val held: Boolean get() = content.has(Cue.MORE, Cue.LESS, Cue.BETTER, Cue.WORSE, Cue.LATER, Cue.EARLIER, Cue.UP, Cue.DOWN, Cue.IMPROVES, Cue.WORSENS, Cue.CHANGES, Cue.HIGH, Cue.LOW)
 
     /** The same without a word that says so: "durmo melhor em casa ou viajando?". */
     private fun beside(): Parts? {

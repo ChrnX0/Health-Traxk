@@ -57,12 +57,13 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
         }
     }
 
-    /** "Passos x sono" holds one against the other, and "quanto comi x gastei" asks for both. */
+    /** "Passos x sono" holds one against the other, and "quanto comi x gastei" asks for both, as all do that speak of a single day. */
     private fun versus(said: List<Chunk>) {
+        val both = said.has(Cue.HOW_MUCH) || said.any { chunk -> chunk.period?.let { it.first == it.last } == true }
         for (chunk in said.filter { Cue.VERSUS in it }) {
             val left = Topics.of(said.filter { it.to <= chunk.from }).lastOrNull() ?: continue
             val right = Topics.of(said.filter { it.from >= chunk.to }).firstOrNull() ?: continue
-            if (left.about != right.about) if (said.has(Cue.HOW_MUCH)) chunk.means(Cue.AND) else chunk.means(Cue.THAN, Cue.COMPARE)
+            if (left.about != right.about) if (both) chunk.means(Cue.AND) else chunk.means(Cue.THAN, Cue.COMPARE)
         }
     }
 

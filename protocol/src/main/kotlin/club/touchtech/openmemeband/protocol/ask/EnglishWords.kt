@@ -571,11 +571,6 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
             said == "by" -> chunk.means(if (chunks.getOrNull(i + 1)?.the<Sense.Clock>() != null) Sense.Side(false) else Sense.Filler())
             // "How many floors did I climb", "did my weight climb".
             Cue.UP in chunk && chunk.the<Sense.Act>()?.verb == Verb.CLIMB -> chunk.means(if (last in DOERS || chunks.any { it.the<Sense.Thing>()?.key in setOf("floors", "climb") }) Sense.Act(Verb.CLIMB, chunk.the<Sense.Act>()!!.tense) else Cue.UP)
-            // "My pulse when I sleep" is that of the night, "do I walk less when I sleep badly" speaks of some nights.
-            said == "when" && next == "i" && words.getOrNull(chunk.to + 1)?.word == "sleep" && i > 0 && chunks.drop(i + 1).filter { !it.filler }.let { rest -> rest.size == 1 || rest.drop(1).all { it.time } } -> {
-                chunk.means(Cue.AT_NIGHT)
-                chunks.drop(i + 1).first { !it.filler }.means(Sense.Filler())
-            }
             // Nobody but one who tells a time means going to bed: "how long was I in bed".
             said == "in bed" && Verb.GO_TO_BED == chunk.the<Sense.Act>()?.verb && !clock -> chunk.means()
             // "Are my runs getting longer".

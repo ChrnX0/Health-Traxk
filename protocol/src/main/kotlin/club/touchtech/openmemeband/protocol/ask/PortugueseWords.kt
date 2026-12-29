@@ -12,7 +12,7 @@ private const val TOUGH = "pesado|pesada|pesados|pesadas|intenso|intensa|intenso
 private const val EASY = "leve|leves|facil|tranquilo|tranquila"
 
 /** While one sleeps. */
-private const val ASLEEP = "(dormindo|da noite|na noite|a noite|de noite|noturno|noturna|noturnos|durante o sono|no sono|do sono|durante a noite|enquanto durmo|quando durmo|quando estou dormindo)"
+private const val ASLEEP = "(dormindo|da noite|na noite|a noite|de noite|noturno|noturna|noturnos|durante o sono|no sono|do sono|durante a noite)"
 private const val MINE = "(meu|minha|meus|minhas|o|a|os|as)"
 
 internal fun Lexicon.portugueseWords() {
@@ -400,7 +400,7 @@ private fun Lexicon.fillers() {
     say(
         Sense.Filler(),
         "o; a; os; as; um; uma; uns; umas; de; do; da; dos; das; em; no; na; nos; nas; num; numa; por; para; pra; pro; pros; pras; p; ao; aos; pelo; pela; pelos; pelas; per; me; mim; meu; minha; meus; minhas; eu; se; si; " +
-            "seu; sua; seus; suas; voce; vc; ele; ela; que; q; so; apenas; somente; mesmo; mesma; tambem; tb; tbm; ai; la; aqui; entao; mas; pois; ne; tipo; assim; esse; essa; este; esta; esses; essas; aquele; aquela; " +
+            "seu; sua; seus; suas; voce; vc; ele; ela; que; q; so; apenas; somente; mesmo; mesma; tambem; tb; tbm; ai; la; aqui; entao; mas; pois; ne; tipo; assim; esse; essa; este; esta; esses; essas; aquele; aquela; nesse; nessa; neste; nesta; nesses; nessas; desse; dessa; deste; desta; desses; dessas; naquele; naquela; daquele; daquela; " +
             "algum; alguma; alguns; algumas; todo; toda; todos; todas; cada; qualquer; cerca; aproximadamente; mais ou menos; exatamente; real; realmente; de fato; ainda; agorinha; ultimo dado; por favor; pf; pfv; pfvr; favor; " +
             "oi; ola; opa; eai; bom dia; boa tarde; boa noite; obrigado; obrigada; valeu; diz; diga; dizer; me diz; me diga; me dizer; me fala; me fale; fala; fale; falar; me conta; conta; conte; contar; me mostra; me mostre; mostra; mostre; mostrar; me da; me de; " +
             "me passa; me informa; informe; informar; exiba; exibir; calcula; calcule; calcular; verifica; verifique; verificar; veja; ver; vejo; quero; queria; gostaria; gostaria de; [(quero|queria|gostaria de|preciso|da pra|da para|pode|poderia|consegue|consigo)] (saber|ver|entender|conhecer|me dizer|me mostrar|dizer|mostrar); " +

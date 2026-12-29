@@ -30,7 +30,7 @@ internal object Topics {
     )
 
     /** What is another number while one sleeps. */
-    private val OF_THE_NIGHT = mapOf("heart_rate" to "sleep_hr", "body_temp" to "skin_temp")
+    private val OF_THE_NIGHT = mapOf("heart_rate" to "sleep_hr", "hr_min" to "night_low", "body_temp" to "skin_temp")
     private val BODY = setOf("body_fat", "visceral", "muscle", "lean_mass", "bmi", "body_water", "bone_mass")
     private val FOOD = setOf("food", "protein", "carbs")
     private val LIQUID = setOf(Measure.LITERS, Measure.GLASSES, Measure.MILLILITERS, Measure.OUNCES)

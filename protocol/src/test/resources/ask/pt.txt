@@ -796,3 +796,10 @@ como está minha pressão de manhã? > e à noite? | pressure how only=evening
 quantas calorias gastei ontem à noite? | no:hour
 quantos passos dei à tarde? | no:hour
 meu peso de manhã | weight how
+
+## While one sleeps, and two things of one day
+qual foi meu batimento enquanto eu dormia? | sleep_hr amount
+qual meu batimento quando durmo? | sleep_hr amount
+meu batimento quando durmo mal | heart_rate groups when=sleep=bad
+calorias que comi vs que gastei ontem | food amount @12-15 & active_kcal amount @12-15
+quantas vezes nadei nesse verão? | workouts/swim amount ~verao
