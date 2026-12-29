@@ -154,19 +154,19 @@ private fun GoingCard(s: StrengthLog.Session, onContinue: () -> Unit) = Card {
 @Composable
 private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) = NavRow(whenText(s.start), contents(s), icon = R.drawable.ic_fitness_center, onClick = onClick)
 
-/** What was done in [s], in one line. */
+/** What was done in [s], and under it with what: the names of ten exercises take four lines, and what they add up to stood at the end of them. */
 @Composable
 private fun contents(s: StrengthLog.Session): String {
     val volume = StrengthLog.volumeKg(s.exercises.flatMap { it.sets })
     val sets = s.work().setCount
     val warmUps = s.setCount - sets
-    return listOfNotNull(
-        s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
+    val done = listOfNotNull(
         if (sets > 0 || warmUps == 0) counted(R.plurals.count_sets, sets) else null,
         if (warmUps > 0) counted(R.plurals.oneset_warm_ups, warmUps) else null,
         volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
         if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
     ).joinToString("\u00A0· ")
+    return listOf(done, s.exercises.joinToString(", ") { it.name }).filter { it.isNotEmpty() }.joinToString("\n")
 }
 
 /**

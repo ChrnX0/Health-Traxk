@@ -77,8 +77,8 @@ class SaidInSentencesTest : RealUse() {
         session(back = 2, sets = 12)
         open(height = 3000)
         go(Route.StrengthLog)
-        assertSees("Supino · 1 série · ")
-        assertSees("Supino · 12 séries · ")
+        assertSees("1 série · 320 kg no total Supino")
+        assertSees("12 séries · 3.840 kg no total Supino")
     }
 
     @Test
