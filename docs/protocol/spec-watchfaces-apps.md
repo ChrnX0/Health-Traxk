@@ -99,7 +99,7 @@ A client needs only fields 1–4 to list, switch and delete faces. To change a s
 
 ### 1.4 Set current and delete
 
-- **Set (4/1).** Send `Watchface{2: id}`. The reply is 4/1 with `Watchface{4: true}` on success. Treat a missing field 4, or `false`, as a failure. Confirmed on a Band 10.
+- **Set (4/1).** Send `Watchface{2: id}`. The reply is 4/1 with `Watchface{4: true}` on success. Treat a missing field 4, or `false`, as a failure. Confirmed on a Band 10. Then ask for the list: what it shows counts for more than the reply, which can get lost.
 - **Delete (4/2).** Send `Watchface{2: id}`. The reply is 4/2 with `Watchface{4: bool}`. Then ask for the list again.
   - Don't send a delete for a face with `canRemove` false, an unknown one, or the current one. Keep these checks on the phone.
   - What the band does, read in the program of firmware 3.2.7: it never deletes the last face in the list, and when the current one goes it picks another by itself.
@@ -122,9 +122,9 @@ A client needs only fields 1–4 to list, switch and delete faces. To change a s
 | 3 | P→B | 22/0 | Upload request with type **16**, the md5 of the `.bin` and its size (§3) |
 | 4 | B→P | 22/0 | Upload ack: errno, resume offset, chunk size (§3) |
 | 5 | P→B | channel 2 | Upload parts (§3) |
-| 6 | B→P | 4/5 | `Watchface{7: FaceInstallResult}`, after the last part. It can take up to about **80 s**. A different face ID, or a code other than 2 or 3, means failure. Not yet confirmed on hardware |
-| 7 | P→B | 4/1 | If the code was 2, or no result came, set the new face as current. Code 3 means the band has put it on the wrist by itself; then skip the set |
-| 8 | P→B | 4/0 | Refresh the list. The new ID being in the list is the final check |
+| 6 | B→P | 4/5 | `Watchface{7: FaceInstallResult}`, after the last part. It can take up to about **80 s**. A code other than 2 or 3 means failure. It gets lost when the connection drops meanwhile, so don't wait for it alone: ask for the list too, once it is late (§5). Not yet confirmed on hardware |
+| 7 | P→B | 4/1 | If the code was 2, set the new face as current. Code 3 means the band has put it on the wrist by itself; then skip the set |
+| 8 | P→B | 4/0 | Refresh the list. The new ID being in it **with the version of the file** is the final check: an older version of the face may have been there all along |
 
 **`FaceInstallStart`** (`Watchface.6`, P→B)
 
@@ -174,7 +174,7 @@ The code is in `Watchface.5`, or in `Watchface.9.2`.
 
 When `Watchface.9.5` (`canReplace`) is true with a non-zero code, the band is full but can replace the current face.
 
-The same codes can also come back as the 4/5 result code after a failed upload. On that path, 2 and 3 mean success, so in practice only 1 and 4 show up as failures there.
+The same codes can also come back as the 4/5 result code after a failed upload. On that path, 2 and 3 mean success, so in practice only 1 and 4 show up as failures there. A 1 there doesn't mean a busy band: firmware 3.2.7 sends it for any face that it couldn't install (§1.5).
 
 Because of codes 2 and 5, a rebuilt face needs a **new ID**, or by the program of firmware 3.2.7 a higher version (0x04 in the file and field 3 of the 4/4), to replace an older build on the band. See [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.7.
 
@@ -446,19 +446,20 @@ General rules:
 
 **Watch face: set current**
 1. Send 4/1 `{2: id}`. Wait 8 s for 4/1.
-2. `Watchface.4 == true` means OK.
-3. Then 4/0 to refresh the list.
+2. Then 4/0, also when no answer came. The face is on when the list says so.
+3. When the band said yes (`Watchface.4 == true`) and the list doesn't show it, ask for the list once more 2 s later. Nobody has timed how long a real band takes.
+4. Without a list, `Watchface.4` decides.
 
 **Watch face: delete**
 1. Only if the face is in the list, `canRemove` is true and `isCurrent` is false.
 2. Send 4/2 `{2: id}`. Wait 8 s for 4/2 `{4: ok}`.
-3. Then 4/0.
+3. Then 4/0, and judge as for 4/1: the face is gone when it isn't in the list.
 
 **Watch face: change the style**
 1. Offer it only when `canEdit` is true and the style in use is one of the names known for this face (§1.8).
 2. Send 4/0 and read the face again: the person may have changed it on the wrist.
 3. Send 4/11 `{12: {1: id, 2: true, 6: style, 12: its slots, 14: its colour}}`.
-4. Send 4/0. The style is changed only when the list says so.
+4. Send 4/0, and once more 2 s later if the band said 0 and the list has another style. The style is changed only when the list says so.
 
 **Watch face: install**
 1. **Parse the file.**
@@ -467,6 +468,7 @@ General rules:
    - If the ID is all zeros (a placeholder), write a fresh random ID of the same length into the copy you send (see [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.7).
    - Compute the md5.
 2. **Prepare.**
+   - Send 4/0 and keep the version that the band has of this face, if any.
    - Send 4/4 `{6: {1: id, 2: size, 3: version}}`. Wait 8 s for 4/4.
    - Read the status from `Watchface.5`, or else from `Watchface.9.2`.
    - **0**: go on.
@@ -485,12 +487,14 @@ General rules:
    - Abort if 40 s pass with no transport ACK, if the link drops, or if a 22/1 with control 3 arrives.
 5. **Wait for the result.**
    - Wait up to **80 s** for 4/5 with `{7: {1: id, 2: code}}`.
+   - Ask the band for nothing in the first 10 s: it may be writing the face. From then on also send 4/0 every 3 s. The face is in once the list has the ID with the version of the file.
    - Code 2 or 3, with a matching ID, means installed.
-   - Any other code means failed: map 1 and 4 with §1.6, and use "Couldn't install" for the rest.
-   - **If no 4/5 arrives in time**, don't fail yet: do step 6 and judge by the list.
+   - Any other code means failed: map 4 with §1.6, and use "Couldn't install" for the rest, 1 included.
+   - **If neither came in time**, don't fail yet: judge by the list in step 6.
 6. **Make it current.**
-   - Unless the code was 3, send 4/1 `{2: id}` and wait 8 s.
-   - Then send 4/0 and check the ID is there (and current). That check is the final success or failure.
+   - Unless the code was 3 or the list shows it on the wrist, send 4/1 `{2: id}` and wait 8 s.
+   - Then send 4/0 and check that the ID is there with the version of the file, once more 2 s later if the band had said that it is. That check is the final success or failure. An older version with the same ID is a failure.
+   - A band that lists no versions is taken at its word when it had this ID before. Without its word, that is a failure.
 
 **RPK: list**
 1. Send 20/0 with an empty body. Wait 8 s for 20/0.
@@ -513,8 +517,8 @@ General rules:
 **RPK: uninstall**
 1. Only if the package is in the list and `canRemove` is not false.
 2. Send 20/3 `{5: {1: package, 2: fingerprint}}`.
-3. A Band 10 gives no reply (firmware 3.2.7). The app waits up to 3 s for one of another model, then sends 20/0.
-4. Success means the package is gone.
+3. A Band 10 gives no reply (firmware 3.2.7). The app waits up to 3 s for one of another model, then sends 20/0, and once more 2 s later if the package is still there.
+4. Success means the package is gone. With neither a reply nor a list, say that the band didn't answer.
 
 **RPK: launch** (optional)
 1. Send 20/4 `{6: {1: {1: package, 2: fingerprint}, 2: package}}`.
