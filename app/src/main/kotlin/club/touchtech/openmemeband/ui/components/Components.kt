@@ -531,7 +531,7 @@ private object Page
 
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
-internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
+internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = trialState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
     CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp), gap, state) {
         content()
         item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
@@ -1260,3 +1260,18 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
 fun Footnote(text: String, modifier: Modifier = Modifier) {
     Text(text, style = Omb.text.footnote, color = Omb.colors.textSecondary, modifier = modifier.onPage())
 }
+
+/** Only in this trial, which never goes to main: with this file there, the cards of the page beside aren't made ahead. */
+private val plain by lazy { java.io.File("/data/data/com.healthtraxk.app.debug/files/plain").exists() }
+
+@Suppress("DEPRECATION")
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private class NotAhead(all: androidx.compose.foundation.lazy.LazyListPrefetchStrategy = androidx.compose.foundation.lazy.LazyListPrefetchStrategy()) :
+    androidx.compose.foundation.lazy.LazyListPrefetchStrategy by all {
+    override fun androidx.compose.foundation.lazy.layout.NestedPrefetchScope.onNestedPrefetch(firstVisibleItemIndex: Int) = Unit
+}
+
+@Suppress("DEPRECATION")
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun trialState(): LazyListState = if (plain) rememberLazyListState(prefetchStrategy = remember { NotAhead() }) else rememberLazyListState()

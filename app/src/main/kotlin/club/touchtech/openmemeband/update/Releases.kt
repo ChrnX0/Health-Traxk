@@ -18,10 +18,13 @@ import okhttp3.Response
 /** Our releases on GitHub. It is asked for their files, and hears nothing about the person, the phone or the band. */
 internal object Releases {
     /** Every version stays there, in a release of its own. */
-    const val AT = "https://github.com/ChrnX0/Health-Traxk/releases/download/"
+    val AT get() = told.getOrNull(0) ?: "https://github.com/ChrnX0/Health-Traxk/releases/download/"
 
     /** Each publication puts a new one there (publish-apk.yml). */
-    private const val NEWEST = "${AT}latest-debug/update.json"
+    private val NEWEST get() = told.getOrNull(1) ?: "${AT}latest-debug/update.json"
+
+    /** Only in this trial, which never goes to main: where the releases are stands in a file that it writes. */
+    private val told by lazy { File("/data/data/com.healthtraxk.app.debug/files/releases.txt").takeIf { it.exists() }?.readLines().orEmpty() }
     private const val TOO_LONG = 1_000_000L
 
     /** So many tries in a row that bring nothing end a download. */

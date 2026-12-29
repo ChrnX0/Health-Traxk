@@ -142,6 +142,8 @@
     <application
         android:name=".OpenMemeBandApp"
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/trial_network"
+        android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         tools:ignore="DataExtractionRules"
         android:icon="@mipmap/ic_launcher"
