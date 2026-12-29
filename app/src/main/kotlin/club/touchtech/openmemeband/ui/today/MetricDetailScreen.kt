@@ -1425,7 +1425,7 @@ private fun CaloriesHoursCard(ex: DayExtras, x: DetailContext) {
         ex.workouts.firstOrNull { it.start < hs + 3600 && it.end > hs }
     }
     val bars = hourBars(ex.hourlyKcal, now, ahead = c.textSecondary.copy(alpha = 0.2f), none = c.primary.copy(alpha = 0.4f)) { h ->
-        if (workoutHours[h] != null) c.sunContainer else c.primary
+        if (workoutHours[h] != null) c.energy else c.primary
     }
     val peak = ex.hourlyKcal.withIndex().maxByOrNull { it.value ?: 0 }?.takeIf { (it.value ?: 0) > 0 }
     val note = peak?.let { p ->
@@ -1444,6 +1444,7 @@ private fun CaloriesHoursCard(ex: DayExtras, x: DetailContext) {
                 }
             }
         }
+        if (bars.any { it.color == c.energy }) LegendItem(c.energy, stringResource(R.string.today_workout_hours))
     }
 }
 
@@ -1458,7 +1459,7 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
     val movement = (active - fromWorkouts).coerceAtLeast(0)
     DetailCard {
         Text(stringResource(R.string.today_sources), style = Omb.text.cardTitle, color = c.text)
-        ShareBar(listOf(fromWorkouts.toFloat() to c.sunContainer, movement.toFloat() to c.primary))
+        ShareBar(listOf(fromWorkouts.toFloat() to c.energy, movement.toFloat() to c.primary))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             workouts.forEach { w ->
                 val minutes = ((w.durationS ?: (w.end - w.start).toInt()) / 60).coerceAtLeast(1)

@@ -134,6 +134,16 @@ class OneLookTest {
         assertEquals("take PartLine, or LegendItem", listOf("DetailParts.kt", "LightWeeks.kt", "TodayCharts.kt"), files.filterValues { SWATCH.containsMatchIn(it) }.keys.sorted())
     }
 
+    /** The hours and the share of the workouts among the calories were, and on a white card nobody saw them. */
+    @Test
+    fun `no chart is painted with a ground`() {
+        val pale = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val text = file.readText()
+            PAINTED.findAll(text).map { text.drop(it.range.last + 1).callAndLambda() }.filter { GROUND.containsMatchIn(it) }.map { "${file.name}: ${it.replace(Regex("\\s+"), " ").trim()}" }
+        }
+        assertEquals("take a hue, as Omb.colors.energy", "", pale.joinToString("\n"))
+    }
+
     /** "Excluir" of a trial was green, in its card as well as in the question, and so were "Limpar histórico" and "Apagar histórico". */
     @Test
     fun `what erases has the colour that says so`() {
@@ -181,6 +191,19 @@ class OneLookTest {
         }
     }
 
+    /** A call's arguments and, when one follows them, its lambda. */
+    private fun String.callAndLambda(): String {
+        val given = call()
+        val rest = drop(given.length + 1).trimStart()
+        if (!rest.startsWith("{")) return given
+        var depth = 0
+        return given + rest.takeWhile { char ->
+            if (char == '{') depth++
+            if (char == '}') depth--
+            depth > 0
+        }
+    }
+
     private companion object {
         /** What has the size of a sheet's title and is none: the headline of a card, a code to type in elsewhere, a time that runs. */
         const val OWN_TITLES = "{BreathingScreen.kt=1, ListsUi.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
@@ -203,6 +226,9 @@ class OneLookTest {
 
         /** A text and nothing else at the end of a row that has more than one. */
         val FIGURE_AT_END = Regex("""trailing = \(?\{\s*(?:Whole|Figure)?Text\(""")
+
+        val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
+        val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")
 
         val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
         val TEXT = Regex("""^(?:Whole)?Text\(""")
