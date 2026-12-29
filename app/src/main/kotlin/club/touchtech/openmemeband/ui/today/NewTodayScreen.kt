@@ -569,17 +569,6 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
     }
 }
 
-internal val NightMetric.title: Int
-    get() = when (this) {
-        NightMetric.RESTING_HR -> R.string.day_metric_resting
-        NightMetric.HRV -> R.string.day_metric_hrv
-        NightMetric.SPO2 -> R.string.day_metric_oxygen
-        NightMetric.BREATHING -> R.string.day_metric_breathing
-        NightMetric.SLEEP_MINUTES -> R.string.day_metric_sleep
-    }
-
-internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
-
 @Composable
 internal fun RangeBar(value: Double, low: Double, high: Double, color: Color, inside: Boolean = value in low..high) {
     val c = Omb.colors

@@ -927,7 +927,7 @@
     <string name="trends_highest_on">Maior valor:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_hrv_night">Noite de %1$s</string>
-    <string name="trends_hrv_note">Tendência pessoal do pulso durante o sono</string>
+    <string name="trends_hrv_note">Medida pelo pulso enquanto você dorme</string>
     <plurals name="trends_hrv_range_pending">
         <item quantity="one">%1$d\u00A0noite até agora\u00A0· seu normal aparece após %2$d</item>
         <item quantity="other">%1$d\u00A0noites até agora\u00A0· seu normal aparece após %2$d</item>

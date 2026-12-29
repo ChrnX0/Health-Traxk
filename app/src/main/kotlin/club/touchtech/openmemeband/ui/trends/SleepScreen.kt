@@ -1569,9 +1569,9 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
                 style = Omb.text.figureM,
                 color = c.text,
             )
-            Text(stringResource(R.string.sleep_hrv), style = Omb.text.meta, color = c.text)
+            Text(stringResource(R.string.trends_hrv_title), style = Omb.text.meta, color = c.text)
         }
-        InfoButton(stringResource(R.string.info_about, stringResource(R.string.sleep_hrv)), c.text, onInfo)
+        InfoButton(stringResource(R.string.info_about, stringResource(R.string.trends_hrv_title)), c.text, onInfo)
     }
 }
 

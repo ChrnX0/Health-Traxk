@@ -284,6 +284,21 @@ class StringsTest {
         assertEquals("say \"enviar\" and \"escolher\" in", "", found(other).joinToString("\n"))
     }
 
+    /** "Coração em repouso" in Hoje, "Frequência em repouso" in Histórico and "Repouso" in Descobertas were one number, and whoever read them looked for three. */
+    @Test
+    fun `a measure has one name`() {
+        val other = mapOf(
+            "values-pt-rBR" to "SpO₂|oxigenação|saturação|\\boxigênio dormindo|^Oxigênio<|coração em repouso|batimentos? em repouso|coração alto|batimento máximo|" +
+                "zonas? de batimentos|alertas cardíacos|^(?:Batimentos|Coração)<|variação do coração|variação \\(VFC\\)|variabilidade cardíaca|" +
+                "VFC (?:normal )?da noite|^VFC<|respiração (?:dormindo|durante)|^Respiração<|monitoramento (?:cardíaco|de estresse|de oxigênio)|(?:subida|elevação) acumulada",
+            "values" to "SpO₂|\\boxygen asleep|^Oxygen<|\\bresting heart\\b(?! rate)|\\bheart zones|\\bnight HRV|variability of the night|heart-rate variability|" +
+                "^(?:Variability|HRV)<|\\breadiness\\b|\\bbreathing asleep|^Breathing<|^Ascent<",
+        )
+        // Under its name, the page of the oxygen says what doctors and other apps call it.
+        val found = found(other).filterNot { "name=\"today_spo2\"" in it }
+        assertEquals("say \"frequência em repouso\", \"VFC noturna\", \"oxigênio no sangue\" and \"respiração no sono\" in", "", found.joinToString("\n"))
+    }
+
     /**
      * The lines of each folder's texts that hold one of its [words]. Left out: what people type in the search, what the assistant is told, and
      * the names of the band's own menu, which stay as the wrist shows them ("Compartilhar FC").

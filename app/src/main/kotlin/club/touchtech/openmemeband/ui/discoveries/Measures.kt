@@ -29,12 +29,14 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.health.icon
+import club.touchtech.openmemeband.ui.health.metricName
+import club.touchtech.openmemeband.ui.health.tint
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.luxText
 import club.touchtech.openmemeband.ui.today.minutesText
-import club.touchtech.openmemeband.ui.today.tint
 import club.touchtech.openmemeband.ui.trends.lengthOf
 import club.touchtech.openmemeband.ui.trends.timesAnHour
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -160,14 +162,11 @@ internal fun measureIcon(m: Measure): Int = when (m) {
     Measure.STANDING -> R.drawable.ic_accessibility
     Measure.EFFORT -> R.drawable.ic_bolt
     Measure.STRESS -> R.drawable.ic_self_improvement
-    Measure.SLEEP -> R.drawable.ic_bedtime
     Measure.UNTIL_ASLEEP -> R.drawable.ic_schedule
     Measure.MOVES, Measure.MOVEMENT -> R.drawable.ic_vibration
     Measure.BRIGHT_LIGHT, Measure.EVENING_LIGHT, Measure.NIGHT_LIGHT -> R.drawable.ic_light_mode
-    Measure.RESTING_HR -> R.drawable.ic_favorite
-    Measure.NIGHT_LOW, Measure.HRV -> R.drawable.ic_monitor_heart
-    Measure.BREATHING -> R.drawable.ic_waves
-    Measure.SPO2 -> R.drawable.ic_water_drop
+    Measure.NIGHT_LOW -> R.drawable.ic_monitor_heart
+    Measure.SLEEP, Measure.RESTING_HR, Measure.HRV, Measure.BREATHING, Measure.SPO2 -> m.night!!.icon
 }
 
 @Composable

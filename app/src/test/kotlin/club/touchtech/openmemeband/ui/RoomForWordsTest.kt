@@ -193,7 +193,7 @@ class RoomForWordsTest : RealApp() {
         assertTrue("the disc isn't beside the title", screen().iconBeside(text, wide = 46f).first <= text.boundsInRoot.top + 4)
     }
 
-    /** The heart of "Coração em repouso" stood between the two lines of its name, beside neither. */
+    /** The heart of "Frequência em repouso" stood between the two lines of its name, beside neither. */
     @Test
     fun `the icon of a name stands on the first of its lines`() {
         val name = "Frequência cardíaca média"

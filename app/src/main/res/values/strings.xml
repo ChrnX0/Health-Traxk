@@ -37,7 +37,7 @@
     <string name="traxk_sleep_out_of_bed">Out of bed</string>
     <string name="traxk_sleep_hr_series">Heart rate (bpm)</string>
     <string name="traxk_sleep_oxygen_series">Blood oxygen (%)</string>
-    <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
+    <string name="traxk_sleep_hrv_series">HRV (ms)</string>
     <string name="traxk_sleep_hrv_source">How much the time between beats varies (RMSSD). Each point takes the 15\u00A0minutes around it, and there is none where readings are missing or your heart varied less than the band can tell.</string>
     <string name="traxk_sleep_no_series">This night came without heart rate or oxygen readings.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
@@ -160,7 +160,7 @@
     <string name="set_sleep_advanced">Advanced sleep monitoring</string>
     <string name="set_sleep_advanced_sub">More detailed sleep stages; uses more battery</string>
     <string name="set_sleep_breathing">Sleep breathing quality</string>
-    <string name="set_sleep_breathing_sub">Checks breathing (blood oxygen) while you sleep</string>
+    <string name="set_sleep_breathing_sub">Checks breathing during sleep by the blood oxygen</string>
     <string name="set_sleep_resp_rate">Sleep respiratory rate</string>
     <string name="set_lock">Lock when taken off</string>
     <string name="prof_title">Profile and goals</string>
@@ -260,7 +260,7 @@
     <string name="h_no_workouts_body">Start one here or on the band. Outdoors this phone\'s GPS records the route, which shows up here too.</string>
     <string name="h_steps">Steps</string>
     <string name="h_cadence">Cadence</string>
-    <string name="h_ascent">Ascent</string>
+    <string name="h_ascent">Elevation gained</string>
     <string name="h_load">Load</string>
     <string name="h_route">Route</string>
     <string name="h_trend_week">Week</string>

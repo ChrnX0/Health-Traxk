@@ -39,7 +39,6 @@
     <string name="today_left_workout_none">Sem treino hoje.</string>
     <string name="today_left_steps">Faltam %1$s passos.</string>
     <string name="today_left_distance">Faltam %1$s\u00A0km.</string>
-    <string name="today_heart">Coração</string>
     <string name="today_last_reading">Última leitura às %1$s</string>
     <string name="today_heart_meta">Repouso\u00A0%1$d\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="today_resting">Repouso %1$d</string>
@@ -237,7 +236,7 @@
     <string name="today_relax_off">lembretes para relaxar desativados</string>
     <string name="today_asleep_range">Sono das %1$s às %2$s</string>
     <string name="today_below_percent">Abaixo de %1$d%%</string>
-    <string name="today_spo2_spot">Medição de SpO₂ na pulseira</string>
+    <string name="today_spo2_spot">Medição de oxigênio na pulseira</string>
     <string name="today_kcal_left">Faltam %1$s para a meta</string>
     <string name="today_kcal_short">Faltam %1$s para a meta</string>
     <string name="today_everyday_movement">Movimento diário</string>
@@ -303,7 +302,6 @@
     <string name="info_about">Sobre %1$s</string>
     <string name="info_heading_what">O que é</string>
     <string name="info_heading_how">Como interpretar</string>
-    <string name="sleep_hrv">VFC noturna</string>
     <string name="sleep_no_hrv_title">Sem VFC nesta noite</string>
     <string name="sleep_no_hrv_beats">A pulseira não enviou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_hrv_steady">O coração variou menos do que a pulseira consegue medir</string>
@@ -343,7 +341,7 @@
     <string name="sleep_stages_title">Estágios ao longo da noite</string>
     <string name="sleep_pct_night">%1$d%% da noite</string>
     <string name="sleep_avg_hr">Frequência cardíaca média</string>
-    <string name="sleep_avg_spo2">SpO₂ média</string>
+    <string name="sleep_avg_spo2">Oxigênio médio no sangue</string>
     <string name="workouts_share_as">Compartilhar como %1$s</string>
     <string name="workouts_time">Duração</string>
     <string name="workouts_calories">Calorias</string>

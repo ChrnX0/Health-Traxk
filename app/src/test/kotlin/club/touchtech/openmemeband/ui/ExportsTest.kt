@@ -336,8 +336,8 @@ class ExportsTest : InTheMorning() {
         store.putMinutes(offset, listOf(MinuteSample(at("08:00", 1), steps = 8_000)))
         open()
         val report = report(
-            "Leituras diárias", "Frequência em repouso", "SpO₂", "Estresse", "Passos",
-            "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Saturação baixa", "Estresse alto", "Ritmo irregular",
+            "Leituras diárias", "Frequência em repouso", "Oxigênio no sangue", "Estresse", "Passos",
+            "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Oxigênio baixo", "Estresse alto", "Ritmo irregular",
         )
         assertFalse(report, "Leituras diárias" in report || "Nada registrado" in report)
         assertFalse(report, "Ocorrências" in report || "ocorrência" in report)

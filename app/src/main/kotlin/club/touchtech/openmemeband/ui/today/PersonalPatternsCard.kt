@@ -90,7 +90,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
                 }
                 row {
                     FigureRow(
-                        stringResource(R.string.sleep_hrv),
+                        stringResource(R.string.trends_hrv_title),
                         usualHrv?.let {
                             stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.typical.nights))
                         } ?: unknown,

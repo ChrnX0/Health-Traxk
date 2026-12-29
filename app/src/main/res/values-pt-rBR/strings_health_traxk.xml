@@ -42,7 +42,7 @@
     <string name="traxk_sleep_pdf_missing_duration">Tempo de sono não registrado.</string>
     <string name="traxk_sleep_pdf_heart_rate">Frequência cardíaca, média: %1$d\u00A0bpm</string>
     <string name="traxk_sleep_pdf_oxygen">Oxigênio no sangue, média: %1$d%%</string>
-    <string name="traxk_sleep_pdf_hrv">Variabilidade cardíaca da noite (RMSSD): %1$.1f\u00A0ms</string>
+    <string name="traxk_sleep_pdf_hrv">VFC noturna: %1$.1f\u00A0ms (RMSSD)</string>
     <string name="traxk_quick_replies_saved">Respostas rápidas salvas na pulseira.</string>
     <string name="traxk_profile_sent">Dados salvos. O perfil e as metas estão indo para a pulseira.</string>
     <string name="traxk_profile_waiting">Dados salvos. O perfil e as metas serão enviados quando a pulseira conectar.</string>
@@ -128,8 +128,8 @@
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>
     <string name="traxk_sleep_out_of_bed">Fora da cama</string>
     <string name="traxk_sleep_hr_series">Frequência cardíaca (bpm)</string>
-    <string name="traxk_sleep_oxygen_series">Oxigenação do sangue (%)</string>
-    <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
+    <string name="traxk_sleep_oxygen_series">Oxigênio no sangue (%)</string>
+    <string name="traxk_sleep_hrv_series">VFC (ms)</string>
     <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD). Cada ponto junta os 15\u00A0minutos em volta dele, e não há ponto onde faltaram leituras ou o coração variou menos do que a pulseira consegue medir.</string>
     <string name="traxk_sleep_no_series">Esta noite veio sem leituras de batimentos nem de oxigênio.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>

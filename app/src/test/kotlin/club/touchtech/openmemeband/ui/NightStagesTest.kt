@@ -118,7 +118,7 @@ class NightStagesTest : InTheMorning() {
         assertSees("Os outros números da noite ficaram no seu normal.")
         resting(2, 66)
         store.notifyChanged()
-        assertSees("O que destoou: Coração em repouso acima do seu normal, 66 bpm.")
+        assertSees("O que destoou: Frequência em repouso acima do seu normal, 66 bpm.")
         assertGone(NEAR)
     }
 
@@ -146,12 +146,12 @@ class NightStagesTest : InTheMorning() {
         assertSees("Sono REM abaixo do seu normal, 40 min.")
         // "O que destoou:" began each of them.
         assertEquals(
-            listOf("O que destoou", "Oxigênio dormindo abaixo do seu normal, 88%.", "Coração em repouso acima do seu normal, 70 bpm.", "Sono REM abaixo do seu normal, 40 min."),
+            listOf("O que destoou", "Oxigênio no sangue abaixo do seu normal, 88%.", "Frequência em repouso acima do seu normal, 70 bpm.", "Sono REM abaixo do seu normal, 40 min."),
             written().distinct().dropWhile { "destoou" !in it }.take(4),
         )
         assertEquals(1, written().distinct().count { "destoou" in it })
         back()
-        assertSees("O que destoou: Oxigênio dormindo abaixo do seu normal, 88%.")
+        assertSees("O que destoou: Oxigênio no sangue abaixo do seu normal, 88%.")
         assertEquals("only the first of them on Hoje", 1, written().distinct().count { "destoou" in it || "do seu normal, " in it })
     }
 

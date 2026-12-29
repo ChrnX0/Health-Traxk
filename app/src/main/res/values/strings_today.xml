@@ -63,7 +63,6 @@
     <string name="today_left_distance">%1$s\u00A0km to go.</string>
 
     <!-- Tiles -->
-    <string name="today_heart">Heart</string>
     <string name="today_bpm">bpm</string>
     <string name="today_last_reading">Last reading %1$s</string>
     <string name="today_heart_meta">Resting\u00A0%1$d\u00A0· %2$d–%3$d</string>
@@ -216,7 +215,7 @@
     <string name="today_kcal_per_day">Active calories per day</string>
 
     <!-- Readiness (Today card; the level and reason strings also show in Trends) -->
-    <string name="readiness_title">Readiness</string>
+    <string name="readiness_title">Recovery</string>
     <string name="readiness_ready">High</string>
     <string name="readiness_steady">Typical</string>
     <string name="readiness_take_it_easy">Lower</string>
@@ -233,8 +232,8 @@
         <item quantity="other">Your usual comes from only %1$d\u00A0nights with HRV. The score is more certain from %2$d on.</item>
     </plurals>
     <plurals name="readiness_pending">
-        <item quantity="one">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
-        <item quantity="other">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
+        <item quantity="one">The score appears after %2$d\u00A0nights with HRV (%1$d so far)</item>
+        <item quantity="other">The score appears after %2$d\u00A0nights with HRV (%1$d so far)</item>
     </plurals>
     <string name="readiness_no_hrv">No overnight HRV for this morning, so no score.</string>
     <string name="today_avg_full_days">Average without today</string>

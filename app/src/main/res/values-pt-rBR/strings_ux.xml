@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Palavras mais curtas para as telas redesenhadas (Hoje primeiro). -->
-    <string name="ux_dial_recovery">Recuperação</string>
     <string name="no_data">sem dados</string>
     <string name="ux_dial_learning">aprendendo</string>
     <string name="ux_dial_good">boa</string>
@@ -14,10 +13,6 @@
     <string name="ux_vital_above">Acima do seu normal</string>
     <string name="ux_vital_below">Abaixo do seu normal</string>
     <string name="ux_vital_learning">Aprendendo seu normal</string>
-    <string name="ux_vital_resting">Coração em repouso</string>
-    <string name="ux_vital_hrv">Variação (VFC)</string>
-    <string name="ux_vital_breathing">Respiração</string>
-    <string name="ux_vital_oxygen">Oxigênio</string>
     <string name="ux_day_open">Ver momento a momento</string>
     <string name="ux_day_close">Mostrar menos</string>
     <string name="ux_day_next">A seguir</string>
@@ -81,7 +76,7 @@
     <string name="ux_symptom_cold">Nariz entupido</string>
     <string name="ux_symptom_anxious">Ansiedade</string>
     <string name="ux_symptom_why">O que o diário mostra</string>
-    <string name="ux_symptom_why_sub">Com %1$d\u00A0dias anotados, o app põe lado a lado o sono, o coração em repouso e o treino dos dias com e sem o sintoma.</string>
+    <string name="ux_symptom_why_sub">Com %1$d\u00A0dias anotados, o app põe lado a lado o sono, a frequência em repouso e o treino dos dias com e sem o sintoma.</string>
     <string name="ux_mode_what">O que está acontecendo?</string>
     <string name="ux_mode_sick_sub">Gripe, febre ou recuperação</string>
     <string name="ux_mode_travel_sub">Outro fuso ou fora da rotina</string>

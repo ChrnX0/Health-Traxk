@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shorter words for the redesigned screens (Today first). -->
-    <string name="ux_dial_recovery">Recovery</string>
     <string name="no_data">no data</string>
     <string name="ux_dial_learning">learning</string>
     <string name="ux_dial_good">good</string>
@@ -14,10 +13,6 @@
     <string name="ux_vital_above">Above your usual</string>
     <string name="ux_vital_below">Below your usual</string>
     <string name="ux_vital_learning">Learning your usual</string>
-    <string name="ux_vital_resting">Resting heart</string>
-    <string name="ux_vital_hrv">Variability</string>
-    <string name="ux_vital_breathing">Breathing</string>
-    <string name="ux_vital_oxygen">Oxygen</string>
     <string name="ux_day_open">See moment by moment</string>
     <string name="ux_day_close">Show less</string>
     <string name="ux_day_next">Coming up</string>
@@ -30,7 +25,7 @@
     <string name="ux_tool_symptom">Symptom</string>
     <string name="ux_tool_rest">Measure at rest</string>
     <string name="ux_tool_all">All</string>
-    <string name="ux_recovery_none">Recovery needs a night with heart rate variability. Wear the band to sleep and sync it in the morning.</string>
+    <string name="ux_recovery_none">Recovery needs a night with HRV. Wear the band to sleep and sync it in the morning.</string>
     <string name="ux_fold_open">Open</string>
     <string name="ux_fold_closed">Closed</string>
     <string name="ux_sleep_compare">Compare with other nights</string>

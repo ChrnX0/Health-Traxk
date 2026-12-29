@@ -107,7 +107,7 @@ class OpensOnTheDayTest : LitDays() {
         busyDatabase()
         open(by = RouteRequest.intent(app, RouteRequest.BREATHING), meanwhile = ::watch)
         assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
-        assertSees("Respiração")
+        assertSees("Respiração guiada")
     }
 
     @Test

@@ -17,7 +17,7 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.discoveries.amount
-import club.touchtech.openmemeband.ui.discoveries.metricName
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.today.startOfRange
 import java.time.LocalDate
 import java.time.LocalTime

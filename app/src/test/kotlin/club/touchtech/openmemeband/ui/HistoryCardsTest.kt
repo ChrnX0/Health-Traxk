@@ -20,9 +20,9 @@ import org.junit.Test
 
 /** The cards of Histórico are read one after the other, two of them side by side: what they have in common looks the same in all. */
 class HistoryCardsTest : WholeTexts() {
-    private val tiles = listOf("Passos", "Frequência em repouso", "Estresse", "SpO₂")
+    private val tiles = listOf("Passos", "Frequência em repouso", "Estresse", "Oxigênio no sangue")
     private val cards = listOf("Carga de treino · 7 dias", "Forma física", "Vitalidade · 7 dias", "VFC noturna", "Recuperação")
-    private val pairs = listOf("Passos" to "Frequência em repouso", "Estresse" to "SpO₂", "Tempo de recuperação" to "VO₂ máximo")
+    private val pairs = listOf("Passos" to "Frequência em repouso", "Estresse" to "Oxigênio no sangue", "Tempo de recuperação" to "VO₂ máximo")
 
     /** Three weeks of days and nights with something to show on every card. */
     @Before
@@ -181,7 +181,8 @@ class HistoryCardsTest : WholeTexts() {
             for (name in opening) {
                 val (title, card) = title(name) to card(name)
                 val line = title.top + laid(name).run { getLineTop(0) + getLineBottom(0) } / 2 / nodes().first().layoutInfo.density.density
-                val end = ink(Rect(card.right - 48, line - 14, card.right - 12, line + 14))
+                // The title may reach up to 6 dp before the arrow, which begins 40 dp before the edge.
+                val end = ink(Rect(card.right - 45, line - 14, card.right - 12, line + 14))
                 assertEquals("$size: what ends the title of '$name'", listOf(24f, 24f), listOf(end.width, end.height).map { round(it) })
                 assertTrue("$size: the arrow of '$name' ends ${card.right - end.right} dp before the edge", abs(card.right - end.right - 16) < 1)
                 assertTrue("$size: the arrow of '$name' stands ${end.center.y - line} dp lower than the title", abs(end.center.y - line) < 1)

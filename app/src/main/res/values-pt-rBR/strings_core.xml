@@ -179,7 +179,7 @@
     <string name="settings_setup_done">Pronto</string>
     <string name="settings_setup_profile_sub">Altura, peso e metas diárias</string>
     <string name="settings_setup_open_app">Abrir Health-Traxk</string>
-    <string name="settings_hr_alerts">Alertas cardíacos</string>
+    <string name="settings_hr_alerts">Alertas</string>
     <string name="settings_spo2_when">Quando medir</string>
     <string name="settings_state_connect_sub">A conexão permite consultar e alterar esta opção</string>
     <string name="settings_state_connecting_sub">Aguardando a conexão com a pulseira</string>
@@ -207,7 +207,7 @@
     <string name="set_spo2_all_day">Dia todo</string>
     <string name="set_spo2_measure">Medir o dia todo</string>
     <string name="set_spo2_measure_sub">Também durante o sono</string>
-    <string name="set_spo2_low">Alertar sobre saturação baixa</string>
+    <string name="set_spo2_low">Alertar sobre oxigênio baixo</string>
     <string name="set_spo2_low_unmeasured">Só funciona com a medição ligada</string>
     <string name="set_spo2_low_awake">Só fora do sono, depois de 10\u00A0min abaixo do limite</string>
     <string name="set_stress_title">Estresse</string>
@@ -218,7 +218,7 @@
     <string name="set_sleep_advanced">Monitoramento avançado</string>
     <string name="set_sleep_advanced_sub">Registra mais detalhes durante o sono</string>
     <string name="set_sleep_breathing">Qualidade da respiração</string>
-    <string name="set_sleep_breathing_sub">Acompanhe a respiração durante o sono</string>
+    <string name="set_sleep_breathing_sub">Verifica a respiração no sono pelo oxigênio no sangue</string>
     <string name="set_sleep_resp_rate">Frequência respiratória durante o sono</string>
     <string name="set_unsupported_plain">Indisponível nesta pulseira</string>
     <string name="h_today">Hoje</string>

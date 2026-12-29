@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OptionPill
@@ -43,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -173,8 +175,8 @@ private fun WeightsOffer(offer: ReadinessFeedback.Proposal, answered: (taken: Bo
 
 @StringRes
 internal fun readinessFactorName(factor: Readiness.Factor): Int = when (factor) {
-    Readiness.Factor.HRV -> R.string.traxk_ready_hrv
+    Readiness.Factor.HRV -> NightMetric.HRV.title
     Readiness.Factor.SLEEP -> R.string.traxk_ready_sleep
-    Readiness.Factor.RESTING_HR -> R.string.traxk_ready_resting
+    Readiness.Factor.RESTING_HR -> NightMetric.RESTING_HR.title
     Readiness.Factor.LOAD -> R.string.traxk_ready_load
 }
