@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RestTimesStore
@@ -270,6 +271,23 @@ class TraxkBandAppTest {
         assertEquals(listOf(8, 9), StrengthLogStore.sessions(context).single().exercises.single().sets.map { it.reps })
         fromBand("""{"t":"notes","e":[{"i":"4","k":"set","st":${now - 600},"at":${now - 100},"x":"Row","r":9,"from":${now - 140},"to":${now - 110},"c":9}]}""")
         assertTrue(traxk.report().single(), "2 sets counted on the wrist, 1 of them as confirmed" in traxk.report().single())
+    }
+
+    @Test
+    fun `the log tells how each set was counted, without what was lifted`() {
+        fun lines() = LogBook.tail.value.filter { "Traxk: a set" in it }.map { it.substringAfter("Traxk: ") }
+        val before = lines().size
+        fromBand("""{"t":"notes","e":[{"i":"1","k":"set","st":${now - 600},"at":${now - 500},"x":"Row","r":10,"w":57.5,"c":12,"hz":50},{"i":"2","k":"set","st":${now - 600},"at":${now - 400},"x":"Row","r":8,"hz":17,"no":"gap"}]}""")
+        // Without a reading rate nobody listened, and there is nothing to say; a reason that isn't one of ours isn't copied.
+        fromBand("""{"t":"notes","e":[{"i":"3","k":"set","st":${now - 600},"at":${now - 300},"x":"Row","r":9},{"i":"4","k":"set","st":${now - 600},"at":${now - 200},"x":"Row","r":9,"hz":0,"no":"whatever Row 57.5"}]}""")
+        assertEquals(
+            listOf(
+                "a set counted 2 above what was confirmed, 50 readings a second",
+                "a set not counted, 17 readings a second, stopped: gap",
+                "a set not counted, 0 readings a second, stopped: other",
+            ),
+            lines().drop(before),
+        )
     }
 
     @Test

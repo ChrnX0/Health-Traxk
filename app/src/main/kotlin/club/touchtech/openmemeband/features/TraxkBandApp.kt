@@ -129,11 +129,26 @@ class TraxkBandApp(
 
     /** What the wrist counted by itself is in the note of a set, beside the number that was confirmed. */
     private fun heard(list: JSONArray) {
-        val sets = List(list.length(), list::optJSONObject).filterNotNull().filter { it.optString("k") == "set" && it.optInt("c") > 0 }
+        val all = List(list.length(), list::optJSONObject).filterNotNull().filter { it.optString("k") == "set" }
+        all.filter { it.has("hz") }.forEach(::tell)
+        val sets = all.filter { it.optInt("c") > 0 }
         if (sets.isEmpty()) return
         counted += sets.size
         asCounted += sets.count { it.optInt("c") == it.optInt("r") }
         proved()
+    }
+
+    /** One line for each set that the wrist listened to, so that a failed count can be told from the log. */
+    private fun tell(set: JSONObject) {
+        val count = set.optInt("c")
+        val difference = count - set.optInt("r")
+        val outcome = when {
+            count <= 0 -> "not counted"
+            difference == 0 -> "counted as confirmed"
+            else -> "counted ${kotlin.math.abs(difference)} ${if (difference > 0) "above" else "below"} what was confirmed"
+        }
+        val stopped = set.optString("no").takeIf { it.isNotEmpty() }?.let { ", stopped: ${if (it in STOPPED) it else "other"}" }.orEmpty()
+        LogBook.i("Traxk: a set $outcome, ${set.optInt("hz")} readings a second$stopped")
     }
 
     private fun sendConfig() {
@@ -214,6 +229,8 @@ class TraxkBandApp(
 
         /** The first one that counts, by its versionCode. */
         const val COUNTS_FROM = 5
+        /** Why the band counted no further, as it says it. */
+        private val STOPPED = setOf("gap", "slow", "mute", "alone")
         private const val MAX_EXERCISES = 12
         private const val PLANS = 2
         private const val HELLO_DEBOUNCE_MS = 1_500L
