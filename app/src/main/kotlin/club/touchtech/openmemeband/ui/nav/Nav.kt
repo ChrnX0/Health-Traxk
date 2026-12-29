@@ -154,6 +154,7 @@ sealed interface Route : Serializable {
     data object Navigation : Route
     data object QrCodes : Route
     data object TraxkBand : Route
+    data object TvRemote : Route
     data object DisplayLock : Route
     data object BandLayout : Route
     data object BandWidgets : Route

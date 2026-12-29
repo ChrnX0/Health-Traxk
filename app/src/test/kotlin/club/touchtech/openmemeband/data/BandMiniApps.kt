@@ -127,9 +127,11 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
 
     @Synchronized
     private fun hello() {
-        if (!linked || welcomed) return
-        band.sendApp(9, Fields().message(9, Fields().message(1, me()).bytes(2, """{"t":"hello","v":1}""".toByteArray())))
+        if (linked && !welcomed) says("""{"t":"hello","v":1}""")
     }
+
+    /** What its page has it send to the phone. */
+    fun says(text: String) = band.sendApp(9, Fields().message(9, Fields().message(1, me()).bytes(2, text.toByteArray())))
 
     private var lastTurn: String? = null
 

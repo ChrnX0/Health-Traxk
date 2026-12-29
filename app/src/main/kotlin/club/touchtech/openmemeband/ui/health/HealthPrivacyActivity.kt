@@ -62,8 +62,8 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
     PushedScreen(stringResource(R.string.hc_privacy_title), onBack) {
         item {
             Told(
-                R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_written,
-                R.string.hc_privacy_here_moments, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
+                R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_tv,
+                R.string.hc_privacy_here_written, R.string.hc_privacy_here_moments, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
             )
         }
         item {
@@ -110,6 +110,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                         R.string.hc_privacy_erase_moments, stringResource(R.string.movers_title), stringResource(R.string.movers_erase), stringResource(R.string.movers_leave),
                     ),
                 )
+                BodyNote(stringResource(R.string.hc_privacy_erase_tv, stringResource(R.string.tv_title)))
                 BodyNote(stringResource(R.string.hc_privacy_erase_all))
                 BodyNote(stringResource(R.string.hc_privacy_erase_there))
             }

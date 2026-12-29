@@ -1,10 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.app.Activity
 import android.app.NotificationManager
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Looper
 import android.provider.Settings
@@ -28,8 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /** A workout begun, paused and ended by what the person touches: in Treinos, and on the notification. */
 class PhoneWorkoutByHandTest : RealUse() {
@@ -345,20 +340,6 @@ class PhoneWorkoutByHandTest : RealUse() {
 
     private fun turnGpsOn() = nodes().first { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }.config[SemanticsActions.OnClick].action!!()
 
-    /** Answers no to Android's question, [after] this many milliseconds. */
-    private fun refuse(after: Long) {
-        val asked = shadowOf(activity).lastRequestedPermission
-        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity.action)
-        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
-        val no = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions)
-            .putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS", IntArray(asked.requestedPermissions.size) { PackageManager.PERMISSION_DENIED })
-        ReflectionHelpers.callInstanceMethod<Unit>(
-            Activity::class.java, activity, "dispatchRequestPermissionsResult",
-            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, no),
-        )
-        settle(600)
-    }
-
     @Test
     fun `refused for good, the location is allowed in Android's settings`() {
         treinos()
@@ -366,10 +347,10 @@ class PhoneWorkoutByHandTest : RealUse() {
         pick("Corrida ao ar livre")
         assertSees("Falta permitir a localização")
         turnGpsOn()
-        refuse(after = 2_000)
+        answer(false, after = 2_000)
         assertNull("someone read the question and said no", shadowOf(activity).nextStartedActivity)
         turnGpsOn()
-        refuse(after = 20)
+        answer(false, after = 20)
         assertEquals("Android didn't even ask", Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(activity).nextStartedActivity.action)
     }
 
@@ -382,7 +363,7 @@ class PhoneWorkoutByHandTest : RealUse() {
         turnGpsOn()
         turnGpsOn()
         settle(600)
-        refuse(after = 2_000)
+        answer(false, after = 2_000)
         assertNull(shadowOf(activity).nextStartedActivity)
     }
 

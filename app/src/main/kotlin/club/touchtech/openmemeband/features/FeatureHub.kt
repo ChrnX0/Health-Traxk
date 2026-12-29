@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
+import club.touchtech.openmemeband.tv.TvFeature
 import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -138,6 +139,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val photoFaces = PhotoFaces(context, scope)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
+    val tv = TvFeature(context, bandApps, scope, proved = { settingMemory.proved(TvFeature.PROOF) })
 
     /** Puts the face of the person's photos on the wrist. */
     fun installPhotoFace() = files.installMade(PhotoFaces.ID, former = photoFaces::tookThePlaceOf) { step ->
@@ -450,7 +452,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         pressureWeek.start()
         scope.launch {
             connection.ready.collect {
-                automations.on(Signal.Linked)
+                synchronized(handling) { automations.on(Signal.Linked) }
                 automations.checkTrials()
             }
         }
@@ -508,7 +510,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { schedule.refresh() }
                 runCatching { bandApps.onReady(); navigation.onBandInReach() }
                 runCatching { files.refresh() }
-                // The camera read goes after the settings reads: the band drops a second System request sent in a burst.
+                // The camera read goes after the settings, which are read one at a time: see there.
                 runCatching {
                     bandSettings.refreshAll {
                         runCatching { camera.onReady() }
@@ -632,8 +634,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
     }
 
-    /** The band is out of reach, and nothing that it told holds any more. */
-    private fun forget() {
+    /**
+     * The band is out of reach, and nothing that it told holds any more. On a busy phone it can be back before this runs. Most begin with it only
+     * [POST_LOGIN_DELAY_MS] after the login; [health] and the rules begin at once, and aren't ended by a loss from before.
+     */
+    internal fun forget() {
         synchronized(answers) { answers.clear() }
         weather.onDisconnected()
         alarms.onDisconnected()
@@ -641,6 +646,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         schedule.onDisconnected()
         files.onDisconnected()
         bandApps.onDisconnected()
+        tv.wrist.onDisconnected()
         bandSettings.onDisconnected()
         pins.onDisconnected()
         icons.reset()
@@ -654,7 +660,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         cycle.onDisconnected()
         camera.onDisconnected()
         bandState.onDisconnected()
-        automations.on(Signal.Unlinked)
+        if (!connection.isReady) automations.on(Signal.Unlinked)
         misc.onDisconnected()
         vibrations.onDisconnected()
         widgets.onDisconnected()
@@ -732,7 +738,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + pins.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() + moments.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 

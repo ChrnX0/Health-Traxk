@@ -165,6 +165,7 @@
     <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes, and the light received and the movement of the arm if you turn that on. The rest is worked out right here, such as overnight heart rate variability.</string>
     <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
     <string name="hc_privacy_here_omron">What you read from your Omron scale and blood pressure monitor: weight, body composition, blood pressure and pulse. The measurements of other people that the device keeps are only shown for you to say which of them is you, and don’t stay here. The key that opens the device is sealed with a key of the phone, and stays out of backups and of a move to another phone.</string>
+    <string name="hc_privacy_here_tv">The TVs you paired: their name, their address on the network and the key they accept, kept out of backups and of a move to another phone. All a TV gets is the name of the app and the keys you tap on the band.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
     <string name="hc_privacy_here_moments">What goes on in your day, to compare with your pulse: who texted you or called by an app, the artists you listened to, the apps on the screen and the places where you stayed. The text of messages isn’t kept. The calendar, the calls and the contacts of the phone are read there, with no copy here. None of it goes into backups, a move to another phone or AI requests.</string>
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
@@ -191,6 +192,7 @@
     <string name="hc_privacy_erase_cpap">The nights of the CPAP: on the page %1$s, tap “%2$s”, which deletes the email and the password from here. “%3$s” shows up there after that.</string>
     <string name="hc_privacy_erase_omron">The key of the scale and that of the monitor: on the page of each one, in %1$s, tap “%2$s”. A single measurement is deleted on that same page and, with Health Connect on, it leaves there too.</string>
     <string name="hc_privacy_erase_moments">The messages, app calls, music, apps and places noted: on the page %1$s, tap “%2$s”. For a single person, artist, app or place, tap “%3$s” on its page.</string>
+    <string name="hc_privacy_erase_tv">The TVs and their key: on the page %1$s, remove each TV.</string>
     <string name="hc_privacy_erase_all">Uninstalling the app deletes all that it keeps on this phone.</string>
     <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Google Drive or in the app that got it. From Health Connect the app takes sleep and workouts back when you delete them here, if you ask it to.</string>
 </resources>

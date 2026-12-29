@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV commanded from the wrist: the TVs paired with this phone, how to pair one, and the band app that commands them. -->
+<resources>
+    <string name="tv_title">TV remote</string>
+    <string name="tv_sub">Arrows, OK, volume and power, on your band</string>
+    <string name="tv_desc">Arrows, OK, volume and power for the TV, on your wrist</string>
+    <string name="tv_open">Your TVs\u00A0· Manage</string>
+    <string name="control_words_tv">remote control television smart TV Google TV Android TV Chromecast TV box channel volume mute pause arrows turn on off</string>
+
+    <!-- The paired TVs -->
+    <string name="tv_none">No TV paired</string>
+    <string name="tv_intro">The band becomes the TV’s remote: arrows, OK, back, volume, pause and power. It works with TVs and devices that have Google TV or Android TV, over your home Wi-Fi.</string>
+    <string name="tv_pair">Pair a TV</string>
+    <string name="tv_pair_other">Pair another TV</string>
+    <string name="tv_on">On</string>
+    <string name="tv_off">Off</string>
+    <string name="tv_no_answer">Doesn’t answer</string>
+    <string name="tv_refused">Refused this phone</string>
+    <string name="tv_remove">Remove %1$s</string>
+    <string name="tv_remove_q">Remove “%1$s”? To command this TV again, you will have to pair it.</string>
+
+    <!-- What keeps the app from talking to it -->
+    <string name="tv_permission">A permission is missing</string>
+    <string name="tv_permission_sub">Allow nearby devices for the app to talk to the TV over Wi-Fi. This permission isn’t used to get your location.</string>
+    <string name="tv_no_wifi">The phone isn’t on Wi-Fi</string>
+    <string name="tv_no_wifi_sub">Connect it to the same network as the TV</string>
+    <string name="tv_wifi_open">Open Wi-Fi settings</string>
+    <string name="tv_away">The TV doesn’t answer</string>
+    <string name="tv_away_sub">Check that it is plugged in and on the same network as the phone</string>
+    <string name="tv_pair_again">The TV refused this phone</string>
+    <string name="tv_pair_again_sub">Pair it again for the band to command it</string>
+
+    <!-- Pairing: which TV, and the code it shows -->
+    <string name="tv_which">Which TV is it?</string>
+    <string name="tv_which_sub">It has to be on, and on the same Wi-Fi as the phone</string>
+    <string name="tv_looking">Looking for TVs</string>
+    <string name="tv_known">Already paired</string>
+    <string name="tv_none_yet">No TV has shown up yet. Only TVs and devices with Google TV or Android TV show up here. If yours is one of them, type its address.</string>
+    <string name="tv_by_hand">Type the address</string>
+    <string name="tv_by_search">Look on the network</string>
+    <string name="tv_address">Type the TV’s address</string>
+    <string name="tv_address_sub">On the TV, open Settings, Network &amp; Internet and your network. It is shown as “IP address”.</string>
+    <string name="tv_address_field">IP address</string>
+    <string name="tv_asking">Asking the TV for its code</string>
+    <string name="tv_asking_sub">It shows up on its screen</string>
+    <string name="tv_code">Type the TV’s code</string>
+    <string name="tv_code_sub">It is 6\u00A0letters and numbers, on its screen</string>
+    <string name="tv_code_hint">Only numbers, and letters from A to F</string>
+    <string name="tv_code_wrong">That isn’t the code on the TV’s screen</string>
+    <string name="tv_checking">Checking…</string>
+    <string name="tv_choose_other">Choose another TV</string>
+    <string name="tv_not_away">The TV didn’t answer</string>
+    <string name="tv_not_away_found">Check that it is on, and tap it again</string>
+    <string name="tv_not_away_typed">Check the address, and that it is on and on the same network as the phone</string>
+    <string name="tv_not_code">The code left the TV’s screen</string>
+    <string name="tv_not_code_found">To ask for another, tap the TV again</string>
+    <string name="tv_not_code_typed">To ask for another, tap Continue</string>
+    <string name="tv_not_a_tv">This device didn’t accept the pairing</string>
+    <string name="tv_not_a_tv_sub">Only TVs and devices with Google TV or Android TV take this remote</string>
+    <string name="tv_not_kept">The phone couldn’t keep the TV’s key</string>
+    <string name="tv_not_kept_sub">It is protected by a key of Android’s, and that key failed. Try again.</string>
+
+    <!-- The band app -->
+    <string name="tv_install_title">Put the TV app on the band</string>
+    <string name="tv_install_body">It is how you command the TV from your wrist: arrows, OK, back, volume, pause and power.</string>
+    <string name="tv_needs_band">The TV app is installed and opened from here while the band is connected</string>
+    <string name="tv_update_sub">This app has a newer version of it</string>
+    <string name="tv_app_remove_sub">The paired TVs stay on the phone</string>
+    <string name="tv_app_remove_q">Remove the TV app from the band?</string>
+
+    <!-- How it works -->
+    <string name="tv_how_path">A touch goes from the band to the phone by Bluetooth, and from the phone to the TV over Wi-Fi. Nothing goes through the internet, and the phone’s screen can be off.</string>
+    <string name="tv_how_once">Each touch counts once. What doesn’t reach the TV within 4\u00A0seconds is thrown away, and the band gives a long buzz and says why.</string>
+    <string name="tv_how_hold">Holding an arrow or the volume repeats the key. Holding OK counts as it does on the TV’s own remote.</string>
+    <string name="tv_how_standby">Some TVs turn the network off along with the screen, and then only their own remote turns them on. Look in the TV’s network settings for an option such as “Turn on with Wi-Fi”.</string>
+    <string name="tv_how_open">The connection with the TV stays open while you use it, and closes by itself a minute later.</string>
+    <string name="tv_how_key">The key that the TV accepts is protected in this phone, outside the backups. The app doesn’t see or keep what is on the TV.</string>
+    <string name="tv_how_unseen">This was tested with pretend TVs and bands: nobody has seen it on a Band 10 yet. The first touch that reaches a TV takes the “%1$s” mark off this page.</string>
+</resources>
