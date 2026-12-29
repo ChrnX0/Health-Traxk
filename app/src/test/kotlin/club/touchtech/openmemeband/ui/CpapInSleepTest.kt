@@ -65,7 +65,7 @@ class CpapInSleepTest : RealCpap() {
         assertSees(told)
         assertEquals(listOf("em teste", "Eventos por hora 0,1", "Uso nesta noite 7h 20m"), under("CPAP", 3))
         assertSees("O CPAP não anotou nenhum evento nesta noite.")
-        assertEquals(listOf("Máscara · 23:50 – 03:10", "Máscara · 03:20 – 07:20"), tips(chart))
+        assertEquals(listOf("Máscara · 23:50 – 03:10 · 3h 20m", "Máscara · 03:20 – 07:20 · 4h 00m"), tips(chart))
         go(Route.CpapNight(evening(1)))
         assertSees(told)
         assertSees("Uso nesta noite")

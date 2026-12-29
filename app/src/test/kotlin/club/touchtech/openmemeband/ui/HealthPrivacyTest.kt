@@ -132,6 +132,14 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("na página ${app.getString(R.string.tv_title)}")
     }
 
+    /** The one thing that goes out by itself, and nobody asked for it. */
+    @Test
+    fun `it tells of the daily question to GitHub, and where that is turned off`() {
+        ask()
+        assertSees("pergunta ao GitHub, onde ele é publicado, qual é a versão mais nova")
+        assertSees("Dá para desligar em ${app.getString(R.string.tab_control)}, ${app.getString(R.string.upd_section)}.")
+    }
+
     @Test
     fun `lying down, nothing is under the camera or under the buttons`() {
         ask(size = Size(1f, width = 832), height = 384)

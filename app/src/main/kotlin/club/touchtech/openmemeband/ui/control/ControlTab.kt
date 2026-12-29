@@ -94,12 +94,12 @@ import club.touchtech.openmemeband.ui.settings.SleepWidgetRow
 import club.touchtech.openmemeband.ui.settings.ThemeRow
 import club.touchtech.openmemeband.ui.settings.bandConnectionSummary
 import club.touchtech.openmemeband.ui.settings.keptSummary
-import club.touchtech.openmemeband.ui.settings.updatesHubSummary
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DailyGoalsSheet
 import club.touchtech.openmemeband.ui.today.TodayViewModel
+import club.touchtech.openmemeband.ui.update.updateLine
 import club.touchtech.openmemeband.updater
 import kotlinx.coroutines.launch
 
@@ -409,12 +409,7 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
             if (copies.stopped != null) stringResource(R.string.traxk_drive_stopped_row)
             else counts?.let { keptSummary(it) } ?: stringResource(R.string.settings_data_hub_sub_fallback)
         }
-        ControlCatalog.UPDATES -> {
-            val updater = LocalContext.current.updater
-            val state by updater.state.collectAsStateWithLifecycle()
-            val channel by updater.channel.collectAsStateWithLifecycle()
-            updatesHubSummary(state, channel)
-        }
+        ControlCatalog.UPDATES -> updateLine()
         ControlCatalog.DEVELOPER -> {
             val n = setup.inbox.size
             if (n == 0) stringResource(R.string.settings_developer_hub_sub) else pluralStringResource(R.plurals.settings_developer_hub_sub_count, n, n)

@@ -49,8 +49,12 @@ internal object NightHabits {
     /** The four weeks up to the night that ended on [date] against the four before them, without the nights marked as unusual unless [everyNight] counts. */
     fun lately(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId, everyNight: Boolean): Habits.Found =
         store.kept(listOf("lately", date, everyNight, saysMore(context, zone))) {
-            Habits.lately(read(context, store, date, 2 * Habits.PERIOD_DAYS, zone), date.toEpochDay(), if (everyNight) emptySet() else unusualDays(context))
+            Habits.lately(weeks(context, store, date, zone), date.toEpochDay(), if (everyNight) emptySet() else unusualDays(context))
         }
+
+    /** The nights that [lately] goes by: those of the eight weeks up to the one that ended on [date]. */
+    fun weeks(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): List<Habits.Night> =
+        store.kept(listOf("eight weeks", date, saysMore(context, zone))) { read(context, store, date, 2 * Habits.PERIOD_DAYS, zone) }
 
     /** The month [now], as far as it went, against [before], one of those before it, both without the nights marked as unusual. */
     fun months(context: Context, store: HealthStore, now: YearMonth, before: YearMonth, zone: ZoneId): Habits.Found =

@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -788,6 +789,7 @@ private fun LivePill() {
 
 /** Label-over-figure blocks side by side on a coloured hero; one line each with large text or a figure wider than its block, so nothing breaks. */
 @Composable
+@NonSkippableComposable
 internal fun HeroStats(
     color: Color, vararg stats: Pair<String, String?>, container: Color = Omb.colors.surface.copy(alpha = 0.7f),
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {

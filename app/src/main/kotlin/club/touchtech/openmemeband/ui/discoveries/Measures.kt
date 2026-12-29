@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ActiveCalc
+import club.touchtech.openmemeband.health.DayCount
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.EffortCalc
 import club.touchtech.openmemeband.health.HealthStore
@@ -16,7 +17,7 @@ import club.touchtech.openmemeband.health.aggregates
 import club.touchtech.openmemeband.health.anHour
 import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.byDay
-import club.touchtech.openmemeband.health.dailySteps
+import club.touchtech.openmemeband.health.dayCounts
 import club.touchtech.openmemeband.health.hasLightOrMovement
 import club.touchtech.openmemeband.health.lowestOf
 import club.touchtech.openmemeband.health.nightMotions
@@ -68,15 +69,16 @@ internal enum class Measure(
 internal const val YEAR = 365
 
 /**
- * A year of the user's numbers, each as its own screen has it. Those of a day go up to yesterday, for today is still being counted, and
+ * The user's numbers of [back] days, each as its own screen has it. Those of a day go up to yesterday, for today is still being counted, and
  * those of a night up to the one that ended [today]. Some take a while, so each is read when it is first asked for.
  * Call off the main thread.
  */
 internal class MeasureReader(
     private val context: Context, private val store: HealthStore, private val maxHeartRate: Int?, private val today: LocalDate, private val zone: ZoneId,
+    back: Int = YEAR,
 ) {
     private val last = today.minusDays(1)
-    private val first = last.minusDays(YEAR - 1L)
+    private val first = last.minusDays(back - 1L)
     private val found = EnumMap<Measure, Map<Long, Double>>(Measure::class.java)
 
     /** The days since the first with anything stored. */
@@ -98,7 +100,7 @@ internal class MeasureReader(
     /** Why [m] has no numbers and will have none, however many days come: nobody knows the zones. */
     fun lacksZones(m: Measure): Boolean = m == Measure.EFFORT && limits == null
 
-    /** Whether the band measured any light or movement in this year. */
+    /** Whether the band measured any light or movement in these days. */
     val hasLight: Boolean by lazy { store.hasLightOrMovement(start(first.minusDays(1)), start(today.plusDays(1))) }
 
     private class Lit(val day: LightMovement.Day?, val night: LightMovement.Night?)
@@ -108,13 +110,16 @@ internal class MeasureReader(
         if (!hasLight) emptyMap() else LightCalc.byDay(store, first, today, zone, now = start(today)) { Lit(it.light, it.night) }
     }
 
+    /** What each day since the first was walked and spent, as its own page counts it. */
+    val counts: Map<LocalDate, DayCount> by lazy { days.zip(store.dayCounts(days, zone)).toMap() }
+
     /** Everything read so far. */
     val all: Map<Measure, Map<Long, Double>> get() = found.toMap()
 
     /** [m] by the day it belongs to, as days since 1970. */
     operator fun get(m: Measure): Map<Long, Double> = found.getOrPut(m) {
         when (m) {
-            Measure.STEPS -> days.zip(store.dailySteps(days, zone)).toMap().of { it?.takeIf { n -> n > 0 } }
+            Measure.STEPS -> counts.of { it.activity.steps?.takeIf { n -> n > 0 } }
             Measure.ACTIVE -> ofDays { from -> ActiveCalc.byDay(store, from, last, zone, maxHeartRate) }
             Measure.STANDING -> ofDays { from -> StandingCalc.byDay(store, from, last, zone) }
             Measure.EFFORT -> limits?.let { zones -> ofDays { from -> EffortCalc.byDay(store, from, last, zone, zones) } }.orEmpty()

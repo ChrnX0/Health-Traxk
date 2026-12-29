@@ -140,6 +140,22 @@ so-na-pulseira-escuro|tall night band|route:OnlyOnBand
 so-na-pulseira-grande|tall big band|route:OnlyOnBand
 so-na-pulseira-bateria|band|route:OnlyOnBand:BATTERY
 busca-so-na-pulseira|band|tab:BAND>type:Buscar qualquer ajuste=brilho da pulseira
+saude|tall|cpap>omron>tab:HEALTH>wait:2000
+saude-escuro|tall night|cpap>omron>tab:HEALTH>wait:2000
+saude-grande|tall big|cpap>omron>tab:HEALTH>wait:2000
+saude-comparados|tall|cpap>omron>tab:HEALTH>wait:2000>Ver todos os números comparados>Como é calculado
+saude-sono|tall|cpap>omron>route:HealthArea:SLEEP>wait:2000
+saude-coracao|tall night|cpap>omron>route:HealthArea:HEART>wait:2000
+saude-pressao|tall|cpap>omron>route:HealthArea:PRESSURE>wait:2000
+saude-respiracao|tall night|cpap>omron>route:HealthArea:BREATHING>wait:2000
+saude-movimento|tall|cpap>omron>route:HealthArea:MOVEMENT>wait:2000
+saude-condicionamento|tall night|cpap>omron>route:HealthArea:FITNESS>wait:2000
+saude-corpo|tall|cpap>omron>route:HealthArea:BODY>wait:2000
+saude-recuperacao|tall night|cpap>omron>route:HealthArea:RECOVERY>wait:2000
+saude-metabolismo|tall|cpap>omron>route:HealthArea:METABOLISM>wait:2000
+saude-alimentacao|tall night|cpap>omron>route:HealthArea:FOOD>wait:2000
+saude-bem-estar|tall|cpap>omron>route:HealthArea:MIND>wait:2000
+saude-movimento-grande|tall big|route:HealthArea:MOVEMENT>wait:2000>Como é calculado
 tv-nenhuma|tall|tvs:none>route:TvRemote>Como funciona
 tv-nenhuma-escuro|tall night band|tvs:none>route:TvRemote>wait:4000
 tv-qual|tall|tvs:none>route:TvRemote>Parear uma TV>wait:1500
@@ -157,3 +173,14 @@ tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
 tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
 tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
 busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
+atualizar|narrow|update
+atualizar-escuro|narrow night|update:43
+atualizar-grande|narrow big|update:no_room
+atualizar-espera|narrow night|update:workout
+atualizar-permissao|narrow night|update>Atualizar
+atualizar-pagina|tall narrow|update>route:Settings:UPDATES
+atualizar-pagina-escuro|tall narrow night|update:43>route:Settings:UPDATES
+atualizar-pagina-grande|tall narrow big|update:unverified>route:Settings:UPDATES
+atualizar-pagina-cheio|tall narrow night|update:no_room>route:Settings:UPDATES
+atualizado|tall narrow|updated>route:Settings:UPDATES
+atualizado-escuro|tall narrow night|updated>route:Settings:UPDATES
