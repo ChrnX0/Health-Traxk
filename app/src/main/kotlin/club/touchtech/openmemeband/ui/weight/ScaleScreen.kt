@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.weight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,16 +15,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.ScaleTrend
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
@@ -36,12 +32,9 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
-import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.countedInTenths
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -61,8 +54,8 @@ import club.touchtech.openmemeband.ui.settings.otherAppName
 import club.touchtech.openmemeband.ui.settings.whyApart
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.CardHeader
+import club.touchtech.openmemeband.ui.today.PartLine
 import club.touchtech.openmemeband.ui.today.ShareBar
-import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
@@ -218,31 +211,24 @@ private fun PartsCard(parts: ScaleTrend.Parts, change: ScaleTrend.PartsChange?) 
     val fat = Omb.colors.primary
     val lean = fat.copy(alpha = 0.3f)
     CardHeader(stringResource(R.string.wt_parts))
-    ShareBar(listOf(parts.fat.toFloat() to fat, parts.lean.toFloat() to lean), height = 14.dp, gap = 2.dp, roundEach = false)
-    PartLine(fat, stringResource(R.string.wt_fat), parts.fat, parts.percent, change?.since, change?.fat?.takeIf { change.fatChanged })
-    PartLine(lean, stringResource(R.string.hcx_k_lean_mass), parts.lean, 100 - parts.percent, change?.since, change?.lean?.takeIf { change.leanChanged })
+    ShareBar(listOf(parts.fat.toFloat() to fat, parts.lean.toFloat() to lean))
+    PartLine(stringResource(R.string.wt_fat), fat, about(parts.percent, change?.since, change?.fat?.takeIf { change.fatChanged }), told(WEIGHT, parts.fat))
+    PartLine(
+        stringResource(R.string.hcx_k_lean_mass), lean, about(100 - parts.percent, change?.since, change?.lean?.takeIf { change.leanChanged }),
+        told(WEIGHT, parts.lean),
+    )
     BodyNote(stringResource(R.string.wt_lean_is))
     if (change != null) BodyNote(stringResource(R.string.wt_parts_margin, told(WEIGHT, change.fatMargin), told(WEIGHT, change.leanMargin)))
 }
 
-/** "Fat", "27.6% of the weight · −2.9 kg since Nov 12" and "22.3 kg", at the end of the row or, with large text, of its first line. */
+/** "27.6% of the weight · −2.9 kg since Nov 12". */
 @Composable
-private fun PartLine(color: Color, name: String, kilos: Double, percent: Double, since: LocalDate?, changed: Double?) =
-    Row(Modifier.fillMaxWidth().saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Swatch(color)
-        val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text) }
-        val figure = @Composable { Text(told(WEIGHT, kilos), style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text) }
-        TextWithSide(Modifier.weight(1f), below = 0.dp, side = { if (!largeText) figure() }) {
-            Column {
-                if (largeText) BothEnds(start = title, end = figure) else title()
-                val change = since?.let { day ->
-                    if (changed != null) stringResource(R.string.hcx_change, signed(changed), shortDate(day)) else stringResource(R.string.wt_same_since, shortDate(day))
-                }
-                val about = listOfNotNull(stringResource(R.string.wt_share, told(BODY_FAT, percent)), change)
-                WholeText(about.joinToString(DOT), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-        }
+private fun about(percent: Double, since: LocalDate?, changed: Double?): String {
+    val change = since?.let { day ->
+        if (changed != null) stringResource(R.string.hcx_change, signed(changed), shortDate(day)) else stringResource(R.string.wt_same_since, shortDate(day))
     }
+    return listOfNotNull(stringResource(R.string.wt_share, told(BODY_FAT, percent)), change).joinToString(DOT)
+}
 
 @Composable
 private fun HowToWeigh() = Explain(

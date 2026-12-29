@@ -17,21 +17,18 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.Modifier
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
 import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.WholeText
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -103,9 +100,8 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
                     style = Omb.text.body, color = Omb.colors.text,
                 )
                 BodyNote(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)))
-                PillButton(
-                    stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, Modifier.inLine(),
-                    style = PillStyle.TEXT, content = Omb.colors.onRoseContainer,
+                LineButton(
+                    stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, erases = true,
                 )
             }
         }

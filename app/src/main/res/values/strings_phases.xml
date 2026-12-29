@@ -404,7 +404,8 @@
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other alerts (type %1$d)</string>
     <string name="vib_yours">Your vibrations</string>
-    <string name="vib_none">None yet. Create a rhythm and use it for any alert.</string>
+    <string name="vib_none">No vibrations of yours</string>
+    <string name="vib_none_sub">Create a rhythm and use it for any alert.</string>
     <string name="vib_unused">No alert uses it</string>
     <string name="vib_only_phone">Only on the phone</string>
     <string name="vib_group_band">The band\'s own</string>

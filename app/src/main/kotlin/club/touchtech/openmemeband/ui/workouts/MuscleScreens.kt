@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExerciseMusclesStore
@@ -199,7 +198,7 @@ private fun MuscleRow(muscle: Muscle, got: MuscleSets.Got?, top: Int, onOpen: ()
     TextWithSide(
         Modifier.fillMaxWidth(),
         side = {
-            if (got != null) Text(sets(got.halves), style = Omb.text.figureS.copy(fontSize = 18.sp), color = c.text)
+            if (got != null) Text(sets(got.halves), style = Omb.text.figureS, color = c.text)
             else Text(stringResource(R.string.muscle_none), style = Omb.text.rowSub, color = c.textSecondary)
         },
     ) {

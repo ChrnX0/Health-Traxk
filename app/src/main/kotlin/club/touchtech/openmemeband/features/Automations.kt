@@ -40,7 +40,7 @@ data class TriggerTrials(val asleep: TriggerTrial.Result, val takenOff: TriggerT
 /**
  * Runs the user's rules ([AutomationEngine]): keeps them and their log on the phone, passes on what
  * happens, and answers whether a notification or call may go to the band. Nothing here writes to the
- * band. Until the files are read, everything goes through. Logs kinds of rules only, never names.
+ * band. Logs kinds of rules only, never names.
  */
 class Automations(
     private val context: Context,
@@ -65,6 +65,24 @@ class Automations(
     private val rulesFile = JsonFile("automation_rules.json")
     private val logFile = JsonFile("automation_log.json")
 
+    /** The rules, what they did, and those that wait for the end of what they were about. */
+    private class Kept(val rules: List<AutomationRule>, val log: List<AutomationLog.Entry>, val spent: Set<String>)
+
+    /**
+     * As the files had it when the app was opened, read by whoever asks first: [start], or [lets] for the message that Android
+     * opened the app for. What [trials] reads takes longer, and that message can't wait for it.
+     */
+    private val kept by lazy {
+        val log = logFile.read(context)
+        Kept(
+            AutomationRule.decode(rulesFile.read(context).toString()),
+            log.objects("log") { o ->
+                AutomationLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { AutomationLog.Entry(o.getString("rule"), o.getLong("at"), it) }
+            },
+            log.optJSONArray("spent")?.let { list -> (0 until list.length()).mapTo(HashSet()) { list.optString(it) } }.orEmpty(),
+        )
+    }
+
     /** Kept apart from [view] so that what happens before the files are read isn't lost. */
     private var state = AutomationEngine.State()
     private var heldNotifications = 0
@@ -77,13 +95,7 @@ class Automations(
 
     fun start() {
         scope.launch(io) {
-            val rules = AutomationRule.decode(rulesFile.read(context).toString())
-            val kept = logFile.read(context)
-            val log = kept.objects("log") { o ->
-                AutomationLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { AutomationLog.Entry(o.getString("rule"), o.getLong("at"), it) }
-            }
-            val spent = kept.optJSONArray("spent")?.let { list -> (0 until list.length()).mapTo(HashSet()) { list.optString(it) } }.orEmpty()
-            loaded(View(rules, log, state, readTrials()), spent)
+            loaded(View(kept.rules, kept.log, state, readTrials()))
             checkMeetings()
         }
         scope.launch {
@@ -99,11 +111,16 @@ class Automations(
     }
 
     @Synchronized
-    private fun loaded(view: View, spent: Set<String>) {
-        val left = AutomationEngine.resume(view.log, view.rules, spent)
-        state = state.copy(active = left.active, spent = left.spent, lastStart = left.lastStart)
+    private fun loaded(view: View) {
+        state = resumed()
         _view.value = view.copy(state = state)
         on(Signal.Tick)
+    }
+
+    /** What is known by now, with the rules as they were when the app was closed. */
+    private fun resumed(): AutomationEngine.State {
+        val left = AutomationEngine.resume(kept.log, kept.rules, kept.spent)
+        return state.copy(active = left.active, spent = left.spent, lastStart = left.lastStart)
     }
 
     /** Something happened. */
@@ -150,11 +167,17 @@ class Automations(
      */
     @Synchronized
     fun lets(call: Boolean, name: String?, nameKnown: Boolean = true): Boolean {
-        val rules = _view.value?.rules.orEmpty()
+        val read = _view.value
+        val rules = read?.rules ?: kept.rules
         if (rules.none { it.enabled && it.action is Action.LetThrough }) return true
-        // The minute tick stops while the phone sleeps.
-        on(Signal.Tick)
-        val passes = AutomationEngine.lets(AutomationEngine.filters(state, rules), call, name, nameKnown)
+        val now = if (read != null) {
+            on(Signal.Tick) // the minute tick stops while the phone sleeps
+            state
+        } else {
+            // The app has just opened. What this finds is noted once all is read, in [loaded].
+            AutomationEngine.step(resumed(), rules, trusted(null), Signal.Tick, clock()).state
+        }
+        val passes = AutomationEngine.lets(AutomationEngine.filters(now, rules), call, name, nameKnown)
         if (!passes) if (call) heldCalls++ else heldNotifications++
         return passes
     }

@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +23,8 @@ import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.backup.DriveBackupApi
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -34,7 +35,6 @@ import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.whenText
 import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.CancellationException
@@ -121,30 +121,38 @@ internal fun DriveBackupPage() {
                 }
             }
             if (email != null) row {
-                SettingsNavRow(
+                ListRow(
                     stringResource(R.string.traxk_drive_disconnect),
                     stringResource(R.string.traxk_drive_disconnect_sub),
                     enabled = !working,
-                ) { run { drive.disconnect() } }
+                    onClick = { run { drive.disconnect() } },
+                    leading = { IconTile(R.drawable.ic_link_off) },
+                )
             }
         }
         if (email != null) settingsSection(R.string.traxk_drive_copies) {
             row {
-                SettingsNavRow(
-                    stringResource(if (status.automatic) R.string.traxk_drive_turn_off else R.string.traxk_drive_turn_on),
+                SettingsSwitchRow(
+                    stringResource(R.string.traxk_drive_automatic),
                     stringResource(R.string.traxk_drive_daily),
+                    status.automatic,
                     icon = R.drawable.ic_sync,
                     enabled = enabled || (status.automatic && !working),
-                ) {
-                    if (status.automatic) run { drive.disable() }
-                    else passwordAction = PasswordAction.ENABLE
+                ) { on ->
+                    // The copy is sealed by a password, so it begins only once there is one.
+                    if (on) passwordAction = PasswordAction.ENABLE else run { drive.disable() }
                 }
             }
             if (status.automatic) row {
-                SettingsNavRow(stringResource(R.string.traxk_drive_upload), null, enabled = enabled) {
-                    message = null
-                    drive.enqueueNow()
-                }
+                ListRow(
+                    stringResource(R.string.traxk_drive_upload),
+                    enabled = enabled,
+                    onClick = {
+                        message = null
+                        drive.enqueueNow()
+                    },
+                    leading = { IconTile(R.drawable.ic_upload_file) },
+                )
             }
             row {
                 SettingsNavRow(
@@ -166,7 +174,7 @@ internal fun DriveBackupPage() {
         }
         item {
             SettingsCard(null) {
-                Text(stringResource(R.string.traxk_drive_scope), style = Omb.text.body, color = Omb.colors.text)
+                BodyNote(stringResource(R.string.traxk_drive_scope))
                 status.lastUpload?.let { BodyNote(lastCopyText(it)) }
                 val went = progress
                 if (status.busy && went != null) BodyNote(went.told(R.string.traxk_drive_sending))

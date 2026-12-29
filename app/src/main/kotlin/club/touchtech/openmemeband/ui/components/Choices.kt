@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -83,6 +85,17 @@ fun Labelled(label: String, modifier: Modifier = Modifier, choices: @Composable 
     WholeText(label, style = Omb.text.chip, color = Omb.colors.text)
     choices()
 }
+
+/** One of the lists of a card, right under its [name]. On a page SectionTitle names a list, which begins a little further in: in a card nothing does. */
+@Composable
+internal fun NamedList(name: String, list: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    ListName(name)
+    list()
+}
+
+/** A screen reader jumps from one to the next, as from title to title. */
+@Composable
+internal fun ListName(name: String, modifier: Modifier = Modifier) = WholeText(name, style = Omb.text.chip, color = Omb.colors.text, modifier = modifier.semantics { heading() })
 
 /**
  * One of a list to pick one from, as a row of a [RowGroup]. The check has its room on each of them, so that no name takes other lines when it is picked. What

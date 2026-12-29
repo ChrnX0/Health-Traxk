@@ -104,7 +104,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
                         { notConnected = !setup.sendRequest(type.toInt(), subtype.toInt()) },
                         enabled = type.isNotEmpty() && subtype.isNotEmpty(),
                     )
-                    if (state.inbox.isNotEmpty()) PillButton(stringResource(R.string.inspector_clear), setup::clearInbox, style = PillStyle.TEXT)
+                    if (state.inbox.isNotEmpty()) PillButton(stringResource(R.string.inspector_clear), setup::clearInbox, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
                 }
                 if (notConnected && !bandConnected()) BodyNote(awayText(R.string.inspector_not_connected), error = !bandOnTheWay())
             }

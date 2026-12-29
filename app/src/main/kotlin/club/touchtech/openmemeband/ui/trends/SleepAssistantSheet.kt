@@ -9,7 +9,6 @@ import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.SecretField
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
@@ -24,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -49,10 +47,9 @@ import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
@@ -273,7 +270,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                     lines = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 10),
                 )
                 if (editablePayload != baseData) {
-                    PillButton(stringResource(R.string.traxk_ai_reset_preview), { edited = null }, Modifier.inLine(), PillStyle.TEXT, enabled = !busy)
+                    LineButton(stringResource(R.string.traxk_ai_reset_preview), { edited = null }, enabled = !busy)
                 }
             }
         }
@@ -321,10 +318,10 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
         reply?.let { answer ->
             AnswerText(answer)
             // Idea 044: the answer goes to the field to be cut down to the one thing worth trying.
-            PillButton(stringResource(R.string.traxk_tip_add), {
+            LineButton(stringResource(R.string.traxk_tip_add), {
                 onDismiss()
                 navigator.push(Route.Tips(AssistantAnswerText.plain(answer).clipWords(500)))
-            }, Modifier.inLine(), PillStyle.TEXT)
+            })
         }
         comparison?.let { ComparisonResults(it, currentReference = reference) }
         SheetFoot(
@@ -359,7 +356,7 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
             }
         }
     }
-    PillButton(stringResource(R.string.traxk_ai_log_clear), onClear, Modifier.inLine(), PillStyle.TEXT, content = Omb.colors.onRoseContainer)
+    LineButton(stringResource(R.string.traxk_ai_log_clear), onClear, erases = true)
 }
 
 private fun SleepReportExport.Category.label(): Int = when (this) {

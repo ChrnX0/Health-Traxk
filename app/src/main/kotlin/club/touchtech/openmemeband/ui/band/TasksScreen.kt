@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Delete
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -120,13 +121,13 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
         PushedScreen(title = stringResource(R.string.band_tasks_title), onBack = { navigator.back() }) {
             if (phase != ListPhase.READY || current == null) {
                 item {
-                    ListStateCard(stringResource(R.string.band_tasks_title), phase, onConnect = connect) {
+                    ListStateCard(phase, onConnect = connect) {
                         vm.refresh()
                         retry()
                     }
                 }
             } else {
-                if (current.tasks.isEmpty()) item { Footnote(stringResource(R.string.band_tasks_none)) }
+                if (current.tasks.isEmpty()) item { EmptyCard(stringResource(R.string.band_tasks_none), stringResource(R.string.band_tasks_none_sub)) }
                 if (extraCount > 0) item(key = "dupes") { DuplicatesCard(extraCount, cleaning) { confirmDupes = true } }
                 if (next != null) item(key = "next") { NextUpCard(next, if (current.canTick(next)) ({ vm.setDone(next, it) }) else null) { editing = Editing(next) } }
                 val rest = open.map { it.first }.filter { it !== next }

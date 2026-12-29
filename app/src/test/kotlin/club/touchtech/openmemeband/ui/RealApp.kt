@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -631,6 +633,15 @@ abstract class RealApp {
         return layouts().first { (n, _) -> words(n) == text }.second
     }
 
+    /** Where the first line of [text] begins, in dp from the edge of the window. */
+    protected fun beginsAt(text: String): Float {
+        assertSees(text)
+        val (node, laid) = layouts().first { (n, _) -> words(n) == text }
+        // Compose tells the lines of a text in the middle as if it filled all the room that it was offered.
+        val more = if (laid.layoutInput.style.textAlign == TextAlign.Center) (laid.multiParagraph.width - node.size.width) / 2 else 0f
+        return (node.boundsInRoot.left + laid.getLineLeft(0) - more) / node.layoutInfo.density.density
+    }
+
     /** [text] as it is broken on screen, line by line. */
     protected fun lines(text: String): List<String> {
         val laid = laid(text)
@@ -1042,8 +1053,39 @@ abstract class RealApp {
         return drawn.first()..drawn.last()
     }
 
+    /** The row, from one side of its card to the other, that says [title]. */
+    protected fun rowSaying(title: String): SemanticsNode = nodes().first { title in words(it) && it.boundsInRoot.width > 300 * it.layoutInfo.density.density }
+
+    /** How strong the strongest dot is on the row that says [title], between two places told in dp from its start or, below zero, from its end. */
+    protected fun Bitmap.ink(title: String, from: Int, to: Int): Int {
+        val row = rowSaying(title)
+        val (box, dp) = row.boundsInRoot to row.layoutInfo.density.density
+        fun at(far: Int) = ((if (far < 0) box.right else box.left) + far * dp).toInt().coerceIn(0, width - 1)
+        val ground = getPixel((box.left + 4 * dp).toInt(), box.center.y.toInt())
+        return (box.top.toInt() until box.bottom.toInt()).maxOf { y ->
+            (at(from) until at(to)).maxOf { x -> listOf(0, 8, 16).sumOf { abs((getPixel(x, y) shr it and 0xFF) - (ground shr it and 0xFF)) } }
+        }
+    }
+
     /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
     protected fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
+
+    /** What is wrong with the card that says [title] where the page in front has nothing to show: what is missing and, under it, what brings it. */
+    protected fun emptyCard(title: String): String? {
+        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) }.sortedBy { it.boundsInRoot.top }
+        val head = texts.firstOrNull { words(it) == title } ?: return "nothing says '$title': ${texts.map(::words)}"
+        val dp = head.layoutInfo.density.density
+        val left = head.boundsInRoot.left / dp
+        val body = texts.firstOrNull { it.boundsInRoot.top >= head.boundsInRoot.bottom && it.boundsInRoot.left == head.boundsInRoot.left } ?: return "nothing under '$title'"
+        val gap = (body.boundsInRoot.top - head.boundsInRoot.bottom) / dp
+        fun size(text: SemanticsNode) = mutableListOf<TextLayoutResult>().also { text.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first().layoutInput.style.fontSize
+        return listOfNotNull(
+            "it begins at $left dp".takeIf { left != 32f },
+            "the title is of ${size(head)}".takeIf { size(head) != 16.sp },
+            "the text '${words(body).take(40)}' is of ${size(body)}".takeIf { size(body) != 15.sp },
+            "the text '${words(body).take(40)}' stands $gap dp under it".takeIf { gap != 6f },
+        ).ifEmpty { null }?.joinToString(", ", "'$title': ")
+    }
 
     /** The window at the front as it is drawn. */
     protected fun screen(): Bitmap = windows().last().let { front -> Bitmap.createBitmap(front.width, front.height, Bitmap.Config.ARGB_8888).also { front.draw(Canvas(it)) } }

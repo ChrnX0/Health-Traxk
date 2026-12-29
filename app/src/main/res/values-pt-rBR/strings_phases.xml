@@ -405,7 +405,8 @@
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outros avisos (tipo %1$d)</string>
     <string name="vib_yours">Suas vibrações</string>
-    <string name="vib_none">Nenhuma ainda. Crie um ritmo e use no aviso que quiser.</string>
+    <string name="vib_none">Nenhuma vibração sua</string>
+    <string name="vib_none_sub">Crie um ritmo e use no aviso que quiser.</string>
     <string name="vib_unused">Nenhum aviso usa</string>
     <string name="vib_only_phone">Só no celular</string>
     <string name="vib_group_band">Da própria pulseira</string>
@@ -480,7 +481,7 @@
     <string name="phone_use_sub">A pulseira pergunta se você está usando o celular na cama, para não contar isso como sono. O app conta a ela só duas coisas: se a tela está desbloqueada e se o celular se mexe.</string>
     <string name="set_hr_irregular">Verificar ritmo irregular</string>
     <string name="set_hr_irregular_sub">Quem verifica é a pulseira. Não é um diagnóstico.</string>
-    <string name="set_spo2_frequency">Frequência</string>
+    <string name="set_spo2_frequency">Intervalo entre medições</string>
     <string name="set_stand_pause">Pausar os lembretes</string>
     <string name="set_stand_pause_sub">Todos os dias entre estes horários, por pelo menos uma hora</string>
     <string name="band_shots_section">Capturas de tela</string>
