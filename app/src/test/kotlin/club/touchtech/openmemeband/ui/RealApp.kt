@@ -89,8 +89,11 @@ import java.net.ProxySelector
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.SimpleTimeZone
+import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
@@ -869,6 +872,17 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
+    protected fun later(minutes: Int) {
+        TimeZone.setDefault(ahead(minutes * 60))
+    }
+
+    /** A place where it is [seconds] later than here. Asked for one with seconds in its name, the TimeZone of Java 17 gives Greenwich. */
+    protected fun ahead(seconds: Int): TimeZone {
+        val offset = ZoneOffset.ofTotalSeconds(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 + seconds)
+        return SimpleTimeZone(offset.totalSeconds * 1000, "GMT" + offset.id.removePrefix("Z"))
     }
 
     /**

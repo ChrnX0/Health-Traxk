@@ -11,12 +11,17 @@ import android.os.PowerManager
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.PressureReminder
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.OmronWake
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.activity.PressureWeek
 import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.concurrent.CompletableFuture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,6 +103,30 @@ class OmronAloneTest : RealOmron() {
         scale.weigh(0, today("07:40"), 81.9)
         press(scale)
         assertComes(listOf(81.9, 81.4), ::kilos)
+    }
+
+    /** Who is asked to measure takes three, some minutes apart, and that is all there is to do. */
+    @Test
+    fun `the three that the reminder asks for are kept by themselves, and it leaves with the first`() {
+        alone(monitor)
+        val reminder = app.features.pressureWeek
+        reminder.keep(PressureReminder.Week(PressureWeek.Plan(LocalDate.now(), 5, LocalTime.of(10, 0), LocalTime.of(20, 0)), reminds = true))
+        later(60)
+        app.features.onClockChanged()
+        assertComes("Meça três vezes. Dia 1 de 5, de manhã.") { told(REMINDER).substringBefore(" Antes") }
+        fun left() = LocalDateTime.now().let { now -> reminder.progress(reminder.week.value!!.plan, now).due?.left }
+        assertEquals(3, left())
+        val taken = listOf(124, 121, 119)
+        taken.forEachIndexed { i, systolic ->
+            if (i > 0) rings(monitor)
+            assertListens(monitor)
+            monitor.press(0, LocalDateTime.now().minusMinutes(5L - i), systolic, 78, 62)
+            press(monitor)
+            assertComes(taken.take(i + 1).reversed(), ::pressures)
+            assertComes("") { told(REMINDER) }
+            assertEquals(listOf(2, 1, null)[i], left())
+        }
+        assertEquals(emptyList<Any>(), app.getSystemService(NotificationManager::class.java).activeNotifications.toList())
     }
 
     @Test
@@ -261,5 +290,10 @@ class OmronAloneTest : RealOmron() {
         assertEquals(listOf("Omron scale listens for its call"), lines())
         OmronInReach.radio(false)
         assertComes(listOf("Omron scale can't listen: bluetooth_off"), ::lines)
+    }
+
+    private companion object {
+        /** The notification that asks for a measurement in a guided week. */
+        const val REMINDER = 41420
     }
 }
