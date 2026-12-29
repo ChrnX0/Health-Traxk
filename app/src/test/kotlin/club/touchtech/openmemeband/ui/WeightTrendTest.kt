@@ -338,10 +338,10 @@ class WeightTrendTest : RealWeight() {
         kept(losing(200L..245L))
         page()
         assertSees("Balança Omron · ${day(200, inside = true)}, 07:10")
-        assertSees("Nada gravado neste período.")
+        assertSees("Nada gravado neste período")
         listOf("Tendência", "Registros").forEach { assertGone(it) }
         tap("1 ano")
-        assertGone("Nada gravado neste período.")
+        assertGone("Nada gravado neste período")
         assertEquals("100,9 kg", said().first())
     }
 
@@ -352,7 +352,7 @@ class WeightTrendTest : RealWeight() {
         assertEquals(listOf("120,0 kg", "Balança Omron · ${day(400, inside = true)}, 07:10 · gordura 27,0%"), between("120,0 kg", "30 dias"))
         for (reach in listOf("30 dias", "90 dias", "1 ano")) {
             tap(reach)
-            assertSees("Nada gravado neste período.")
+            assertSees("Nada gravado neste período")
         }
         listOf("Tendência", "Registros").forEach { assertGone(it) }
     }

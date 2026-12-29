@@ -2,7 +2,7 @@
 
 Someone reading in bed holds the wrist as still as in sleep. So, before it calls it sleep, the band asks the phone whether it is in use.
 
-The behaviour below was read in the band's own program (firmware 3.2.7), and the messages there and in the official app (Mi Fitness 3.60.0i). **Nothing here has been seen on a Band 10 yet.** Names are ours.
+The behaviour below was read in the band's own program (firmware 3.2.7), and the messages there and in the official app (Mi Fitness 3.60.0i). Of all this only 23/17 and 23/18 have been seen on a Band 10, in a log of the official app: they come in turns, also to a phone that isn't Xiaomi's, and that app doesn't answer them. Names are ours.
 
 | Command | Direction | Payload | What it says |
 |---|---|---|---|
@@ -71,7 +71,7 @@ It answers only on Xiaomi's phones and on some brands from a list on its server.
 
 ## Open questions
 
-1. Does a real Band 10 send 23/17 to a phone that isn't Xiaomi's?
+1. Does a real Band 10 send 23/17 to our app, as it does to the official one? And does it understand the answer?
 2. Does the start of sleep move later on a night with reading in bed? And does a phone used in the middle of the night show up there as time awake?
 3. Can a phone on the mattress, unlocked, be moved enough by a sleeper to count as in use?
-4. How long after getting up does 23/18 come?
+4. How long after getting up does 23/18 come? The night follows it at once ([spec-activity-sync.md](spec-activity-sync.md) §7.2).

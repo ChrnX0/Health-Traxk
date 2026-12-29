@@ -278,9 +278,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     @Volatile var tellsVersions = true
     val looks = BandFaces(this)
 
-    class QuickApp(val id: String, val name: String, val removable: Boolean = true)
+    class QuickApp(val id: String, val name: String, val removable: Boolean = true, val version: Int = 1)
 
-    val apps = mutableListOf<QuickApp>()
+    val apps: MutableList<QuickApp> = CopyOnWriteArrayList()
 
     /** What only the phone knows. */
     val fromPhone = BandFromPhone()
@@ -498,7 +498,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** How alarm [id] repeats, and its days when it has days of its own. */
     fun alarmRepeat(id: Int): Pair<Int?, Int?> = Message(alarms.first { it.first == id }.second).let { it.int(3) to it.int(4) }
 
-    private val connection = app.bandManager.connection
+    /** Not asked for by a band [outside]: there the app is on another machine. */
+    private val connection by lazy { app.bandManager.connection }
     private val key = (AuthKey.parse("00112233445566778899aabbccddeeff") as AuthKey.ParseResult.Valid).key
     private val keys = SessionKeys.derive(key, ByteArray(16) { it.toByte() }, ByteArray(16) { (it + 1).toByte() })
 
@@ -583,6 +584,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         ShadowBandSocket.inReach = this
     }
 
+    /** In reach of whoever finds it, with no app in this process ([BandOutside]). */
+    internal fun outside() = apply { onAir = true }
+
     /** Called by the phone's socket, which has just found the band. */
     internal fun pickUp(): BandLine = BandLine(this, key, CAPABILITIES).also {
         counting = false
@@ -643,6 +647,11 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun sendFile(file: ActivityFile) = sendFile(file.raw, DataPayload.CHANNEL_ACTIVITY)
+
+    /** Sends the night that nobody asked for. */
+    internal fun handOverNight() {
+        memory.night()?.let(::sendFile)
+    }
 
     /** Sends a file in pieces, as the band does on a channel of their own. */
     private fun sendFile(raw: ByteArray, channel: Int) {
@@ -865,9 +874,10 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             // Erase everything and unpair: a real band answers by going away.
             "2/0" -> Unit
             "20/0" -> read(type, subtype) { out ->
-                val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, 1).bool(4, it.removable).text(5, it.name)) } }
+                val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, it.version).bool(4, it.removable).text(5, it.name)) } }
                 out.message(22, Fields().message(1, list))
             }
+            "20/1" -> send(type, subtype) { it.message(22, Fields().message(3, Fields().int(1, miniApps.prepare(r.message(22)?.message(2))))) }
             // Whether it went is only seen in the list.
             "20/3" -> if (writes == Answers.YES && "20/3" !in refuses) apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) }
             "20/4" -> r.message(22)?.message(6)?.message(1)?.text(1)?.let(miniApps::open)

@@ -64,14 +64,14 @@ fun LinkError.shortReason(): String = stringResource(
 @Composable
 fun bannerFor(state: SetupUiState, now: Long): BannerContent? {
     if (!state.isReady) {
-        return BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_not_set_up), stringResource(R.string.bn_not_set_up_sub), stringResource(R.string.bn_set_up), BannerAction.SET_UP)
+        return BannerContent(Tone.WARN, Indicator.BAND, stringResource(R.string.bn_not_set_up), stringResource(R.string.bn_not_set_up_sub), stringResource(R.string.bn_set_up), BannerAction.SET_UP)
     }
     return when (val link = state.link) {
         is LinkState.Connected -> null
         LinkState.Idle -> if (state.keepConnected) {
             BannerContent(Tone.INFO, Indicator.SPINNER, stringResource(R.string.bn_connecting), stringResource(R.string.bn_connecting_sub), stringResource(R.string.conn_stop), BannerAction.STOP)
         } else {
-            BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_stopped), stringResource(R.string.bn_stopped_sub), stringResource(R.string.conn_connect), BannerAction.CONNECT)
+            BannerContent(Tone.WARN, Indicator.LINK_OFF, stringResource(R.string.bn_stopped), stringResource(R.string.bn_stopped_sub), stringResource(R.string.conn_connect), BannerAction.CONNECT)
         }
         LinkState.Connecting ->
             BannerContent(Tone.INFO, Indicator.SPINNER, stringResource(R.string.bn_connecting), stringResource(R.string.bn_connecting_sub), stringResource(R.string.conn_stop), BannerAction.STOP)
@@ -79,9 +79,9 @@ fun bannerFor(state: SetupUiState, now: Long): BannerContent? {
             BannerContent(Tone.INFO, Indicator.SPINNER, stringResource(R.string.bn_logging_in), stringResource(R.string.bn_logging_in_sub), stringResource(R.string.conn_stop), BannerAction.STOP)
         is LinkState.Waiting -> when {
             link.lastError == LinkError.BLUETOOTH_OFF ->
-                BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_bluetooth_off), stringResource(R.string.bn_bluetooth_off_sub), stringResource(R.string.bn_turn_on), BannerAction.TURN_ON_BLUETOOTH)
+                BannerContent(Tone.WARN, Indicator.BLUETOOTH, stringResource(R.string.bn_bluetooth_off), stringResource(R.string.bn_bluetooth_off_sub), stringResource(R.string.bn_turn_on), BannerAction.TURN_ON_BLUETOOTH)
             link.lastError == LinkError.NO_PERMISSION ->
-                BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_allow_nearby), stringResource(R.string.bn_allow_nearby_sub), stringResource(R.string.band_grant_permission), BannerAction.ALLOW_NEARBY)
+                BannerContent(Tone.WARN, Indicator.BLUETOOTH, stringResource(R.string.bn_allow_nearby), stringResource(R.string.bn_allow_nearby_sub), stringResource(R.string.band_grant_permission), BannerAction.ALLOW_NEARBY)
             link.retryAtMillis != null && link.retryAtMillis > now -> {
                 val seconds = ((link.retryAtMillis - now + 999) / 1000).toInt()
                 BannerContent(
@@ -97,17 +97,17 @@ fun bannerFor(state: SetupUiState, now: Long): BannerContent? {
         }
         is LinkState.Failed -> when (link.error) {
             LinkError.WRONG_KEY ->
-                BannerContent(Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.bn_wrong_key), stringResource(R.string.bn_wrong_key_sub), stringResource(R.string.bn_fix_key), BannerAction.FIX_KEY)
+                BannerContent(Tone.ERROR, Indicator.KEY, stringResource(R.string.bn_wrong_key), stringResource(R.string.bn_wrong_key_sub), stringResource(R.string.bn_fix_key), BannerAction.FIX_KEY)
             LinkError.NO_PERMISSION ->
-                BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_allow_nearby), stringResource(R.string.bn_allow_nearby_sub), stringResource(R.string.band_grant_permission), BannerAction.ALLOW_NEARBY)
+                BannerContent(Tone.WARN, Indicator.BLUETOOTH, stringResource(R.string.bn_allow_nearby), stringResource(R.string.bn_allow_nearby_sub), stringResource(R.string.band_grant_permission), BannerAction.ALLOW_NEARBY)
             LinkError.BLUETOOTH_OFF ->
-                BannerContent(Tone.WARN, Indicator.DOT, stringResource(R.string.bn_bluetooth_off), stringResource(R.string.bn_bluetooth_off_sub), stringResource(R.string.bn_turn_on), BannerAction.TURN_ON_BLUETOOTH)
+                BannerContent(Tone.WARN, Indicator.BLUETOOTH, stringResource(R.string.bn_bluetooth_off), stringResource(R.string.bn_bluetooth_off_sub), stringResource(R.string.bn_turn_on), BannerAction.TURN_ON_BLUETOOTH)
             LinkError.CANT_REACH ->
-                BannerContent(Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.bn_cant_reach), stringResource(R.string.bn_cant_reach_sub), stringResource(R.string.conn_retry), BannerAction.TRY_AGAIN)
+                BannerContent(Tone.ERROR, Indicator.LINK_OFF, stringResource(R.string.bn_cant_reach), stringResource(R.string.bn_cant_reach_sub), stringResource(R.string.conn_retry), BannerAction.TRY_AGAIN)
             LinkError.NOT_BOUND ->
-                BannerContent(Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.bn_not_bound), link.error.shortReason(), stringResource(R.string.bn_fix_key), BannerAction.FIX_KEY)
+                BannerContent(Tone.ERROR, Indicator.KEY, stringResource(R.string.bn_not_bound), link.error.shortReason(), stringResource(R.string.bn_fix_key), BannerAction.FIX_KEY)
             else ->
-                BannerContent(Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.bn_failed), link.error.shortReason(), stringResource(R.string.conn_retry), BannerAction.TRY_AGAIN)
+                BannerContent(Tone.ERROR, Indicator.LINK_OFF, stringResource(R.string.bn_failed), link.error.shortReason(), stringResource(R.string.conn_retry), BannerAction.TRY_AGAIN)
         }
     }
 }

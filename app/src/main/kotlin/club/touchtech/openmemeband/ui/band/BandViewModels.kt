@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.data.whyNotSent
 import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.features.QrCodes
 import club.touchtech.openmemeband.features.MapsNavigation
@@ -110,6 +111,9 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
 
     protected fun say(@StringRes text: Int) = say(BandMessage(text))
 
+    /** Why what was just asked for didn't go out: the band is away, or the app is still reaching it. */
+    fun sayAway() = say(link.value.whyNotSent)
+
     /** What came of a change to this screen's list, [retry] being a way to try again. */
     protected fun sayOfList(@StringRes text: Int, vararg args: Any, retry: (() -> Unit)? = null) =
         say(BandMessage(text, args.asList(), action = R.string.band_retry.takeIf { retry != null }, about = listKey?.let(::changeTitle), onAction = retry))
@@ -175,7 +179,7 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     /** Says why a change isn't on the band, with a way to try again when that can help. */
     private fun explain(sent: Sent, @StringRes failed: Int, retry: () -> Unit) = when (sent) {
         Sent.CHANGED -> Unit
-        Sent.OFFLINE -> say(R.string.band_not_connected)
+        Sent.OFFLINE -> sayAway()
         Sent.FULL -> sayOfList(R.string.band_change_full)
         Sent.REFUSED -> sayOfList(R.string.band_change_refused, retry = retry)
         Sent.NO_ANSWER -> sayOfList(failed, retry = retry)
@@ -273,7 +277,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     }
 
     fun findBand(start: Boolean) {
-        if (!hub.find.findBand(start)) say(R.string.band_not_connected)
+        if (!hub.find.findBand(start)) sayAway()
     }
 
     fun stopRinging() = hub.find.stopRinging(tellBand = true)
@@ -283,7 +287,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
      * once the band is erased, so the background connection is switched off and the key cleared.
      */
     fun eraseAndUnpair() {
-        if (!hub.bandSettings.eraseAndUnpair()) return say(R.string.band_not_connected)
+        if (!hub.bandSettings.eraseAndUnpair()) return sayAway()
         viewModelScope.launch {
             // Leaving the screen must not stop this halfway: the band is being erased and its key is dead.
             withContext(NonCancellable) {
@@ -443,7 +447,7 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
                 }
                 if (!hub.schedule.deleteTasks(ids.toList())) {
                     changed.cancel()
-                    say(R.string.band_not_connected)
+                    sayAway()
                     return@launch
                 }
                 if (changed.await() == null) {

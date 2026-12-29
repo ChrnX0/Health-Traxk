@@ -24,7 +24,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** The band tells of a new record in the middle of a workout, by the records that it knows: the app tells it those of all workouts. */
 class WristRecordsInUseTest : RealUse() {
@@ -176,7 +175,7 @@ class WristRecordsInUseTest : RealUse() {
         store.putDone(walk, WALK, seconds = 4_200, metres = 3_000)
         useAtRest()
         openPage()
-        val goes = DateTimeFormatter.ofPattern("d 'de' MMM, HH:mm", Locale.forLanguageTag("pt-BR")).format(Instant.ofEpochSecond(walk + 4_200 + 86_400).atZone(ZoneId.systemDefault()))
+        val goes = "amanhã, " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(walk + 4_200 + 86_400).atZone(ZoneId.systemDefault()))
         assertTold(
             "Caminhada ao ar livre", "Maior distância … 4,1 km", "Maior duração … 1h 00m", "Maior duração … · espera até $goes 1h 10m",
             "Corrida ao ar livre", "Maior distância … 10,1 km", "Maior duração … 48 min",

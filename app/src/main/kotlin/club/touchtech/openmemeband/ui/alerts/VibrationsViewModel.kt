@@ -59,7 +59,7 @@ class VibrationsViewModel(application: Application) : BandScreenViewModel(applic
     }
 
     private fun orSayWhy(sent: Boolean) {
-        if (!sent) say(R.string.band_not_connected)
+        if (!sent) sayAway()
     }
 
     fun choose(eventType: Int, preset: VibrationPreset) = change(ListEdit.SAVE) { vibrations.choose(eventType, preset) }
@@ -88,7 +88,7 @@ class VibrationsViewModel(application: Application) : BandScreenViewModel(applic
 
     /** Runs [ask] and then [done], or says why the band didn't change, with a way to try again. */
     private fun change(edit: ListEdit, done: () -> Unit = {}, ask: () -> Deferred<VibrationStatus>?) {
-        val end = ask() ?: return say(if (link.value is LinkState.Connected) R.string.vib_saving else R.string.band_not_connected)
+        val end = ask() ?: return if (link.value is LinkState.Connected) say(R.string.vib_saving) else sayAway()
         fun failed(@StringRes why: Int) = say(BandMessage(why, action = R.string.band_retry, about = R.string.vib_title, onAction = { change(edit, done, ask) }))
         viewModelScope.launch {
             when (end.await()) {

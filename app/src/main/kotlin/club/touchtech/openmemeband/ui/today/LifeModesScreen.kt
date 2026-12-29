@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -211,12 +212,12 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
         if (owed != null) {
             item(key = "owed") {
                 SettingsCard(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(owed.mode)))) {
-                    BodyNote(changedOnBand(owed))
+                    BodyNote(changedOnBand(owed).joinToString(" "))
                     val elsewhere = connected && changedAnother(owed)
                     PillButton(
                         stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, enabled = connected && !elsewhere && !busy,
                     )
-                    if (!connected) BodyNote(stringResource(R.string.band_not_connected))
+                    if (!connected) BodyNote(awayText(R.string.band_not_connected))
                     if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
                     TextButton(onClick = { features.changeMode { forget(owed) } }, Modifier.inLine(), enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }
@@ -230,7 +231,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     }
                     BodyNote(stringResource(if (active.silence) R.string.mode_goals_and_silence else R.string.mode_goals_only))
                     // While the band is being asked, only the line above: what it takes isn't known yet.
-                    if (active.owed && !busy) BodyNote(changedOnBand(active))
+                    if (active.owed && !busy) BodyNote(changedOnBand(active).joinToString(" "))
                     PillButton(
                         stringResource(R.string.mode_end), { features.changeMode { end(active, putBack = connected && !changedAnother(active)) } },
                         style = PillStyle.TONAL, enabled = !busy,
@@ -323,11 +324,12 @@ private fun LifeMode.about(): Int = when (this) {
     LifeMode.SHIFT -> R.string.ux_mode_shift_sub
 }
 
+/** What the mode [p] changed on the band and is still so, a sentence for each. */
 @Composable
-private fun changedOnBand(p: LifeModes.Period): String = listOfNotNull(
+private fun changedOnBand(p: LifeModes.Period): List<String> = listOfNotNull(
     p.alarms.count { !it.settled }.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.mode_alarms_off, it, it) },
     stringResource(R.string.mode_sensors_changed).takeIf { p.sensors },
-).joinToString(" ")
+)
 
 private fun measureText(mode: LifeMode): Int = when (mode) {
     LifeMode.SICK -> R.string.mode_measure_sick
@@ -352,7 +354,7 @@ internal fun modesToday(): ModesToday? {
 internal fun LifeModeRow(modes: ModesToday, onOpen: () -> Unit) {
     val (active, owed) = modes
     RowGroup {
-        owed?.let { row { NavRow(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(it.mode))), changedOnBand(it), R.drawable.ic_error, onClick = onOpen) } }
+        owed?.let { row { NavRow(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(it.mode))), changedOnBand(it).asNote(), R.drawable.ic_error, onClick = onOpen) } }
         active?.let { row { NavRow(stringResource(LifeModeSwitch.name(it.mode)), stringResource(R.string.mode_until, dayName(LocalDate.ofEpochDay(it.to), inside = true)), R.drawable.ic_event_note, onClick = onOpen) } }
     }
 }

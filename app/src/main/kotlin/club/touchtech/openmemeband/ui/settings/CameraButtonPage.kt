@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.features.CameraRemoteStatus
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -224,7 +225,7 @@ private fun ButtonState(taken: Boolean, request: ButtonRequest, onLink: () -> Un
     val off = !taken && !request.asking
     StatusBanner(
         if (off) Tone.WARN else Tone.INFO,
-        if (taken) Indicator.DOT else if (off) Indicator.DIAMOND else Indicator.SPINNER,
+        if (taken) Indicator.DONE else if (off) Indicator.LINK_OFF else Indicator.SPINNER,
         stringResource(title),
         stringResource(why),
         if (off && CameraButton.canAsk) stringResource(if (request.failed) R.string.settings_setup_conn_retry else R.string.camera_button_link) else null,
@@ -287,15 +288,13 @@ private fun SettingOfTheBand(features: FeaturesViewModel, connected: Boolean) {
     val known = status as? CameraRemoteStatus.Known
     SwitchListRow(
         stringResource(R.string.camera_remote),
-        stringResource(
-            when {
-                !connected -> R.string.camera_remote_offline
-                status == CameraRemoteStatus.Silent -> R.string.control_not_answered
-                known == null -> R.string.camera_remote_reading
-                known.saving -> R.string.camera_remote_saving
-                else -> R.string.camera_remote_sub
-            },
-        ),
+        when {
+            !connected -> awayText(R.string.camera_remote_offline)
+            status == CameraRemoteStatus.Silent -> stringResource(R.string.control_not_answered)
+            known == null -> stringResource(R.string.camera_remote_reading)
+            known.saving -> stringResource(R.string.camera_remote_saving)
+            else -> stringResource(R.string.camera_remote_sub)
+        },
         checked = known?.enabled == true,
         enabled = connected && known != null && !known.saving,
         icon = R.drawable.ic_image,

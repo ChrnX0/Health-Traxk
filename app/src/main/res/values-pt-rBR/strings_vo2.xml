@@ -11,12 +11,12 @@
     <string name="vo2_rating_span">De %1$s a %2$s para sua idade</string>
     <string name="vo2_rest_share">Em cerca de 2\u00A0de cada 3\u00A0pessoas, o valor medido no esforço máximo fica nessa faixa.</string>
     <!-- %1$s: uma das frases seguintes, sobre por que não há nenhuma. -->
-    <string name="vo2_rest_too">O app também estima em repouso. %1$s</string>
-    <string name="vo2_lacks_profile">Falta o seu perfil: idade, sexo, altura e peso.</string>
-    <string name="vo2_lacks_age">A conta só vale dos %1$d aos %2$d\u00A0anos.</string>
-    <string name="vo2_lacks_exercise">Falta dizer quanto exercício você faz em uma semana comum.</string>
-    <string name="vo2_lacks_resting">Falta a frequência em repouso, que vem de uma noite com a pulseira.</string>
-    <string name="vo2_lacks_numbers">A conta não serve para a altura e o peso do seu perfil.</string>
+    <string name="vo2_rest_too">O app também estima em repouso. %1$s.</string>
+    <string name="vo2_lacks_profile">Falta o seu perfil: idade, sexo, altura e peso</string>
+    <string name="vo2_lacks_age">A conta só vale dos %1$d aos %2$d\u00A0anos</string>
+    <string name="vo2_lacks_exercise">Falta dizer quanto exercício você faz em uma semana comum</string>
+    <string name="vo2_lacks_resting">Falta a frequência em repouso, que vem de uma noite com a pulseira</string>
+    <string name="vo2_lacks_numbers">A conta não serve para a altura e o peso do seu perfil</string>
     <string name="vo2_answer">Responder</string>
 
     <!-- A tabela das faixas. %1$s: "40\u00A0a\u00A049". -->

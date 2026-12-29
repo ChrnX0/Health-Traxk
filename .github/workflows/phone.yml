@@ -1,7 +1,8 @@
 # The APK that everyone installs, on a real Android: an emulator with made-up days takes it as an update of the version that is published, and
 # everything on its pages is pressed once. Fails when the app closes by itself (tools/phone/README.md). In a check it goes on for some minutes.
 # Once a day it goes through all the pages of the newest version, over one of three days before, and on each page Android closes the app, which
-# has to come back to where it was. Each day the phone is set another way.
+# has to come back to where it was. Each day the phone is set another way. Another machine does the same with a band connected: the simulated one
+# of the tests, by the Bluetooth of the emulator.
 name: Phone
 
 on:
@@ -29,6 +30,10 @@ on:
         description: 'Goes straight to this page and keeps pictures of it, instead of pressing everything: "Histórico > Sono · média por noite > Dia". More than one with ; between them.'
         type: string
         default: ''
+      band:
+        description: With the simulated band of the tests connected.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,8 +41,13 @@ permissions:
 
 jobs:
   walk:
+    name: ${{ matrix.band && 'walk with a band' || 'walk' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        band: ${{ fromJSON(github.event_name == 'schedule' && '[false, true]' || inputs.band && '[true]' || '[false]') }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -52,6 +62,22 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.band
+        with:
+          # The job "apk" of android.yml keeps the libraries.
+          cache-read-only: true
+      - uses: actions/setup-node@v4
+        if: matrix.band
+        with:
+          node-version: '22'
+      - name: Build the band
+        if: matrix.band
+        run: |
+          bash tools/build-band-apps.sh > apps.log 2>&1 || { tail -40 apps.log; exit 1; }
+          ./gradlew -I tools/phone/band.gradle :app:bandOutside
+          # The emulator needs the memory.
+          ./gradlew --stop
       - name: Let the emulator use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -78,6 +104,16 @@ jobs:
           timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
       - name: Give the older version made-up days
         run: python3 -u tools/phone/walk.py emulator-5554 days older.apk --days ${{ inputs.check && 60 || 120 }}
+      - name: Put the band on the air
+        if: matrix.band
+        run: tools/phone/band.sh air
+      - name: Begin with the band
+        if: matrix.band
+        run: |
+          # By the tools of the older version, which know its buttons. Those of the first days don't know how to begin.
+          tools=older.tools/phone
+          [ -e $tools/Begin.java ] || tools=tools/phone
+          python3 -u $tools/walk.py emulator-5554 band --out walk
       - name: Wait for the APK of this check
         if: inputs.check
         run: |
@@ -105,14 +141,16 @@ jobs:
           SEE: ${{ inputs.see }}
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${SEE:+--see "$SEE"} ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${SEE:+--see "$SEE"} ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }} ${{ matrix.band && '--band' || '' }}
       - if: always()
-        run: tail -20 emulator.log
+        run: |
+          tail -20 emulator.log
+          [ ! -d air ] || tail -n 40 air/*.txt
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phone
+          name: ${{ matrix.band && 'phone-with-a-band' || 'phone' }}
           path: walk
           if-no-files-found: ignore
           retention-days: 14

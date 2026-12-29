@@ -174,10 +174,6 @@ private fun NightDots(metric: NightMetric, byDay: Map<Long, Double>, apart: Set<
 /** What the screen rests on. Last, because it only matters to whoever doubts a result above. */
 @Composable
 internal fun CoverageNote(report: DiscoveryReport) = SettingsCard(counted(R.plurals.disc_coverage_title, report.nights)) {
-    if (report.nights == 0) {
-        BodyNote(stringResource(R.string.disc_coverage_empty))
-        return@SettingsCard
-    }
     val parts = NightMetric.entries.filter { (report.coverage[it] ?: 0) > 0 }.map { stringResource(R.string.disc_coverage_part, metricName(it), report.coverage[it] ?: 0) }
     BodyNote(parts.joinToString("\u00A0· "))
 }

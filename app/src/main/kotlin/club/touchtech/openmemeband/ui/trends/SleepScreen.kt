@@ -42,6 +42,7 @@ import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
@@ -158,6 +159,7 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.startOfRange
+import club.touchtech.openmemeband.ui.today.stateOf
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
@@ -182,7 +184,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.position
-import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
@@ -202,7 +204,6 @@ import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.NightLightCard
-import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock
@@ -276,7 +277,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
         if (allDays.isNullOrEmpty()) {
             OmbTopBar(title, onBack = { navigator.back() }, subtitle = syncSubtitle)
             if (allDays != null) PageCards(Modifier.page()) {
-                item(key = "empty") { EmptySleep() }
+                item(key = "empty") { EmptyCard(stringResource(R.string.h_no_sleep_title), stringResource(R.string.h_no_sleep_body)) }
                 if (hidden.isNotEmpty()) item(key = "hidden") { HiddenButton(hidden.size) { showHidden = true } }
             }
             if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it, hour) }, { sleepVm.mark(it, null) }) { showHidden = false }
@@ -608,10 +609,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     verticalAlignment = Alignment.Top,
                 ) { page ->
                     val start = period.startAt(page, today, firstDay)
-                    val flow = remember(period, start) { sleepVm.period(period, start) }
-                    val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
-                    val pd by flow.collectAsStateWithLifecycle(initial)
-                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(UsualAverages())
+                    val pd by stateOf(period to start, { sleepVm.cachedPeriod(period, start) }) { sleepVm.period(period, start) }
+                    val usual by stateOf(period to start, { UsualAverages() }) { sleepVm.usualAverages(period, start) }
                     val unusual by sleepVm.unusual.collectAsStateWithLifecycle()
                     // Of one week against another luck tells nearly all.
                     val others = remember(allDays, period, start, unusual) {
@@ -879,7 +878,6 @@ private fun sleepPeriodSubtitle(period: Period, start: LocalDate, today: LocalDa
 @Composable
 private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorrect: (HealthStore.Sleep) -> Unit) {
     val c = Omb.colors
-    val locale = uiLocale()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.sleep_naps))
         naps.forEach { nap ->
@@ -982,17 +980,6 @@ private fun SleepNight.minutes(stage: SleepStage): Int {
         else -> null
     }
     return reported ?: (stages.filter { it.stage == stage }.sumOf { (it.end - it.start).toInt() } / 60)
-}
-
-@Composable
-private fun EmptySleep() {
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.h_no_sleep_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.h_no_sleep_body), style = Omb.text.body, color = Omb.colors.textSecondary)
-    }
 }
 
 @Composable

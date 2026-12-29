@@ -212,6 +212,6 @@ private fun CodeStep(signIn: MyAirSignIn) {
 @Composable
 private fun Outcome(no: MyAirEntry.No?, buttons: @Composable () -> Unit) =
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (no != null) StatusBanner(Tone.WARN, Indicator.DOT, stringResource(no.trouble.title), no.trouble.why(no.until), null, {})
+        if (no != null) StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(no.trouble.title), no.trouble.why(no.until), null, {})
         buttons()
     }

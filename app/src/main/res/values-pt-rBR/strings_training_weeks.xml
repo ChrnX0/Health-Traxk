@@ -8,6 +8,7 @@
     <string name="weeks_chart">%1$s por semana</string>
     <string name="weeks_none">Nenhum treino</string>
     <string name="weeks_empty">Nenhum treino nestas %1$d\u00A0semanas</string>
+    <string name="weeks_empty_text">Os treinos gravados no app ou na pulseira aparecem aqui, semana a semana.</string>
     <string name="weeks_no_heart">Sem batimento</string>
     <!-- O normal de uma semana, no fim das frases abaixo. -->
     <string name="weeks_range">de %1$s\u00A0a\u00A0%2$s</string>

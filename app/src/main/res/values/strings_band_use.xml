@@ -6,8 +6,8 @@
     <!-- Until the band has told something -->
     <string name="band_use_what">What the band notes</string>
     <string name="band_use_what_sub">How long the screen was lit and why, when you put the band on and took it off, and each charge.</string>
-    <string name="band_use_connect_sub">The band hands its notes over while it is connected.</string>
-    <string name="band_use_not_offered_sub">This band doesn’t tell the phone about its own use.</string>
+    <string name="band_use_connect_sub">The band hands its notes over while it is connected</string>
+    <string name="band_use_not_offered_sub">This band doesn’t tell the phone about its own use</string>
     <string name="band_use_waiting">Waiting for the band’s notes</string>
     <string name="band_use_waiting_sub">The first time it is asked, the band may only get them ready. The app asks again in a few minutes.</string>
 

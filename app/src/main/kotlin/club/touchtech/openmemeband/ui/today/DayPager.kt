@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.health.LightDay
 import club.touchtech.openmemeband.ui.health.DayData
@@ -57,27 +56,15 @@ fun dayDataOf(health: HealthViewModel, date: LocalDate): DayData? = dayDataState
 
 /** The same, to be read where it is shown: today's changes with each count of the band. */
 @Composable
-internal fun dayDataState(health: HealthViewModel, date: LocalDate): State<DayData?> {
-    val flow = remember(health, date) { health.dayData(date) }
-    return flow.collectAsStateWithLifecycle(remember(health, date) { health.cachedDay(date) })
-}
+internal fun dayDataState(health: HealthViewModel, date: LocalDate): State<DayData?> = stateOf(date, { health.cachedDay(date) }) { health.dayData(date) }
 
 /** The same for a day's extras (sleep, workouts, the week's bars, readiness). */
 @Composable
-fun dayExtrasOf(vm: TodayViewModel, date: LocalDate): DayExtras? {
-    val flow = remember(vm, date) { vm.extras(date) }
-    val initial = remember(vm, date) { vm.cachedExtras(date) }
-    val extras by flow.collectAsStateWithLifecycle(initial)
-    return extras
-}
+fun dayExtrasOf(vm: TodayViewModel, date: LocalDate): DayExtras? = stateOf(date, { vm.cachedExtras(date) }) { vm.extras(date) }.value
 
 /** The light of [date] and of the night that ended on it, read apart from the rest of the day. Null until then. */
 @Composable
-internal fun lightDayOf(date: LocalDate, vm: LightViewModel = viewModel()): LightDay? {
-    val flow = remember(vm, date) { vm.day(date) }
-    val day by flow.collectAsStateWithLifecycle(remember(vm, date) { vm.cachedDay(date) })
-    return day
-}
+internal fun lightDayOf(date: LocalDate, vm: LightViewModel = viewModel()): LightDay? = stateOf(date, { vm.cachedDay(date) }) { vm.day(date) }.value
 
 /** Reads the days either side of [day] ahead, so a swipe or an arrow lands on a page that is already filled in. */
 @Composable

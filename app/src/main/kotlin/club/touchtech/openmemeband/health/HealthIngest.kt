@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.health
 
+import android.database.SQLException
+import android.database.sqlite.SQLiteConstraintException
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
@@ -16,7 +18,19 @@ class HealthIngest(
     /** Told the number of a band that measured light or movement in some minute: one that wasn't asked to never does. */
     private val onLight: (band: Int) -> Unit = {},
 ) {
-    fun ingest(file: ActivityFile) {
+    /**
+     * Reads [file] into the tables. False when they can't take what is in it, for want of room on the phone, say. That is no fault of the
+     * file, which goes on waiting to be read.
+     */
+    fun ingest(file: ActivityFile): Boolean = try {
+        read(file)
+        true
+    } catch (e: SQLException) {
+        LogBook.w("Activity: the store couldn't take ${file.id.kind.label} v${file.id.version}", e)
+        false
+    }
+
+    private fun read(file: ActivityFile) {
         val id = file.id
         val result: Parsed<*>? = runCatching {
             when (id.kind) {
@@ -34,6 +48,7 @@ class HealthIngest(
                 ActivityKind.OTHER -> null
             }
         }.getOrElse {
+            if (it is SQLException && it !is SQLiteConstraintException) throw it
             LogBook.w("Activity: parsing ${id.kind.label} v${id.version} failed", it)
             store.markParsed(id, ok = false, note = "${it.javaClass.simpleName}: ${it.message}", file.band)
             return

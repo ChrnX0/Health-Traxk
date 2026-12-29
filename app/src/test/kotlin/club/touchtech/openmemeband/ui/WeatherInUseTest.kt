@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.features.withCity
 import club.touchtech.openmemeband.features.withMainCity
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -97,6 +96,23 @@ class WeatherInUseTest : RealUse() {
         go(Route.WeatherMusic)
         sky[here] = 31
         asItLeaves("weather now") { tap("Enviar agora") }
+        assertWrist("São Paulo", 31)
+    }
+
+    /** "The band is disconnected" left out what comes next: it goes there by itself. */
+    @Test
+    fun `weather fetched with the band away is said to go to it later, and goes`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        go(Route.WeatherMusic)
+        band.carryAway()
+        outOfReach()
+        sky[here] = 31
+        tap("Enviar agora")
+        assertSees("Clima atualizado aqui. Vai para a pulseira quando ela conectar.")
+        assertWrist("São Paulo", 28)
+        band.turnOn()
         assertWrist("São Paulo", 31)
     }
 
@@ -184,8 +200,7 @@ class WeatherInUseTest : RealUse() {
         leave()
         asleep(24)
         comeBack()
-        val day = LocalDate.now().minusDays(1).dayOfMonth
-        assertTrue("it would pass for today's: '${came()}'", await { came().startsWith("$day de ") })
+        assertTrue("it would pass for today's: '${came()}'", await { Regex("ontem, \\d\\d:\\d\\d.*").matches(came()) })
     }
 
     @Test

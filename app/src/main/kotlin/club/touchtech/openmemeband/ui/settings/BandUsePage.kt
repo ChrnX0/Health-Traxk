@@ -58,8 +58,8 @@ import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.noteStyle
-import club.touchtech.openmemeband.ui.today.readingTime
 import club.touchtech.openmemeband.ui.today.rememberClock
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -120,10 +120,10 @@ internal fun BandUsePage(features: FeaturesViewModel = viewModel()) {
         titledRows("off", R.string.band_use_off, use.off) { i, span -> OffRow(span, still = i == 0 && use.offAtLast, zone, clock) }
         val every = BandUse.chargedEvery(seen.charges)
         titledRows("charges", R.string.band_use_charges, seen.charges.asReversed(), first = every?.let { { FigureRow(stringResource(R.string.band_use_charged_every), null, daysText(it)) } }) { _, charge ->
-            ListRow(readingTime(charge.start, clock), stringResource(R.string.band_use_charge, charge.from, charge.to, lasted(charge.end - charge.start)))
+            ListRow(whenText(charge.start), stringResource(R.string.band_use_charge, charge.from, charge.to, lasted(charge.end - charge.start)))
         }
         titledRows("power", R.string.band_use_power, seen.power.asReversed()) { _, event ->
-            ListRow(stringResource(powerName(event.power)), readingTime(event.at, clock))
+            ListRow(stringResource(powerName(event.power)), whenText(event.at))
         }
         item(key = "how") {
             Explain(
@@ -175,7 +175,7 @@ private fun ScreenCard(use: BandUse.Summary, today: LocalDate, clock: Clock) {
             Text(times(use.today.times), style = noteStyle(), color = c.textSecondary)
         }
         when {
-            !heardToday -> BodyNote(stringResource(R.string.band_use_last, readingTime(until, clock, inside = true)))
+            !heardToday -> BodyNote(stringResource(R.string.band_use_last, whenText(until, inside = true)))
             whole.isNotEmpty() -> BodyNote(stringResource(R.string.band_use_today, clock.at(until), lasted(use.today.seconds), times(use.today.times)))
         }
         if (whole.isEmpty()) BodyNote(stringResource(R.string.band_use_first_day))
@@ -227,10 +227,10 @@ private fun WornCard(use: BandUse.Summary) {
 private fun OffRow(span: WearLog.Span, still: Boolean, zone: ZoneId, clock: Clock) {
     val day = dayName(Instant.ofEpochSecond(span.start).atZone(zone).toLocalDate())
     val from = clock.at(span.start)
-    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else readingTime(span.end, clock, inside = true)
+    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else whenText(span.end, inside = true)
     FigureRow(
         if (still) stringResource(R.string.band_use_off_since, day, from) else day,
-        if (still) stringResource(R.string.band_use_off_still, readingTime(span.end, clock, inside = true)) else stringResource(R.string.today_time_range, from, to),
+        if (still) stringResource(R.string.band_use_off_still, whenText(span.end, inside = true)) else stringResource(R.string.today_time_range, from, to),
         lasted(span.end - span.start),
     )
 }

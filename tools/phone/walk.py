@@ -1,18 +1,22 @@
 """Opens the app on an emulator, presses everything once on every page, and fails if it closes by itself. See README.md.
 
     python3 walk.py emulator-5554 days older.apk [--days 120]
-    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--mapping mapping.txt] [--out walk]
+    python3 walk.py emulator-5554 band [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--band] [--mapping mapping.txt] [--out walk]
     python3 walk.py emulator-5554 walk newer.apk --see 'Histórico > Sono · média por noite > Dia'
 
-The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it. The third
-goes straight to one page instead, and keeps pictures of it.
+The first installs a version and gives it made-up days. The second, once band.sh has put a band on the air, pairs the phone with it and goes
+through the app's setup. The third installs another version over the one that is there, as an update does, and goes through it. The last goes
+straight to one page instead, and keeps pictures of it.
 """
 import argparse
 import datetime
+import json
 import os
 import re
 import shlex
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -29,6 +33,10 @@ from emulator import APP, HOME, TABS, Emulator  # noqa: E402
 WALK = "com.healthtraxk.walk"
 # How the names of the app's own classes begin.
 CODE = "club.touchtech.openmemeband"
+# The band that band.sh puts on the air: its name, the key that it accepts and where it takes orders.
+BAND, KEY, ORDERS = "Xiaomi Smart Band 10 BB01", "00112233445566778899aabbccddeeff", 9545
+# How many minutes it records just before the app is updated.
+RECORDED = 595
 # What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
 # app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
 FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
@@ -53,10 +61,10 @@ def tool(*line):
 
 
 def build(into):
-    """The app that walks, without Gradle: one class and its manifest."""
+    """The app that walks, without Gradle: a few classes and their manifest."""
     sdk = Path(os.environ["ANDROID_HOME"])
     tools, android = sdk / "build-tools/37.0.0", sdk / "platforms/android-37.1/android.jar"
-    tool("javac", "-nowarn", "--release", "17", "-cp", android, "-d", into / "classes", HERE / "Walk.java")
+    tool("javac", "-nowarn", "--release", "17", "-cp", android, "-d", into / "classes", *HERE.glob("*.java"))
     tool(tools / "d8", "--min-api", "34", "--lib", android, "--output", into, *(into / "classes").rglob("*.class"))
     tool(tools / "aapt2", "link", "-o", into / "bare.apk", "--manifest", HERE / "AndroidManifest.xml", "-I", android)
     with zipfile.ZipFile(into / "bare.apk", "a") as apk:
@@ -161,6 +169,72 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
+def hand(phone, does, out, **asked):
+    """Has the app that walks do one of the things it does (the classes of this folder). Gives back what it said, line by line."""
+    with tempfile.TemporaryDirectory() as folder:
+        # Each one has a key of its own, and Android doesn't put one over another.
+        phone.adb("uninstall", WALK)
+        print(phone.adb("install", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
+    asked = " ".join(f"-e {name} {shlex.quote(str(what))}" for name, what in {"app": APP, **asked}.items())
+    said = []
+    with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", phone.serial, "shell", f"am instrument -w {asked} {WALK}/.{does}"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as doing:
+        for heard in doing.stdout:
+            if heard.strip() == "KILL":
+                phone.sh(f"kill -9 $(pidof {APP})")
+                continue
+            said.append(heard.rstrip())
+            print(said[-1], flush=True)
+    phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", out)
+    return said
+
+
+def order(what):
+    """Has the band outside do something, and gives back its answer (BandOutside.kt)."""
+    with socket.create_connection(("127.0.0.1", ORDERS), timeout=20) as band:
+        band.sendall(f"{what}\n".encode())
+        return band.makefile().readline().strip()
+
+
+def begin(phone, out):
+    """The app as someone has it who begins with a band: pairs the phone, chooses the band, gives its key. Says whether the two are connected."""
+    phone.sh(f"cmd bluetooth_manager enable; cmd bluetooth_manager wait-for-state:STATE_ON; am force-stop {APP}; "
+             f"rm -f {HOME}/files/datastore/band.preferences_pb {HOME}/shared_prefs/setup.xml")
+    said = hand(phone, "Begin", out, band=BAND, key=KEY)
+    return any(line.startswith("END") for line in said)
+
+
+def wear():
+    """Has the band count, and record some hours with a night among them, for the app to fetch. Gives back when the hours and the night began."""
+    order("counts 6543 234 71 9")
+    return int(order(f"minutes 600 {RECORDED} 12 1 9 64")), int(order("night 540 1:60 2:90 3:40 1:120 2:50 3:60 0:5 1:30"))
+
+
+def strained(out):
+    """What is wrong between the app and the band by now. When Android has just closed the app, it has a minute to find the band again."""
+    for _ in range(60):
+        band = json.loads(order("state"))
+        if band["connected"]:
+            break
+        time.sleep(1)
+    print("the band:", {what: found for what, found in band.items() if what != "kinds"}, flush=True)
+    found = [f"{what}: {band[what]}" for what in ("broke", "unreadable", "impossible") if band[what]]
+    pressed = out / "pressed.txt"
+    if not band["apps"] and pressed.exists() and re.search("> Instalar$", pressed.read_text("utf-8"), re.MULTILINE):
+        found.append("the walk had an app installed on it, and it has none")
+    return found if band["connected"] else [*found, "it is not connected"]
+
+
+def unfetched(database, hours, night):
+    """What the band recorded and the app doesn't have."""
+    with sqlite3.connect(database) as days:
+        minutes = days.execute("select count(*) from minutes where ts between ? and ? and hr = 64", (hours - 60, hours + RECORDED * 60)).fetchone()[0]
+        slept = days.execute("select count(*) from sleep where start = ?", (night,)).fetchone()[0]
+    has = f"the app has {minutes} of its {RECORDED} minutes and {slept} of its 1 night"
+    print("the band:", has, flush=True)
+    return [] if minutes >= RECORDED and slept else [has]
+
+
 def forgotten(line):
     """What the app should have opened with again, once Android had closed it, and did not. Nothing for what it forgets on purpose."""
     if not line.startswith("NOT KEPT "):
@@ -176,23 +250,18 @@ def walked(phone, given, look):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         before = nights(stored(phone, folder))
+        worn = wear() if given.band else ()
         print("installed", update(phone, given.apk), flush=True)
         print("opens:", phone.open(), flush=True)
-        print(phone.adb("install", "-r", "-t", "-g", build(folder)).strip().splitlines()[-1], flush=True)
-        see = f"-e see {shlex.quote(given.see)}" if given.see else ""
-        line = f"am instrument -w -e app {APP} -e tabs '{','.join(TABS)}' -e seconds {given.seconds} -e kills {str(given.kills).lower()} {see} {WALK}/.Walk"
-        said = []
-        with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", given.serial, "shell", line], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as walking:
-            for heard in walking.stdout:
-                if heard.strip() == "KILL":
-                    phone.sh(f"kill -9 $(pidof {APP})")
-                    continue
-                said.append(heard.rstrip())
-                print(said[-1], flush=True)
-        phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", given.out)
+        see = {"see": given.see} if given.see else {}
+        said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
+        wrong = strained(given.out) if given.band else []
         broke = [] if given.see else works(phone, given.out)
-        after = nights(stored(phone, folder))
+        database = stored(phone, folder)
+        after = nights(database)
         print(f"nights: {before} before, {after} after", flush=True)
+        if given.band:
+            wrong += unfetched(database, *worn)
     forgot = [*filter(None, map(forgotten, said))]
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line, flush=True)
@@ -201,29 +270,34 @@ def walked(phone, given, look):
         print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
+    for one in wrong:
+        print("\nTHE BAND:", one, flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
     unseen = [line for line in said if line.startswith("NOT SEEN")]
-    return end and after >= before and not forgot and not elsewhere and not broke and not stood and not unseen
+    return end and after >= before and not forgot and not elsewhere and not broke and not wrong and not stood and not unseen
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("serial")
-    parser.add_argument("what", choices=["days", "walk"])
-    parser.add_argument("apk", type=Path)
+    parser.add_argument("what", choices=["days", "band", "walk"])
+    parser.add_argument("apk", type=Path, nargs="?")
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
     parser.add_argument("--see", metavar="WAY", help="goes straight to this page instead, and keeps a picture of each part of it; more than one with ; between them")
+    parser.add_argument("--band", action="store_true", help="the app is connected to the band of band.sh: what that one records has to reach it")
     parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
     parser.add_argument("--mapping", type=Path, help="what R8 wrote beside this APK, to say where in the code it closed")
     parser.add_argument("--out", type=Path, default=Path("walk"))
     given = parser.parse_args()
     if not given.serial.startswith("emulator-"):
         parser.error("only on an emulator: this erases what the app has stored")
+    if (given.apk is None) != (given.what == "band"):
+        parser.error("days and walk need an APK, and band takes none")
     phone = Emulator(given.serial)
     phone.prepare()
     if given.what == "days":
@@ -233,6 +307,8 @@ def main():
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)
+    if given.what == "band":
+        raise SystemExit(0 if begin(phone, given.out) else 1)
     look = given.look if given.look in LOOKS else [*LOOKS][datetime.date.today().toordinal() % len(LOOKS)]
     print("look:", look, phone.sh(LOOKS[look]).strip(), flush=True)
     phone.sh("logcat -G 16M; logcat -b all -c")
