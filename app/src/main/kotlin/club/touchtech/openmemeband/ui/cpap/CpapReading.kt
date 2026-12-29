@@ -47,12 +47,14 @@ internal fun CpapReading(
     val step = machine.step
     // Until it is known to be over, what stood in the way last stays where it is: without it the button would jump from under the finger.
     val trouble = machine.trouble.takeIf { step !is AirSenseStep.Reading }
+    // The first one, or one of many nights: it takes a while, and ends if somebody takes the phone away.
+    val long = step?.takeIf { trouble == null && (machine.readAt == null || it is AirSenseStep.Reading && it.of > 1) }
     if (trouble != null) MachineTroubleBanner(trouble, trying = step != null, onPair)
     account.trouble?.let { AccountTroubleBanner(it, account, signIn) }
-    if (missing != null) Late(machine, account, missing)
+    // What one like that brings answers it, and there is no button to send anybody to meanwhile.
+    if (missing != null && long == null) Late(machine, account, missing)
     when {
-        // The first one, or one of many nights: it takes a while, and ends if somebody takes the phone away.
-        step != null && trouble == null && (machine.readAt == null || step is AirSenseStep.Reading && step.of > 1) -> LongReading(step)
+        long != null -> LongReading(long)
         step == null && account.running && account.readAt == null && account.trouble == null ->
             StatusBanner(Tone.INFO, Indicator.SPINNER, stringResource(R.string.cpap_reading), null, null, {})
         else -> {
@@ -108,8 +110,10 @@ private fun Late(machine: AirSenseReader.State, account: MyAirSyncer.State, last
     val zone = currentZone()
     fun since(readAt: Long?) = readAt != null && MyAirSyncer.lastNight(Instant.ofEpochSecond(readAt).atZone(zone)) == lastNight
     when {
-        since(machine.readAt) -> if (machine.trouble == null && machine.left == 0) {
-            StatusBanner(Tone.INFO, Indicator.CLOCK, stringResource(R.string.airsense_late), stringResource(R.string.airsense_late_sub), null, {})
+        since(machine.readAt) -> if (machine.trouble == null) {
+            // Read too soon after they got up, it may have had no time to write the night down.
+            val (says, why) = if (machine.early) R.string.airsense_soon to R.string.airsense_soon_sub else R.string.airsense_late to R.string.airsense_late_sub
+            StatusBanner(Tone.INFO, Indicator.CLOCK, stringResource(says), stringResource(why), null, {})
         }
         // The CPAP sends a night there some time after the mask comes off.
         account.trouble == null && since(account.readAt) -> {

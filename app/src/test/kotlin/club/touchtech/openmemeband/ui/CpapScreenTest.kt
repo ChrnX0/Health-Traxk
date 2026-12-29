@@ -334,6 +334,17 @@ class CpapScreenTest : RealCpap() {
         assertTrue("${texts()}", texts().any { "Último envio dele" in it && "08:15" in it })
     }
 
+    /** It stands under the button, and the card of the account has nothing to add to it. */
+    @Test
+    fun `when the account was last read is told once`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        assertSees("Última leitura: ")
+        assertTrue(sees(myAir.email))
+        assertEquals("${texts()}", 1, texts().count { "Última leitura" in it })
+    }
+
     @Test
     fun `with last night here nothing is said to be missing`() {
         used(ago = 0)

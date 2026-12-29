@@ -268,6 +268,29 @@ class WakingUpTest : RealUse() {
         assertEquals("the diagnostic tells of it", bedside.reader.report(), app.features.health.report().filter { it.startsWith("AirSense") })
     }
 
+    /** The search that began the first time would call the machine at minutes of its own. */
+    @Test
+    fun `whoever gets up twice has the end of the night too, and is looked after from the second time on`() {
+        fallAsleep()
+        val bedside = withCpap()
+        fun used() = app.features.health.store.cpapNights(LocalDate.MIN, LocalDate.MAX).sumOf { it.usageMinutes ?: 0 }
+        bedside.slept(ago = 0, "23:00" to 440)
+        bedside.goBy(minutes = 400)
+        band.sleep(false)
+        assertTrue("${bedside.reader.report()}", await { used() == 440 && bedside.reader.state.value.step == null })
+        val visits = bedside.machine.visits
+        bedside.later(minutes = 4)
+        bedside.getUp()
+        bedside.slept(ago = 0, "23:00" to 440, "06:32" to 20)
+        bedside.later(minutes = 2)
+        // Whoever waits looks at the clock every 15 seconds.
+        pass(Duration.ofSeconds(16))
+        assertEquals("the first search goes on", visits, bedside.machine.visits)
+        bedside.later(minutes = 4)
+        assertTrue("${bedside.reader.report()}", await { used() == 460 })
+        assertEquals(visits + 1, bedside.machine.visits)
+    }
+
     @Test
     fun `last night of the CPAP arrives when the app is opened in the morning`() {
         morning()

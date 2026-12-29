@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -223,8 +222,6 @@ internal class MachinePairing(private val reader: AirSenseReader) : RetainObserv
         ask = null
         coding = false
         proving = false
-        code.clearText()
-        code = TextFieldState()
         left = 0
     }
 
@@ -295,7 +292,7 @@ private fun CodeStep(pairing: MachinePairing) {
     SheetHead(stringResource(R.string.cpap_code), stringResource(R.string.airsense_code_sub))
     OmbField(
         stringResource(R.string.traxk_move_code), pairing.code, Modifier.focusRequester(focus), enabled = !pairing.proving, change = CODE_ONLY,
-        keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), onKeyboardAction = { if (ready) pairing.send() },
+        keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), onKeyboardAction = { pairing.send() },
     )
     // A screen reader that is told each second never gets to what it was saying.
     Column(if (waiting) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {

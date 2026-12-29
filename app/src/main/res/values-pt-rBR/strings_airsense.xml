@@ -45,6 +45,8 @@
     </plurals>
     <string name="airsense_late">O CPAP não anotou uso na noite passada</string>
     <string name="airsense_late_sub">Ele guarda a noite quando a terapia para. Se você o usou, toque em Ler agora.</string>
+    <string name="airsense_soon">A noite passada ainda não chegou</string>
+    <string name="airsense_soon_sub">O CPAP leva cerca de um minuto para guardá-la. O app procura de novo sozinho.</string>
     <string name="airsense_none_sub">A memória do CPAP ainda não tem noites com uso.</string>
     <string name="airsense_none_next">O app procura as novas quando você acorda, quando abre o app e a cada poucas horas.</string>
     <string name="airsense_clock_ahead">O relógio do CPAP está %1$s adiantado</string>

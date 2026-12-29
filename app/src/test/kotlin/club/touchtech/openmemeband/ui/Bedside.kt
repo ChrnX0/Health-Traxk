@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.airsense.PretendAirSense
 import club.touchtech.openmemeband.airsense.sleep
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * An AirSense 11 beside the bed of whoever uses the real app. It exists only here, and the app reaches it by the phone's own Bluetooth, from the
@@ -81,15 +83,31 @@ internal class Bedside(private val app: OpenMemeBandApp) {
             val memory = kept("memory").get(reader) as AirSenseMemory
             val earlier = memory.copy(triedAt = memory.triedAt?.minus(minutes * 60), readAt = memory.readAt?.minus(minutes * 60)).also { it.keep(app) }
             kept("memory").set(reader, earlier)
+            kept("offSince").let { off -> off.set(reader, (off.get(reader) as Long?)?.minus(minutes * 60)) }
             @Suppress("UNCHECKED_CAST")
             (kept("_state").get(reader) as MutableStateFlow<AirSenseReader.State>).update { it.copy(readAt = it.readAt?.minus(minutes * 60)) }
         }
     }
 
-    /** The myAir app is on this phone and has the machine, which calls nobody meanwhile. */
+    /** So many [minutes] later, also for whatever waits. */
+    fun later(minutes: Int) {
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(minutes.toLong()))
+        goBy(minutes)
+    }
+
+    /** Whoever slept until now is up, as far as the app hears. */
+    fun getUp() = app.features.health.run {
+        onAsleep(true)
+        onAsleep(false)
+    }
+
+    /** The myAir app is on this phone. */
+    fun withMyAir() = shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.resmed.myair" })
+
+    /** It is, and has the machine, which calls nobody meanwhile. */
     fun heldByMyAir() {
         reach.away = true
-        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.resmed.myair" })
+        withMyAir()
         val held = AirSenseInReach.adapter.getRemoteDevice(machine.mac).also { shadowOf(it).setName(machine.airName) }
         shadowOf(app.getSystemService(BluetoothManager::class.java)).addDevice(BluetoothProfile.GATT, BluetoothProfile.STATE_CONNECTED, held)
     }

@@ -106,7 +106,8 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
             val ending = maxOf(lastNight, newest)
             val recent = nights.filter { it.evening > ending.minusDays(LAST_NIGHTS.toLong()) }
             if (recent.isNotEmpty()) card("recent") {
-                val told = machine.readAt?.let { nightOf(Instant.ofEpochSecond(it)) }
+                // Of one that it may not have written down yet it told nothing.
+                val told = machine.readAt?.let { nightOf(Instant.ofEpochSecond(it)) }?.minusDays(if (machine.early) 1 else 0)
                 LastNights(recent, ending) { evening -> evening !in deleted && told != null && evening <= told && machine.toldFrom?.let { evening >= it } == true }
             }
         }

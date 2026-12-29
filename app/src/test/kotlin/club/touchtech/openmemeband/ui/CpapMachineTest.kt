@@ -3,7 +3,10 @@ package club.touchtech.openmemeband.ui
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.provider.Settings
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.airsense.AirSenseInReach
 import club.touchtech.openmemeband.airsense.AirSenseTrouble
 import club.touchtech.openmemeband.airsense.Mishap
@@ -41,6 +44,15 @@ class CpapMachineTest : RealCpap() {
         val said = await { Regex("Última leitura: .*\\d\\d:\\d\\d · $brought").matches(last()) }
         assertTrue("'${last()}' is not that it brought '$brought'", said)
     }
+
+    /** Whether something on the page turns, as what is being done now does. */
+    private fun turns() = nodes().any { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) == ProgressBarRangeInfo.Indeterminate }
+
+    /** What the chart of the last thirty nights says of each, from the oldest on. */
+    private fun evenings() = tips("Tempo de uso de cada noite").map { it.substringAfterLast(" · ") }
+
+    /** What it says of last night to a finger, which then lets go of it. */
+    private fun lastEvening() = List(2) { touched("Tempo de uso de cada noite", 0.99f) }.first()?.substringAfterLast(" · ")
 
     // --- how the last reading went ---
 
@@ -87,6 +99,36 @@ class CpapMachineTest : RealCpap() {
         assertFalse(sees("Lendo as noites"))
     }
 
+    /** With one night there is nothing to count, and nobody knows yet how long it takes. */
+    @Test
+    fun `the first reading asks to stay near, however little there is to read`() {
+        bed.slept(ago = 1)
+        bed.machine.takes = 1_500
+        bed.pairing()
+        page()
+        assertSees("Lendo as noites")
+        assertSees("Deixe o celular perto do CPAP")
+        assertFalse("there is nothing to press meanwhile", sees("Ler agora"))
+        bed.machine.takes = 40
+        assertLast("trouxe 1 noite")
+        assertFalse(sees("Lendo as noites"))
+    }
+
+    @Test
+    fun `whoever comes back after a month hears how many nights are here, as the first time`() {
+        bed.slept(ago = 40)
+        paired()
+        page()
+        assertLast("trouxe 1 noite")
+        for (ago in 1..30) bed.slept(ago)
+        bed.machine.takes = 1_500
+        tap("Ler agora")
+        assertSees("1 de 30 até agora. Deixe o celular perto do CPAP.")
+        assertFalse(sees("Ler agora"))
+        bed.machine.takes = 40
+        assertLast("trouxe 30 noites")
+    }
+
     @Test
     fun `nights that came without their details say so until the rest comes`() {
         for (ago in 1..3) bed.slept(ago)
@@ -119,12 +161,33 @@ class CpapMachineTest : RealCpap() {
         assertSees("Confira se ele está na tomada, perto do celular e fora do Modo avião. O app tenta de novo sozinho.")
         assertLast("trouxe 1 noite")
         assertTrue(sees("Tempo de uso 7h 30m"))
+        assertFalse("nothing is going on", turns())
         // It stays while the machine is looked for again: the button doesn't move under the finger.
         tap("Ler agora")
         assertTrue(last(), await { last() == "Procurando…" })
         assertTrue(sees("O CPAP não respondeu"))
+        assertTrue("nothing shows that it is tried again", turns())
         bed.reach.away = false
         assertGone("O CPAP não respondeu")
+        assertLast("nada de novo")
+    }
+
+    /** From there on it is over, and whoever still read it would take the phone nearer for nothing. */
+    @Test
+    fun `what stood in the way goes as soon as the machine is being read`() {
+        bed.slept(ago = 1)
+        paired()
+        page()
+        bed.machine.mishap = { word -> Mishap.GONE.takeIf { word == "visit" } }
+        tap("Ler agora")
+        assertSees("A ligação caiu no meio")
+        bed.machine.mishap = { null }
+        bed.machine.takes = 1_500
+        tap("Ler agora")
+        assertTrue(last(), await { last() == "Lendo…" })
+        assertFalse(sees("A ligação caiu no meio"))
+        assertTrue("it can be pressed for nothing", SemanticsProperties.Disabled in button("Ler agora"))
+        bed.machine.takes = 40
         assertLast("nada de novo")
     }
 
@@ -141,16 +204,20 @@ class CpapMachineTest : RealCpap() {
             "A data do CPAP está errada" to { on -> bed.machine.clock = { Instant.now().minus(Duration.ofDays(if (on) 3 else 0)) } },
             "Este não é um AirSense 11" to { on -> bed.reach.shows = { if (on) emptyList() else bed.reach.services() } },
         )
+        val inks = mutableMapOf<String, Color>()
         for ((says, happens) in ways) {
             happens(true)
             tap("Ler agora")
             assertSees(says)
+            inks[says] = colour(says)
             assertTrue("the night went away with '$says'", sees("Tempo de uso 7h 30m"))
             happens(false)
             tap("Ler agora")
             assertGone(says)
         }
         assertLast("nada de novo")
+        val wrong = inks.getValue("A ligação caiu no meio")
+        assertEquals("nothing is wrong with a machine that does its work", listOf("O CPAP está em uso"), inks.filterValues { it != wrong }.keys.toList())
     }
 
     @Test
@@ -184,6 +251,7 @@ class CpapMachineTest : RealCpap() {
         assertSees("O aparelho está pareado com outro app")
         assertGone("Ler agora")
         assertTrue(sees("Tempo de uso 7h 30m"))
+        assertTrue("until when the nights are here: ${texts()}", texts().any { Regex("Última leitura: .*\\d\\d:\\d\\d · trouxe 1 noite").matches(it) })
         tap("Parear de novo")
         assertOnSheet("Parear o CPAP")
         tap("Procurar")
@@ -255,6 +323,47 @@ class CpapMachineTest : RealCpap() {
         assertTrue(sees("Tempo de uso 1h 00m"))
     }
 
+    /** It takes the machine about a minute, and whoever has just taken the mask off did use it. */
+    @Test
+    fun `right after they get up nobody is told that they slept without it`() {
+        bed.slept(ago = 2)
+        paired()
+        page()
+        assertSees("O CPAP não anotou uso na noite passada")
+        assertEquals("sem uso", lastEvening())
+        // By any hour of today, the last reading was before last night was over.
+        bed.goBy(24 * 60)
+        bed.getUp()
+        assertSees("A noite passada ainda não chegou")
+        assertTrue(sees("O CPAP leva cerca de um minuto para guardá-la. O app procura de novo sozinho."))
+        assertFalse(sees("O CPAP não anotou uso na noite passada"))
+        assertEquals("sem registro do CPAP", lastEvening())
+        val visits = bed.machine.visits
+        bed.later(minutes = 7)
+        assertTrue("nobody looked again", await { bed.machine.visits > visits })
+        assertSees("O CPAP não anotou uso na noite passada")
+        assertFalse(sees("A noite passada ainda não chegou"))
+        assertEquals("sem uso", lastEvening())
+    }
+
+    @Test
+    fun `what is said of last night stays while the details of another one come`() {
+        bed.slept(ago = 2)
+        paired()
+        page()
+        assertSees("O CPAP não anotou uso na noite passada")
+        bed.slept(ago = 3)
+        bed.machine.takes = 1_500
+        tap("Ler agora")
+        assertTrue("${bed.reader.state.value}", await { bed.reader.state.value.left == 1 })
+        settle(500)
+        assertTrue("${texts()}", sees("O CPAP não anotou uso na noite passada"))
+        assertEquals("it was read too soon", 1, bed.reader.state.value.left)
+        bed.machine.takes = 40
+        assertLast("trouxe 1 noite")
+        assertTrue(sees("O CPAP não anotou uso na noite passada"))
+    }
+
     @Test
     fun `a reading from before last night was over doesn't say that it had no use`() {
         bed.slept(ago = 2)
@@ -301,7 +410,26 @@ class CpapMachineTest : RealCpap() {
                 else -> "sem uso"
             }
         }
-        assertEquals(expected, tips("Tempo de uso de cada noite").map { it.substringAfterLast(" · ") })
+        assertEquals(expected, evenings())
+    }
+
+    /** It was read three days ago. What it noted since, if anything, is still only there. */
+    @Test
+    fun `evenings since the last reading aren't told as nights without the CPAP`() {
+        bed.slept(ago = 5)
+        paired()
+        bed.goBy(3 * 24 * 60)
+        bed.reach.away = true
+        page()
+        val lastNight = MyAirSyncer.lastNight(ZonedDateTime.now(here))
+        val expected = (29L downTo 0L).map { lastNight.minusDays(it) }.map { day ->
+            when {
+                day == evening(5) -> "7h 30m"
+                day < evening(5) || day > lastNight.minusDays(3) -> "sem registro do CPAP"
+                else -> "sem uso"
+            }
+        }
+        assertEquals(expected, evenings())
     }
 
     /** They are in the machine's memory still, and one of them was last night. */
@@ -339,6 +467,7 @@ class CpapMachineTest : RealCpap() {
         assertEquals(listOf("Tempo de uso 7h 30m", "Eventos por hora 0,9"), under(nightNames().first(), 2))
         assertSees(myAir.email)
         assertEquals("${texts()}", 1, texts().count { it == "Ler agora" })
+        assertTrue("when the account was read: ${texts()}", texts().any { it.startsWith("${myAir.email} Última leitura: ") })
         val visits = bed.machine.visits
         myAir.asked.clear()
         tap("Ler agora")
@@ -375,14 +504,23 @@ class CpapMachineTest : RealCpap() {
         bed.slept(ago = 1)
         signedIn()
         paired()
+        bed.slept(ago = 2)
+        bed.machine.mishap = { word -> Mishap.GONE.takeIf { word.startsWith("open TherapyOneMinutePeriodic") } }
+        assertEquals(AirSenseTrouble.LOST, readTheMachine())
+        bed.machine.mishap = { null }
         bed.machine.knows = null
         assertEquals(AirSenseTrouble.FORGOTTEN, readTheMachine())
         page()
         assertSees("Parear de novo")
+        // What the machine brought, and what it still has, is nothing that this button changes.
+        assertTrue("'${last()}' is not of the account", await { Regex("Última leitura: .*\\d\\d:\\d\\d").matches(last()) })
         val visits = bed.machine.visits
         myAir.asked.clear()
+        // Whoever looked for it would do that for a minute.
+        bed.reach.away = true
         tap("Ler agora")
         assertTrue("myAir wasn't asked", await { myAir.asked.isNotEmpty() })
+        assertNull("it is looked for in vain", bed.reader.state.value.step)
         read()
         assertEquals("the machine was asked for nothing", visits, bed.machine.visits)
     }

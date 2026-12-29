@@ -361,11 +361,40 @@ class AirSenseReaderTest {
         machine.treating = true
         assertEquals(AirSenseTrouble.TREATING, read())
         assertEquals(listOf("visit", "prove the visit", "state"), machine.asked)
-        assertFalse(goes(Duration.ofMinutes(14), opened = true))
+        assertFalse("4 minutes", goes(Duration.ofMinutes(4), opened = true))
+        assertTrue("5 minutes, and somebody looks", goes(Duration.ofMinutes(1), opened = true))
+        assertEquals(AirSenseTrouble.TREATING, reader.state.value.trouble)
+        assertFalse("14 minutes", goes(Duration.ofMinutes(14)))
         machine.treating = false
-        machine.sleep(last)
+        machine.sleep(last, LocalTime.of(23, 0) to 400)
         assertTrue("the mask may only just have come off", goes(Duration.ofMinutes(1)))
         assertEquals(null to 2, reader.state.value.trouble to nights().size)
+        assertTrue("it may have been still writing", reader.state.value.early)
+
+        machine.sleep(last, LocalTime.of(23, 0) to 400, LocalTime.of(6, 0) to 45)
+        assertFalse("4 minutes after that", goes(Duration.ofMinutes(4), opened = true))
+        assertTrue("5 minutes after that", goes(Duration.ofMinutes(1), opened = true))
+        assertEquals(445, nights().last().usageMinutes)
+        assertFalse("by now it had it all", reader.state.value.early)
+        assertFalse(goes(Duration.ofMinutes(5), opened = true))
+    }
+
+    /** They read in bed with the mask on, and take it off before the band knows that they are up. */
+    @Test
+    fun `a night that is read while the band takes them for asleep may lack its end`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        assertFalse(reader.state.value.early)
+        reader.asleep = { true }
+        nextMorning()
+        assertTrue(goes(Duration.ZERO, opened = true))
+        assertTrue(reader.state.value.early)
+        assertTrue("last night isn't here", goes(Duration.ofMinutes(5), opened = true))
+        reader.asleep = { false }
+        assertFalse("nobody waits for it", goes(Duration.ofMinutes(59)))
+        assertTrue("within the hour, and not in three", goes(Duration.ofMinutes(1)))
+        assertFalse(reader.state.value.early)
+        assertFalse(goes(Duration.ofMinutes(179)))
     }
 
     @Test
@@ -661,7 +690,7 @@ class AirSenseReaderTest {
         began = began.plus(Duration.ofDays(1))
         machine.sleep(after)
         machine.treating = true
-        assertEquals("the mask was still on, and then it was silent for a while", listOf(0L, 16L, 32L, 62L), whenUp {
+        assertEquals("the mask was still on, and then it was silent for a while", listOf(0L, 6L, 16L, 32L, 62L), whenUp {
             delay(20 * 60_000)
             machine.treating = false
             air.near.clear()
@@ -700,6 +729,85 @@ class AirSenseReaderTest {
         assertEquals(after to 420, nights().last().let { it.evening to it.usageMinutes })
     }
 
+    /** The band says that they are up, asleep, and up once more, all within minutes. */
+    @Test
+    fun `whoever dozes off again has the end of the night a few minutes after the second time up`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        machine.sleep(night, LocalTime.of(23, 0) to 440)
+        val first = launch { reader.lookForNight() }
+        delay(60_000)
+        assertEquals(440, nights().last().usageMinutes)
+        first.cancelAndJoin()
+        delay(3 * 60_000)
+        machine.sleep(night, LocalTime.of(23, 0) to 440, LocalTime.of(6, 32) to 20)
+        assertEquals("four minutes after the first time there is nothing new yet", listOf(6L), whenUp {})
+        assertEquals(460, nights().last().usageMinutes)
+    }
+
+    /** For the band whoever lies still is asleep only after a quarter of an hour. By then the search after the first time up is over, and it ended well. */
+    @Test
+    fun `whoever slept a while longer has the end of the night as soon as they are up again`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        machine.sleep(night, LocalTime.of(23, 0) to 440)
+        assertEquals(listOf(0L, 6L), whenUp {})
+        assertFalse(reader.state.value.early)
+        delay(9 * 60_000)
+        machine.sleep(night, LocalTime.of(23, 0) to 440, LocalTime.of(6, 40) to 30)
+        assertEquals("25 minutes after the first time", listOf(0L, 6L), whenUp {})
+        assertEquals(470, nights().last().usageMinutes)
+    }
+
+    @Test
+    fun `a night that may lack its end is read again within the hour also by an app that Android closed meanwhile`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        machine.sleep(night, LocalTime.of(23, 0) to 400)
+        val looking = launch { reader.lookForNight() }
+        delay(60_000)
+        assertEquals(400, nights().last().usageMinutes)
+        looking.cancelAndJoin()
+        start()
+        assertTrue(reader.state.value.early)
+        machine.sleep(night, LocalTime.of(23, 0) to 400, LocalTime.of(6, 0) to 45)
+        assertFalse(goes(Duration.ofMinutes(58)))
+        assertTrue("within the hour, and not in three", goes(Duration.ofMinutes(1)))
+        assertEquals(445, nights().last().usageMinutes)
+        assertFalse(reader.state.value.early)
+    }
+
+    /** The day of the machine ends at noon, and what was read after that is taken as whole. */
+    @Test
+    fun `whoever gets up after noon has the whole night too`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        val night = nextMorning()
+        began = began.plus(Duration.ofMinutes(330))
+        machine.sleep(night, LocalTime.of(3, 0) to 300)
+        assertEquals("12:30, with only the first part written down", listOf(0L, 6L), whenUp {
+            delay(60_000)
+            assertTrue(reader.state.value.early)
+            machine.sleep(night, LocalTime.of(3, 0) to 300, LocalTime.of(8, 10) to 200)
+        })
+        assertEquals(500, nights().last().usageMinutes)
+        assertFalse(reader.state.value.early)
+        assertFalse("there is nothing new until the next one", goes(Duration.ofHours(4), opened = true))
+    }
+
+    /** Up for a moment in the middle of the night, with the last one read long since. */
+    @Test
+    fun `whoever gets up at three finds the machine left alone`() = runTest {
+        began = Instant.parse("2026-12-29T17:00:00Z")
+        start(machine().apply { sleep(last) })
+        pair()
+        began = began.plus(Duration.ofHours(13))
+        assertEquals("3:00", emptyList<Long>(), whenUp {})
+    }
+
     @Test
     fun `whoever opens the app and doesn't find last night has it looked for again soon`() = runTest {
         start(machine().apply { sleep(last) })
@@ -733,7 +841,7 @@ class AirSenseReaderTest {
         machine.mishap = { null }
         nextMorning()
         machine.treating = true
-        assertEquals(listOf(0L, 16L), whenUp {
+        assertEquals("the first time without the mask may have come too soon after it", listOf(0L, 6L, 16L, 32L), whenUp {
             delay(10 * 60_000)
             machine.treating = false
         })

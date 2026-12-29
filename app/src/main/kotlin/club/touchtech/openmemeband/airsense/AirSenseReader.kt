@@ -89,6 +89,8 @@ internal class AirSenseReader(
         val brought: Int? = null,
         /** How many nights it still has more to tell of. */
         val left: Int = 0,
+        /** It was read so soon after the mask came off that last night, or the end of it, may not have been written down yet. */
+        val early: Boolean = false,
         /** By how many seconds its clock is ahead of the phone's. */
         val clockAhead: Int? = null,
         /** The first evening that it told of. From it to the last reading, an evening without a night here is one without the CPAP. */
@@ -113,12 +115,15 @@ internal class AirSenseReader(
     /** Whether somebody is waiting for what the reading that is going on brings, and not only the app. */
     private var asked = false
 
+    /** Since when the mask is off, Unix seconds: since the person got up, or since the machine last answered that nobody has it on. 0 if nobody told, null while somebody has. */
+    private var offSince: Long? = 0L
+
     /** Asleep, the phone would listen for hours instead of a minute, and leave the machine without an answer. */
     private val awake = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:airsense").apply { setReferenceCounted(false) }
 
     private fun shown(brought: Int?): State =
-        memory?.run { State(paired = true, product, trouble = trouble, readAt = readAt, brought = brought, left = left, clockAhead = clockAhead, toldFrom = toldFrom) } ?: State()
+        memory?.run { State(paired = true, product, trouble = trouble, readAt = readAt, brought = brought, left = left, early = early, clockAhead = clockAhead, toldFrom = toldFrom) } ?: State()
 
     private fun remember(now: AirSenseMemory, brought: Int? = _state.value.brought) {
         now.keep(context)
@@ -255,19 +260,19 @@ internal class AirSenseReader(
     }
 
     /**
-     * Whoever just woke up has last night brought without opening the app. The machine may still be on, or say nothing for a while after a night, so it is
-     * looked for a few times more. Nobody who fell asleep again is disturbed.
+     * Whoever just woke up has last night brought without opening the app. The machine may still be on, or not have written the night down yet, or say
+     * nothing for a while after it, so it is looked for a few times more. Nobody who fell asleep again is disturbed.
      */
     suspend fun lookForNight() {
         val up = now().epochSecond
+        synchronized(this) { offSince = up }
         readIfDue(opened = true)
         for (wait in LOOK_AGAIN_MS) {
             pause(wait)
             synchronized(this) {
-                val readAt = (memory ?: return).readAt ?: 0
-                if (asleep() || readAt >= up + WRITTEN_S) return
-                // One that ended well as soon as they got up may have come before the machine wrote the night down, or the end of it.
-                if (readAt >= up) look() else readIfDue(opened = true)
+                val memory = memory ?: return
+                if (asleep() || !memory.early && (memory.readAt ?: 0) >= up) return
+                readIfDue(opened = true)
             }
         }
     }
@@ -284,13 +289,14 @@ internal class AirSenseReader(
     private fun due(memory: AirSenseMemory, opened: Boolean): Boolean {
         if (memory.trouble?.unpaired == true || !opened && asleep()) return false
         // There is nothing new until the next night is over, and whoever has the mask on is left alone.
-        if (memory.left == 0 && settled(memory)) return false
+        if (memory.left == 0 && !memory.early && settled(memory)) return false
         val gap = when {
-            memory.trouble == AirSenseTrouble.TREATING -> Duration.ofMinutes(15)
+            memory.trouble == AirSenseTrouble.TREATING -> Duration.ofMinutes(if (opened) 5 else 15)
             // A phone that is out all day doesn't look for it every hour.
             memory.misses > 0 -> if (opened) Duration.ofMinutes(if (memory.misses < 3) 5 else 30) else Duration.ofHours(if (memory.misses < 3) memory.misses.toLong() else 6)
-            memory.trouble != null || memory.left > 0 -> if (opened) Duration.ofMinutes(5) else Duration.ofHours(1)
-            opened -> Duration.ofMinutes(if ((memory.newest ?: 0) < lastNight().toEpochDay()) 5 else 30)
+            memory.trouble != null || memory.left > 0 || memory.early -> if (opened) Duration.ofMinutes(5) else Duration.ofHours(1)
+            // Last night isn't here, or they slept on since what is here was read.
+            opened -> Duration.ofMinutes(if ((memory.newest ?: 0) < lastNight().toEpochDay() || (memory.readAt ?: 0) < (offSince ?: 0)) 5 else 30)
             else -> Duration.ofHours(3)
         }
         return now().epochSecond - (memory.triedAt ?: 0) !in 0 until gap.seconds
@@ -364,12 +370,19 @@ internal class AirSenseReader(
 
     private suspend fun read(me: Job, session: AirSenseSession, paired: AirSenseVault.Paired, near: AirSenseNear) {
         val brought = AirSenseVisit(session, store, Notes(me, paired, near), now).read { onProof() }
-        keep(me) { remember(memory!!.copy(trouble = null, misses = 0, readAt = now().epochSecond), brought) }
+        keep(me) {
+            val began = memory!!.triedAt ?: 0
+            // Whoever sleeps as far as the band knows and has the mask off took it off only now.
+            val early = asleep() || offSince.let { it == null || began < it + WRITTEN_S }
+            offSince = offSince ?: began
+            remember(memory!!.copy(trouble = null, misses = 0, readAt = now().epochSecond, early = early), brought)
+        }
         LogBook.i("$this: read, $brought nights new or longer")
     }
 
     private fun fail(me: Job, trouble: AirSenseTrouble) = keep(me) {
         val away = trouble == AirSenseTrouble.NOT_FOUND || trouble == AirSenseTrouble.HELD
+        if (trouble == AirSenseTrouble.TREATING) offSince = null
         remember(
             memory!!.let {
                 // Whoever opens the app far from home, with last night already here, has nothing to do about it.
@@ -449,7 +462,7 @@ internal class AirSenseReader(
         /** After somebody woke up, one after the other. A while after the last of them it is an ordinary morning. */
         private val LOOK_AGAIN_MS = listOf(6L, 10L, 16L, 30L).map { it * 60_000 }
 
-        /** In seconds: the machine has the night written down, and nobody is in a hurry to know when exactly it had. */
+        /** In seconds: by so long after the mask came off the machine has the night written down. It takes about one minute. */
         private const val WRITTEN_S = 5 * 60L
 
         /** More than a month of nights takes. */

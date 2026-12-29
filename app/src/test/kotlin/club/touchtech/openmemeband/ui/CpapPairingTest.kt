@@ -25,6 +25,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Pairing an AirSense 11 from the page of the CPAP, by the numbers that it shows on its screen. */
 class CpapPairingTest : RealCpap() {
@@ -109,6 +110,9 @@ class CpapPairingTest : RealCpap() {
         type("Código", "4 0-7")
         assertEquals("407", held("Código"))
         assertTrue("it can be sent before it is whole", SemanticsProperties.Disabled in button("Parear"))
+        field("Código")[SemanticsActions.OnImeAction].action?.invoke()
+        settle(500)
+        assertEquals("the keyboard sent it before it was whole", listOf("pair"), bed.machine.asked)
         type("Código", "40719")
         assertEquals("4071", held("Código"))
         assertFalse(SemanticsProperties.Disabled in button("Parear"))
@@ -151,9 +155,11 @@ class CpapPairingTest : RealCpap() {
         val first = left()
         val since = SystemClock.elapsedRealtime()
         assertTrue("$first", first in 40..45)
-        pass(Duration.ofSeconds(5))
+        // The machine goes on counting while the phone sleeps, and nothing of the app runs.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        pass(Duration.ofSeconds(3))
         val gone = (SystemClock.elapsedRealtime() - since).toInt() / 1_000
-        assertTrue("${left()} s, $gone after $first", gone > 5 && first!! - left()!! in gone..gone + 1)
+        assertTrue("${left()} s, $gone after $first", gone > 15 && first!! - left()!! in gone..gone + 1)
         type("Código", "40")
         pass(Duration.ofSeconds(45))
         assertOnSheet("O código venceu")
@@ -167,11 +173,30 @@ class CpapPairingTest : RealCpap() {
         assertPaired()
     }
 
+    /** From the code on the machine opens to this phone and to no other, so there is nothing to give up any more. */
+    @Test
+    fun `whoever leaves with the code already sent finds the machine paired on the page`() {
+        bed.slept(ago = 1)
+        untilTheCode()
+        bed.machine.takes = 3_000
+        send()
+        assertOnSheet("Pareando…")
+        assertFalse("what was sent can still be changed", inFront().any { it.config.getOrNull(SemanticsActions.SetText) != null })
+        tap("Cancelar")
+        bed.machine.takes = 40
+        assertPaired()
+        assertSees("7h 30m")
+    }
+
     @Test
     fun `whoever didn't see the code asks for another one at once`() {
         untilTheCode()
         type("Código", "40")
+        bed.machine.takes = 3_000
         tap("Pedir outro código")
+        assertOnSheet("Pedindo outro código…")
+        assertEquals("what was typed stays until the next one comes", "", held("Código"))
+        bed.machine.takes = 40
         assertTrue("the machine still shows ${bed.machine.shows}", await { bed.machine.shows == "0382" })
         assertCodeAsked()
         assertEquals("what was typed of the one before is still there", "", held("Código"))
@@ -256,6 +281,20 @@ class CpapPairingTest : RealCpap() {
         val opened = shadowOf(activity).nextStartedActivity
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, opened?.action)
         assertEquals("package:com.resmed.myair", opened?.dataString)
+    }
+
+    /** Android may not say that the app here has it, and it may be the one of another phone. */
+    @Test
+    fun `a machine that isn't found may be with the myAir app, and the way to stop it is there`() {
+        bed.withMyAir()
+        bed.reach.away = true
+        page()
+        tap("Parear com este celular")
+        tap("Procurar")
+        pass(Duration.ofSeconds(62))
+        assertOnSheet("O CPAP não respondeu")
+        assertOnSheet("O app myAir aberto em qualquer celular também o prende.")
+        assertOnSheet("Abrir os ajustes do myAir")
     }
 
     @Test
