@@ -80,7 +80,7 @@ class BandAnswersTest : RealApp() {
         openConnected()
         app.features.update { it.copy(profile = null) }
         tap("Editar")
-        assertSees("Configure o perfil primeiro.")
+        assertSees("Configure o perfil primeiro")
         val before = band.goalAlert.value
         tap("Vibrar ao atingir uma meta")
         tap("Salvar metas")

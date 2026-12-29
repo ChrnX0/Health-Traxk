@@ -48,8 +48,11 @@ internal object SleepReportExport {
                         .put("stage", it.stage.name.lowercase())
                 }))
                 .put("interpretation", "Null means unavailable. Stage totals may be partial. Session duration is not necessarily time asleep.")
-                .toString(2)
+                .readable()
         }
+
+    /** As a person reads it before it goes: Android writes a mark before each slash, which JSON allows and doesn't need. */
+    private fun JSONObject.readable(): String = toString(2).replace("\\/", "/")
 
     /** Removes the civil dates and times while preserving each stage's offset and duration. */
     fun withoutDates(report: String): String {
@@ -65,7 +68,7 @@ internal object SleepReportExport {
         stripDates(payload)
         val stages = payload.getJSONArray("stages")
         for (index in 0 until stages.length()) stripDates(stages.getJSONObject(index))
-        return payload.put("schema", "health-traxk/sleep-relative/v1").toString(2)
+        return payload.put("schema", "health-traxk/sleep-relative/v1").readable()
     }
 
     /** Removes device/import source metadata while preserving measurements and stage timings. */
@@ -74,7 +77,7 @@ internal object SleepReportExport {
         payload.remove("source")
         payload.remove("band_file_subtype")
         payload.remove("score_source")
-        return payload.toString(2)
+        return payload.readable()
     }
 
     /** Groups of fields the user can leave out before sending (idea 049). */
@@ -91,7 +94,7 @@ internal object SleepReportExport {
         if (categories.isEmpty()) return report
         val payload = JSONObject(report)
         categories.flatMap { it.keys }.forEach(payload::remove)
-        return payload.toString(2)
+        return payload.readable()
     }
 
     suspend fun shareWorkspace(context: Context, report: String) {

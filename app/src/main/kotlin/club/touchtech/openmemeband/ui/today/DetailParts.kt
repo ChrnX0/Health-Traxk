@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -171,10 +172,7 @@ fun Disc(@DrawableRes icon: Int, container: Color, content: Color, size: Dp = 36
 /** The "nothing recorded" card on a detail screen. When it is [explained], what follows says why, and no sync would bring it. */
 @Composable
 fun NoDataCard(title: String = stringResource(R.string.h_no_data_title), explained: Boolean = false) {
-    DetailCard {
-        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-        if (!explained) Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
-    }
+    if (explained) EmptyCard(title) else EmptyCard(title, stringResource(R.string.h_no_data_body))
 }
 
 /** A legend entry: swatch and label. */

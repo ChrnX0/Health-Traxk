@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
 import android.os.SystemClock
-import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -97,13 +97,9 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         }
         if (savedAt > 0) {
             val position = stringResource(if (prefs.getInt("posture", 0) == 0) R.string.phase9_rest_sitting else R.string.phase9_rest_lying)
-            val whenText = dateTimeText(
-                context, savedAt,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
-            )
             SettingsCard(null) {
                 WholeText(
-                    stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)),
+                    stringResource(R.string.phase9_rest_last, momentText(savedAt), position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)),
                     style = Omb.text.body, color = Omb.colors.text,
                 )
                 BodyNote(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)))

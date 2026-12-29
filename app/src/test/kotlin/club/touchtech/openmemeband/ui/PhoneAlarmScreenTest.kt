@@ -164,7 +164,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
             WristRing.SNOOZED to "Adiado no pulso, e o celular adiou junto",
             WristRing.WENT_ON to "Respondido no pulso, mas o celular continuou tocando",
             WristRing.NO_SNOOZE to "Adiado no pulso, mas não dava para adiar no celular, que continuou tocando",
-            WristRing.NO_REPLY to "A pulseira não respondeu. Pode não ter tocado",
+            WristRing.NO_REPLY to "A pulseira não respondeu. Pode não ter tocado.",
             WristRing.REFUSED to "A pulseira recusou o pedido",
             WristRing.OUT_OF_REACH to "A pulseira estava fora de alcance",
             WristRing.OWN_ALARM to "Nessa hora havia um alarme da própria pulseira, e o app deixou só ele",
@@ -194,7 +194,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
         assertSees("A pulseira toca por até 1 minuto, e o celular fica quieto")
         tap("Testar na pulseira")
         assertTrue("the wrist doesn't ring", await { wrist.page != null })
-        assertSees("A pulseira deve estar tocando. Desligue ou adie nela")
+        assertSees("A pulseira deve estar tocando. Desligue ou adie nela.")
         assertEquals("with the hour of now", System.currentTimeMillis() / 1_000.0, wrist.page!!.at!!.toDouble(), 60.0)
         wrist.turnOff()
         assertSees("Funcionou: você desligou na pulseira")
@@ -263,7 +263,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
         openPage()
         assertTrue("the band's alarms weren't read", await { app.features.alarms.last.value != null })
         tap("Testar na pulseira")
-        assertSees("Um alarme da própria pulseira toca agora. Teste de novo em 2 minutos")
+        assertSees("Um alarme da própria pulseira toca agora. Teste de novo em 2 minutos.")
         assertEquals("it was sent all the same", 0, wrist.rings)
     }
 
@@ -272,7 +272,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
         open()
         val told = WristRing.entries.associateWith { app.getString(it.tried).replace('\u00a0', ' ') }
         assertEquals("A pulseira tocou por 1 minuto, e ninguém mexeu nela", told[WristRing.UNTOUCHED])
-        assertEquals("A pulseira não respondeu. Pode não ter tocado", told[WristRing.NO_REPLY])
+        assertEquals("A pulseira não respondeu. Pode não ter tocado.", told[WristRing.NO_REPLY])
     }
 
     @Test

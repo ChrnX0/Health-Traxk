@@ -110,7 +110,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
             } else {
                 card("person") {
                     StatusBanner(
-                        Tone.WARN, Indicator.DOT, stringResource(R.string.omron_row_person), stringResource(R.string.omron_no_person_sub),
+                        Tone.WARN, Indicator.ATTENTION, stringResource(R.string.omron_row_person), stringResource(R.string.omron_no_person_sub),
                         stringResource(R.string.omron_choose), { pairing.open() }, under = true,
                     )
                 }
@@ -122,7 +122,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
         } else {
             if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
             if (none) card("intro") { Text(stringResource(model.pick(R.string.omron_scale_intro, R.string.omron_monitor_intro)), Modifier.onPage(), style = Omb.text.body, color = Omb.colors.text) }
-            card("risk") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.omron_risk), stringResource(R.string.omron_risk_sub), null, {}) }
+            card("risk") { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.omron_risk), stringResource(R.string.omron_risk_sub), null, {}) }
             card("pair") { PillButton(stringResource(R.string.omron_pair), { pairing.open() }, Modifier.fillMaxWidth(), large = true) }
             card("other-way") { OtherWay(byConnect) { navigator.push(if (byConnect == null) Route.SettingsSub(SettingsPage.OTHER_APPS) else Route.OtherAppMetric(model.kinds.first())) } }
         }
@@ -199,14 +199,14 @@ private fun Read(reader: OmronReader, state: OmronReader.State, onPair: () -> Un
 /** What is wrong with the device's clock: the hour of all that it measures comes from there. */
 private fun LazyListScope.clock(state: OmronReader.State) {
     if (state.clockUnset) {
-        card("clock-unset") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.omron_clock_unset), stringResource(R.string.omron_clock_unset_sub), null, {}) }
+        card("clock-unset") { StatusBanner(Tone.WARN, Indicator.CLOCK, stringResource(R.string.omron_clock_unset), stringResource(R.string.omron_clock_unset_sub), null, {}) }
     }
     val ahead = state.clockAhead ?: return
     if (abs(ahead) < CLOCK_WRONG_MIN) return
     card("clock") {
         val by = if (abs(ahead) < DAY_MIN) hm(abs(ahead)) else counted(R.plurals.count_days, abs(ahead) / DAY_MIN)
         StatusBanner(
-            Tone.WARN, Indicator.DOT, stringResource(R.string.omron_clock_wrong),
+            Tone.WARN, Indicator.CLOCK, stringResource(R.string.omron_clock_wrong),
             stringResource(if (ahead > 0) R.string.omron_clock_ahead else R.string.omron_clock_behind, by), null, {},
         )
     }
@@ -303,6 +303,6 @@ private fun ReadingSheet(own: OwnReading<OmronReading>, onDelete: () -> Unit, on
     SheetHead(own.moment())
     val figures = own.reading.figures()
     RowGroup { figures.forEach { (label, value) -> row { FigureRow(label, null, value) } } }
-    (own.reading as? PressureReading)?.warnings?.forEach { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(it), null, null, {}) }
+    (own.reading as? PressureReading)?.warnings?.forEach { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(it), null, null, {}) }
     Ways { WayOut(stringResource(R.string.omron_delete), erases = true, onClick = onDelete) }
 }

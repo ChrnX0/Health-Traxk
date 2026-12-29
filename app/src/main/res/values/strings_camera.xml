@@ -15,9 +15,9 @@
     <string name="camera_button_by_hand_sub">You can link it in your phone’s Bluetooth settings</string>
     <string name="camera_button_by_hand">In your phone’s settings</string>
     <!-- “Input device” is Android's own name for it, bluetooth_profile_hid in its SettingsLib. -->
-    <string name="camera_button_step_gear">In your phone’s Bluetooth settings, tap the gear next to the band.</string>
+    <string name="camera_button_step_gear">In your phone’s Bluetooth settings, tap the gear next to the band</string>
     <string name="camera_button_step_on">Turn on “Input device”, which may have another name on your phone. If it’s already on, turn it off and on again.</string>
-    <string name="camera_button_step_missing">If the option isn’t there, come back here with the band close by and open the settings again.</string>
+    <string name="camera_button_step_missing">If the option isn’t there, come back here with the band close by and open the settings again</string>
     <string name="camera_button_keep_paired">Don’t unpair the band for this.</string>
     <string name="camera_button_settings">Open Bluetooth settings</string>
     <string name="camera_button_test">Try it here</string>
@@ -32,7 +32,7 @@
     <string name="camera_button_where">Where it is on the band</string>
     <string name="camera_button_where_main">The %1$s app, in the list of apps</string>
     <string name="camera_button_where_rare">The %1$s app, in the “%2$s” folder</string>
-    <string name="camera_button_where_hidden">The %1$s app is hidden. Tap to show it</string>
+    <string name="camera_button_where_hidden">The %1$s app is hidden. Tap to show it.</string>
     <!-- “Shooting methods” is Samsung's name for it: https://www.samsung.com/us/support/answer/ANS10004601 -->
     <string name="camera_button_note_key">The band’s button presses the phone’s volume key, as a selfie stick does. It works in any camera app that takes the photo with that key. With another app open, it changes the volume.</string>
     <string name="camera_button_note_zoom">If the camera zooms or changes the volume instead of taking the photo, change what the volume key does in it. On a Samsung: the camera’s settings, “Shooting methods”.</string>

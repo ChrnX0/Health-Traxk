@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings → Data: back up and restore -->
     <string name="backup_title">Back up</string>
-    <string name="backup_sub">A ZIP with the health data, QR codes, the photos of your watch face and most settings.</string>
+    <string name="backup_sub">A ZIP with the health data, QR codes, the photos of your watch face and most settings</string>
     <string name="backup_note">The ZIP has no password, so keep it somewhere private. Left out, to set again after restoring: the route’s private area, the bedtime reminder, the morning notices, sync automations, the lock and automatic cleaning, and any accounts or keys.</string>
     <string name="backup_saving">Saving…</string>
     <plurals name="backup_saved">
@@ -17,7 +17,7 @@
     <string name="restore_not_a_backup">That file isn’t a Health-Traxk backup</string>
     <string name="restore_too_new">This backup is from a newer version. Update the app, then restore it.</string>
     <string name="restore_confirm_title">Restore this backup?</string>
-    <string name="restore_confirm_from">Made %1$s with version %2$s.</string>
+    <string name="restore_confirm_from">Made %1$s, with version %2$s.</string>
     <string name="restore_confirm_body">It replaces the health data, QR codes, cycle data and settings in this app, then the app restarts. The band and its auth key aren’t in a backup: on another phone, set them up again.</string>
     <string name="restore_confirm_button">Restore and restart</string>
 </resources>

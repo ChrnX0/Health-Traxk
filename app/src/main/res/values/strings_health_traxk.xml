@@ -4,7 +4,7 @@
         <item quantity="other">%1$,d\u00A0location points in the export</item>
     </plurals>
     <string name="traxk_band_morning_sync">Sync near wake-up time</string>
-    <string name="traxk_band_morning_off">Schedule one extra sync for a connected band.</string>
+    <string name="traxk_band_morning_off">Schedule one extra sync for a connected band</string>
     <string name="traxk_band_morning_time">Around\u00A0%1$s\u00A0· tap to change the time</string>
     <string name="traxk_diary_tags">Night context</string>
     <string name="traxk_diary_add_tag">Add a diary tag</string>
@@ -68,8 +68,8 @@
     <string name="traxk_sleep_diary_rested">Rested</string>
     <string name="traxk_sleep_briefing_section">On this phone</string>
     <string name="traxk_sleep_briefing_title">Morning sleep summary</string>
-    <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced.</string>
-    <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings.</string>
+    <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced</string>
+    <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings</string>
     <string name="traxk_sleep_briefing_ready">Your sleep summary</string>
     <string name="traxk_sleep_briefing_duration">Recorded sleep\u00A0· %1$s</string>
     <string name="traxk_sleep_bedtime">Your sleep usually starts at %1$s\u00A0· %2$s</string>
@@ -91,9 +91,9 @@
     <string name="traxk_reparse_started">Re-reading saved files…</string>
     <string name="traxk_sync_files_progress">Files read: %1$,d of %2$,d</string>
     <string name="traxk_google_data">Automatic Health Connect sync</string>
-    <string name="traxk_google_data_sub">Send approved metrics to Health Connect on this phone.</string>
+    <string name="traxk_google_data_sub">Send approved metrics to Health Connect on this phone</string>
     <string name="traxk_google_system">Health Connect backup</string>
-    <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination.</string>
+    <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination</string>
     <string name="traxk_personal_patterns">Your patterns</string>
     <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than usual. If short nights repeat, check whether you can make more time for sleep.</string>
     <string name="traxk_pattern_rest_high">Your resting heart rate is above your usual range. Compare a few days and note changes in sleep, activity or routine.</string>
@@ -149,7 +149,7 @@
     <string name="traxk_weight">Latest weight</string>
     <string name="traxk_weight_typed">From your profile</string>
     <string name="traxk_hc_disabled">Sync is off</string>
-    <string name="traxk_hc_permissions">Grant permission to write health data.</string>
+    <string name="traxk_hc_permissions">Grant permission to write health data</string>
     <string name="traxk_band_connected">Band connected</string>
     <string name="traxk_sync_now">Sync now</string>
     <string name="traxk_sync_interrupted">Last sync was incomplete</string>
@@ -167,6 +167,6 @@
     <string name="traxk_hc_syncing">Health Connect: exporting</string>
     <string name="traxk_hc_failed">Health Connect: export failed</string>
     <string name="traxk_hc_waiting">Health Connect: waiting for first export</string>
-    <string name="traxk_hc_last">Health Connect: exported %1$s</string>
+    <string name="traxk_hc_last">Last sent to Health Connect: %1$s</string>
     <string name="calendar_no_title">(no title)</string>
 </resources>

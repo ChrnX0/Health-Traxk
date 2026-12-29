@@ -13,11 +13,10 @@
     <string name="today_band_button">Band</string>
     <string name="today_band_button_battery">Band, %1$d%% battery</string>
     <string name="today_edit_goals">Edit goals</string>
-    <string name="today_reading_at">%1$s, %2$s</string>
 
     <!-- One-time GitHub star card -->
     <string name="star_nudge_title">Enjoying Health-Traxk?</string>
-    <string name="star_nudge_sub">A star on GitHub helps others find it.</string>
+    <string name="star_nudge_sub">A star on GitHub helps others find it</string>
     <string name="star_nudge_action">Star</string>
     <string name="star_nudge_close">Don’t show again</string>
 
@@ -42,11 +41,11 @@
     </plurals>
     <string name="today_of_steps">of %1$s steps</string>
     <string name="today_of_km">of %1$d\u00A0km</string>
-    <string name="today_headline_no_goals">Pick up to three daily goals to fill this card.</string>
+    <string name="today_headline_no_goals">Pick up to three daily goals to fill this card</string>
     <string name="today_headline_nothing_yet">Nothing counted yet today. Your band will fill this in.</string>
-    <string name="today_headline_no_data">Nothing was recorded this day.</string>
+    <string name="today_headline_no_data">Nothing was recorded this day</string>
     <string name="today_headline_all_met">Every goal met. Nice work.</string>
-    <string name="today_headline_past">%1$d of %2$d goals met.</string>
+    <string name="today_headline_past">%1$d of %2$d goals met</string>
     <string name="today_done_calories">Calories burnt.</string>
     <string name="today_done_sleep">Slept enough.</string>
     <string name="today_done_workout">Workout done.</string>

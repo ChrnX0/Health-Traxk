@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -247,9 +248,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
         if (app == null) {
             item {
-                SettingsCard(stringResource(R.string.hcx_nothing_here)) {
-                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it, zone, inside = true))) }
-                }
+                EmptyCard(stringResource(R.string.hcx_nothing_here), newest?.let { stringResource(R.string.hcx_newest_note, dateText(it, zone, inside = true)) })
             }
             return@PushedScreen
         }
