@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import club.touchtech.openmemeband.sounds.NIGHT_HEARD
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.CameraButton
@@ -553,6 +554,10 @@ internal object ControlCatalog {
         ControlItem(CONNECTION, R.string.settings_connection_hub_title, ControlGroup.CONNECTION, R.drawable.ic_bluetooth, R.string.control_words_connection, page(SettingsPage.CONNECTION)),
         ControlItem(HEALTH_CONNECT, R.string.h_hc_title, ControlGroup.CONNECTION, R.drawable.ic_sync, R.string.control_words_health_connect, page(SettingsPage.HEALTH_CONNECT)),
         ControlItem("other_apps", R.string.hcx_others_title, ControlGroup.CONNECTION, R.drawable.ic_apps, R.string.control_words_other_apps, page(SettingsPage.OTHER_APPS), value = { stringResource(R.string.control_other_apps_sub) }),
+        ControlItem(
+            "night_sounds", R.string.sounds_title, ControlGroup.MEASURES, R.drawable.ic_graphic_eq, R.string.control_words_night_sounds, Opens.Screen(Route.NightSounds),
+            proofs = { listOf(NIGHT_HEARD) },
+        ),
         ControlItem(
             "cpap", R.string.cpap_title, ControlGroup.CONNECTION, R.drawable.ic_air, R.string.control_words_cpap, Opens.Screen(Route.Cpap),
             proofs = { cpapProofs(it.airSense.paired, it.cpap.signedIn) },

@@ -49,6 +49,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- The night's sounds: the microphone is on only while the person has it listen, and each minute is told here and written over. No sound is kept or sent. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- With the screen off for the whole night, the processor has to go on telling what the microphone takes in. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Lets the running workout show as a live update on the lock screen (Android 16). -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -223,6 +229,12 @@
             android:name=".service.HomeWalkService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- "shortService" is only for the moment that it takes to leave when Android refuses the microphone. -->
+        <service
+            android:name=".sounds.ListeningService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|shortService" />
 
         <service
             android:name=".service.BandPresenceService"
