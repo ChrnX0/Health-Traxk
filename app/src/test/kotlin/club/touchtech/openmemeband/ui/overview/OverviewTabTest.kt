@@ -168,6 +168,10 @@ class OverviewTabTest : RealOverview() {
         openTab()
         assertOpens(Route.Discoveries, "discoveries") { tap("Descobertas") }
         assertOpens(Route.Explorer, "explorer") { tap("Explorador") }
+        assertOpens(Route.Ask, "ask") { tap("Perguntar") }
+        assertOpens(Route.HeartMovers, "movers") { tap("O que mexe com o seu coração") }
+        assertOpens(Route.RibbonField, "days side by side") { tap("Dias lado a lado") }
+        assertOpens(Route.HomeTests, "home tests") { tap("Testes em casa") }
     }
 
     /** Somebody who has just begun: a figure for each thing measured, and no word on how it is. */
