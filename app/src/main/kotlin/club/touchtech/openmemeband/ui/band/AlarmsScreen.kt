@@ -196,7 +196,7 @@ private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -
                 if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.figureM, color = fg, modifier = Modifier.padding(bottom = 4.dp))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                alarmRepeatText(alarm)?.let { Text(it, style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = fg) }
+                alarmRepeatText(alarm)?.let { Text(it, style = Omb.text.note, color = fg) }
                 if (alarm.smart) IconChip(stringResource(R.string.alarms_smart), R.drawable.ic_bedtime, c.surface, c.onPrimaryContainer)
                 if (alarm.repeat == AlarmRepeat.OTHER) IconChip(stringResource(R.string.alarms_other), null, c.sunContainer, c.onSunContainer)
                 // Such an alarm goes by a list of days, and the band has none.

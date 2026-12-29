@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.TextStyle
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.RestingBurn
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,13 +59,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -117,7 +115,8 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.theme.OmbColors
+import club.touchtech.openmemeband.ui.theme.tight
 import club.touchtech.openmemeband.ui.trends.SealedTitle
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
@@ -600,7 +599,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
                 x.isToday -> stringResource(R.string.today_steps_to_go, formatInt(left), counted(R.plurals.count_minutes, (left + STEPS_PER_MINUTE - 1) / STEPS_PER_MINUTE))
                 else -> stringResource(R.string.today_steps_short, formatInt(left))
             }
-            Text(note, style = noteStyle(), color = c.onWaterContainer)
+            Text(note, style = Omb.text.note, color = c.onWaterContainer)
         }
     }
     item(key = "hours") {
@@ -736,7 +735,6 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                             else -> stringResource(R.string.today_bpm)
                         },
                         c.onRoseContainer,
-                        size = 64,
                     )
                 }
                 val range = if (d.minHr != null && d.maxHr != null) shortRange("${d.minHr}", "${d.maxHr}") else null
@@ -783,7 +781,7 @@ private fun LivePill() {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(c.roseContainer))
-        Text(stringResource(R.string.today_live), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp), color = c.roseContainer)
+        Text(stringResource(R.string.today_live), style = Omb.text.tag, color = c.roseContainer)
     }
 }
 
@@ -792,16 +790,15 @@ private fun LivePill() {
 internal fun HeroStats(
     color: Color, vararg stats: Pair<String, String?>, container: Color = Omb.colors.surface.copy(alpha = 0.7f),
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val labelStyle = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
-    if (largeText || !fitSideBySide(stats.map { it.second.orEmpty() }, OmbType.figureM, maxWidth, gap = 8.dp, inset = 24.dp, labels = stats.map { it.first }, labelStyle = labelStyle)) {
+    if (largeText || !fitSideBySide(stats.map { it.second.orEmpty() }, Omb.text.figureM, maxWidth, gap = 8.dp, inset = 24.dp, labels = stats.map { it.first }, labelStyle = Omb.text.note)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stats.forEach { (label, value) ->
                 TextWithSide(
                     Modifier.fillMaxWidth().clip(OmbShapes.inner).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 8.dp),
                     gap = 8.dp,
-                    side = { FigureText(value, OmbType.figureM, color) },
+                    side = { FigureText(value, Omb.text.figureM, color) },
                 ) {
-                    Text(label, style = labelStyle, color = color)
+                    Text(label, style = Omb.text.note, color = color)
                 }
             }
         }
@@ -809,8 +806,8 @@ internal fun HeroStats(
         EvenColumns(stats.size, gap = 8.dp) {
             stats.forEach { (label, value) ->
                 Column(Modifier.clip(OmbShapes.inner).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Text(label, Modifier.nameOfCell(), style = labelStyle, color = color)
-                    FigureText(value, OmbType.figureM, color)
+                    Text(label, Modifier.nameOfCell(), style = Omb.text.note, color = color)
+                    FigureText(value, Omb.text.figureM, color)
                 }
             }
         }
@@ -967,7 +964,6 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                     headline?.toString(),
                     headline?.let { stressLevel(it) } ?: stringResource(R.string.h_stress),
                     c.onSunContainer,
-                    size = 64,
                 )
                 HeroStats(
                     c.onSunContainer,
@@ -1023,7 +1019,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
 /** The scale beside a day's chart, top to bottom: 0 to 100 unless told otherwise. */
 @Composable
 private fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
-    val style = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
+    val style = Omb.text.meta.tight()
     Column(
         Modifier.height(140.dp).width(labelWidth(marks, style).coerceAtLeast(26.dp)),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -1136,7 +1132,7 @@ private fun LazyListScope.energyDetail(x: DetailContext) {
                 Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                FigureOf(energy.last.toString(), stringResource(R.string.truth_energy_at, clock.ofDay(d.date, energy.lastSecond)), c.onMintContainer, size = 64)
+                FigureOf(energy.last.toString(), stringResource(R.string.truth_energy_at, clock.ofDay(d.date, energy.lastSecond)), c.onMintContainer)
                 HeroStats(
                     c.onMintContainer,
                     stringResource(R.string.truth_energy_wake) to woke?.let { BodyEnergy.near(d.energy, it) }?.toString(),
@@ -1193,18 +1189,18 @@ internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: 
         side = {
             if (lowest != null) {
                 Column(Modifier.clip(OmbShapes.inner).background(c.surface).saidAsOne().padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.h_lowest), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
-                    Text(stringResource(R.string.today_percent, lowest), style = OmbType.figureM.copy(fontSize = 22.sp), color = c.onRoseContainer)
-                    Text(lowestNote.orEmpty(), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
+                    Text(stringResource(R.string.h_lowest), style = Omb.text.note, color = c.text)
+                    Text(stringResource(R.string.today_percent, lowest), style = Omb.text.figureM, color = c.onRoseContainer)
+                    Text(lowestNote.orEmpty(), style = Omb.text.note, color = c.text)
                 }
             }
         },
     ) {
         Column(Modifier.saidAsOne()) {
-            TextWithIcon(R.drawable.ic_water_drop, c.onWaterContainer, title, Omb.text.chip.copy(fontWeight = FontWeight.Bold), c.onWaterContainer)
+            TextWithIcon(R.drawable.ic_water_drop, c.onWaterContainer, title, Omb.text.chip, c.onWaterContainer)
             FigureText(
                 average?.let { stringResource(R.string.today_percent, it) },
-                OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), c.onWaterContainer, maxLines = 1,
+                Omb.text.figureXXL, c.onWaterContainer, maxLines = 1,
             )
         }
     }
@@ -1385,14 +1381,14 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
             side = { Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp) },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FigureOf(formatInt(active), stringResource(R.string.today_of_kcal, formatInt(goal)), c.onMintContainer, size = 64)
+                FigureOf(formatInt(active), stringResource(R.string.today_of_kcal, formatInt(goal)), c.onMintContainer)
                 Text(
                     when {
                         left <= 0 -> stringResource(R.string.today_goal_met)
                         x.isToday -> stringResource(R.string.today_kcal_left, formatInt(left))
                         else -> stringResource(R.string.today_kcal_short, formatInt(left))
                     },
-                    style = Omb.text.chip.copy(fontWeight = FontWeight.SemiBold),
+                    style = Omb.text.note,
                     color = c.onMintContainer.copy(alpha = 0.85f),
                 )
             }
@@ -1463,9 +1459,10 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             workouts.forEach { w ->
                 val minutes = ((w.durationS ?: (w.end - w.start).toInt()) / 60).coerceAtLeast(1)
+                val sport = Sports.of(w)
                 SourceRow(
                     R.drawable.ic_directions_run, c.sunContainer, c.onSunContainer,
-                    stringResource(Sports.of(w).nameRes),
+                    stringResource(sport.nameRes),
                     stringResource(R.string.today_sub, clock.at(w.start), formatMinutes(minutes)),
                     kcal(w),
                 ) { navigator.push(Route.Workout(w.start)) }

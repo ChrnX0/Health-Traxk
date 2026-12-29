@@ -21,10 +21,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -270,6 +273,9 @@ object OmbType {
     /** List row subtitles: 13 / 500. */
     val rowSub = style(13, 500)
 
+    /** What is said of a figure, under it or at the end of its title: 13 / 700. */
+    val note = style(13, 700)
+
     /** Body copy: 15 / 500. */
     val body = style(15, 500, 1.47.em)
 
@@ -287,6 +293,9 @@ object OmbType {
 
     /** Navigation bar labels: 12 / 600 (700 when selected). */
     val navLabel = style(12, 600)
+
+    /** The one number that a page is about: 56 / Bricolage 700. */
+    val figureXXL = style(56, 700, 1.05.em, -2f, Bricolage)
 
     /** Hero figure (steps on Today): 40 / Bricolage 700. */
     val figureXL = style(40, 700, 1.05.em, -1f, Bricolage)

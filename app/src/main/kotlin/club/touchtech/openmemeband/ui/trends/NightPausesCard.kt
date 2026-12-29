@@ -44,7 +44,6 @@ import club.touchtech.openmemeband.ui.cpap.eventsIn
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.ZoneId

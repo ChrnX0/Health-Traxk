@@ -67,7 +67,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -403,7 +402,7 @@ private fun DeviceGroup(title: String, devices: List<PairedDevice>, current: Str
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             title.uppercase(),
-            style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing),
+            style = Omb.text.eyebrow,
             color = c.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
@@ -504,7 +503,7 @@ private fun StepHead(number: String, title: String, sub: String) {
             Text(number, style = Omb.text.rowTitle, color = c.onPrimary)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = c.onPrimaryContainer)
+            Text(title, style = Omb.text.cardTitle, color = c.onPrimaryContainer)
             Text(sub, style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
     }
@@ -543,7 +542,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 keyboard = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 onKeyboardAction = { focus.clearFocus() },
                 lines = TextFieldLineLimits.MultiLine(maxHeightInLines = KEY_LINES),
-                style = Omb.text.chip.code().copy(letterSpacing = 0.4.sp),
+                style = Omb.text.chip.code(),
                 shownAs = groups,
                 end = { Eye(name, visible) { visible = !visible } },
             )
@@ -598,7 +597,7 @@ private fun ValidationLine(state: SetupUiState) {
         state.savedKey != null -> stringResource(R.string.settings_setup_saved_key, state.savedKey.toHex().takeLast(4)) to c.onPrimaryContainer
         else -> return
     }
-    TextWithIcon(R.drawable.ic_check_circle, color, text, Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color, Modifier.padding(horizontal = 16.dp), size = 14.dp)
+    TextWithIcon(R.drawable.ic_check_circle, color, text, Omb.text.note, color, Modifier.padding(horizontal = 16.dp), size = 14.dp)
 }
 
 /** What's typed into the key field: no whitespace, lower case. Edits character by character so the cursor stays put. */
@@ -642,9 +641,9 @@ private fun HelpCard(title: String, body: String, actionHint: String? = null, on
             R.drawable.ic_help_outline, c.onSunContainer, title, Omb.text.rowTitle, c.onSunContainer, size = 20.dp,
             end = if (onClick != null) ({ TileChevron(c.onSunContainer, ground = c.onSunContainer.copy(alpha = 0.1f)) }) else null,
         )
-        Text(body, style = Omb.text.rowSub.copy(lineHeight = 19.sp), color = c.onSunContainer)
+        Text(body, style = Omb.text.rowSub, color = c.onSunContainer)
         if (onClick != null && actionHint != null) {
-            Text(actionHint, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onSunContainer, modifier = Modifier.padding(top = 2.dp))
+            Text(actionHint, style = Omb.text.tag, color = c.onSunContainer, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -662,7 +661,7 @@ private fun SetupFooter(state: SetupUiState, onSave: () -> Unit, onConnect: () -
         )
         Text(
             stringResource(R.string.settings_setup_footer),
-            style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
+            style = Omb.text.footnote,
             color = Omb.colors.textSecondary,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,

@@ -38,7 +38,6 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneWorkout
 import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.health.PhoneWorkout.Place
-import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.ui.band.awayText

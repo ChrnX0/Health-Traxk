@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,7 +57,7 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.trends.FigureUnit
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import java.time.LocalDate
 import java.time.LocalTime
@@ -164,7 +163,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text, opens = true)
-        FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), OmbType.figureXL, c.text) }) {
+        FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), Omb.text.figureXL, c.text) }) {
             d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
             standing?.let {
                 // Past the goal, "13 of 12 h" reads as a mistake.
@@ -241,7 +240,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
     val value = avg ?: last
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.STRESS)) }) {
         TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.energy, c.text, opens = true)
-        FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
+        FigureText(value?.toString(), Omb.text.figureL, c.text, told = true)
         Sparkline(d.stress, c.energy)
         Spacer(Modifier.weight(1f))
         val min = d.extremes.lowestStress?.value
@@ -264,7 +263,7 @@ private fun EnergyTile(d: DayData, energy: BodyEnergy, modifier: Modifier) {
     val clock = rememberClock()
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.ENERGY)) }) {
         TileTitle(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy), c.move, c.text, opens = true)
-        Text(energy.last.toString(), style = OmbType.figureL, color = c.text)
+        Text(energy.last.toString(), style = Omb.text.figureL, color = c.text)
         Sparkline(d.energy, c.move)
         Text(
             stringResource(R.string.truth_energy_meta, clock.ofDay(d.date, energy.lastSecond), energy.high, energy.low),
@@ -285,7 +284,7 @@ private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewMo
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.ActiveMinutes(date)) }) {
         TileTitle(R.drawable.ic_directions_run, stringResource(R.string.active_title), c.move, c.text, opens = true)
         val counts = week?.takeIf { it.quality.usable }
-        FigureText(day?.let { minutesText(it.points) }, OmbType.figureL, c.text, told = counts == null)
+        FigureText(day?.let { minutesText(it.points) }, Omb.text.figureL, c.text, told = counts == null)
         Track((counts?.points ?: 0) / ActiveWeek.MINIMUM.toFloat(), c.move.copy(alpha = 0.18f), c.move, 8.dp)
         Text(
             counts?.let { stringResource(R.string.active_week_of, formatInt(it.points), ActiveWeek.MINIMUM) } ?: week?.let { weekText(it) }.orEmpty(),
@@ -304,7 +303,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
     val light = day.light?.takeIf { it.quality.usable }
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.LightMovement(day.date)) }) {
         TileTitle(R.drawable.ic_light_mode, stringResource(R.string.light_got), c.energy, c.text, opens = true)
-        FigureText(light?.let { formatMinutes(it.brightMinutes) }, OmbType.figureL, c.text, told = true)
+        FigureText(light?.let { formatMinutes(it.brightMinutes) }, Omb.text.figureL, c.text, told = true)
         // The same scale on every day: one all in the dark has a line at the bottom, not one stretched over the whole height.
         val points = remember(day) { day.lux.map { (second, lux) -> second to lightOnChart(lux) } }
         Sparkline(points, c.energy, minRange = LIGHT_TOP, from = 0)
@@ -342,7 +341,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
                 Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onSleepContainer)
             }
             val minutes = measured ?: ((night.session.end - night.session.start) / 60).toInt().coerceAtLeast(0)
-            Text(formatMinutes(minutes), style = OmbType.figureHero, color = c.onSleepContainer)
+            Text(formatMinutes(minutes), style = Omb.text.figureHero, color = c.onSleepContainer)
             if (night.stages.isNotEmpty()) {
                 MiniHypnogram(night.stages, night.session.start, night.session.end, slices = 32)
             }
@@ -373,7 +372,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
     val value = d.avgSpo2
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
         TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.water, c.text, opens = true)
-        FigureText(value?.let { stringResource(R.string.today_percent, it) }, OmbType.figureL, c.text, told = true)
+        FigureText(value?.let { stringResource(R.string.today_percent, it) }, Omb.text.figureL, c.text, told = true)
         // The last ten hours with readings, as dots scaled 85–100 %.
         val hours = d.spo2.groupBy { it.first / 3600 }.toSortedMap().values.map { v -> v.map { it.second }.average() }.takeLast(10)
         if (hours.isNotEmpty()) {

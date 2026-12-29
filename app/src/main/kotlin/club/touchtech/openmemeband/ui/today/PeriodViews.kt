@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -181,7 +180,6 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
                 (resting ?: avg)?.toString(),
                 stringResource(if (resting != null) R.string.today_bpm_resting_avg else R.string.today_bpm_avg),
                 c.onRoseContainer,
-                size = 64,
             )
             AveragePlace(x.vitals?.usual, resting?.toDouble(), style = Omb.text.rowSub, ink = c.onRoseContainer)
             HeroStats(
@@ -549,7 +547,7 @@ private fun ArrowItem(place: PersonalRange.Position) {
     val c = Omb.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.size(12.dp)) { arrow(place, center, 10.dp.toPx(), c.text) }
-        Text(stringResource(place.place), style = noteStyle(), color = c.textSecondary)
+        Text(stringResource(place.place), style = Omb.text.note, color = c.textSecondary)
     }
 }
 
@@ -601,7 +599,7 @@ private fun PeriodChart(
                 val strong = b.date == x.selected
                 Text(
                     label,
-                    style = Omb.text.meta.copy(fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = if (strong) Omb.text.tag else Omb.text.meta,
                     color = if (strong) c.primary else c.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

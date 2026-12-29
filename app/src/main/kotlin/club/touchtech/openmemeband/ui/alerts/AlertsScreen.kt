@@ -37,8 +37,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -449,14 +447,14 @@ private fun Hero(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 WholeText(
                     stringResource(R.string.alerts_hero_title),
-                    style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.025).em),
+                    style = Omb.text.barTitle,
                     color = c.onPrimary,
                     // The switch says it.
                     modifier = Modifier.forTheEye(),
                 )
                 TextWithIcon(
                     if (hasAccess) R.drawable.ic_check_circle else R.drawable.ic_error, c.onPrimary,
-                    stringResource(if (hasAccess) R.string.alerts_access_ok else R.string.alerts_access_missing), Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), c.onPrimary,
+                    stringResource(if (hasAccess) R.string.alerts_access_ok else R.string.alerts_access_missing), Omb.text.note, c.onPrimary,
                     if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess), size = 14.dp,
                 )
             }
@@ -489,7 +487,7 @@ private fun Hero(
             ) {
                 Text(
                     if (n == 0) stringResource(R.string.alerts_no_apps) else pluralStringResource(R.plurals.alerts_apps_count, n, n),
-                    style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
+                    style = Omb.text.note,
                     color = c.onPrimary,
                 )
             }

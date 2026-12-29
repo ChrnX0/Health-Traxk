@@ -35,7 +35,6 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Vital
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.oneDecimal
 import java.time.Instant

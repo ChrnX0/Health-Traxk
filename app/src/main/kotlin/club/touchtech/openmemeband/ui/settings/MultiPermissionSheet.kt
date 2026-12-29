@@ -177,7 +177,7 @@ private fun Group(title: String, of: List<Int>, item: @Composable (Int) -> Unit)
 @Composable
 private fun NeededTag() = Text(
     stringResource(R.string.settings_perms_needed),
-    style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
+    style = Omb.text.tag,
     color = Omb.colors.onPrimaryContainer,
     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Omb.colors.primaryContainer).padding(horizontal = 6.dp),
 )
@@ -192,7 +192,7 @@ internal fun DoneChip(text: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(R.drawable.ic_check), null, Modifier.size(14.dp), tint = c.onMintContainer)
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onMintContainer)
+        Text(text, style = Omb.text.tag, color = c.onMintContainer)
     }
 }
 

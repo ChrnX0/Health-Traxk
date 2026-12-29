@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -152,12 +151,12 @@ private fun HomeClock(now: ZonedDateTime) {
                 Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+                Text(utcOffsetLabel(zone), style = Omb.text.tag, color = c.onPrimary)
             }
         },
     ) {
         Column {
-            Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+            Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.note, color = c.onPrimary)
             // The hour and its AM or PM ask for the room of both, as one word.
             Row(Modifier.width(IntrinsicSize.Max), verticalAlignment = Alignment.Bottom) {
                 Text(clock.time, style = BandType.homeTime, color = c.onPrimary)

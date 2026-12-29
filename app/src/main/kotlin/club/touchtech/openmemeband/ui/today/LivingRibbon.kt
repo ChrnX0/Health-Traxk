@@ -360,7 +360,7 @@ private fun labelsOf(
             val moved = alarmNote.takeIf { _ -> it.kind == DayAhead.Kind.ALARM }
             // Every name of ours is told whole; one written in the calendar can be of any length.
             val lines = if (it.kind == DayAhead.Kind.MEETING) 2 else Int.MAX_VALUE
-            add(Label(DayItem.Next(it), if (moved != null) "$name $at" else name, moved ?: at, if (it.kind == DayAhead.Kind.ALARM) 1 else 3, it.kind.icon, tint, lines))
+            add(Label(DayItem.Next(it), if (moved != null) "$name $at" else name, moved ?: at, if (it.kind == DayAhead.Kind.ALARM) 1 else 3, it.icon, tint, lines))
         }
     }.sortedBy { it.item.at }
 }
@@ -368,8 +368,8 @@ private fun labelsOf(
 private fun String.capital() = replaceFirstChar { it.titlecase() }
 
 @get:DrawableRes
-internal val DayAhead.Kind.icon: Int
-    get() = when (this) {
+internal val DayAhead.Item.icon: Int
+    get() = when (kind) {
         DayAhead.Kind.ALARM -> R.drawable.ic_alarm
         DayAhead.Kind.BEDTIME -> R.drawable.ic_bedtime
         DayAhead.Kind.WORKOUT -> R.drawable.ic_directions_run

@@ -40,12 +40,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -126,7 +123,7 @@ internal fun LazyListScope.sleepPeriod(
         ) {
             Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
-                FigureText(avgMin?.let { hm(it) }, Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), on)
+                FigureText(avgMin?.let { hm(it) }, Omb.text.figureHero, on)
                 AveragePlace(usual[NightMetric.SLEEP_MINUTES], avgMin?.toDouble(), style = Omb.text.rowSub, ink = on)
             }
             HeroStats(
@@ -361,7 +358,7 @@ internal fun NightBars(
                 val strong = d.date == selected
                 Text(
                     label,
-                    style = Omb.text.meta.copy(fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = if (strong) Omb.text.tag else Omb.text.meta,
                     color = if (strong) c.sleep else c.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

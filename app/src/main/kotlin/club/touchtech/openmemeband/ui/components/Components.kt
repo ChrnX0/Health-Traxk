@@ -15,6 +15,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,6 +68,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -90,6 +92,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -108,6 +111,7 @@ import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.ofSize
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -976,7 +980,7 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(16.dp), tint = content)
-        Text(text, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = content)
+        Text(text, style = Omb.text.note, color = content)
     }
 }
 
@@ -1061,7 +1065,7 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 if (count != null) Text(
                     count,
                     // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
-                    style = Omb.text.figureS.copy(fontSize = with(LocalDensity.current) { 13.dp.toSp() }),
+                    style = Omb.text.figureS.ofSize(13.dp),
                     color = mark,
                 )
             }
@@ -1226,7 +1230,7 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
             Modifier.inLine().heightIn(min = 36.dp).clip(OmbShapes.button).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.padding(BUTTON_SIDE, BUTTON_OVER),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.note, color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
         if (open) notes.forEach { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
@@ -1236,5 +1240,5 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
 /** Plain secondary text, e.g. a footnote under a group. */
 @Composable
 fun Footnote(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary, modifier = modifier.onPage())
+    Text(text, style = Omb.text.footnote, color = Omb.colors.textSecondary, modifier = modifier.onPage())
 }

@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.CodeImages
 import club.touchtech.openmemeband.protocol.features.BandCodes
@@ -203,7 +202,7 @@ private fun ProtocolMenu(protocol: String, onPick: (String) -> Unit) {
                 .padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(protocol, Modifier.forTheEye(), style = Omb.text.body.copy(fontSize = 15.sp, fontWeight = Omb.text.rowTitle.fontWeight), color = c.text)
+            Text(protocol, Modifier.forTheEye(), style = Omb.text.rowTitle, color = c.text)
             Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = c.textSecondary)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.surfaceContainer) {

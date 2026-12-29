@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,8 +35,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
@@ -139,7 +136,7 @@ internal fun DeviceCard(
                 BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else NO_FIGURE)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusChip(mode)
-                    Text(name, style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onPrimaryContainer)
+                    Text(name, style = Omb.text.hero, color = c.onPrimaryContainer)
                     // Connected with no reading yet, the line is still there to ask for one.
                     if (battery != null || link != null) {
                         val refreshLabel = stringResource(R.string.conn_refresh)
@@ -158,7 +155,7 @@ internal fun DeviceCard(
                             val ago = if (link == null) lastSeen.batteryAt?.let { ago(it, now.toInstant().toEpochMilli(), short = true) } else null
                             FigureText(
                                 battery?.let { listOfNotNull(stringResource(R.string.conn_battery_value, it), ago).joinToString("\u00A0· ") },
-                                Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
+                                Omb.text.figureS,
                                 c.onPrimaryContainer,
                                 Modifier.weight(1f, fill = false),
                             )
@@ -215,7 +212,7 @@ private fun BandRender(time: String) {
         }
         // Part of the drawing: it keeps the drawing's size, whatever the text size.
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
-            Text(time, Modifier.forTheEye(), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary, maxLines = 1)
+            Text(time, Modifier.forTheEye(), style = Omb.text.note, color = c.onPrimary, maxLines = 1)
         }
     }
 }
@@ -239,7 +236,7 @@ private fun StatusChip(mode: CardMode) {
         is CardMode.Busy -> return
     }
     Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.label).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
+        Text(text, style = Omb.text.tag, color = fg)
     }
 }
 
@@ -354,7 +351,7 @@ internal fun FacesTile(
             }
             FigureText(
                 current?.let { faceName(it) },
-                Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
+                Omb.text.figureM,
                 c.text,
                 Modifier.weight(1f),
             )

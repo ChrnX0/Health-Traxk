@@ -37,11 +37,11 @@ internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: Us
         Column {
             // The goal isn't a total: past it, "18 of 12 h" reads as a mistake.
             if (count > goal) {
-                FigureOf(stringResource(R.string.trends_hours, count), stringResource(R.string.today_goal_value, stringResource(R.string.trends_hours, goal)), c.text, size = 40)
+                FigureOf(stringResource(R.string.trends_hours, count), stringResource(R.string.today_goal_value, stringResource(R.string.trends_hours, goal)), c.text, Omb.text.figureXL)
             } else {
-                FigureOf(count.toString(), stringResource(R.string.today_of_hours, goal), c.text, size = 40)
+                FigureOf(count.toString(), stringResource(R.string.today_of_hours, goal), c.text, Omb.text.figureXL)
             }
-            if (usual != null) Text(stringResource(usual.of.usualText, usual.value), style = noteStyle(), color = c.textSecondary)
+            if (usual != null) Text(stringResource(usual.of.usualText, usual.value), style = Omb.text.note, color = c.textSecondary)
         }
         if (hours != null) StandingStrip(hours, clock)
         hours?.longestStill?.let {
@@ -122,10 +122,10 @@ internal fun LazyListScope.standingPeriod(x: PeriodContext) {
         DetailCard {
             SealedTitle(quality) { Text(stringResource(R.string.prof_standing), style = Omb.text.cardTitle, color = c.text) }
             Column {
-                FigureOf((x.dailyAverage(count) ?: 0).toString(), stringResource(R.string.stand_a_day), c.text, size = 40)
+                FigureOf((x.dailyAverage(count) ?: 0).toString(), stringResource(R.string.stand_a_day), c.text, Omb.text.figureXL)
                 // The figure says it is of a day; an average without today says that too.
                 val label = x.averageLabel(count)
-                if (label != R.string.today_avg_a_day) Text(stringResource(label), style = noteStyle(), color = c.textSecondary)
+                if (label != R.string.today_avg_a_day) Text(stringResource(label), style = Omb.text.note, color = c.textSecondary)
             }
             val bars = shares.map {
                 when {
@@ -139,7 +139,7 @@ internal fun LazyListScope.standingPeriod(x: PeriodContext) {
                     shares[h].takeIf { it.known > 0 }?.let { hourTip(clock, h, stringResource(R.string.stand_share, it.stood, counted(R.plurals.count_days, it.known))) }
                 }
             }
-            Text(stringResource(R.string.stand_full_bar), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(R.string.stand_full_bar), style = Omb.text.note, color = c.textSecondary)
             StandingDay.rareStretch(shares)?.let {
                 Text(stringResource(R.string.stand_rare, clock.hour(it.first), clock.hour((it.last + 1) % 24)), style = Omb.text.body, color = c.text)
             }

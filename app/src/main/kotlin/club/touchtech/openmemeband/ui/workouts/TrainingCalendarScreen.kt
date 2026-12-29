@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.TrainingPlanStore
 import club.touchtech.openmemeband.health.seconds

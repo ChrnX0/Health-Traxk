@@ -206,7 +206,7 @@ class OneLookTest {
 
     private companion object {
         /** What has the size of a sheet's title and is none: the headline of a card, a code to type in elsewhere, a time that runs. */
-        const val OWN_TITLES = "{BreathingScreen.kt=1, ListsUi.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
+        const val OWN_TITLES = "{BreathingScreen.kt=1, NewTodayScreen.kt=1, SensitiveLockUi.kt=1, SharingPages.kt=1, Sheets.kt=1, SleepScreen.kt=1, StrengthScreens.kt=1}"
 
         /** What one picks here is a picture, a colour, an hour of the clock or a card of its own look, and not a line of a list. */
         val OWN_CHOICES = listOf("AppSettingRows.kt", "Dialogs.kt", "FacesAppsScreen.kt", "FeltEffortCard.kt", "PhotoFaceEditor.kt", "QrCodeTypes.kt")

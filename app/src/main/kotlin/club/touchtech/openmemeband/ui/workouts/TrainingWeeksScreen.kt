@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -128,7 +127,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
         if (now.workouts.isEmpty()) {
             Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
         } else {
-            Text(hm(now.totals.seconds / 60), style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp), color = c.text)
+            Text(hm(now.totals.seconds / 60), style = Omb.text.figureXL, color = c.text)
             Text(totalsLine(now.totals, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
         }
         // The line keeps its place until it is known.

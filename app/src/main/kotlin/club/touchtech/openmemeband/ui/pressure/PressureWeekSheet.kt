@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.protocol.activity.HomePressure
@@ -67,7 +66,7 @@ internal fun WeekSheet(under: WeekSoFar?, before: Week?, now: LocalDateTime, not
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val hours = listOf(morning, evening).map { it.format(clock) }
         AdaptiveFields(
-            hours, Omb.text.rowTitle.copy(fontSize = 16.sp), gap = 8.dp, inset = 62.dp,
+            hours, Omb.text.rowTitle, gap = 8.dp, inset = 62.dp,
             { PickerField(stringResource(R.string.bp_morning), hours[0], R.drawable.ic_schedule, { picking = Part.MORNING }, it) },
             { PickerField(stringResource(R.string.bp_evening), hours[1], R.drawable.ic_schedule, { picking = Part.EVENING }, it) },
         )
