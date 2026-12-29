@@ -16,7 +16,10 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
+import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.bannerFor
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.TodaySyncCard
@@ -78,5 +81,13 @@ class SignsTest : RealApp() {
         val signs = mutableMapOf<String, Indicator>()
         show { states.forEach { state -> bannerFor(state, 0)!!.let { signs[it.title] = it.indicator } } }
         assertEquals("$signs", states.size, signs.values.distinct().size)
+    }
+
+    /** With large letters the button goes under the words, and a banner that has none kept the room for it: its words stood nearer to the top than to the foot. */
+    @Test
+    fun `a banner with no button keeps no room for one`() {
+        show { for (under in listOf(false, true)) StatusBanner(Tone.WARN, Indicator.ATTENTION, "Aviso", "Por quê", null, {}, Modifier.saidAsOne(), under = under) }
+        val (beside, under) = nodes().filter { "Aviso" in words(it) }.map { it.boundsInRoot.height }
+        assertEquals(beside, under)
     }
 }
