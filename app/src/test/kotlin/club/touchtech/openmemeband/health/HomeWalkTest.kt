@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.Manifest
 import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
@@ -99,7 +101,7 @@ class HomeWalkTest {
     /** The time of day, in seconds since 1970. */
     private fun now() = 1_798_000_000L + SystemClock.elapsedRealtime() / 1000
 
-    private fun TestScope.walk(): HomeWalk {
+    private fun TestScope.walk(context: Context = this@HomeWalkTest.context): HomeWalk {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         return HomeWalk(context, backgroundScope, guide, dispatcher, ::now) { pulseWanted += it }.also { walk = it }
@@ -538,6 +540,27 @@ class HomeWalkTest {
         assertTrue(searching)
         assertFalse("what it knew before is too old", state!!.mayBegin)
         assertEquals("one look, for the band", listOf(true), pulseWanted.distinct())
+    }
+
+    @Test
+    fun `a phone that gives no place says so, and may be asked again or done without`() = runTest {
+        val placeless = object : ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? = if (name == LOCATION_SERVICE) null else super.getSystemService(name)
+        }
+        walk(placeless).look(null)
+        assertFalse("it hasn't answered yet", state!!.failed)
+        runCurrent()
+        assertTrue(state!!.failed)
+        assertFalse(state!!.mayBegin)
+        walk.look(null)
+        assertFalse("asked again", state!!.failed)
+        runCurrent()
+        assertTrue(state!!.failed)
+        walk.look(null)
+        walk.look(30.0)
+        runCurrent()
+        assertFalse("up and down a course nobody needs its place", state!!.failed)
+        assertTrue(state!!.mayBegin)
     }
 
     @Test

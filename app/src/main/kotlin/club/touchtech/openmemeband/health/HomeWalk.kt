@@ -49,6 +49,8 @@ internal class HomeWalk(
         val mayBegin: Boolean = false,
         /** How far off the phone's place may be. Null while it has none. */
         val accuracyM: Int? = null,
+        /** The phone was asked for its place and refused. */
+        val failed: Boolean = false,
         val metres: Int? = null,
         val lengths: Int? = null,
         val resting: Boolean = false,
@@ -78,6 +80,7 @@ internal class HomeWalk(
         var heardAt = began
         var askedAt = began
         var pulse: Pair<Long, Int>? = null
+        var failed = false
         var skipped = false
         var done: WalkDone? = null
         var end: End? = null
@@ -131,14 +134,22 @@ internal class HomeWalk(
         val ms = SystemClock.elapsedRealtime()
         val going = before ?: Going(ms).also { this.going = it }
         going.run.measure(lengthM)
+        going.failed = false
         // Asked again each time, for the phone may have been allowed to tell its place only now.
-        if (lengthM == null) satellites.start {} else satellites.stop()
+        if (lengthM == null) satellites.start { refused(going) } else satellites.stop()
         if (before == null) {
             guide.ready()
             onPulseNeeded(true)
             count(going)
         }
         publish(going, ms)
+    }
+
+    @Synchronized
+    private fun refused(going: Going) {
+        if (going !== this.going || going.lengthM != null || going.start != null) return
+        going.failed = true
+        publish(going, SystemClock.elapsedRealtime())
     }
 
     /** The page is no longer seen. Only a walk that has begun goes on without it. */
@@ -369,6 +380,7 @@ internal class HomeWalk(
             until = now.leftMs?.plus(ms).takeIf { !going.over },
             mayBegin = now.mayBegin,
             accuracyM = now.accuracyM?.let { ceil(it).toInt() },
+            failed = going.failed,
             metres = (if (done != null) done.walked.metres else now.metres)?.roundToInt(),
             lengths = now.lengths,
             resting = now.resting,
