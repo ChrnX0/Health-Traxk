@@ -34,8 +34,9 @@ class FakeBandLink : BandLink {
     var batteryRequests = 0
     var onSend: (ByteArray) -> Unit = {}
 
-    /** Carried away without the phone noticing: what is sent now goes nowhere. */
+    /** Carried away without the phone noticing: what is sent now goes nowhere, and only [onNowhere] sees it. */
     var gone = false
+    var onNowhere: (ByteArray) -> Unit = {}
     private val lost = mutableListOf<() -> Unit>()
 
     override fun send(bytes: ByteArray, label: String, quiet: Boolean, onLost: (() -> Unit)?): Boolean {
@@ -43,6 +44,7 @@ class FakeBandLink : BandLink {
         labels += label
         if (gone) {
             onLost?.let(lost::add)
+            onNowhere(bytes)
             return true
         }
         BandFormats.read(bytes).wrong.let { if (it.isNotEmpty()) throw AssertionError("no Band 10 can read this ${commandOf(bytes)}: $it") }

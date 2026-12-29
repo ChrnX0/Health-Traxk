@@ -50,7 +50,7 @@ internal class LiveNotices(
     private val wait: suspend (Long) -> Unit = { delayWithSleep(it) },
 ) {
     /** One of them, for as long as it is on the phone. The moments are those of [clock]. */
-    private class Live(val key: String, val packageName: String, val since: Long) {
+    private class Live(val key: String, val packageName: String, var since: Long) {
         /** What the band knows its card by, or 0 without one. A card put anew gets a new one: what is still on its way to take the old one off is not for it. */
         var id = 0
 
@@ -96,8 +96,8 @@ internal class LiveNotices(
     /** Since when nobody tells the app what is in the shade, or null while somebody does. */
     private var blind: Long? = clock()
 
-    /** The keys of those that the phone sounded for just before the shade was read. */
-    private val unread = HashSet<String>()
+    /** The ones that the phone sounded for just before the shade was read: when each came then, by its key. */
+    private val unread = HashMap<String, Long>()
 
     /** The ones that are told here and nowhere else. Read without waiting for what is under way. */
     @Volatile
@@ -135,7 +135,7 @@ internal class LiveNotices(
             if (clock() - since >= BLIND_MS) return false
             // It may have been there long before: only one that sounds each time did so now.
             val sounds = reader.sounds(sbn.notification, ranking, again = true)
-            if (sounds) unread += sbn.key
+            if (sounds) unread[sbn.key] = sbn.postTime
             // One that has a card, or gets it then, needs no other place on the wrist before.
             return sbn.key in lives || isWanted(sbn.packageName) && read(sbn, sounds) != null
         }
@@ -234,7 +234,8 @@ internal class LiveNotices(
     }
 
     private fun read(sbn: StatusBarNotification, sounds: Boolean): LiveReading? =
-        reader.read(sbn, known = sbn.key in lives, sounds, System.currentTimeMillis())
+        // The phone sounded for what the wrist has of it already, and nobody else would renew that once it only stays in the shade.
+        reader.read(sbn, known = sbn.key in lives, sounds || notifications.has(sbn.key), System.currentTimeMillis())
 
     /** Takes note of what it says now. Null when it is a notice like any other, which it may have become. */
     private fun follow(sbn: StatusBarNotification, sounds: Boolean, since: Long): Live? {
@@ -247,10 +248,14 @@ internal class LiveNotices(
     }
 
     private fun begin(sbn: StatusBarNotification, since: Long): Live {
+        val one = Live(sbn.key, sbn.packageName, since)
         // Until now it was one like any other: on the wrist, where this card takes its place at once, or still waiting for the band.
-        val before = notifications.handOver(sbn)
-        if (before.shown) unread -= sbn.key // the wrist vibrated for it then
-        val one = Live(sbn.key, sbn.packageName, if (before.shown) since - SETTLED_MS else since)
+        val before = notifications.handOver(sbn) { came -> neverArrived(one, told = came, alert = came) }
+        if (before.posted != null) {
+            one.since -= SETTLED_MS
+            // The wrist vibrated for what it shows, but not for a sound that came later and that only this class heard.
+            if (unread[sbn.key].let { it != null && it <= before.posted }) unread -= sbn.key
+        }
         one.alert = before.missedAt?.also { one.soundedAt = it }
         lives[sbn.key] = one
         keys = lives.keys.toSet()
@@ -348,8 +353,8 @@ internal class LiveNotices(
             postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(one.postedAt), ZoneId.systemDefault()),
             quiet = !loud,
         )
-        val onLost = if (loud) ({ neverBuzzed(one, alert) }) else null
-        if (!connection.send(Alerts.live(notice), "live notification $id from ${one.packageName}", quiet = !anew && !loud, onLost)) return false
+        val label = "live notification $id from ${one.packageName}"
+        if (!connection.send(Alerts.live(notice), label, quiet = !anew && !loud, onLost = { neverArrived(one, now, alert.takeIf { loud }) })) return false
         one.id = id
         one.shown = notice.words
         one.shownAt = now
@@ -369,12 +374,18 @@ internal class LiveNotices(
         said = words
     }
 
-    /** The band was already gone when it was told to vibrate: the sound has its turn when it is back. */
+    /**
+     * The band was already gone when it was told this at [told], for the sound at [alert] or, if that is null, quietly. The sound has its turn
+     * when the band is back, and so has a later one that counted as no news, because the wrist seemed to say the same already.
+     */
     @Synchronized
-    private fun neverBuzzed(one: Live, alert: Long) {
-        notifications.neverBuzzed(one.packageName)
-        one.alert = maxOf(one.alert ?: alert, alert)
+    private fun neverArrived(one: Live, told: Long, alert: Long?) {
+        if (alert != null) notifications.neverBuzzed(one.packageName)
+        val since = one.soundedAt.takeIf { it > maxOf(told, one.heardAt ?: 0) }
+        one.alert = listOfNotNull(one.alert, alert, since).maxOrNull()
+        one.alert?.let { one.soundedAt = maxOf(one.soundedAt, it) }
         one.said = null
+        keep()
     }
 
     /** What it says, as the wrist may show it: without the words of an app that shows only titles, and with emojis that the band can draw. */

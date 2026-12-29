@@ -42,8 +42,8 @@ class RandomLiveNoticesTest : PhoneNotices() {
     private enum class Kind { BAR, WORDS, PLAIN }
 
     private enum class Act(val weight: Int) {
-        SAYS(18), GOES(3), SWIPED(4), CARRIED(3), NOTICED(4), RESTARTS(1), BACK(8), CLOSED(2), OPENED(8), LETS_GO(2), LISTENS(9), READS(12),
-        OFF(1), ON(4), RULE(2), NO_RULE(5), SOON(5), LATER(6),
+        SAYS(18), GOES(3), SWIPED(4), CARRIED(3), NOTICED(6), RESTARTS(1), BACK(12), CLOSED(2), OPENED(20), LETS_GO(1), LISTENS(20), READS(20),
+        OFF(1), ON(8), RULE(1), NO_RULE(8), SOON(5), LATER(6),
     }
 
     private data class Step(val act: Act, val slot: Int = 0, val said: Said = Said(Kind.BAR, 'a', 20), val loud: Boolean = false) {
@@ -71,6 +71,9 @@ class RandomLiveNoticesTest : PhoneNotices() {
 
     /** What a notice says. Only one of the kind BAR has a [percent]. */
     private data class Said(val kind: Kind, val text: Char, val percent: Int?) {
+        /** As a message, which doesn't tell how far something got. */
+        fun isSameMessageAs(other: Said?) = other != null && kind == other.kind && text == other.text
+
         override fun toString() = "$text, ${percent?.let { "at $it%" } ?: if (kind == Kind.WORDS) "and stays" else "a message"}"
     }
 
@@ -84,11 +87,30 @@ class RandomLiveNoticesTest : PhoneNotices() {
         /** Dismissed on the wrist, and the phone sounded for no news since. Null when nobody can say whether that was news. */
         var dismissed: Boolean? = false
 
-        /** What the wrist was last told, or null when the app doesn't know that. */
+        /** What the app last told the wrist, or kept from it by a rule. It may have gone nowhere. Null when the app knows of nothing. */
         var told: Said? = null
 
-        /** Whether the wrist never got anything of it, and not only the app forgot. */
-        var fresh = true
+        /** Whether [told] is what the app takes it for. */
+        var sure = true
+
+        /** Whether the app, since it was opened, heard what it says. */
+        var heard = false
+
+        /** When the phone last sounded for it, unless that had its turn on the wrist, or 0. */
+        var soundedAt = 0L
+
+        /** When the phone last sounded for news that waits for the wrist, which vibrates for it once. */
+        var waits: Long? = null
+
+        /** Nobody can say from outside whether something waits. */
+        var mayWait = false
+
+        /** Since when what the app tells of it goes nowhere. */
+        var lostAt: Long? = null
+
+        /** The same as [waits] and [mayWait], of what the app takes for told. */
+        var lost: Long? = null
+        var mayBeLost = false
     }
 
     private class Timer(val at: Long, val goesOn: CancellableContinuation<Unit>)
@@ -99,7 +121,7 @@ class RandomLiveNoticesTest : PhoneNotices() {
     @Before
     fun theScreenIsOff() = shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
 
-    /** A phone, a band and the app between them. A step that can't be now is left out. */
+    /** A phone, a band and the app between them. */
     private inner class World {
         private inner class App {
             var wrong: Throwable? = null
@@ -119,9 +141,15 @@ class RandomLiveNoticesTest : PhoneNotices() {
         /** What is on the wrist, by the number that the band knows it by. */
         private val wrist = LinkedHashMap<Int, Place>()
 
+        /** What the app takes for being there once the band is gone, until the phone notices. */
+        private val believed = LinkedHashMap<Int, Place>()
+
         /** How often the wrist vibrated for each, and how often it may have. */
         private val buzzed = HashMap<Int, Int>()
         private val maySound = HashMap<Int, Int>()
+
+        /** The ones whose card made the wrist vibrate in this step, or would have if it had got there. */
+        private val rang = mutableListOf<Int>()
 
         private var link = link()
         private var app: App? = App()
@@ -150,6 +178,21 @@ class RandomLiveNoticesTest : PhoneNotices() {
         /** The ones that the app took for a card and the wrist has never had as messages, which they are once the person wants no cards. */
         private val asCard = HashSet<Int>()
 
+        /** What each last said as a message like any other: the wrist has that, as far as the app knows, or it waits for the band. */
+        private val asMessage = HashMap<Int, Said>()
+
+        /** When each came as a message that the wrist never got, the newest one last. */
+        private val owed = LinkedHashMap<Int, Long>()
+
+        /** The ones that waited for the band when Android closed the app, until that reads the shade. */
+        private val kept = HashSet<Int>()
+
+        /** The ones whose message was swiped away on the wrist, and that said nothing new since. */
+        private val swiped = HashSet<Int>()
+
+        /** Nobody can say from outside whether the app takes the message of these for being on the wrist, or keeps it for when the band is back. */
+        private val unsure = HashSet<Int>()
+
         /** The text of the messages that were seen on the wrist, or that a band which starts anew doesn't have any more. */
         private val seen = HashMap<Int, Char>()
 
@@ -165,7 +208,13 @@ class RandomLiveNoticesTest : PhoneNotices() {
         private val option get() = state.liveNotices
         private val inReach get() = app != null && link.isReady && !link.gone
 
-        private fun link() = FakeBandLink().apply { onSend = ::hears }
+        /** As far as the app knows. */
+        private val onWrist get() = if (link.gone) believed.values else wrist.values
+
+        private fun link() = FakeBandLink().apply {
+            onSend = { hears(it, wrist) }
+            onNowhere = { hears(it, believed) }
+        }
 
         private fun lets(title: String) = ruleLets || title.endsWith("!")
 
@@ -188,64 +237,114 @@ class RandomLiveNoticesTest : PhoneNotices() {
             now = end
         }
 
-        /** The band. */
-        private fun hears(bytes: ByteArray) {
+        /** The band, or nobody when what is [there] is only what the app takes for it. */
+        private fun hears(bytes: ByteArray, there: MutableMap<Int, Place>) {
             val said = Message(bytes).message(9)!!
-            said.message(4)?.all(1)?.forEach { wrist.remove(Message(it).int(1)) }
+            said.message(4)?.all(1)?.forEach { there.remove(Message(it).int(1)) }
             val notice = said.message(3)?.message(1) ?: return
             val live = notice.message(14)?.let(LiveCard::read)
             val slot = (live?.title ?: notice.text(3)!!)[1].digitToInt()
             val place = Place(slot, live != null, (live?.text ?: notice.text(5)!!).single(), live?.percent)
-            val before = wrist.put(notice.int(7)!!, place)
+            val before = there.put(notice.int(7)!!, place)
             if (before != null && before.slot != slot) wrong = "$place takes the place of $before"
-            if (live?.quiet != true) buzzed.merge(slot, 1, Int::plus)
+            val got = there === wrist
+            if (got && live?.quiet != true) buzzed.merge(slot, 1, Int::plus)
             if (live == null) {
-                seen -= slot
-            } else {
-                known[slot]?.run {
-                    told = Said(if (live.percent == null) Kind.WORDS else Kind.BAR, place.text, live.percent)
-                    fresh = false
-                }
+                isNew(slot)
+                if (got) seen -= slot else owed[slot] = now
+                return
+            }
+            if (!live.quiet) rang += slot
+            known[slot]?.run {
+                told = Said(if (live.percent == null) Kind.WORDS else Kind.BAR, place.text, live.percent)
+                sure = true
+                if (got) return
+                if (lostAt == null) lostAt = now
+                if (!live.quiet) if (waits != null) lost = waits else mayBeLost = true
+            }
+        }
+
+        /** The app learns that all that it told since the band was carried away went nowhere. */
+        private fun notices() {
+            link.lose()
+            onlyTheNewestWait()
+            for (one in known.values) {
+                val lostAt = one.lostAt ?: continue
+                // The phone may have sounded since for what the wrist seemed to say already.
+                one.waits = listOfNotNull(one.waits, one.lost, one.soundedAt.takeIf { it > lostAt }).maxOrNull()
+                if (one.mayBeLost) one.mayWait = true
+                one.told = null
+                one.sure = true
+                one.lostAt = null
+                one.lost = null
+                one.mayBeLost = false
+            }
+        }
+
+        private fun onlyTheNewestWait() {
+            while (owed.size > AT_ONCE) owed.keys.first().let {
+                owed -= it
+                unsure += it
             }
         }
 
         private fun notice(slot: Int, said: Said) = notice(if (said.kind == Kind.PLAIN) "n$slot!" else "n$slot", "${said.text}") {
             if (said.percent != null) setProgress(100, said.percent, false)
-            setOngoing(said.kind == Kind.WORDS || said.kind == Kind.BAR && slot % 2 == 0)
+            setOngoing(!canBeMessage(slot, said))
         }
 
-        /** Whether the phone sounding for this is news on the wrist, or null when the app may take it for either. */
-        private fun Known.isNews(said: Said): Boolean? = when {
-            told == null -> if (fresh) true else null
-            told!!.text != said.text -> true
-            told == said -> false
-            else -> null
-        }
+        /** What stays in the shade is never a message. */
+        private fun canBeMessage(slot: Int, said: Said) = said.kind == Kind.PLAIN || said.kind == Kind.BAR && slot % 2 != 0
+
+        /** Whether the phone sounding for this is news on the wrist, or null when nobody can say. How far something got is none. */
+        private fun Known.isNews(said: Said): Boolean? = if (sure) told?.text != said.text else null
 
         /** The app hears what the one in this [slot] says now, and maybe that the phone [sounded] for it. */
         private fun learns(slot: Int, sounded: Boolean, dueIn: Long) {
             val said = says[slot]
             // Where nobody could say whether the app had it, it may be new to it now.
             val anew = (sounded || said?.kind != Kind.WORDS) && vague.remove(slot)
-            if (said == null || !option || said.kind == Kind.PLAIN || said.kind == Kind.WORDS && !sounded && slot !in known) {
+            // One that only stays says something on the wrist where that has it already, and would go on showing what it said before.
+            val asWords = sounded || slot in known || slot in asMessage && slot !in swiped && slot !in unsure
+            if (said == null || !option || said.kind == Kind.PLAIN || said.kind == Kind.WORDS && !asWords) {
+                if (option && said?.kind == Kind.WORDS && slot in unsure) vague += slot
                 known -= slot
                 return
             }
             val one = known.getOrPut(slot) { Known(now + dueIn) }
-            if (anew) one.due = maxOf(one.due, now + dueIn)
+            val message = asMessage[slot]
+            one.heard = true
+            if (slot in unsure) one.mayWait = true
+            // The wrist would have vibrated for that message. The app takes one that went nowhere for told until it notices.
+            if (slot in kept) one.waits = now
+            owed[slot]?.let { came ->
+                if (link.gone) {
+                    one.lostAt = came
+                    one.lost = came
+                } else {
+                    one.waits = came
+                }
+            }
+            forgetsMessage(slot)
+            if (anew) {
+                one.due = maxOf(one.due, now + dueIn)
+                one.waits = null
+                one.mayWait = true
+                one.sure = false
+            }
             if (!sounded) return
-            when (one.isNews(said)) {
+            one.soundedAt = now
+            when (if (said.isSameMessageAs(message)) null else one.isNews(said)) {
                 true -> {
                     if (one.dismissed != false) one.due = now
                     one.dismissed = false
+                    one.waits = now
                 }
-                null -> if (one.dismissed == true) one.dismissed = null
+                null -> {
+                    if (one.dismissed == true) one.dismissed = null
+                    one.mayWait = true
+                }
                 false -> Unit
-            }
-            // The rule had the last word on that sound.
-            if (!ruleLets) {
-                one.told = null
-                one.fresh = false
             }
         }
 
@@ -259,7 +358,28 @@ class RandomLiveNoticesTest : PhoneNotices() {
             app!!.live.onShade(shade.values.toList())
         }
 
+        /** Whether this would change anything now. */
+        fun can(step: Step) = when (step.act) {
+            Act.SAYS, Act.SOON, Act.LATER -> true
+            Act.GOES -> step.slot in shade
+            Act.SWIPED -> wrist.values.any { it.slot == step.slot }
+            Act.CARRIED -> link.isReady && !link.gone
+            Act.NOTICED -> link.gone
+            Act.RESTARTS -> !link.isReady && wrist.isNotEmpty()
+            Act.BACK -> app != null && !link.isReady
+            Act.CLOSED -> app != null
+            Act.OPENED -> app == null
+            Act.LETS_GO -> listening
+            Act.LISTENS -> app != null && !listening
+            Act.READS -> listening && !caughtUp
+            Act.OFF -> app != null && option
+            Act.ON -> app != null && !option
+            Act.RULE -> ruleLets
+            Act.NO_RULE -> !ruleLets
+        }
+
         fun take(step: Step) {
+            rang.clear()
             // No two things happen at the same moment on a phone, and what came later is told by that.
             val last = System.currentTimeMillis()
             while (System.currentTimeMillis() == last) Thread.onSpinWait()
@@ -269,7 +389,7 @@ class RandomLiveNoticesTest : PhoneNotices() {
             when (step.act) {
                 Act.SAYS -> says(slot, step.said, step.loud)
                 Act.GOES -> {
-                    val sbn = shade.remove(slot) ?: return
+                    val sbn = shade.remove(slot)!!
                     says -= slot
                     unread -= slot
                     asCard -= slot
@@ -277,66 +397,102 @@ class RandomLiveNoticesTest : PhoneNotices() {
                         known -= slot
                         vague -= slot
                         seen -= slot
+                        forgetsMessage(slot)
                         app!!.live.onRemoved(sbn)
                         app.ordinary.onRemoved(sbn)
+                    } else if (slot in asMessage) {
+                        owed -= slot
+                        kept -= slot
+                        unsure += slot
                     }
                 }
                 Act.SWIPED -> {
-                    val (id, place) = wrist.entries.firstOrNull { it.value.slot == slot } ?: return
+                    val (id, place) = wrist.entries.first { it.value.slot == slot }
                     wrist -= id
                     if (!place.live) seen[slot] = place.text
+                    if (!place.live && inReach) swiped += slot
                     // Out of reach the app doesn't hear of it, and gives the band again what it should have.
                     if (inReach) {
-                        if (place.live) known[slot]?.dismissed = true
+                        // News that the phone sounded for before the app closed is still to come.
+                        if (place.live) known[slot]?.run { dismissed = if (waits != null) false else if (mayWait) null else true }
                         Incoming.DismissedOnBand(listOf(NotificationRef(id, FOOD))).let { app!!.live.onBand(it); app.ordinary.onBand(it) }
                     }
                 }
-                Act.CARRIED -> if (link.isReady) link.gone = true
-                Act.NOTICED -> if (link.gone) link.lose()
-                Act.RESTARTS -> if (!link.isReady) {
+                Act.CARRIED -> {
+                    link.gone = true
+                    believed.clear()
+                    believed += wrist
+                }
+                Act.NOTICED -> notices()
+                Act.RESTARTS -> {
                     wrist.values.filter { !it.live }.forEach { seen[it.slot] = it.text }
                     wrist.clear()
                 }
-                Act.BACK -> if (!link.isReady && app != null) {
+                Act.BACK -> {
                     link.isReady = true
-                    app.ordinary.onReady()
+                    app!!.ordinary.onReady()
+                    // What didn't go to the wrist now was held by the rule for good.
+                    owed.keys.toList().forEach(::forgetsMessage)
                     app.live.onReady()
                 }
-                Act.CLOSED -> if (app != null) {
-                    if (link.gone) link.lose()
-                    app.scope.cancel()
+                Act.CLOSED -> {
+                    if (link.gone) notices()
+                    app!!.scope.cancel()
                     this.app = null
                     link = link().apply { isReady = false }
                     stopsHearing()
                     unread.clear()
-                    known.values.forEach { it.told = null; it.fresh = false }
+                    kept += owed.keys
+                    owed.clear()
+                    unsure += swiped
+                    swiped.clear()
+                    for (one in known.values) {
+                        one.told = null
+                        one.sure = true
+                        one.heard = false
+                        one.soundedAt = 0
+                    }
                 }
-                Act.OPENED -> if (app == null) {
+                Act.OPENED -> {
                     this.app = App()
                     blindAt = now
                 }
-                Act.LETS_GO -> if (listening) {
+                Act.LETS_GO -> {
                     stopsHearing()
                     app!!.live.onBlind()
                 }
-                Act.LISTENS -> if (app != null && !listening) {
+                Act.LISTENS -> {
                     listening = true
-                    since = app.ordinary.sawUntil()
+                    since = app!!.ordinary.sawUntil()
                 }
                 // As [FeatureHub.onShade] does it.
-                Act.READS -> if (listening && !caughtUp) {
+                Act.READS -> {
                     looksAtLive()
+                    asMessage.keys.filter { it !in shade }.forEach(::forgetsMessage)
+                    for ((slot, sbn) in shade.entries.sortedBy { it.value.postTime }) {
+                        val said = says.getValue(slot)
+                        if (slot in known || slot !in kept && sbn.postTime <= since) continue
+                        // In reach the rule holds it for good, and out of reach not before the band is back.
+                        if (!canBeMessage(slot, said) || link.isReady && !ruleLets && said.kind != Kind.PLAIN) {
+                            if (slot in kept) forgetsMessage(slot)
+                            continue
+                        }
+                        val before = asMessage.put(slot, said)
+                        if (link.isReady) continue
+                        if (slot in kept || !said.isSameMessageAs(before)) owes(slot) else unsure += slot
+                    }
+                    kept.clear()
                     seen.keys.retainAll(shade.keys)
                     caughtUp = true
                     if (!option) asCard.onEach { maySound.merge(it, 1, Int::plus) }.clear()
                     app!!.ordinary.catchUp(since) { shade.values.filter { it.key !in app.live.keys } }
                 }
-                Act.OFF, Act.ON -> if (app != null && option != (step.act == Act.ON)) {
+                Act.OFF, Act.ON -> {
                     state = state.copy(liveNotices = !option)
                     if (!option) known.clear()
-                    if (listening) looksAtLive() else app.live.onShade(null)
+                    if (listening) looksAtLive() else app!!.live.onShade(null)
                 }
-                Act.RULE, Act.NO_RULE -> if (ruleLets != (step.act == Act.NO_RULE)) {
+                Act.RULE, Act.NO_RULE -> {
                     ruleLets = !ruleLets
                     ruleAt = now
                 }
@@ -344,6 +500,26 @@ class RandomLiveNoticesTest : PhoneNotices() {
                 Act.LATER -> goOn(61_000)
             }
             goOn(0)
+        }
+
+        private fun forgetsMessage(slot: Int) {
+            asMessage -= slot
+            isNew(slot)
+        }
+
+        /** The message of this one is on its way to the wrist, or there is none any more. */
+        private fun isNew(slot: Int) {
+            owed -= slot
+            kept -= slot
+            swiped -= slot
+            unsure -= slot
+        }
+
+        /** The band is out of reach, and the app knows. */
+        private fun owes(slot: Int) {
+            isNew(slot)
+            owed[slot] = now
+            onlyTheNewestWait()
         }
 
         /** After two minutes in which nobody told it anything the app takes its cards off. */
@@ -363,27 +539,30 @@ class RandomLiveNoticesTest : PhoneNotices() {
             val sbn = posted(notice(slot, said), id = slot, at = System.currentTimeMillis())
             shade[slot] = sbn
             says[slot] = said
-            val asMessage = !option || !listening || !saw && now - blindAt >= BLIND_MS
-            if (loud || said.kind == Kind.PLAIN || asMessage) maySound.merge(slot, 1, Int::plus)
-            if (said.kind != Kind.PLAIN && !asMessage) asCard += slot
+            val ordinary = !option || !listening || !saw && now - blindAt >= BLIND_MS
+            if (loud || said.kind == Kind.PLAIN || ordinary) maySound.merge(slot, 1, Int::plus)
+            if (said.kind != Kind.PLAIN && !ordinary) asCard += slot
             if (!listening) return
-            val before = buzzed[slot] ?: 0
-            var buzzes: Boolean? = null
-            if (saw) {
-                if (loud && option && said.kind != Kind.PLAIN && ruleLets && inReach) buzzes = (known[slot] ?: Known(now)).isNews(said)
-                learns(slot, loud, dueIn = SETTLED_MS)
-            } else if (loud) {
-                if (now - blindAt < BLIND_MS) unread += slot else vague += slot
+            val before = asMessage[slot]
+            // What has a card waits for the app to read the shade.
+            val asOne = canBeMessage(slot, said) && (said.kind == Kind.PLAIN || ordinary && ruleLets) && (saw || slot !in known || now - blindAt >= BLIND_MS)
+            if (asOne) {
+                asMessage[slot] = said
+                if (!link.isReady && (slot in kept || !said.isSameMessageAs(before))) owes(slot)
+            }
+            when {
+                saw -> learns(slot, loud, dueIn = SETTLED_MS)
+                asOne && !said.isSameMessageAs(before) -> unread -= slot
+                loud -> if (now - blindAt < BLIND_MS) unread += slot else vague += slot
             }
             if (!app!!.live.onPosted(sbn, if (loud) aloud else quietly)) app!!.ordinary.onPosted(sbn)
-            val times = (buzzed[slot] ?: 0) - before
-            if (buzzes != null && times != (if (buzzes) 1 else 0)) wrong = "the phone sounds for number $slot and the wrist vibrates $times times"
         }
 
         fun problem(): String? {
             app?.wrong?.let { throw it }
             wrong?.let { return it }
             for ((slot, times) in buzzed) if (times > (maySound[slot] ?: 0)) return "the wrist vibrated $times times for number $slot, and the phone sounded ${maySound[slot] ?: 0}"
+            problemOfSounds()?.let { return it }
             val cards = wrist.values.filter { it.live }
             if (cards.size > AT_ONCE) return "$cards at once"
             if (!inReach || !saw) {
@@ -397,6 +576,35 @@ class RandomLiveNoticesTest : PhoneNotices() {
             val taken = cards.size + known.values.count { it.due > now }
             if (missing.isNotEmpty() && taken < AT_ONCE && ruleLets && now - ruleAt > LOOK_MS) return "number ${missing.first()} isn't on the wrist, which has ${wrist.values}"
             return if (caughtUp) problemOfMessages() else null
+        }
+
+        /** The wrist vibrates for news as soon as it has the card that says it, and for nothing else. The app doesn't know what goes nowhere. */
+        private fun problemOfSounds(): String? {
+            for (slot in known.keys + rang) {
+                if (slot in vague) continue
+                val one = known[slot]
+                val times = rang.count { it == slot }
+                if (times > 1) return "the wrist vibrates $times times for number $slot"
+                if (times == 1 && one?.waits == null && one?.mayWait != true) return "the wrist vibrates for number $slot, and has no news of it"
+                if (one == null || !one.heard || app == null || !link.isReady) continue
+                val waits = one.waits
+                val isThere = onWrist.any { it.live && it.slot == slot }
+                if (waits != null) {
+                    val ago = now - waits
+                    if (times == 0 && isThere && ago < LATE_MS) return "the phone sounded for number $slot, and the wrist stays still"
+                    if (times == 1 && !one.mayWait && ago > LATE_MS + 20_000) return "the wrist vibrates for number $slot, and the phone sounded for it ${ago / 1_000} s ago"
+                }
+                // Without a card a rule had the last word on that sound, or others had the room.
+                if (!isThere && waits != null) one.told = says[slot]
+                if (!isThere && waits == null && one.mayWait) {
+                    one.sure = false
+                    if (one.lostAt != null) one.mayBeLost = true
+                }
+                if (waits != null || one.mayWait) one.soundedAt = 0
+                one.waits = null
+                one.mayWait = false
+            }
+            return null
         }
 
         private fun problemOf(card: Place): String? {
@@ -429,17 +637,26 @@ class RandomLiveNoticesTest : PhoneNotices() {
         }
     }
 
-    /** What went wrong with these [steps], and after how many of them. */
-    private fun play(steps: List<Step>): Pair<Int, String>? {
+    /** What went wrong, and all that had happened. */
+    private class Wrong(val steps: List<Step>, val what: String)
+
+    /** What goes wrong in a life. [next] is the step after so many of them, or null when it's over. One that can't be then is left out. */
+    private fun play(next: World.(Int) -> Step?): Wrong? {
         KeptNotifications.NONE.write(context)
         KeptLiveNotices.write(context, emptyList())
         val world = World()
-        (steps + END).forEachIndexed { i, step ->
+        val steps = mutableListOf<Step>()
+        var at = 0
+        while (true) {
+            val step = world.next(at++) ?: return null
+            if (!world.can(step)) continue
+            steps += step
             world.take(step)
-            world.problem()?.let { return i to it }
+            world.problem()?.let { return Wrong(steps, it) }
         }
-        return null
     }
+
+    private fun play(steps: List<Step>) = play { (steps + END).getOrNull(it) }
 
     /** The fewest of the [steps] that still go wrong. */
     private fun shortest(steps: List<Step>): List<Step> {
@@ -469,21 +686,26 @@ class RandomLiveNoticesTest : PhoneNotices() {
         }
     }
 
-    private fun drawn(random: Random, slots: Int) = List(STEPS) {
+    private fun drawn(random: Random, slots: Int): Step {
         var at = random.nextInt(Act.entries.sumOf { it.weight })
         val act = Act.entries.first { a -> (at < a.weight).also { at -= a.weight } }
         val kind = listOf(Kind.BAR, Kind.BAR, Kind.BAR, Kind.WORDS, Kind.WORDS, Kind.PLAIN).random(random)
-        Step(act, random.nextInt(slots), Said(kind, "abc".random(random), if (kind == Kind.BAR) listOf(20, 23, 60, 100).random(random) else null), random.nextInt(3) == 0)
+        return Step(act, random.nextInt(slots), Said(kind, "abc".random(random), if (kind == Kind.BAR) listOf(20, 23, 60, 100).random(random) else null), random.nextInt(3) == 0)
+    }
+
+    /** Every step of it is one that changes something at that moment. */
+    private fun life(seed: Int, slots: Int): Wrong? {
+        val random = Random(seed)
+        return play { at -> if (at < STEPS) generateSequence { drawn(random, slots) }.first(::can) else END.getOrNull(at - STEPS) }
     }
 
     private fun live(seeds: IntRange, slots: Int) {
         val stories = LinkedHashMap<String, Int>()
         for (seed in seeds) {
-            val steps = drawn(Random(seed), slots)
-            if (play(steps) == null) continue
-            val few = shortest(steps).let { few -> plain(few).takeIf { play(it) != null } ?: few }
-            val (at, what) = play(few) ?: error("seed $seed doesn't go wrong every time")
-            stories.merge((few + END).take(at + 1).joinToString("\n  ", "\n  ") + "\n  => $what", 1, Int::plus)
+            val steps = life(seed, slots)?.steps ?: continue
+            val few = shortest(steps)
+            val wrong = play(plain(few)) ?: play(few) ?: error("seed $seed doesn't go wrong every time")
+            stories.merge(wrong.steps.joinToString("\n  ", "\n  ") + "\n  => ${wrong.what}", 1, Int::plus)
         }
         if (stories.isNotEmpty()) fail(stories.entries.sortedByDescending { it.value }.take(12).joinToString("\n") { "${it.value} times:${it.key}" })
     }
@@ -500,6 +722,7 @@ class RandomLiveNoticesTest : PhoneNotices() {
         const val SETTLED_MS = 20_000L
         const val LOOK_MS = 60_000L
         const val BLIND_MS = 120_000L
+        const val LATE_MS = 590_000L
         val OF_ONE = setOf(Act.SAYS, Act.GOES, Act.SWIPED)
         val END = listOf(Act.NO_RULE, Act.OPENED, Act.ON, Act.LISTENS, Act.READS, Act.NOTICED, Act.BACK, Act.LATER, Act.LATER).map { Step(it) }
     }

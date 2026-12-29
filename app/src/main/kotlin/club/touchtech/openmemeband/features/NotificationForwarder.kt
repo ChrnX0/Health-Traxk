@@ -74,7 +74,14 @@ class NotificationForwarder(
         val day: Long? = null,
         /** When the message it shows was written, in a chat. Null after a restart. */
         val written: Long? = null,
-    )
+        /** When the phone got what it says. 0 after a restart: before all that comes then. */
+        val posted: Long = 0,
+        /** Swiped away on the band, while it stays on the phone. After a restart nobody knows. */
+        var swiped: Boolean = false,
+    ) {
+        /** Who tells it since [handOver], and has to know if the band never got it, and when it came. */
+        var heir: ((Long) -> Unit)? = null
+    }
 
     private val byKey = LinkedHashMap<String, Sent>()
     private val byId = HashMap<Int, Sent>()
@@ -214,7 +221,7 @@ class NotificationForwarder(
         val content = extract(sbn) ?: return
         if (content.fromMe) {
             ownSkipped++ // your own reply added to the chat: nothing to tell you, neither late nor again
-            missed.remove(sbn.key)
+            stopWaiting(sbn.key)
             stopRepeats(sbn.key)
             return
         }
@@ -223,7 +230,7 @@ class NotificationForwarder(
         val hash = content.mark
         val previous = byKey[sbn.key]
         if (previous != null && previous.hash == hash && !content.isAfter(previous.written)) {
-            missed.remove(sbn.key) // it said something else for a while, out of reach
+            stopWaiting(sbn.key) // it said something else for a while, out of reach
             return // same content re-posted (progress, "updating"…)
         }
         content.hidden?.let { cameWithoutText(sbn, it) }
@@ -251,7 +258,7 @@ class NotificationForwarder(
             key = sbn.key,
             openOnPhone = n.contentIntent?.let(::wouldOpen) == true,
         )
-        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content, written = content.times.lastOrNull())
+        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content, written = content.times.lastOrNull(), posted = sbn.postTime)
         val label = "notification $id from $pkg (${note.body.length} chars)"
         val late = if (waits) Missed(sbn, came) else null
         if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, late) })) {
@@ -261,7 +268,7 @@ class NotificationForwarder(
             }
             return
         }
-        missed.remove(sbn.key)
+        stopWaiting(sbn.key)
         remember(sent)
         forwarded++
         lastForwardAt = Instant.now()
@@ -283,6 +290,13 @@ class NotificationForwarder(
         }
     }
 
+    /** Nothing of the notice with this [key] is still to go to the band. False when nothing was. */
+    private fun stopWaiting(key: String): Boolean {
+        val waited = missed.remove(key) != null || key in waiting
+        waiting -= key
+        return waited
+    }
+
     /** Keeps the newest ones for when the band is back. */
     private fun miss(one: Missed) {
         missed.remove(one.sbn.key)
@@ -291,14 +305,19 @@ class NotificationForwarder(
     }
 
     /** Sent to a band that was already gone, before the phone noticed. */
-    @Synchronized
     private fun neverArrived(sent: Sent, one: Missed?) {
-        if (byKey[sent.sbnKey] !== sent) return // cleared or changed since
-        // Stays under its id: the band may still show an older text of it.
-        remember(sent.copy(hash = null))
-        lastSentByApp -= sent.packageName // that buzz never happened
-        one?.let(::miss)
-        keep()
+        val heir = synchronized(this) {
+            lastSentByApp -= sent.packageName // that buzz never happened
+            if (byKey[sent.sbnKey] === sent) {
+                // Stays under its id: the band may still show an older text of it.
+                remember(sent.copy(hash = null))
+                one?.let(::miss)
+                keep()
+            }
+            sent.heir
+        }
+        // The heir has a lock of its own, under which it asks this class.
+        if (one != null) heir?.invoke(one.at)
     }
 
     /**
@@ -420,7 +439,7 @@ class NotificationForwarder(
     fun onRemoved(sbn: StatusBarNotification) {
         stopRepeats(sbn.key)
         hidden -= sbn.key
-        val waited = missed.remove(sbn.key) != null
+        val waited = stopWaiting(sbn.key)
         val sent = byKey.remove(sbn.key)
         if (sent != null) {
             byId.remove(sent.id)
@@ -429,13 +448,29 @@ class NotificationForwarder(
         if (waited || sent != null) keep()
     }
 
-    /** What the band had of a notice until [handOver]: its text, or null and since when, on [clock], it waited for the band. */
-    internal class Before(val shown: Boolean, val missedAt: Long?)
-
-    /** From now on [LiveNotices] tells this one: it leaves the band here, and doesn't wait for it any more. */
+    /** Whether the band shows a text of the notice with this [key], or gets one as soon as it is back. */
     @Synchronized
-    internal fun handOver(sbn: StatusBarNotification): Before =
-        Before(shown = byKey[sbn.key]?.hash != null, missedAt = missed[sbn.key]?.at).also { onRemoved(sbn) }
+    internal fun has(key: String): Boolean = key in missed || key in waiting || byKey[key]?.let { it.hash != null && !it.swiped } == true
+
+    /**
+     * What a notice was until [handOver]: when the phone [posted] the text that the band shows, null when it shows none, and since when, on
+     * [clock], one waited for the band.
+     */
+    internal class Before(val posted: Long?, val missedAt: Long?)
+
+    /**
+     * From now on [LiveNotices] tells this one: it leaves the band here, and doesn't wait for it any more. If it turns out that the band was
+     * already gone when it was sent there, [neverArrived] is told when it came.
+     */
+    @Synchronized
+    internal fun handOver(sbn: StatusBarNotification, neverArrived: (Long) -> Unit): Before {
+        val sent = byKey[sbn.key]
+        sent?.heir = neverArrived
+        // Of one that waited when the app was closed nobody knows any more when it came.
+        val missedAt = missed[sbn.key]?.at ?: if (sbn.key in waiting) clock() - (System.currentTimeMillis() - sbn.postTime) else null
+        onRemoved(sbn)
+        return Before(posted = sent?.takeIf { it.hash != null }?.posted, missedAt)
+    }
 
     /** What the user's rules for this app say now of a notice with this title and text. */
     @Synchronized
@@ -559,7 +594,10 @@ class NotificationForwarder(
         when (event) {
             is Incoming.DismissedOnBand -> {
                 // Seen on the band: stop buzzing again for these.
-                event.refs.forEach { ref -> byId[ref.id]?.let { stopRepeats(it.sbnKey) } }
+                event.refs.mapNotNull { byId[it.id] }.forEach {
+                    it.swiped = true
+                    stopRepeats(it.sbnKey)
+                }
                 // Swiped away on the band, a question still waits on the phone.
                 val refs = event.refs.filter { byId[it.id]?.day == null }
                 if (!settings().dismissOnPhone || refs.isEmpty()) return

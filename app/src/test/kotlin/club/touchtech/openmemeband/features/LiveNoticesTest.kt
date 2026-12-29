@@ -385,6 +385,71 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `an ordinary notice that was lost on the way and becomes a live one vibrates there`() = runTest {
+        begin()
+        state = state.copy(appRules = mapOf(FOOD to AppRule(cooldownSeconds = 600)))
+        link.gone = true
+        post(posted(notice("Pedido", "Confirmado")))
+        post(order("Em preparo"), silent)
+        link.lose()
+        comesBack()
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals("nor does the vibration that never was hold it for the pause of its app", 1, wrist.buzzes)
+    }
+
+    /** The band is away, a message comes, Android closes the app, and [sbn] is what the notice has become once the app is there again. */
+    private fun TestScope.waitedMeanwhile(sbn: StatusBarNotification, vararg cards: String) {
+        begin()
+        link.isReady = false
+        post(posted(notice("Pedido", "Confirmado")))
+        start()
+        reads(sbn)
+        start()
+        reads(sbn)
+        comesBack()
+        assertWrist(*cards)
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `an ordinary notice that waited for the band before a restart and becomes a live one vibrates there`() = runTest {
+        waitedMeanwhile(order("Em preparo", at = System.currentTimeMillis()), "Pedido a caminho | Em preparo | 20% | bar at 20")
+    }
+
+    @Test
+    fun `an ordinary notice that waited for the band before a restart and only stays now vibrates there`() = runTest {
+        waitedMeanwhile(posted(notice("Pedido", "Em preparo") { setOngoing(true) }, at = System.currentTimeMillis()), "Pedido | Em preparo")
+    }
+
+    @Test
+    fun `an ordinary notice that waited before a restart, got there since and becomes a live one comes quietly`() = runTest {
+        begin()
+        link.isReady = false
+        post(posted(notice("Pedido", "Confirmado")))
+        start()
+        comesBack()
+        post(posted(notice("Pedido", "Aceito")))
+        assertWrist("Pedido: Aceito")
+        reads(order("Em preparo", at = System.currentTimeMillis()))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `so does one that says again what is on the wrist, instead of what waited before a restart`() = runTest {
+        begin()
+        post(posted(notice("Pedido", "Confirmado")))
+        link.isReady = false
+        post(posted(notice("Pedido", "Aceito")))
+        start()
+        post(posted(notice("Pedido", "Confirmado")), silent)
+        reads(order("Em preparo", at = System.currentTimeMillis()))
+        comesBack()
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
     fun `an ordinary notice that waited for long and becomes a live one comes quietly`() = runTest {
         begin()
         link.isReady = false
@@ -394,6 +459,52 @@ class LiveNoticesTest : PhoneNotices() {
         after(6)
         comesBack()
         assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(0, wrist.buzzes)
+    }
+
+    /** By itself such a one says only that its app is at work, but the wrist would go on showing what this one said before. */
+    @Test
+    fun `an ordinary notice that only stays now says on the wrist what it says there`() = runTest {
+        begin()
+        post(posted(notice("Pedido", "Confirmado")))
+        assertWrist("Pedido: Confirmado")
+        post(score("Em preparo", "Pedido"), silent)
+        assertWrist("Pedido | Em preparo")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `an ordinary notice that only stays now and never got to the wrist vibrates there`() = runTest {
+        begin()
+        link.isReady = false
+        post(posted(notice("Pedido", "Confirmado")))
+        after(60)
+        post(score("Em preparo", "Pedido"), silent)
+        comesBack()
+        assertWrist("Pedido | Em preparo")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `an ordinary notice that only stays now and was swiped away before stays away`() = runTest {
+        begin()
+        post(posted(notice("Pedido", "Confirmado")))
+        swipeAway()
+        post(score("Em preparo", "Pedido"), silent)
+        after(600)
+        assertWrist()
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `an ordinary notice that only stays now and never got to the wrist, for a rule held it, stays off it`() = runTest {
+        begin()
+        ruleLets = false
+        post(posted(notice("Pedido", "Confirmado")))
+        ruleLets = true
+        post(score("Em preparo", "Pedido"), silent)
+        after(600)
+        assertWrist()
         assertEquals(0, wrist.buzzes)
     }
 
@@ -864,6 +975,27 @@ class LiveNoticesTest : PhoneNotices() {
         reads(download(20))
         assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20")
         assertEquals(1, wrist.buzzes)
+    }
+
+    /** As when a message that says that the order was taken turns into the order on its way. */
+    @Test
+    fun `what a notice like any other says as a live one while the shade is being read vibrates once it is`() = runTest {
+        begin()
+        val confirmed = posted(notice("Pedido", "Confirmado"), at = now - 60_000)
+        post(confirmed)
+        assertWrist("Pedido: Confirmado")
+        live.onBlind()
+        post(order("Em preparo"))
+        reads(order("Em preparo"))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(2, wrist.buzzes)
+        clear(order())
+        post(confirmed)
+        start()
+        post(order("Em preparo"))
+        reads(order("Em preparo"))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals("and so it does after a restart", 4, wrist.buzzes)
     }
 
     /** The sound of long ago says nothing of what is there by then. */
@@ -1342,6 +1474,69 @@ class LiveNoticesTest : PhoneNotices() {
         after(100)
         comesBack()
         assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `lost on the way it vibrates when the band is back, also if Android closes the app meanwhile`() = runTest {
+        begin()
+        link.gone = true
+        post(order())
+        link.lose()
+        begin(order())
+        comesBack()
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `what was told quietly and lost on the way is news when the phone sounds for it`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        after(30)
+        link.gone = true
+        post(order("Saiu para entrega"), silent)
+        after(1)
+        link.lose()
+        post(order("Saiu para entrega"))
+        comesBack()
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(2, wrist.buzzes)
+    }
+
+    @Test
+    fun `so it is when the phone sounded for it before it noticed that the band was gone`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        after(30)
+        link.gone = true
+        post(order("Saiu para entrega"), silent)
+        after(1)
+        post(order("Saiu para entrega"))
+        after(1)
+        link.lose()
+        comesBack()
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(2, wrist.buzzes)
+    }
+
+    @Test
+    fun `lost on the way and quietly, no sound comes back that had its turn`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        after(30)
+        post(order("Em preparo"))
+        after(1)
+        link.gone = true
+        post(order("Saiu para entrega"), silent)
+        state = state.copy(quietHours = QuietHours(true, 0, 1440))
+        after(1)
+        post(order("Na sua porta"))
+        after(1)
+        link.lose()
+        state = state.copy(quietHours = QuietHours())
+        comesBack()
+        assertWrist("Pedido a caminho | Na sua porta | 20% | bar at 20")
+        assertEquals("the first sound was for what the wrist said, and quiet hours held the second", 1, wrist.buzzes)
     }
 
     @Test
