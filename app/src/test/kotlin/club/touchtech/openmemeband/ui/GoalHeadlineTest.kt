@@ -37,10 +37,10 @@ class GoalHeadlineTest : RealApp() {
         )
         dropScreen()
         open(language = "en")
-        val waiting = "Nothing counted yet today. Your band will fill this in."
+        val waiting = "Waiting for the band’s readings"
         assertEquals(
             listOf(
-                "Pick up to three daily goals to fill this card", waiting, "Nothing was recorded this day", "Every goal met. Nice work.", "1 of 2 goals met",
+                "Pick up to three daily goals to fill this card", waiting, "Nothing was recorded this day", "Every goal met", "1 of 2 goals met",
                 "188 kcal left to burn", "Workout done. 188 kcal left to burn.", waiting,
             ),
             all(),

@@ -55,10 +55,25 @@ class SentenceEndsTest {
         assertEquals("", open.joinToString("\n") { (name, text) -> "$name: $text" })
     }
 
-    /** One sentence has no period at its end, and several have one. What is filled in at the very beginning may be a sentence too. */
-    private fun wronglyEnded(names: Set<String>) = texts { it in names }.filter { (_, text) ->
-        if (Regex("(?:(?<!^\\d)[.!?]|^%1\\\$s\\.?)(?: |\\\\n)+[“(]?\\p{Lu}").containsMatchIn(text)) !Regex("[.!?…]$").containsMatchIn(text) else text.endsWith(".")
-    }.joinToString("\n") { (name, text) -> "$name: $text" }
+    /** The same place on the page takes the same text in both languages, so one sentence that is a paragraph in one isn't a note in the other. */
+    @Test
+    fun `one sentence ends alike in both languages`() {
+        // What ends in a short weekday has the period of the weekday.
+        val ends = texts { it != "band_mon_fri" }.groupBy({ (where) -> where.substringAfterLast(' ') }, { (where, text) -> where.substringBefore('/') to text })
+            .filterValues { all -> all.none { (_, text) -> hasSeveral(text) } }
+            .mapValues { (_, all) -> all.groupBy({ it.first }, { (_, text) -> Regex("[.!?…:]?(?=”?$)").find(text)!!.value }).values.map { it.toSet() } }
+            .filterValues { it.size == folders.size }
+        assertTrue("only ${ends.size} texts", ends.size > 4000)
+        assertEquals("", ends.filterValues { it.toSet().size > 1 }.keys.sorted().joinToString("\n") { name -> texts { it == name }.joinToString(" | ") { it.second } + " ($name)" })
+    }
+
+    /** One sentence has no period at its end, and several have one. */
+    private fun wronglyEnded(names: Set<String>) = texts { it in names }
+        .filter { (_, text) -> if (hasSeveral(text)) !Regex("[.!?…]$").containsMatchIn(text) else text.endsWith(".") }
+        .joinToString("\n") { (name, text) -> "$name: $text" }
+
+    /** What is filled in at the very beginning may be a sentence too. */
+    private fun hasSeveral(text: String) = Regex("(?:(?<!^\\d)[.!?]|^%1\\\$s\\.?)(?: |\\\\n)+[“(]?\\p{Lu}").containsMatchIn(text)
 
     /** Every text whose name [wanted] takes, in both languages, with where it is. */
     private fun texts(wanted: (String) -> Boolean): List<Pair<String, String>> = folders.flatMap { folder ->

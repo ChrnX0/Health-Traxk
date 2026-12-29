@@ -14,7 +14,7 @@
     <string name="band_ringing_title">Your band is looking for this phone</string>
     <string name="band_ringing_sub">The phone is ringing, even on silent</string>
     <string name="band_find_stop">Stop buzzing</string>
-    <string name="band_not_connected">Not connected.</string>
+    <string name="band_not_connected">Band disconnected</string>
     <string name="band_still_connecting">Connecting to the band. Try again in a moment.</string>
     <string name="band_alarms">Alarms</string>
     <string name="band_off">Off</string>

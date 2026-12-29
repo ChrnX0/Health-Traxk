@@ -42,9 +42,9 @@
     <string name="today_of_steps">of %1$s steps</string>
     <string name="today_of_km">of %1$d\u00A0km</string>
     <string name="today_headline_no_goals">Pick up to three daily goals to fill this card</string>
-    <string name="today_headline_nothing_yet">Nothing counted yet today. Your band will fill this in.</string>
+    <string name="today_headline_nothing_yet">Waiting for the band’s readings</string>
     <string name="today_headline_no_data">Nothing was recorded this day</string>
-    <string name="today_headline_all_met">Every goal met. Nice work.</string>
+    <string name="today_headline_all_met">Every goal met</string>
     <string name="today_headline_past">%1$d of %2$d goals met</string>
     <string name="today_done_calories">Calories burnt.</string>
     <string name="today_done_sleep">Slept enough.</string>
@@ -223,11 +223,11 @@
     <string name="readiness_ready">High</string>
     <string name="readiness_steady">Typical</string>
     <string name="readiness_take_it_easy">Lower</string>
-    <string name="readiness_reason_hrv">Overnight HRV was lower than on most of your nights</string>
-    <string name="readiness_reason_sleep">Sleep score was low</string>
-    <string name="readiness_reason_resting_hr">Resting heart rate was higher than on most of your days</string>
-    <string name="readiness_reason_load">Recent training load has been higher</string>
-    <string name="readiness_reason_none">Nothing lowered your score much</string>
+    <string name="readiness_reason_hrv">Overnight HRV was lower than on most of your nights.</string>
+    <string name="readiness_reason_sleep">Sleep score was low.</string>
+    <string name="readiness_reason_resting_hr">Resting heart rate was higher than on most of your days.</string>
+    <string name="readiness_reason_load">Recent training load has been higher.</string>
+    <string name="readiness_reason_none">Nothing lowered your score much.</string>
     <!-- Input chips: "HRV 48 ms · your usual 45 to 62", "Resting HR 58 · your usual 50 to 57" -->
     <string name="readiness_chip_hrv">HRV %1$d\u00A0ms\u00A0· your usual %2$d\u00A0to\u00A0%3$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
