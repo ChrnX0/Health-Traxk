@@ -21,7 +21,10 @@ import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.QuietHours
 import java.util.TreeMap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -72,6 +75,7 @@ class LiveNoticesTest : PhoneNotices() {
     private var proofs = 0
     private var searches = 0
     private var looks = 0
+    private var life: Job? = null
     private lateinit var ordinary: NotificationForwarder
     private lateinit var live: LiveNotices
 
@@ -83,6 +87,8 @@ class LiveNoticesTest : PhoneNotices() {
 
     /** The app starts, or starts again, and hasn't seen the phone's shade yet. */
     private fun TestScope.start() {
+        life?.cancel()
+        life = Job(backgroundScope.coroutineContext.job)
         val lets = { title: String ->
             askedOf += title
             whenAsked()
@@ -90,7 +96,7 @@ class LiveNoticesTest : PhoneNotices() {
         }
         ordinary = NotificationForwarder(context, link, { state }, lets, wakeAt = {}, registered = { true }) { testScheduler.currentTime }
         live = LiveNotices(
-            context, backgroundScope, link, { state }, ordinary, lets,
+            context, backgroundScope + life!!, link, { state }, ordinary, lets,
             offered = { offered }, proved = { proofs++ }, seek = { searches++ }, clock = { testScheduler.currentTime },
             wait = {
                 // Without a rest between two looks no time would go by here, and the test would never end.
@@ -158,6 +164,9 @@ class LiveNoticesTest : PhoneNotices() {
     private val once: Notification.Builder.() -> Unit = { setOnlyAlertOnce(true) }
 
     private fun assertWrist(vararg cards: String) = assertEquals(cards.toList(), wrist.cards.values.toList())
+
+    /** The orders that say "Pedido" and their number. */
+    private fun assertOrders(vararg numbers: Int) = assertWrist(*numbers.map { "Pedido a caminho | Pedido $it | 20% | bar at 20" }.toTypedArray())
 
     @Test
     fun `one that the phone sounds for goes at once and vibrates`() = runTest {
@@ -386,6 +395,19 @@ class LiveNoticesTest : PhoneNotices() {
         comesBack()
         assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
         assertEquals(0, wrist.buzzes)
+    }
+
+    @Test
+    fun `an ordinary notice that never got to the wrist and becomes a live one has its place before the silent ones`() = runTest {
+        begin()
+        (1..5).forEach { post(order("Pedido $it", id = it), silent) }
+        after(20)
+        link.isReady = false
+        post(posted(notice("Pedido confirmado", "Restaurante da Ana"), id = 6))
+        post(order("Pedido 6", id = 6), silent)
+        comesBack()
+        assertOrders(1, 2, 3, 4, 6)
+        assertEquals(1, wrist.buzzes)
     }
 
     @Test
@@ -623,15 +645,41 @@ class LiveNoticesTest : PhoneNotices() {
         begin()
         (1..6).forEach { post(order("Pedido $it", id = it), silent) }
         after(20)
-        assertWrist(*(1..5).map { "Pedido a caminho | Pedido $it | 20% | bar at 20" }.toTypedArray())
+        assertOrders(1, 2, 3, 4, 5)
         post(order("Pedido 7", id = 7))
-        assertWrist(*listOf(1, 2, 3, 4, 7).map { "Pedido a caminho | Pedido $it | 20% | bar at 20" }.toTypedArray())
+        assertOrders(1, 2, 3, 4, 7)
         assertEquals(1, wrist.buzzes)
         clear(order(id = 2))
-        assertWrist(*listOf(1, 3, 4, 7, 5).map { "Pedido a caminho | Pedido $it | 20% | bar at 20" }.toTypedArray())
+        assertOrders(1, 3, 4, 7, 5)
         after(3_600)
         assertEquals("no more than what changed", 5, wrist.cards.size)
         assertEquals(7, wrist.messages)
+    }
+
+    /** Six orders at once are rare, but the one that says something now is the one to see. */
+    @Test
+    fun `the phone's last sounds have the places`() = runTest {
+        begin()
+        (1..6).forEach {
+            after(1)
+            post(order("Pedido $it", id = it))
+        }
+        assertOrders(2, 3, 4, 5, 6)
+        after(1)
+        post(order("Pedido 1", id = 1))
+        assertOrders(2, 3, 4, 5, 6)
+        after(60)
+        assertOrders(3, 4, 5, 6, 1)
+        assertEquals("the same words are no news", 6, wrist.buzzes)
+    }
+
+    @Test
+    fun `one that becomes a notice like any other leaves its place to the next at once`() = runTest {
+        begin()
+        (1..6).forEach { post(order("Pedido $it", id = it), silent) }
+        after(20)
+        post(posted(notice("Pedido", "Entregue"), id = 2))
+        assertWrist(*listOf(1, 3, 4, 5, 6).map { "Pedido a caminho | Pedido $it | 20% | bar at 20" }.toTypedArray(), "Pedido: Entregue")
     }
 
     @Test
@@ -906,6 +954,84 @@ class LiveNoticesTest : PhoneNotices() {
         post(order("Pedido 3", id = 3))
         assertNotEquals("an id that was taken", second, wrist.cards.keys.last())
         assertNotEquals(first, wrist.cards.keys.last())
+    }
+
+    /** How long it has been in the shade nobody knows then. */
+    @Test
+    fun `after a restart one that waited for its card has it at once`() = runTest {
+        begin()
+        post(order(), silent)
+        after(1)
+        begin(order())
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals("quietly", 0, wrist.buzzes)
+    }
+
+    /** In the shade nothing tells it from any other notice that stays: the app has to know that the phone sounded for it. */
+    @Test
+    fun `after a restart one that has only words goes all the same, also when it had no card`() = runTest {
+        begin()
+        ruleLets = false
+        post(score("Fulano 1 a 0"))
+        begin(score("Fulano 1 a 0"))
+        ruleLets = true
+        after(60)
+        assertWrist("Final | Fulano 1 a 0")
+    }
+
+    @Test
+    fun `after a restart one that lost its bar meanwhile goes all the same, also when it still waited for its card`() = runTest {
+        begin()
+        post(order(), silent)
+        begin(score("Fulano 1 a 0"))
+        assertWrist("Final | Fulano 1 a 0")
+    }
+
+    /** As one like any other does. */
+    @Test
+    fun `after a restart it still vibrates for what waited for the band`() = runTest {
+        begin()
+        link.isReady = false
+        post(order())
+        begin(order())
+        comesBack()
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+        begin(order())
+        assertEquals("once is enough", 1, wrist.buzzes)
+        link.isReady = false
+        post(order("Chegou"))
+        KeptLiveNotices.write(context, KeptLiveNotices.read(context).map { it.copy(sounded = it.sounded - 700) })
+        begin(order("Chegou"))
+        comesBack()
+        assertWrist("Pedido a caminho | Chegou | 20% | bar at 20")
+        assertEquals("that was long ago", 1, wrist.buzzes)
+    }
+
+    @Test
+    fun `after a restart what waited for the band has its place before the silent ones`() = runTest {
+        val shade = (1..6).map { order("Pedido $it", id = it) }.toTypedArray()
+        begin()
+        shade.take(5).forEach { post(it, silent) }
+        after(20)
+        link.isReady = false
+        post(shade.last())
+        begin(*shade)
+        comesBack()
+        assertOrders(1, 2, 3, 4, 6)
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `after a restart a clock that was set back meanwhile puts no sound off`() = runTest {
+        begin()
+        link.isReady = false
+        post(order())
+        KeptLiveNotices.write(context, KeptLiveNotices.read(context).map { it.copy(sounded = it.sounded + 3_600) })
+        begin(order())
+        comesBack()
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
     }
 
     @Test

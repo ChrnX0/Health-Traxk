@@ -65,7 +65,7 @@ class NotificationForwarder(
         /** What it says, to tell a repost from news. Null when it never got to the band. */
         val hash: Int?,
         /** Android doesn't let it be written down: after a restart, null until [catchUp]. */
-        val open: PendingIntent? = null,
+        var open: PendingIntent? = null,
         /** To say it again, as the band can show it. Null after a restart, which ends the repeats. */
         val note: BandNotification? = null,
         /** The same as it came, for the rules. */
@@ -107,6 +107,9 @@ class NotificationForwarder(
 
     /** When the newest one that went through the user's rules came, on the phone's clock. What came later was never seen. */
     private var judged: Long? = null
+
+    /** Android tells the app what comes, and the app didn't look yet at what came before that. */
+    private var behind = false
 
     init {
         val kept = KeptNotifications.read(context)
@@ -157,7 +160,8 @@ class NotificationForwarder(
     fun onPosted(sbn: StatusBarNotification) {
         seen(sbn)
         if (!isWanted(sbn)) return
-        judged = maxOf(judged ?: 0, sbn.postTime)
+        // Closed before it looked, the app would take the ones that came without it for seen.
+        if (!behind) judged = maxOf(judged ?: 0, sbn.postTime)
         forward(sbn, clock())
         keep()
     }
@@ -464,9 +468,18 @@ class NotificationForwarder(
     @Synchronized
     internal fun takeOff(ref: NotificationRef, label: String, quiet: Boolean = false) = clearOnBand(listOf(ref), label, quiet)
 
-    /** Until when the app saw what came. Before the first time, what is on the phone is none of the band's business. */
+    /**
+     * Until when the app saw what came, for the [catchUp] that has to follow. Before the first time, what is on the phone is none of the
+     * band's business.
+     */
     @Synchronized
-    fun sawUntil(): Long = judged ?: System.currentTimeMillis()
+    fun sawUntil(): Long {
+        behind = true
+        return judged ?: System.currentTimeMillis().also {
+            judged = it
+            keep()
+        }
+    }
 
     /**
      * The app sees the phone's notifications again, after Android closed it or only stopped telling it. [shade] says which ones
@@ -475,6 +488,7 @@ class NotificationForwarder(
      */
     @Synchronized
     fun catchUp(since: Long, shade: () -> List<StatusBarNotification>?) {
+        behind = false
         val there = shade()?.associateBy { it.key } ?: return
         there.values.sortedBy { it.postTime }.forEach(::seen)
         val read = byKey.values.filter { it.day == null && it.sbnKey !in there }
@@ -484,7 +498,7 @@ class NotificationForwarder(
             byId.remove(sent.id)
         }
         read.map { it.ref }.chunked(REFS_AT_ONCE).forEach { clearOnBand(it, "dismiss ${it.size} cleared unseen") }
-        byKey.values.toList().forEach { sent -> there[sent.sbnKey]?.let { remember(sent.copy(open = it.notification.contentIntent)) } }
+        byKey.values.forEach { sent -> there[sent.sbnKey]?.let { sent.open = it.notification.contentIntent } }
         missed.keys.retainAll(there.keys)
         hidden.keys.retainAll(there.keys)
         val now = System.currentTimeMillis()

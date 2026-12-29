@@ -72,8 +72,8 @@ internal class LiveNotices(
         /** When a rule last held it back, or there was no room for it. */
         var held: Long? = null
 
-        /** Whether the phone sounded for it while the app could hear. */
-        var sounded = false
+        /** When the phone last sounded for it, as far as the app knows, or 0. */
+        var soundedAt = 0L
 
         /** When the phone sounded for news that didn't have its turn on the wrist yet. */
         var alert: Long? = null
@@ -114,7 +114,14 @@ internal class LiveNotices(
     private var dismissed = 0
 
     init {
-        kept.forEach { card -> lives[card.key] = Live(card.key, card.packageName, clock()).apply { id = card.id; over = card.over } }
+        kept.forEach { card ->
+            // How long it has been in the shade nobody knows any more, so it goes at once.
+            lives[card.key] = Live(card.key, card.packageName, since = clock() - SETTLED_MS).apply {
+                id = card.id
+                over = card.over
+                if (card.sounded > 0) alert = minOf(clock(), card.sounded * 1_000 - clockIsBehind()).also { soundedAt = it }
+            }
+        }
         keys = lives.keys.toSet()
         // The band still has them: under the same id a new notice would take the place of one of them.
         kept.maxOfOrNull { it.id }?.let(notifications::idsGoPast)
@@ -133,13 +140,13 @@ internal class LiveNotices(
             return sbn.key in lives || isWanted(sbn.packageName) && read(sbn, sounds) != null
         }
         val again = !there.add(sbn.key)
-        if (!isWanted(sbn.packageName)) {
-            lives[sbn.key]?.let(::leave)
-            return false
-        }
         val now = clock()
         val sounds = reader.sounds(sbn.notification, ranking, again)
-        val one = follow(sbn, sounds, now) ?: return false
+        val one = if (isWanted(sbn.packageName)) follow(sbn, sounds, now) else null
+        if (one == null) {
+            end(sbn.key)
+            return false
+        }
         if (sounds) sounded(one, now)
         due(one)?.let { if (it <= now) look() else wakeAt(it) }
         return true
@@ -161,8 +168,12 @@ internal class LiveNotices(
         lives.values.filter { !isWanted(it.packageName) || inShade != null && it.key !in inShade }.forEach(::leave)
         val now = clock()
         shade?.filter { isWanted(it.packageName) }?.sortedBy { it.postTime }?.forEach { sbn ->
-            // What was there before goes at once: how long it has been in the shade nobody knows either.
-            val one = follow(sbn, sounds = sbn.key in unread, since = if (sbn.key in there) now - SETTLED_MS else now) ?: return@forEach
+            // So does what was there before the app could see it.
+            val one = follow(sbn, sounds = sbn.key in unread, since = if (sbn.key in there) now - SETTLED_MS else now)
+            if (one == null) {
+                lives[sbn.key]?.let(::leave)
+                return@forEach
+            }
             if (sbn.key in unread) sounded(one, now)
             // The person may have just said that the wrist is to show less of it.
             if (one.shown != forWrist(one)) one.renew = true
@@ -180,8 +191,7 @@ internal class LiveNotices(
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
         there -= sbn.key
-        leave(lives[sbn.key] ?: return)
-        look() // there may be room for another one now
+        end(sbn.key)
     }
 
     /** The band is in reach again. It may have lost what it had. */
@@ -228,13 +238,8 @@ internal class LiveNotices(
 
     /** Takes note of what it says now. Null when it is a notice like any other, which it may have become. */
     private fun follow(sbn: StatusBarNotification, sounds: Boolean, since: Long): Live? {
-        val known = lives[sbn.key]
-        val reading = read(sbn, sounds)
-        if (reading == null) {
-            known?.let(::leave)
-            return null
-        }
-        return (known ?: begin(sbn, since)).also {
+        val reading = read(sbn, sounds) ?: return null
+        return (lives[sbn.key] ?: begin(sbn, since)).also {
             it.reading = reading
             it.postedAt = sbn.postTime
             it.clearable = sbn.isClearable
@@ -246,25 +251,31 @@ internal class LiveNotices(
         val before = notifications.handOver(sbn)
         if (before.shown) unread -= sbn.key // the wrist vibrated for it then
         val one = Live(sbn.key, sbn.packageName, if (before.shown) since - SETTLED_MS else since)
-        one.alert = before.missedAt
+        one.alert = before.missedAt?.also { one.soundedAt = it }
         lives[sbn.key] = one
         keys = lives.keys.toSet()
+        keep()
         return one
     }
 
     /** The phone sounded for it at [at]. */
     private fun sounded(one: Live, at: Long) {
-        one.sounded = true
+        one.soundedAt = at
         if (!LivePace.buzzes(one.said, one.words, one.heardAt?.let { at - it })) return
         one.alert = at
         if (!connection.isReady) seek()
+    }
+
+    /** What had this [key] is over, or a notice like any other now. */
+    private fun end(key: String) {
+        leave(lives[key] ?: return)
+        look() // there may be room for another one now
     }
 
     private fun leave(one: Live) {
         takeOff(one)
         lives -= one.key
         keys = lives.keys.toSet()
-        keep()
     }
 
     /** Takes its card off the wrist, now or when the band is back. */
@@ -302,7 +313,7 @@ internal class LiveNotices(
         // What it says may be long over, and nobody would tell.
         blind?.let { since -> if (now - since >= BLIND_MS) lives.values.filter { !it.over }.forEach(::leave) }
         val wanted = lives.values.filter { it.reading != null && (it.alert != null || !it.over) }
-        val passed = wanted.mapNotNull { one -> judge(one)?.let { one to it } }.sortedBy { (one, _) -> !one.sounded }.take(AT_ONCE).toMap()
+        val passed = wanted.mapNotNull { one -> judge(one)?.let { one to it } }.sortedByDescending { (one, _) -> one.soundedAt }.take(AT_ONCE).toMap()
         for (one in wanted) if (one !in passed) {
             takeOff(one)
             one.over = false
@@ -391,8 +402,13 @@ internal class LiveNotices(
     @Synchronized
     private fun timeIsUp() = look()
 
+    /** What has to be added to a moment of [clock] for the time of the day. */
+    private fun clockIsBehind() = System.currentTimeMillis() - clock()
+
     private fun keep() {
-        val now = lives.values.filter { it.id != 0 || it.over }.map { KeptLiveNotices.Card(it.key, it.packageName, it.id, it.over) }
+        val now = lives.values.map { one ->
+            KeptLiveNotices.Card(one.key, one.packageName, one.id, one.over, sounded = one.alert?.let { (it + clockIsBehind()) / 1_000 } ?: 0)
+        }
         if (now == kept) return
         kept = now
         KeptLiveNotices.write(context, now)
