@@ -18,15 +18,10 @@ android {
         applicationId = "com.healthtraxk.app"
         minSdk = 29
         targetSdk = 37
-        // CI numbers nightly and stable builds alike by commit count, so either channel updates the other.
+        // What is published has a number over 100000 (publish-apk.yml), and only that looks for newer versions of itself (AppUpdater).
         versionCode = System.getenv("OMB_VERSION_CODE")?.toIntOrNull() ?: 75
-        // Stable version in source. Nightly CI auto-bumps past the latest v* tag and appends "-alpha<n>".
         val baseVersionName = "0.12.0"
         versionName = System.getenv("OMB_VERSION_NAME")?.ifBlank { null } ?: baseVersionName
-        // The channel a CI build is published on, "stable" or "nightly" (see .github/workflows). It is
-        // the updater's starting channel; empty (local and pull-request builds) turns the updater off.
-        val channel = ""
-        buildConfigField("String", "UPDATE_CHANNEL", "\"$channel\"")
     }
 
     signingConfigs {
@@ -41,8 +36,7 @@ android {
                 keyPassword = "android"
             }
         }
-        // The release key exists only as CI secrets (nightly builds in ci.yml, releases in release.yml).
-        // Without it, release builds are unsigned.
+        // For a release build with a key of its own, given by whoever makes it. Without one it is unsigned.
         System.getenv("OMB_RELEASE_KEYSTORE")?.let { path ->
             create("release") {
                 storeFile = file(path)
@@ -84,7 +78,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     sourceSets {
@@ -188,6 +181,7 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.health.connect)
     implementation(libs.work.runtime)
+    compileOnly(libs.room.runtime)
     // Reads the password-protected Mi Fitness export (ZipCrypto or AES). Apache-2.0.
     implementation(libs.zip4j)
     implementation(libs.google.auth)
@@ -202,6 +196,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.room.runtime)
     // Without its own dependencies: they would pull another version of the client in.
     testImplementation(libs.health.connect.testing) { isTransitive = false }
     testRuntimeOnly(libs.junit.vintage.engine)

@@ -64,6 +64,22 @@ private fun Modifier.wholeWords(size: TextUnit, cells: NamesOfLine?): Modifier =
     }
 }
 
+/**
+ * For a row whose parts may go on in the next line, where it stands among other texts and something is beside them all: it needs the room of its widest part.
+ * A column asks each of its parts how wide it must be to stay as low as it is with all the room in the world, and to that such a row answers with the width of
+ * all its parts together.
+ */
+internal fun Modifier.mayWrap(): Modifier = then(MayWrap)
+
+private object MayWrap : LayoutModifier {
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = measurable.minIntrinsicWidth(Constraints.Infinity)
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val laid = measurable.measure(constraints)
+        return layout(laid.width, laid.height) { laid.placeRelative(0, 0) }
+    }
+}
+
 /** For what asks for a [width] of its own whatever the window has, as Android's calendar does: where there is less it is drawn smaller, with both its sides. */
 internal fun Modifier.wholeFrom(width: Dp): Modifier = layout { part, constraints ->
     if (constraints.maxWidth >= width.roundToPx()) {

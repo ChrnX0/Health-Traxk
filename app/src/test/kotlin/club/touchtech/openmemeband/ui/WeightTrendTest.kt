@@ -406,7 +406,7 @@ class WeightTrendTest : RealWeight() {
         assertSees("Duas balanças podem não marcar o mesmo.")
         tap("Balança Omron")
         assertGone("Duas balanças")
-        assertSees("O que os seus aparelhos mediram fica separado aqui.")
+        assertSees("O que os seus aparelhos mediram fica separado aqui")
     }
 
     /** Between two apps, which may have the same weighings a little apart, nobody chooses for the person. */

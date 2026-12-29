@@ -149,6 +149,16 @@ class PhotoFaceScreenTest : RealApp() {
         assertColour(Color.GREEN)
     }
 
+    /** It was as large as a button that stands on the page by itself. */
+    @Test
+    fun `the way to the first photos is a button like the others of a card`() {
+        open()
+        go(Route.PhotoFace)
+        assertSees("Escolher fotos")
+        val button = nodes().first { words(it) == "Escolher fotos" }
+        assertEquals(36f, button.size.height / button.layoutInfo.density.density, 0.5f)
+    }
+
     @Test
     fun `with one place left one photo is asked for, and with none left no more`() {
         show(*Array(9) { photo(Color.RED, width = 212, height = 520) })

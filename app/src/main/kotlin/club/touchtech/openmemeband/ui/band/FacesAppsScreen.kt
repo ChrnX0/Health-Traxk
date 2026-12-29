@@ -257,7 +257,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         if ((lastBattery ?: 100) <= 20) item(key = "battery") {
             TextWithIcon(
                 R.drawable.ic_battery_charging, Omb.colors.textSecondary, stringResource(R.string.band_battery_note),
-                Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), Omb.colors.textSecondary, Modifier.onPage(), size = 16.dp,
+                Omb.text.footnote, Omb.colors.textSecondary, Modifier.onPage(), size = 16.dp,
             )
         }
     }
@@ -377,7 +377,7 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
                     is FileJob.Failed -> job.message
                     FileJob.Idle -> ""
                 }
-                if (sub != title) Text(sub, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
+                if (sub != title) Text(sub, style = Omb.text.note, color = fg)
             }
             if (job !is FileJob.Working) {
                 val clear = stringResource(R.string.band_clear)

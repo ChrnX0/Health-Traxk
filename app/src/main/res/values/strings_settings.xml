@@ -231,7 +231,6 @@
         <item quantity="one">Share logs\u00A0· %1$,d\u00A0unhandled message</item>
         <item quantity="other">Share logs\u00A0· %1$,d\u00A0unhandled messages</item>
     </plurals>
-    <string name="settings_updates_sub_channel">%1$s\u00A0· %2$s</string>
 
     <!-- Health tracking page -->
 
@@ -247,11 +246,6 @@
     <string name="settings_conn_section_pairing">Band &amp; key</string>
     <string name="settings_conn_section_background">Background connection</string>
     <string name="settings_conn_footnote">Health-Traxk keeps a lightweight background link so alerts, weather and sync keep working.</string>
-
-    <!-- Updates page -->
-    <string name="settings_upd_section_version">Installed version</string>
-    <string name="settings_upd_section_channel">Release channel</string>
-    <string name="settings_upd_section_auto">Automatic checks</string>
 
     <!-- Developer page -->
     <string name="settings_dev_section_troubleshooting">Troubleshooting</string>

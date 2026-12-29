@@ -38,7 +38,7 @@
     <string name="traxk_sleep_hr_series">Heart rate (bpm)</string>
     <string name="traxk_sleep_oxygen_series">Blood oxygen (%)</string>
     <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
-    <string name="traxk_sleep_hrv_source">How much the time between beats varies (RMSSD), worked out every 5\u00A0minutes that have enough readings.</string>
+    <string name="traxk_sleep_hrv_source">How much the time between beats varies (RMSSD). Each point takes the 15\u00A0minutes around it, and there is none where readings are missing or your heart varied less than the band can tell.</string>
     <string name="traxk_sleep_no_series">This night came without heart rate or oxygen readings.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d at %3$s</string>

@@ -7,9 +7,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.health.WristQuestionStore
@@ -17,9 +17,11 @@ import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.overview.MadeLife
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.monthFormat
@@ -43,8 +45,6 @@ class PageMarginTest : WholeTexts() {
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
-
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
 
     /** How large its letters are. */
     private val SemanticsNode.letters get() = laid().layoutInput.style.fontSize.value
@@ -162,14 +162,14 @@ class PageMarginTest : WholeTexts() {
         return ((edge - 2 * text.dp).toInt() downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
     }
 
-    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. In [columns], in pixels, and else on the whole line. */
-    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect> = emptyList(), columns: IntRange? = null): List<Float> {
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may [end] first. A chart or a ring is there also where it is empty. In [columns], in pixels, and else on the whole line. */
+    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect> = emptyList(), columns: IntRange? = null, end: Int = height): List<Float> {
         val box = words.boundsInRoot
         val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
         val line = columns ?: ((32 * words.dp).toInt() until width - (32 * words.dp).toInt())
         fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && (it.bottom <= box.top || it.top >= box.bottom) } || line.any { !near(getPixel(it, y), ground) }
         fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it >= 0 }?.let { it / words.dp }
-        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
+        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until end))
     }
 
     /**
@@ -264,9 +264,9 @@ class PageMarginTest : WholeTexts() {
         // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
         // A row to press is as high as a finger needs it, whatever it says.
         val pictures = parts().filter { inWindow(it) && it.boundsInRoot.height > 40 * it.dp && (SemanticsProperties.ContentDescription in it.config || it.isButton() && it.boundsInRoot.width > page.width / 2) }.map { it.boundsInRoot }
-        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
+        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures, end = (end * words.dp).toInt()).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val tight = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words ->
-            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 5 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
+            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 10 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
         }
         val mute = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.mute(it) }.map { "$where: nothing at the end of the card '${words(it)}' says that it opens" }
         // A button with a ground of its own that stands on the page is as wide as the cards over and under it, or two are together. Names to pick from go on in the next line.
@@ -349,6 +349,18 @@ class PageMarginTest : WholeTexts() {
         lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
     }
 
+    /** Nine weeks of everything: a day has too little in it for these to have their charts, what changed and what is recommended. */
+    @Test
+    fun `so do those of the health as a whole and of its parts`() {
+        atHour(14)
+        daysOff()
+        MadeLife(app.features.health.store).whole()
+        show()
+        go(Tab.HEALTH)
+        assertSees("O que mudou")
+        lookAt(HealthArea.entries.map(Route::HealthArea), "figures" to 25, "text buttons" to 10, "in several lines" to 30, "first cards" to 11, before = astray("the tab"))
+    }
+
     /** Hoje as a list, and as it was before the ribbon, can still be chosen. */
     @Test
     fun `so do those of the two other looks of Hoje`() {
@@ -386,7 +398,7 @@ class PageMarginTest : WholeTexts() {
 
     /** From one tab to the next the title jumped up and down: over it stood a line of its own height, the arrows of a day or a round button. */
     @Test
-    fun `the titles of the four tabs stand at one height, and what is on their line too`() {
+    fun `the titles of the tabs stand at one height, and what is on their line too`() {
         used()
         val titles = Tab.entries.associateWith { tab ->
             go(tab)
@@ -398,6 +410,17 @@ class PageMarginTest : WholeTexts() {
             line.center.y / title.dp
         }
         assertTrue("$titles", titles.values.max() - titles.values.min() < 1)
+    }
+
+    /** What the phone or another app writes down has no effect, load or cadence, and an empty line stood in their place. */
+    @Test
+    fun `a workout without figures of its own leaves no hole in its page`() {
+        val start = at(7, 0, today.minusDays(1))
+        app.features.health.store.putDone(start, sport = 308, seconds = 3000)
+        show()
+        go(Route.Workout(start))
+        assertSees("Exportar")
+        assertEquals("", astray("the workout").joinToString("\n"))
     }
 
     /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */
@@ -474,7 +497,7 @@ class PageMarginTest : WholeTexts() {
         }
     }
 
-    /** "Selecione a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
+    /** "Escolha a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
     @Test
     fun `with large text, and no band yet, Hoje and its cards have the same margins`() {
         open(height = 3600, fontScale = 1.5f, width = 384)

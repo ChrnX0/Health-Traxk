@@ -19,6 +19,7 @@ import androidx.work.workDataOf
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.DailyCopy
@@ -220,13 +221,11 @@ internal class DriveBackup(private val context: Context) {
         prefs.edit().putString("password", sealed).putBoolean("automatic", true).apply()
         current = current.copy(automatic = true)
         updateIssue(null)
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<DriveBackupWorker>(1, TimeUnit.DAYS)
-                .setInitialDelay(1, TimeUnit.DAYS)
-                .setConstraints(over(NetworkType.NOT_ROAMING))
-                .build(),
-        )
+        val daily = PeriodicWorkRequestBuilder<DriveBackupWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(1, TimeUnit.DAYS)
+            .setConstraints(over(NetworkType.NOT_ROAMING))
+            .build()
+        context.plan(PERIODIC) { enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, daily) }
         enqueueNow()
     }
 
@@ -279,10 +278,8 @@ internal class DriveBackup(private val context: Context) {
     }
 
     private fun enqueue(name: String, cause: Cause, network: NetworkType, already: ExistingWorkPolicy) {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            name, already,
-            OneTimeWorkRequestBuilder<DriveBackupWorker>().setInputData(cause.data).setConstraints(over(network)).build(),
-        )
+        val copy = OneTimeWorkRequestBuilder<DriveBackupWorker>().setInputData(cause.data).setConstraints(over(network)).build()
+        context.plan(name) { enqueueUniqueWork(it, already, copy) }
     }
 
     private fun over(network: NetworkType) = Constraints.Builder().setRequiredNetworkType(network).build()
@@ -452,11 +449,7 @@ internal class DriveBackup(private val context: Context) {
     }
 
     private fun cancelWork() {
-        WorkManager.getInstance(context).apply {
-            cancelUniqueWork(PERIODIC)
-            cancelUniqueWork(RUN_NOW)
-            cancelUniqueWork(RUN_DAILY)
-        }
+        for (name in listOf(PERIODIC, RUN_NOW, RUN_DAILY)) context.plan(name) { cancelUniqueWork(it) }
     }
 
     private fun updateIssue(issue: Issue?) {

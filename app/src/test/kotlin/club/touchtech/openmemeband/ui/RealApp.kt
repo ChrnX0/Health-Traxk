@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -117,6 +118,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
@@ -628,6 +630,9 @@ abstract class RealApp {
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
 
+    /** How the text of this node is laid out. */
+    protected fun SemanticsNode.laid(): TextLayoutResult = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
+
     /** How [text] is laid out on screen. */
     protected fun laid(text: String): TextLayoutResult {
         assertSees(text)
@@ -756,7 +761,11 @@ abstract class RealApp {
         val c = it.config
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
-    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields() + silentTitles()
+
+    /** Titles that whoever goes from one to the next never gets to: what is marked as one has no words of its own. */
+    private fun silentTitles(): List<String> = nodes().filter { SemanticsProperties.Heading in it.config && words(it).isBlank() && it.size.width > 0 }
+        .map { "a title at ${it.boundsInRoot}, after '${before(it)}'" }
 
     private val screenReader by lazy { shadowOf(app.getSystemService(AccessibilityManager::class.java)) }
 
@@ -860,6 +869,25 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /**
+     * The phone sleeps until the alarm that [next] finds rings. The app may set it once more at any moment, on threads of its own: to Android it is
+     * the same one, to Robolectric another, and the one that a test took hold of before rings no more.
+     */
+    protected fun ring(next: () -> ShadowAlarmManager.ScheduledAlarm?) {
+        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))
+        assertTrue("nothing wakes the phone up", await {
+            val alarm = next() ?: return@await false
+            ShadowSystemClock.simulateDeepSleep(Duration.ofMillis((alarm.triggerAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)))
+            try {
+                alarms.fireAlarm(alarm)
+                true
+            } catch (e: IllegalArgumentException) {
+                if (alarms.scheduledAlarms.any { it === alarm }) throw e
+                false
+            }
+        })
     }
 
     /** Waits until nothing has been asked of the health database for a second: from there on a test can count what is. */

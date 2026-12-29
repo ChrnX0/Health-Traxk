@@ -110,7 +110,7 @@
     <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar\u00A0· últimas 2\u00A0semanas</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s\u00A0· meio da noite\u00A0%4$s\u00A0· acordar\u00A0%5$s</string>
     <string name="traxk_band_morning_days">Dias para tentar sincronizar ao acordar</string>
-    <string name="traxk_band_morning_days_selected">%1$d de 7\u00A0dias selecionados</string>
+    <string name="traxk_band_morning_days_selected">%1$d de 7\u00A0dias escolhidos</string>
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
     <string name="traxk_sleep_briefing_days">Dias do resumo matinal</string>
     <string name="traxk_sleep_briefing_days_hint">Escolha os dias em que deseja receber o resumo quando houver sono sincronizado.</string>
@@ -130,7 +130,7 @@
     <string name="traxk_sleep_hr_series">Frequência cardíaca (bpm)</string>
     <string name="traxk_sleep_oxygen_series">Oxigenação do sangue (%)</string>
     <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
-    <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD), calculado a cada 5\u00A0minutos com leituras suficientes.</string>
+    <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD). Cada ponto junta os 15\u00A0minutos em volta dele, e não há ponto onde faltaram leituras ou o coração variou menos do que a pulseira consegue medir.</string>
     <string name="traxk_sleep_no_series">Esta noite veio sem leituras de batimentos nem de oxigênio.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d às %3$s</string>
@@ -230,6 +230,7 @@
     <string name="traxk_firmware_status">A instalação pelo celular está indisponível para esta pulseira.</string>
     <string name="tab_today">Hoje</string>
     <string name="tab_trends">Histórico</string>
+    <string name="tab_health">Saúde</string>
     <string name="tab_workouts">Treinos</string>
     <string name="traxk_hc_syncing">Conexão Saúde em sincronização</string>
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>

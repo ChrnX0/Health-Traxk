@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Readiness.Factor
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.Felt
@@ -14,7 +15,7 @@ class WholeRecoveryTest : WholeTexts() {
     /** Three weeks of nights with all that the score is made of. */
     private fun measured() {
         aDay()
-        for (back in 0L..20L) put("hrv", "start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)), "rmssd" to 44 + back % 5, "windows" to 60, "used" to 60)
+        for (back in 0L..20L) put("hrv", "start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)), "rmssd" to 44 + back % 5, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         for (back in 1L..20L) put("summaries", "ts" to at(0, day = today.minusDays(back)), "steps" to 6_000 + back, "resting_hr" to 54 + back % 3)
     }
 

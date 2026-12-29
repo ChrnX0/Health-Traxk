@@ -149,6 +149,8 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.omron.OmronScreen
+import club.touchtech.openmemeband.ui.overview.AreaScreen
+import club.touchtech.openmemeband.ui.overview.OverviewTab
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
 import club.touchtech.openmemeband.ui.pressure.PressureScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
@@ -349,12 +351,13 @@ private class ScreenSlide(start: PushedEntry?) {
 private val tabs = listOf(
     Triple(Tab.TODAY, R.string.tab_today, R.drawable.ic_nav_today),
     Triple(Tab.TRENDS, R.string.tab_trends, R.drawable.ic_nav_trends),
+    Triple(Tab.HEALTH, R.string.tab_health, R.drawable.ic_nav_health),
     Triple(Tab.WORKOUTS, R.string.tab_workouts, R.drawable.ic_nav_workouts),
     Triple(Tab.BAND, R.string.tab_control, R.drawable.ic_tune),
 )
 
 /**
- * Four tabs (Today, Trends, Workouts, Band); everything else is pushed over them without the
+ * Five tabs (Today, Trends, Health, Workouts, Band); everything else is pushed over them without the
  * bottom bar. Until a band and key are saved, Setup is shown instead of the tabs.
  */
 @Composable
@@ -484,6 +487,7 @@ fun AppShell(startOnSetup: Boolean) {
                                 when (tab) {
                                     Tab.TODAY -> TodayTab()
                                     Tab.TRENDS -> TrendsTab()
+                                    Tab.HEALTH -> OverviewTab()
                                     Tab.WORKOUTS -> WorkoutsTab()
                                     Tab.BAND -> ControlTab()
                                 }
@@ -585,6 +589,7 @@ private fun FollowBand() {
 @Composable
 private fun RouteScreen(route: Route) {
     when (route) {
+        is Route.HealthArea -> AreaScreen(route.area)
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
@@ -654,7 +659,7 @@ private fun RouteScreen(route: Route) {
     }
 }
 
-/** The most a tab's name grows with Android's font size, where a quarter of the bar has room for it. */
+/** The most a tab's name grows with Android's font size, where a fifth of the bar has room for it. */
 private val TAB_LABEL_MAX = 16.dp
 
 /** The style of the names of all tabs: the size at which the longest of them, in the bold of the chosen tab, is whole in [room]. */

@@ -134,8 +134,8 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
         }.toMap()
 
     private fun forgetStyles(id: String) {
-        styleDir.listFiles { f -> f.name == "$id.json" || f.name.startsWith("$id-") }.orEmpty().forEach { it.delete() }
         _styles.update { it - id }
+        styleDir.listFiles { f -> f.name == "$id.json" || f.name.startsWith("$id-") }.orEmpty().forEach { it.delete() }
     }
 
     /** Saves the icon inside [rpk] for [packageName]; false when it has none. Call off the main thread. */
@@ -149,12 +149,12 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
 
     fun hasAppIcon(packageName: String): Boolean = packageName in _apps.value
 
-    /** Forgets the pictures and the styles of [id], after the face left the band. */
+    /** Forgets the pictures and the styles of [id], after the face left the band. What stands for it when its style has no picture goes first. */
     fun deleteFace(id: String) {
         if (!isFaceId(id)) return
+        _faces.update { it - id }
         forgetStyles(id)
         File(faceDir, "$id.png").delete()
-        _faces.update { it - id }
     }
 
     private fun draw(dir: File, key: String, image: FaceImage): File? {

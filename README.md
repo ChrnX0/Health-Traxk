@@ -8,11 +8,17 @@ Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincron
 
 Em **Hoje → Escolher cartões do resumo**, você pode ordenar, ocultar ou voltar a mostrar os cartões principais de sono, coração, SpO₂, estresse e atividade. Isso altera a apresentação do resumo, mantendo os dados no histórico. Os cartões de padrões, recuperação, medições externas e metas permanecem visíveis.
 
+## Saúde geral
+
+A aba **Saúde** junta tudo o que o app sabe de você nas últimas 4 semanas, venha da pulseira, da balança, do medidor de pressão, do CPAP ou de outro app pela Conexão Saúde, em 11 áreas: sono, coração, pressão, respiração, movimento, condicionamento, peso e corpo, estresse e recuperação, glicose e temperatura, água e alimentação, e bem-estar. De cada uma ela diz se pede atenção, se mudou, se está dentro do que se recomenda a todo adulto ou se nada se destaca. **Mudou** só aparece quando a diferença para as 4 semanas anteriores é difícil de explicar pelo acaso, sempre com a margem dela.
+
+O que não pode esperar fica no alto com o que fazer: uma noite fora do seu normal, uma pressão muito alta, febre ou uma glicose muito baixa ou muito alta. O que falta aparece como falta, com o que traz o dado, e um tipo de dado novo entra sozinho. Um toque numa área abre a página dela, com cada número dia a dia, de onde ele veio e as fontes dos limites. Não há uma nota única nem diagnóstico.
+
 ## Sono e orientação
 
 O app compara cada noite com o seu próprio normal: a faixa em que caem cerca de nove em cada dez noites das 6 semanas anteriores. Ela vale para tempo de sono, repouso, VFC, oxigênio e respiração, aparece a partir de 7 noites e é a mesma na Hoje, na tela Sono, na nota de recuperação, nos avisos e na pulseira. Cochilos, noites que o diário marca como atípicas e dias com um modo de vida ligado (doente, viagem ou plantão) ficam de fora. A hora em que você costuma dormir usa os 14 dias anteriores e pelo menos três noites. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API, e é possível ativar uma **notificação matinal opcional** em **Configurações** após sincronizar uma nova noite.
 
-Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes. Também estão disponíveis cobertura/confiança por noite, resumo de interrupções (despertares, fora do pulso e lacunas), histograma de SpO₂ com resumo acessível (TalkBack), FC por estágio, regularidade entre dias úteis e fim de semana, comparação das últimas 4 semanas com as 4 anteriores e de um mês com outro, sem as noites atípicas, diário matinal rápido (com tags de contexto como doença, viagem e mudança de turno), comparação das noites com e sem cada hábito, que só aponta uma diferença difícil de explicar pelo acaso, e ajuste manual reversível dos limites de sono (preservando o registro original).
+Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra como a VFC mudou ao longo da noite. Ela sai do tempo entre os batimentos, já sem o erro da própria pulseira, e só aparece quando há dados suficientes. Também estão disponíveis cobertura/confiança por noite, resumo de interrupções (despertares, fora do pulso e lacunas), histograma de SpO₂ com resumo acessível (TalkBack), FC por estágio, regularidade entre dias úteis e fim de semana, comparação das últimas 4 semanas com as 4 anteriores e de um mês com outro, sem as noites atípicas, diário matinal rápido (com tags de contexto como doença, viagem e mudança de turno), comparação das noites com e sem cada hábito, que só aponta uma diferença difícil de explicar pelo acaso, e ajuste manual reversível dos limites de sono (preservando o registro original).
 
 Em **Leituras da noite** ficam a respiração de cada trecho de 5 minutos e, em teste, uma faixa que mostra em que partes da noite os batimentos têm sinais de pausas na respiração. Ela não dá um número de pausas, não serve para comparar noites e não é um exame do sono. Se você usa um CPAP com o app myAir, os eventos dele aparecem embaixo, na mesma linha do tempo.
 
@@ -22,7 +28,7 @@ Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertur
 
 Nos **Treinos**, o detalhe mostra quanto o batimento cai em 1 minuto nos descansos e depois do fim do treino, comparação com o treino anterior semelhante do mesmo esporte e exportação GPX/TCX/FIT com **privacidade de rota configurável** (raio de corte no início/fim e zonas salvas no aparelho, fora do backup).
 
-Em **Perguntar sobre esta noite**, selecione Claude, Gemini, Grok ou OpenAI, informe uma chave de API (opcionalmente salva com Android Keystore, fora do backup) e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** para revisar ou editar a prévia, remover metadados de origem e conferir a estimativa de custo antes de consultar. O app registra apenas metadados locais de envio e envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite.
+Em **Perguntar sobre esta noite**, escolha Claude, Gemini, Grok ou OpenAI, informe uma chave de API (opcionalmente salva com Android Keystore, fora do backup) e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** para revisar ou editar a prévia, remover metadados de origem e conferir a estimativa de custo antes de consultar. O app registra apenas metadados locais de envio e envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite.
 
 O Perplexity recebe somente a pergunta digitada, para consultar fontes sem anexar a sessão. **Exportar relatório para Codex ou Antigravity** gera um arquivo Markdown com o JSON para abrir no seu workspace. A opção de incluir datas vale para o envio da sessão e para a exportação desse relatório.
 
@@ -45,6 +51,12 @@ As cópias atuais incluem as preferências dos dias de sincronização e do resu
 
 No projeto Google Cloud da distribuição, habilite a API do Google Drive, configure a tela de consentimento e registre um cliente OAuth do tipo Android com o nome do pacote e o SHA-1 do certificado do APK. Para o APK de teste, o pacote é `com.healthtraxk.app.debug`. Use `apksigner verify --print-certs` no APK para conferir o SHA-1. Se o projeto estiver em modo de teste, inclua as contas que terão acesso. O app solicita o escopo `drive.appdata` e usa os Serviços do Google Play para obter autorização no aparelho. [Configuração oficial do OAuth no Android](https://developer.android.com/identity/authorization)
 
+## Atualizações
+
+Instalado uma vez, o app se atualiza pelas Releases deste repositório. Uma vez por dia ele pergunta ao GitHub qual é a versão mais nova e, quando há uma, **Hoje** conta o que ela muda e oferece **Atualizar**. Um toque baixa o APK, confere a soma SHA-256, o pacote, a versão e a assinatura, e o entrega ao Android. Seus dados ficam. Na primeira vez o Android pede que você permita ao app instalar atualizações, e pode pedir a sua confirmação. Com um treino em andamento ou um arquivo indo para a pulseira, a atualização espera.
+
+Em **Controle → O aplicativo → Atualizações** ficam a versão instalada, a procura na hora, tudo o que a nova versão muda e o botão que desliga a procura diária. Se o Android não deixar o app instalar, **Baixar pelo navegador** leva ao mesmo arquivo. Um APK compilado por você não procura atualizações.
+
 ## Testar no celular
 
 1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.
@@ -65,7 +77,7 @@ bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:assembleDebug
 ```
 
-O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. O das Releases sai de `./gradlew :app:assemblePublished`: é o mesmo app sem depuração, que abre mais rápido porque o Android só compila apps assim. Um instala por cima do outro e os dados ficam. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original está desativado.
+O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. O das Releases sai de `./gradlew :app:assemblePublished`: é o mesmo app sem depuração, que abre mais rápido porque o Android só compila apps assim. Um instala por cima do outro e os dados ficam. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original deu lugar ao daqui, que só lê as Releases deste repositório.
 
 No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no PowerShell. Configure `JAVA_HOME` para um JDK 17 e `ANDROID_HOME` para o SDK, ou informe o caminho do SDK em `local.properties`. O arquivo `local.properties` é específico do computador e não entra no Git.
 

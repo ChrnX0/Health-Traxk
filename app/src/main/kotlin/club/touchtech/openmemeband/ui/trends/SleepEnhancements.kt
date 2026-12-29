@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.ListLine
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -57,7 +58,6 @@ import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.Ways
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
@@ -84,7 +84,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
     ) {
         Text(stringResource(R.string.traxk_morning_title), style = Omb.text.cardTitle, color = c.text)
         observations.forEach { obs ->
-            WholeText("• ${obs.words(LocalResources.current)}", style = Omb.text.body, color = c.text)
+            ListLine(obs.words(LocalResources.current))
             if (showEvidence) {
                 morningEvidenceText(obs)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
             }

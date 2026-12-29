@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -40,10 +41,10 @@ class MissingFigureTest : InTheMorning() {
     @Test
     fun `an app with nothing in it yet has words for that`() {
         open()
-        val found = dashesAtHome() + listOf(Tab.TRENDS, Tab.WORKOUTS, Tab.BAND).flatMap { tab ->
+        val found = dashesAtHome() + (Tab.entries - Tab.TODAY).flatMap { tab ->
             go(tab)
             dashes(tab)
-        } + dashesOf(metrics() + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog))
+        } + dashesOf(metrics() + HealthArea.entries.map(Route::HealthArea) + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog))
         assertEquals("", found.joinToString("\n"))
     }
 
@@ -58,7 +59,7 @@ class MissingFigureTest : InTheMorning() {
         only(6) { at, tz -> DailySummary(at, tz, minSpo2 = 91) }
         store.notifyChanged()
         open()
-        val found = dashesAtHome() + go(Tab.TRENDS).let { dashes(Tab.TRENDS) } + (0L..6).flatMap { dashesOf(metrics(today.minusDays(it))) }
+        val found = dashesAtHome() + listOf(Tab.TRENDS, Tab.HEALTH).flatMap { tab -> go(tab).let { dashes(tab) } } + dashesOf(HealthArea.entries.map(Route::HealthArea)) + (0L..6).flatMap { dashesOf(metrics(today.minusDays(it))) }
         assertEquals("", found.joinToString("\n"))
     }
 

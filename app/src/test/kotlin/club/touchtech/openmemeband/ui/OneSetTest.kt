@@ -14,12 +14,15 @@ import java.time.ZoneId
 class OneSetTest : RealApp() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
+    /** The session under way is of now, whatever the hour is: one of noon would be over by the evening, and not begun yet at midnight. */
+    private val now = System.currentTimeMillis() / 1000
+
     private fun session() {
         open()
-        go(Route.StrengthSession(noon(0)))
+        go(Route.StrengthSession(now))
     }
 
-    private fun entries(): List<Entry> = StrengthLogStore.sessions(app).single { it.isOf(noon(0)) }.exercises.flatMap { it.sets }
+    private fun entries(): List<Entry> = StrengthLogStore.sessions(app).maxBy { it.start }.exercises.flatMap { it.sets }
 
     private fun sets() = entries().map { (if (it.warmUp) "w" else "") + "${it.reps}x${it.kg}" }
 
@@ -82,7 +85,7 @@ class OneSetTest : RealApp() {
 
     @Test
     fun `a set written down wrong is put right where it is, and so are the numbers made of it`() {
-        app.putSession(noon(0), "Supino reto" to "8x60 8x600 7x60", "Barra fixa" to "10")
+        app.putSession(now - 600, "Supino reto" to "8x60 8x600 7x60", "Barra fixa" to "10")
         val before = entries()
         session()
         assertExactly("Supino reto · 5.700 kg no total")
@@ -107,7 +110,7 @@ class OneSetTest : RealApp() {
 
     @Test
     fun `a set turns into a warm-up and the ones after it are numbered again`() {
-        app.putSession(noon(0), "Supino reto" to "10x20 8x60 7x60")
+        app.putSession(now - 600, "Supino reto" to "10x20 8x60 7x60")
         session()
         tap("1. 10 × 20 kg")
         tap("Aquecimento")

@@ -146,8 +146,9 @@ def main():
             time.sleep(20)
             look(apk, "opened", turn)
             places = e.tabs()
-            for tab in TABS[:3]:
-                e.scroll(places[tab])
+            for tab in TABS[:-1]:
+                if tab in places:
+                    e.scroll(places[tab])
             look(apk, "used", turn)
             e.sh("input keyevent KEYCODE_HOME; sleep 60")
             look(apk, "left", turn)

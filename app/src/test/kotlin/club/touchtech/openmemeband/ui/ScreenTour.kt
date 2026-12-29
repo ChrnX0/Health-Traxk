@@ -44,8 +44,10 @@ import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
+import club.touchtech.openmemeband.health.fillHrv
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
@@ -65,6 +67,7 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.tv.SimulatedTv
 import club.touchtech.openmemeband.tv.FoundTv
 import club.touchtech.openmemeband.tv.Pairing
@@ -79,6 +82,13 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.update.PretendReleases
+import club.touchtech.openmemeband.update.UpdateFailure
+import club.touchtech.openmemeband.update.UpdateHold
+import club.touchtech.openmemeband.update.UpdateStep
+import club.touchtech.openmemeband.update.looksNow
+import club.touchtech.openmemeband.update.putAt
+import club.touchtech.openmemeband.updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -91,6 +101,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -127,6 +138,9 @@ class ScreenTour {
     private val sky = OpenMeteo()
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
 
+    @get:Rule
+    val github = PretendReleases()
+
     @Test
     fun tour() {
         val script = System.getenv("TOUR")?.let(::File)?.takeIf { it.isFile }
@@ -151,10 +165,11 @@ class ScreenTour {
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does these once as it starts, when there was no night yet.
+        // The app does these as it starts, when there was no night yet.
         store.fillMotion()
         val breathing = store.fillBreathing()
-        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
+        val variability = store.fillHrv()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights and the variability of $variability")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.
@@ -223,12 +238,26 @@ class ScreenTour {
                 step == "stronger" -> stronger(app)
                 step == "going" -> going(app)
                 step == "hearts" -> hearts(app)
+                step == "unwritten" -> unwritten(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
                 step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
+                step == "update" || step.startsWith("update:") -> {
+                    newerVersion(app)
+                    // Which version it is the app asks as it opens. Some of what went wrong it also forgets then.
+                    activity = controller.recreate().get()
+                    settle(3000)
+                    updateAt(app, step.drop(7))
+                }
+                step == "updated" -> {
+                    newerVersion(app)
+                    github.install(100_290)
+                    activity = controller.recreate().get()
+                    settle(3000)
+                }
                 step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
                 step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
                 step.startsWith("history:") -> history(app, step.drop(8))
@@ -394,6 +423,14 @@ class ScreenTour {
         val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
         val noted = app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, null, 135, 118, 122)
         app.putSession(noted, "Supino reto" to "w12x20 8x60 8x60 7x60", "Remada curvada" to "10x50 10x50 9x50", "Rosca direta" to "12x12.5 11x12.5")
+    }
+
+    /** The strength workout of yesterday at noon, of which nobody wrote down a set, and a session of the week before, which has them in rows. */
+    private fun unwritten(app: OpenMemeBandApp) {
+        val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, 129, 135, 118, 122)
+        StrengthLogStore.sessions(app).filter { it.start in noon..noon + 3_600 }.forEach { StrengthLogStore.delete(app, it.id) }
+        app.putSession(noon - 7 * 86_400, "Supino reto" to "w12x20 8x60 8x60 8x60", "Remada curvada" to "10x50 10x50 10x50")
     }
 
     /**
@@ -598,9 +635,33 @@ class ScreenTour {
             "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
             "Omron" -> Route.Omron(OmronModel.valueOf(arg))
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
+            "HealthArea" -> Route.HealthArea(HealthArea.valueOf(arg))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }
+
+    /** The app is one that was published, and there is a newer one. */
+    private fun newerVersion(app: OpenMemeBandApp) {
+        github.install(100_287)
+        github.publish(
+            100_290, "Os dados do dia chegam assim que a pulseira conecta, para quem está com o app aberto", "Com o celular cheio, o app continua aberto, avisa e guarda depois",
+            "TV pelo pulso: a pulseira vira controle remoto da TV com Google TV", bytes = ByteArray(14_419_304),
+        )
+        app.updater.looksNow()
+    }
+
+    /**
+     * That one is as far as [at] says: a percent of its download, "installing", what it waits for ("workout", "sending") or why it failed
+     * ("no_answer", "no_room", "wrong_file", "refused", "unverified").
+     */
+    private fun updateAt(app: OpenMemeBandApp, at: String) = app.updater.putAt(
+        when {
+            at.isEmpty() -> UpdateStep.Offered
+            at.toIntOrNull() != null -> UpdateStep.Downloading(at.toInt())
+            at == "installing" -> UpdateStep.Installing
+            else -> UpdateHold.entries.find { it.name.lowercase() == at }?.let { UpdateStep.Held(it) } ?: UpdateStep.Failed(UpdateFailure.valueOf(at.uppercase()))
+        },
+    )
 
     private var house = PretendHouse()
 

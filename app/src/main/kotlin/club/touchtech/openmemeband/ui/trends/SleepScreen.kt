@@ -95,10 +95,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -268,7 +265,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     var readingsOpen by rememberSaveable { mutableStateOf(false) }
     var everyNight by rememberSaveable { mutableStateOf(false) }
     var timelineZoneMode by rememberSaveable { mutableStateOf(TimelineZone.Mode.ORIGIN) }
-    val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
+    val noHrvHiddenThrough by sleepVm.noHrvHiddenThrough.collectAsStateWithLifecycle()
     val today by health.today.collectAsStateWithLifecycle()
     val firstDay = remember { Period.firstDayOfWeek() }
 
@@ -505,17 +502,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     // The grid already has it beside its usual range.
                     if (vitals.none { it.metric == NightMetric.HRV }) mainNight.hrv?.let { hrv -> item(key = "hrv") { HrvStat(hrv) { showHrvInfo = true } } }
                     story?.let { found -> item(key = "ribbon") { NightStoryCards(found, displayZone) } }
-                    if (loaded?.noBeats == true && noBeatsHiddenThrough.let { it == null || s.end > it }) {
-                        item(key = "noBeats") {
-                            NudgeCard(
-                                icon = R.drawable.ic_monitor_heart,
-                                title = stringResource(R.string.sleep_no_beats_title),
-                                subtitle = stringResource(R.string.sleep_no_beats_sub),
-                                action = stringResource(R.string.sleep_no_beats_action),
-                                onAction = { navigator.push(Route.SettingsSub(SettingsPage.SLEEP_TRACKING)) },
-                                closeLabel = stringResource(R.string.sleep_no_beats_close),
-                                onClose = sleepVm::dismissNoBeats,
-                            )
+                    loaded?.noHrv?.takeIf { why -> noHrvHiddenThrough?.let { s.end > (it[why] ?: 0) } == true }?.let { why ->
+                        item(key = "noHrv") {
+                            NoHrvCard(why, onSettings = { navigator.push(Route.SettingsSub(SettingsPage.SLEEP_TRACKING)) }, onInfo = { showHrvInfo = true }) { sleepVm.closeNoHrv(why) }
                         }
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
@@ -911,7 +900,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                         Modifier.weight(1f),
                         side = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(hm(s.recordedSleepMinutes ?: s.lengthMinutes), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.text)
+                                Text(hm(s.recordedSleepMinutes ?: s.lengthMinutes), style = Omb.text.figureS, color = c.text)
                                 if (hasDetails) {
                                     Icon(
                                         painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
@@ -1032,7 +1021,7 @@ private fun SleepHero(
                 stringResource(if (hasRecordedStages) R.string.sleep_asleep else R.string.traxk_sleep_window),
                 style = Omb.text.chip, color = on,
             )
-            Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), color = on)
+            Text(hm(asleep), style = Omb.text.figureHero, color = on)
             Text(
                 stringResource(R.string.sleep_in_bed, clock(whole.inBed ?: whole.start, displayZone), clock(whole.end, displayZone), hm(whole.inBedMinutes)),
                 style = Omb.text.body,
@@ -1088,10 +1077,10 @@ private fun ScoreCookie(score: NightScore) {
         val capped = Density(density.density, minOf(density.fontScale, 1.15f))
         CompositionLocalProvider(LocalDensity provides capped) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${score.value}", style = Omb.text.figureL.copy(fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.sp), color = c.surfaceContainer)
+                Text("${score.value}", style = Omb.text.figureL, color = c.surfaceContainer)
                 Text(
                     stringResource(R.string.sleep_score),
-                    style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold),
+                    style = Omb.text.tag,
                     color = c.surfaceContainer,
                 )
             }
@@ -1483,7 +1472,7 @@ private fun StageTiles(n: SleepNight, stages: NightStages?) {
                 StageTile(byStage.getValue(it), minutes.getValue(it), pct.getValue(it), fill = pct.getValue(it) / maxPct.toFloat(), stages?.usual?.get(it))
             }
         }
-        if (stages?.usual?.isNotEmpty() == true) Column(Modifier.onPage()) {
+        if (stages?.usual?.isNotEmpty() == true) Column(Modifier.onPage(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.stage_usual), style = Omb.text.rowSub, color = c.textSecondary)
             Explain(
                 stringResource(R.string.stage_how_length), stringResource(R.string.stage_how_usual), stringResource(R.string.stage_how_out),
@@ -1504,7 +1493,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PartName(stringResource(look.label), look.color)
-        Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em), color = on)
+        Text(hm(minutes), style = Omb.text.figureM, color = on)
         if (usual == null) Box(
             Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface),
             contentAlignment = Alignment.CenterStart,
@@ -1542,6 +1531,28 @@ private fun Vitals(s: HealthStore.Sleep) {
     }
 }
 
+/** Why the night has no HRV. The settings of the band can only be to blame for one of the reasons, and another asks how it is worked out. */
+@Composable
+private fun NoHrvCard(why: NoHrv, onSettings: () -> Unit, onInfo: () -> Unit, onClose: () -> Unit) = NudgeCard(
+    icon = R.drawable.ic_monitor_heart,
+    title = stringResource(R.string.sleep_no_hrv_title),
+    subtitle = stringResource(
+        when (why) {
+            NoHrv.NO_BEATS -> R.string.sleep_no_hrv_beats
+            NoHrv.TOO_STEADY -> R.string.sleep_no_hrv_steady
+            NoHrv.FEW_BEATS -> R.string.sleep_no_hrv_few
+        },
+    ),
+    action = when (why) {
+        NoHrv.NO_BEATS -> stringResource(R.string.sleep_no_hrv_settings)
+        NoHrv.TOO_STEADY -> stringResource(R.string.ux_explain)
+        NoHrv.FEW_BEATS -> null
+    },
+    onAction = if (why == NoHrv.NO_BEATS) onSettings else onInfo,
+    closeLabel = stringResource(R.string.sleep_no_hrv_close),
+    onClose = onClose,
+)
+
 /** The night's overnight HRV (RMSSD), worked out from the band's beat-to-beat intervals. */
 @Composable
 private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
@@ -1555,7 +1566,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
         Column(Modifier.weight(1f).saidAsOne()) {
             Text(
                 stringResource(R.string.sleep_hrv_value, Math.round(rmssd).toInt()),
-                style = Omb.text.figureM.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
+                style = Omb.text.figureM,
                 color = c.text,
             )
             Text(stringResource(R.string.sleep_hrv), style = Omb.text.meta, color = c.text)

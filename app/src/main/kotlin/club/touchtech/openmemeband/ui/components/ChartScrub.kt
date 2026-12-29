@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -67,7 +68,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -382,9 +382,10 @@ class ChartFocus {
         card = on?.first
         if (on != null) {
             // Growing keeps a card's middle where it is, so the middle and the laid-out size give
-            // its normal place whatever size it is drawn at just now.
+            // its normal place whatever size it is drawn at just now. The middle is that of its box: of a
+            // card that a list made out of one with another space over it, localToRoot() tells the old one's.
             val size = on.second.size.toSize()
-            val middle = on.second.localToRoot(size.center)
+            val middle = on.second.findRootCoordinates().localBoundingBoxOf(on.second, clipBounds = false).center
             cardAt = Rect(middle - size.center, size)
             cardShown = on.second.boundsInRoot()
         }
@@ -538,7 +539,7 @@ private val BUBBLE_PADDING = 5.dp
 /** Between the bubble and the chart under it. */
 private val BUBBLE_GAP = 6.dp
 
-private val bubbleText @Composable get() = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold)
+private val bubbleText @Composable get() = Omb.text.tag
 
 /** How far above its chart the bubble reaches: the room to leave under anything a finger on the chart must not hide. */
 @Composable

@@ -37,7 +37,6 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -66,7 +65,7 @@ internal fun NightMotionCard(found: NightMoves, lane: Boolean, zone: ZoneId) {
                     PersonalRange.Position.ABOVE -> stringResource(R.string.move_above, usual!!.first, usual.last)
                     PersonalRange.Position.BELOW -> stringResource(R.string.move_below, usual!!.first, usual.last)
                 },
-                style = noteStyle(), color = c.textSecondary,
+                style = Omb.text.note, color = c.textSecondary,
             )
         }
         NightDots(found.recent, usual?.let { it.first.toDouble()..it.last.toDouble() }, c.sleep, R.string.move_dots)
@@ -159,7 +158,7 @@ internal fun LazyListScope.motionPeriod(data: SleepPeriodData, today: LocalDate,
             SealedTitle(R.drawable.ic_vibration, stringResource(R.string.move_title), c.sleep, quality)
             Column(Modifier.saidAsOne()) {
                 Text(timesAnHour(average), style = Omb.text.figureL, color = c.text)
-                Text(stringResource(R.string.move_average, counted(R.plurals.count_nights, nights)), style = noteStyle(), color = c.textSecondary)
+                Text(stringResource(R.string.move_average, counted(R.plurals.count_nights, nights)), style = Omb.text.note, color = c.textSecondary)
             }
             NightBars(
                 data, { it.moves }, { c.sleep }, line = average, height = 96.dp,

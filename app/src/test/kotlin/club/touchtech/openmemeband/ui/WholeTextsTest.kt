@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -220,7 +221,7 @@ class WholeTextsTest : WholeTexts() {
 
     /** The words are wider, and the names of the cards end with an arrow. */
     @Test
-    fun `the four tabs are whole in Android's bold letters`() {
+    fun `the tabs are whole in Android's bold letters`() {
         aDay()
         atEach(listOf(Size(1f, bold = true), Size(1.15f, bold = true))) { size ->
             for (tab in Tab.entries) {
@@ -508,7 +509,7 @@ class WholeTextsTest : WholeTexts() {
             val level = ln(1.0 + back)
             val night = arrayOf<Pair<String, Number>>("start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)))
             put("sleep", *night, "deep_min" to 80, "light_min" to 130 + 30 * level, "rem_min" to 90, "awake_min" to 6, "is_nap" to 0, "avg_hr" to 58, "avg_spo2" to 88 + 2.2 * level)
-            put("hrv", *night, "rmssd" to 40 + 10 * level, "windows" to 90, "used" to 90)
+            put("hrv", *night, "rmssd" to 40 + 10 * level, "windows" to 90, "used" to 90, "account" to NightlyHrv.ACCOUNT)
             put("sleep_motion", *night, "seconds" to 24_000, "moving" to 300, "moves" to 40, "longest_still" to 3_000)
             put("breathing", *night, "rate" to 11 + 1.2 * level, "low" to 10 + 1.2 * level, "high" to 13 + 1.2 * level, "windows" to 82, "used" to 70)
             val midnight = at(0, day = today.minusDays(back))

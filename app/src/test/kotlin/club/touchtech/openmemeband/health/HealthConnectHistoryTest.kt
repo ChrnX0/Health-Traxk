@@ -564,6 +564,17 @@ class HealthConnectHistoryTest {
     }
 
     @Test
+    fun `no night is left out of what is on its way for having to be worked out again`() = runBlocking {
+        for (start in listOf(120, 60).map(::ago)) nightFile(start) { 14.0 }.let { store.putRaw(it); HealthIngest(store).ingest(it) }
+        val right = store.hrv(0, Long.MAX_VALUE).associate { "health-traxk-hrv-${it.start}" to it.rmssd }
+        assertEquals(2, right.size)
+        store.writableDatabase.execSQL("UPDATE hrv SET account = NULL, rmssd = 52")
+        export.askForHistory()
+        goOn()
+        assertEquals(right, connect.there<HeartRateVariabilityRmssdRecord>().associate { it.metadata.clientRecordId to it.heartRateVariabilityMillis })
+    }
+
+    @Test
     fun `stopped on its way, the breathing of the nights that went stays too`() = runBlocking {
         val nights = listOf(120, 60).map(::ago).onEach(::slept)
         export.askForHistory()

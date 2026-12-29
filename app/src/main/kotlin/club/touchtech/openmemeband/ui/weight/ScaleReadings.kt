@@ -21,7 +21,7 @@ internal const val WEIGHT = "weight"
 internal const val BODY_FAT = "body_fat"
 
 /** How many days before the first one shown still weigh in its trend, all together less than the last digit told. */
-private const val MEMORY = 100L
+internal const val MEMORY = 100L
 
 /** This row as the trend takes it, by the clock of the place where it was measured. */
 private fun ExternalRow.figure(phone: ZoneId): ScaleTrend.Reading = ScaleTrend.Reading(Instant.ofEpochSecond(start).atZone(clock(phone)).toLocalDateTime(), value)
@@ -65,7 +65,9 @@ internal class ScaleReadings(val kind: String, weights: List<ExternalRow>, priva
 
     private val weightDays: List<ScaleTrend.Day> = ScaleTrend.days(weights.filterIndexed { place, _ -> place !in oddWeights }.map { it.figure(phone) })
     private val fatDays: List<ScaleTrend.Day> = ScaleTrend.days(fats.filterIndexed { place, _ -> place !in oddFats }.map { it.figure(phone) })
-    private val days: List<ScaleTrend.Day> = if (kind == WEIGHT) weightDays else fatDays
+
+    /** The days with one that counts, oldest first, and the trend of each. */
+    val days: List<ScaleTrend.Day> = if (kind == WEIGHT) weightDays else fatDays
 
     /** Whether there is a second day to hold the first against, in the period shown or before it. */
     val hasTrend: Boolean = days.size > 1

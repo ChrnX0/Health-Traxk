@@ -42,20 +42,21 @@ def night(a,b,stages):
         codes=[1 if t+q<b-a and move[t+q] else 2 for q in range(600)]; end=(a+t+600)*10**9
         out+=pk(0,end,bytes(codes[q]<<6|codes[q+1]<<4|codes[q+2]<<2|codes[q+3] for q in range(0,600,4)))
     return out
-def beats(a,b,stages,stops=()):
+def beats(a,b,stages,stops=(),lively=1):
     """0x01 of one night: the time between beats, in tens of ms. It sways at the pace of the breathing, most in deep sleep and little in REM.
-    In STOPS, seconds from one time to another, the breathing stops each 45 s: the heart slows down through each pause and hurries once the air is back."""
-    usual=random.gauss(14.6,.5); mean={0:880,1:1040,2:1090,3:980}; depth={0:4,1:32,2:45,3:13}; late=random.uniform(0,6000); out=b""; t=a; breath=pause=0.0; k=0
+    In STOPS, seconds from one time to another, the breathing stops each 45 s: the heart slows down through each pause and hurries once the air is back.
+    LIVELY says how much all but those pauses varies. The light is some 8 ms off at each beat and is looked at 25 times a second, hence steps of 40 ms."""
+    usual=random.gauss(14.6,.5); mean={0:880,1:1040,2:1090,3:980}; depth={0:4,1:32,2:45,3:13}; late=random.uniform(0,6000); out=b""; t=a; breath=pause=0.0; k=0; last=round(t*25)
     while t<b:
         first=t; said=bytearray()
         while t<min(b,first+600):
             while k+1<len(stages) and t>=stages[k][1]: k+=1
             s=stages[k][2]; pace=usual+(1.1 if s==3 else -.4 if s==2 else 0)+.6*math.sin((t+late)/900)
             stopping=any(x<=t<y for x,y in stops)
-            sway=80*(pause/.6 if pause<.6 else 1-2*(pause-.6)/.15 if pause<.75 else (pause-.75)/.25-1) if stopping else (0 if stops else 18*math.sin(t/4))+25*math.sin(t/140)
-            gap=max(300,min(2000,mean[s]+depth[s]*math.sin(breath)+sway+random.gauss(0,9)))
-            said.append(round(gap/10)); t+=gap/1000; breath+=2*math.pi*pace/60*gap/1000; pause=(pause+gap/45000)%1 if stopping else 0
-        out+=pk(0x01,int(first*10**9),bytes(said))
+            sway=80*(pause/.6 if pause<.6 else 1-2*(pause-.6)/.15 if pause<.75 else (pause-.75)/.25-1) if stopping else lively*(0 if stops else 18*math.sin(t/4))+25*math.sin(t/140)
+            gap=max(600,min(2000,mean[s]+lively*(depth[s]*math.sin(breath)+random.gauss(0,9))+sway))
+            t+=gap/1000; at=round((t+random.gauss(0,.008))*25); said.append((at-last)*4); last=at; breath+=2*math.pi*pace/60*gap/1000; pause=(pause+gap/45000)%1 if stopping else 0
+        out+=pk(0x01,int(first*1000),bytes(said))
     return out
 c.execute("delete from raw_files where subtype=8 and type=0")
 for a,b in sl[-(int(sys.argv[2]) if len(sys.argv)>2 else 60):]:
@@ -63,12 +64,13 @@ for a,b in sl[-(int(sys.argv[2]) if len(sys.argv)>2 else 60):]:
     # app ordinals AWAKE LIGHT DEEP REM are the file's own codes 0..3
     body=bytes([0b11110000,1])+pack("<II",a,b)+bytes([80])+pack("<HHI",60,3,a)+bytes([60,58,59])
     stops={sl[-1][0]:[(a+9000,a+11400)],sl[-2][0]:[(a,a)],sl[-3][0]:[(a+3600,a+14400)]}.get(a,())
-    body+=night(a,b,stages)+beats(a,b,stages,stops)
+    lively=c.execute("select rmssd from hrv where start=?",(a,)).fetchone()[0]/35
+    body+=night(a,b,stages)+beats(a,b,stages,stops,lively)
     body+=pk(0x11,a,b"".join(pack(">H",s<<12|(y-x)//60) for x,y,s in stages))
     raw=pack("<IbBB",b,-12,4,8<<2)+b"\0"+body; raw+=pack("<I",zlib.crc32(raw)); key=raw[:7].hex()
     c.execute("insert into raw_files(key,ts,tz,version,type,subtype,detail,bytes,received_at,parsed) values(?,?,?,4,0,8,0,?,?,1)",(key,b,-10800,raw,b*1000))
-    # What the page of a night reads from its file, it finds by these.
-    for table in ("sleep","hrv"): c.execute(f"update {table} set file=? where start=?",(key,a))
+    # What the page of a night reads from its file, it finds by these. The app works the variability out from the beats, as it does with a band's.
+    c.execute("update sleep set file=? where start=?",(key,a)); c.execute("update hrv set file=?,rmssd=null,account=null where start=?",(key,a))
 def seconds(sport,n):
     """0 or 1 calorie a second: sets and rests for strength, a slow start and a hard end for the others."""
     left=0.0; out=[]; level=1.0; until=0
