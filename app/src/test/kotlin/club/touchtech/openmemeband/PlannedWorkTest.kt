@@ -329,6 +329,21 @@ class PlannedWorkTest {
     }
 
     @Test
+    fun `a work that began and failed isn't given another chance`() {
+        val rounds = AtomicInteger()
+        Round.during = {
+            rounds.incrementAndGet()
+            error("It went wrong")
+        }
+        plans.ask("failing") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().build()) }.result.get()
+        await("its end") { states("failing") == listOf(WorkInfo.State.FAILED) }
+        awaitTheEnd()
+        tryAgain()
+        awaitTheEnd()
+        assertEquals(Triple(1, listOf(WorkInfo.State.FAILED), false), Triple(rounds.get(), states("failing"), owes()))
+    }
+
+    @Test
     fun `a work that can't be looked at counts as left behind`() {
         plans.ask("later") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, inADay()) }.result.get()
         val later = own.getWorkInfosForUniqueWork("later").get().single().id

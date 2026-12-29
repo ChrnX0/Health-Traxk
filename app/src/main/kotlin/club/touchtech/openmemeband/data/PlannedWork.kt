@@ -67,7 +67,7 @@ internal class PlannedWork(works: () -> WorkManager) : Unsaved.Keeper {
 
     /** A beginning or an end that can't be written often gives no error: WorkManager only says that the work has to come again, or that it failed. */
     @SuppressLint("NewApi") // Older ones than Android 12 don't tell the reason why, only that there was one.
-    private fun watch(works: WorkManagerImpl) = works.processor.addExecutionListener { work, again ->
+    private fun watch(works: WorkManagerImpl) = works.processor.addExecutionListener { work, _ ->
         val found = works.getWorkInfoById(UUID.fromString(work.workSpecId))
         found.addListener({
             val info = try {
@@ -78,8 +78,7 @@ internal class PlannedWork(works: () -> WorkManager) : Unsaved.Keeper {
             val left = when (info?.state) {
                 WorkInfo.State.RUNNING -> true
                 // One that Android stopped half-way, as its network went away, is overdue too, but all of that is written down.
-                WorkInfo.State.ENQUEUED ->
-                    again && info.stopReason == WorkInfo.STOP_REASON_NOT_STOPPED && info.nextScheduleTimeMillis <= System.currentTimeMillis()
+                WorkInfo.State.ENQUEUED -> info.stopReason == WorkInfo.STOP_REASON_NOT_STOPPED && info.nextScheduleTimeMillis <= System.currentTimeMillis()
                 // There was no room for its beginning, but a moment later for this. One more chance: a work that can't be made at all fails so too.
                 WorkInfo.State.FAILED -> info.runAttemptCount == 0 && unbegun.putIfAbsent(work.workSpecId, true) == null
                 else -> false
