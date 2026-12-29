@@ -190,6 +190,37 @@ class HealthConnectMirrorTest {
         assertEquals(setOf(80.0, 81.0), rows("weight").map { it.value }.toSet())
     }
 
+    /** Worked out once more only after something came or went: the app looks far more often than anybody steps on a scale. */
+    @Test
+    fun `what was worked out of the copies is kept until they change`() = runBlocking {
+        val mirror = mirror()
+        var times = 0
+        fun heaviest() = store.kept("heaviest") {
+            times++
+            rows("weight").maxOfOrNull { it.value } ?: 0.0
+        }
+        assertEquals(0.0, heaviest(), 0.0)
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        mirror.pull()
+        assertEquals("the first one came", 80.0, heaviest(), 0.0)
+        mirror.pull()
+        heaviest()
+        assertEquals("nothing new, nothing to work out again", 2, times)
+        connect.from(scale) { insertRecords(listOf(weight(82.0, "b"))) }
+        mirror.pull()
+        assertEquals("another came", 82.0, heaviest(), 0.0)
+        connect.from(scale) { deleteRecords(WeightRecord::class, emptyList(), listOf("b")) }
+        mirror.pull()
+        assertEquals("it was deleted there", 80.0, heaviest(), 0.0)
+        mirror.forget()
+        assertEquals("the copies were erased", 0.0, heaviest(), 0.0)
+        mirror.pull()
+        assertEquals("and read again", 80.0, heaviest(), 0.0)
+        connect.allow(BloodPressureRecord::class)
+        mirror.pull()
+        assertEquals("the app may not read it any more", 0.0, heaviest(), 0.0)
+    }
+
     @Test
     fun `a database restored on another phone starts over there`() = runBlocking {
         connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"))) }

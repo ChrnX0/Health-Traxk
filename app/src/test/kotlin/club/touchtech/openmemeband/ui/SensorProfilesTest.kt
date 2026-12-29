@@ -41,7 +41,8 @@ class SensorProfilesTest : RealApp() {
     private fun connect() {
         open(width = 384)
         band.connect()
-        val all = await { told().containsAll(SensorProfiles.kinds) }
+        // What is still unknown is worked out from what was told, a moment after it, and until then no profile is changed.
+        val all = await { told().containsAll(SensorProfiles.kinds) && app.features.bandSettings.unknown.value.none { it in SensorProfiles.kinds } }
         assertTrue("${told()}", all)
     }
 

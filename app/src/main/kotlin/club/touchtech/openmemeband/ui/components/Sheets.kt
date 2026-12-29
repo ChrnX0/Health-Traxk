@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +110,7 @@ internal val offTheSheet = LocalSheetTitle provides null
 
 /** What a sheet begins with: its title, which a screen reader can go to, which one it is [about], and right under them the [notes] on what it is for. */
 @Composable
+@NonSkippableComposable
 fun SheetHead(title: String, vararg notes: String?, eyebrow: String? = null, about: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     LocalSheetTitle.current?.let { sheet -> SideEffect { sheet.value = title } }
     if (eyebrow != null) SheetLabel(eyebrow, Omb.colors.primary)
