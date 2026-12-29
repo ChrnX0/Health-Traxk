@@ -391,19 +391,27 @@ class CpapScreenTest : RealCpap() {
 
     /** "Noites", and right under it "Dezembro", said one thing twice. */
     @Test
-    fun `nights of one month stand under one title, and those of more under the name of each`() {
-        used(ago = 1)
+    fun `nights of one month stand under one title`() {
+        used(ago = 0)
         signedIn()
         page()
         assertExactly("Noites")
-        dropScreen()
+        assertFalse(month(0) in texts())
+    }
+
+    @Test
+    fun `those of more than one month stand under the name of each, and under no other title`() {
+        used(ago = 0)
         used(ago = 40)
         signedIn()
         page()
-        // A night belongs to the month of the day on which it ended.
-        listOf(1L, 40L).forEach { ago -> assertExactly(monthFormat(Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(ago)).replace('\u00a0', ' ').replaceFirstChar(Char::titlecase)) }
+        listOf(0, 40).forEach { ago -> assertExactly(month(ago)) }
         assertFalse("a title with nothing under it but the next title", "Noites" in texts())
     }
+
+    /** A night belongs to the month of the day on which it ended. */
+    private fun month(ago: Int): String =
+        monthFormat(Locale.forLanguageTag("pt-BR")).format(evening(ago).plusDays(1)).replace('\u00a0', ' ').replaceFirstChar(Char::titlecase)
 
     // --- getting out ---
 

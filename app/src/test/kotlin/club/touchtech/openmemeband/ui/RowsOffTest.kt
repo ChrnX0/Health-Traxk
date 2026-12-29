@@ -50,7 +50,10 @@ class RowsOffTest : RealApp() {
         val row = rowSaying(title)
         assertFalse("'$title' says that it could be pressed", SemanticsActions.OnClick in row.config || SemanticsProperties.Disabled in row.config)
         assertEquals("'$title' is faded", 1f, colour(title).alpha, 0f)
-        assertEquals("something stands at the end of '$title'", 0, screen().ink(title, -36, -4))
+        // Its note goes as far as the arrow would be, which ends where the round corner of the card begins.
+        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && it.boundsInRoot.center.y in row.boundsInRoot.top..row.boundsInRoot.bottom }
+        val end = (texts.maxOf { it.boundsInRoot.right } - row.boundsInRoot.right) / row.layoutInfo.density.density
+        assertEquals("something stands beside the texts of '$title'", 0, screen().ink(title, end.toInt() + 1, -16))
     }
 
     /** "IA externa" without a key and "Conexões recentes" without one stood there faded, with an arrow to a page that there is none of. */
