@@ -497,14 +497,107 @@ class OmronWatchTest {
 
         SoftwareKeyStore.broken = true
         delay(OmronWatch.BEAT_MS + 20 * 60_000)
-        assertEquals("a quarter of an hour isn't enough to say so", 0, tellings)
+        assertEquals("a quarter of an hour isn't enough to say so", listOf(0, null), listOf(tellings, reader.state.value.trouble))
         delay(3 * OmronWatch.BEAT_MS)
         assertEquals(listOf(OmronTrouble.NOT_KEPT, 1), listOf(told, tellings))
+        assertEquals("its page says so too", OmronTrouble.NOT_KEPT, reader.state.value.trouble)
         assertEquals(false, listens)
         SoftwareKeyStore.broken = false
         delay(31 * 60_000)
-        assertNull(told)
+        assertEquals(listOf(null, null), listOf(told, reader.state.value.trouble))
         assertTrue(watch.state.value.listening)
+    }
+
+    /** Whoever goes to its page and back all the time says nothing of how long the phone has failed. */
+    @Test
+    fun `to look again and again makes no wait longer, and nobody is told sooner for it`() = runTest {
+        for (why in listOf(OmronTrouble.NO_SEARCH, OmronTrouble.NOT_KEPT)) {
+            begin(alone = false)
+            if (why == OmronTrouble.NOT_KEPT) SoftwareKeyStore.broken = true else air.trouble = why
+            reader.readAlone(true)
+            repeat(12) {
+                delay(3_000)
+                watch.look()
+            }
+            assertEquals("$why", listOf(OmronWatch.State(trouble = why), 60_000L), listOf(watch.state.value, ring?.after))
+            assertEquals("$why", listOf(0, null), listOf(tellings, reader.state.value.trouble))
+            delay(60_001)
+            assertEquals("$why, a minute later", 120_000L, ring?.after)
+            SoftwareKeyStore.broken = false
+            air.trouble = null
+            watch.look()
+            assertEquals("$why no longer", OmronWatch.State(listening = true), watch.state.value)
+            reader.forget()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `how long one thing has stood in the way says nothing of the next`() = runTest {
+        begin()
+        air.trouble = OmronTrouble.NO_SEARCH
+        delay(3 * OmronWatch.BEAT_MS)
+        assertEquals(OmronWatch.LONG_MS, ring?.after)
+        air.trouble = null
+        SoftwareKeyStore.broken = true
+        delay(ring!!.at - currentTime + 1)
+        assertEquals(listOf(OmronWatch.State(trouble = OmronTrouble.NOT_KEPT), 60_000L, 0), listOf(watch.state.value, ring?.after, tellings))
+    }
+
+    /** Nobody has to pair it again then. That Bluetooth is off is another matter, which passes with nobody told. */
+    @Test
+    fun `a key that opens again takes the notice back, also with Bluetooth off`() = runTest {
+        begin()
+        SoftwareKeyStore.broken = true
+        delay(2 * OmronWatch.BEAT_MS)
+        assertEquals(OmronTrouble.NOT_KEPT, told)
+        air.turn(on = false)
+        SoftwareKeyStore.broken = false
+        watch.look()
+        assertEquals(OmronWatch.State(trouble = OmronTrouble.BLUETOOTH_OFF), watch.state.value)
+        assertEquals(listOf(null, null), listOf(told, reader.state.value.trouble))
+    }
+
+    @Test
+    fun `one that is paired again after the phone lost its key is listened for at once`() = runTest {
+        begin()
+        OmronVault.keep(context, OmronModel.SCALE, "nothing that opens")
+        delay(2 * OmronWatch.BEAT_MS)
+        assertEquals(listOf(OmronTrouble.NOT_KEPT, OmronTrouble.NOT_KEPT), listOf(told, reader.state.value.trouble))
+        scale.waitsForApp = true
+        air.calling += scale
+        assertEquals(OmronEntry.In, reader.pair {})
+        scale.waitsForApp = false
+        runCurrent()
+        assertEquals(OmronWatch.State(listening = true), watch.state.value)
+        assertNull(told)
+    }
+
+    /** Read by hand it fails at once and is told. That is no reason to pair the device again once the key opens. */
+    @Test
+    fun `a key that didn't open for a moment stops nothing, and isn't told of any longer than that`() = runTest {
+        for (alone in listOf(false, true)) {
+            begin(alone = alone)
+            SoftwareKeyStore.broken = true
+            reader.readNow()
+            reader.state.first { it.trouble == OmronTrouble.NOT_KEPT }
+            watch.look()
+            assertEquals("by itself: $alone", listOf(OmronTrouble.NOT_KEPT, alone, alone), listOf(reader.state.value.trouble, listens, ring != null))
+            SoftwareKeyStore.broken = false
+            watch.look()
+            assertEquals("by itself: $alone", listOf(null, alone, 0), listOf(reader.state.value.trouble, listens, tellings))
+
+            SoftwareKeyStore.broken = true
+            reader.readNow()
+            reader.state.first { it.trouble == OmronTrouble.NOT_KEPT }
+            appDies()
+            SoftwareKeyStore.broken = false
+            appStarts(OmronModel.SCALE)
+            runCurrent()
+            assertEquals("the app opens again, by itself: $alone", listOf(null, alone, 0), listOf(reader.state.value.trouble, listens, tellings))
+            reader.forget()
+            runCurrent()
+        }
     }
 
     @Test
@@ -888,7 +981,7 @@ class OmronWatchTest {
                 }
                 delay(draw.nextLong(0, 20 * 60_000))
                 if (app != null && reader.state.value.step == null) {
-                    val wanted = reader.state.value.run { alone && trouble?.waitsForPerson != true }
+                    val wanted = reader.state.value.run { alone && trouble?.mendsItself != false }
                     assertEquals("seed $seed, act $act ($what): an alarm while it is wanted, and none otherwise", wanted, ring != null)
                     if (!wanted) assertEquals("seed $seed, act $act ($what)", false, listens)
                 }
@@ -899,7 +992,7 @@ class OmronWatchTest {
             if (!air.radio.value) air.turn(on = true)
             if (app == null) appStarts(OmronModel.SCALE)
             reader.readAlone(true)
-            if (reader.state.value.trouble?.waitsForPerson == true) {
+            if (reader.state.value.trouble?.mendsItself == false) {
                 scale.waitsForApp = true
                 air.calling += scale
                 reader.pair {}

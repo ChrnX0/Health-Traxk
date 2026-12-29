@@ -37,7 +37,7 @@ internal enum class OmronTrouble(val unpaired: Boolean = false) {
     SILENT,
     OTHER_MODEL,
 
-    /** The phone couldn't seal the key. */
+    /** The phone couldn't seal the key, or can't open it any more: for a moment, or for good. */
     NOT_KEPT(unpaired = true),
     NOT_STORED,
 
@@ -47,6 +47,9 @@ internal enum class OmronTrouble(val unpaired: Boolean = false) {
 
     /** Whether it stays in the way until the person does something about it. */
     val waitsForPerson: Boolean get() = unpaired || this == ASKS
+
+    /** Whether it may be over the next time, with nobody doing anything. A phone that can't open the key now may do so in a minute. */
+    val mendsItself: Boolean get() = !waitsForPerson || this == NOT_KEPT
 }
 
 /**

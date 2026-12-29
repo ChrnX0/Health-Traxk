@@ -57,7 +57,7 @@ class OmronReaderTest {
     private val theirs = ByteArray(16) { (it + 100).toByte() }
     private val scale = PretendOmron(OmronModel.SCALE).apply { key = theirs }
     private val monitor = PretendOmron(OmronModel.PRESSURE).apply { key = theirs }
-    private var proofs = 0
+    private val proofs = mutableListOf<String>()
 
     @Before
     fun open() {
@@ -78,7 +78,7 @@ class OmronReaderTest {
     private fun TestScope.start(model: OmronModel = OmronModel.SCALE, io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) {
         air = PretendAir(backgroundScope)
         reader = OmronReader(model, context, store, air, backgroundScope, io) { clock }
-        reader.onProof = { proofs++ }
+        reader.onProof = { proofs += it }
     }
 
     private fun hold(device: PretendOmron = scale) {
@@ -675,6 +675,34 @@ class OmronReaderTest {
         assertNull(read())
     }
 
+    /** Whoever listens for the device finds out that it stays shut, and its page is where the person pairs it again. */
+    @Test
+    fun `a key that stays shut is told of until it opens, and hides nothing that the device refused`() = runTest {
+        start()
+        reader.keyLost()
+        assertEquals("with nothing paired there is no key", OmronReader.State(), reader.state.value)
+        pair()
+        air.calling.clear()
+        reader.readNow()
+        reader.state.first { it.trouble == OmronTrouble.NOT_FOUND }
+        reader.keyLost()
+        assertEquals("nothing else gets past this one", OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        start()
+        assertEquals("after the app opens again", OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        SoftwareKeyStore.broken = true
+        assertNull(reader.address())
+        assertEquals(OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        SoftwareKeyStore.broken = false
+        assertEquals(scale.mac, reader.address())
+        assertNull(reader.state.value.trouble)
+
+        scale.key = theirs
+        assertEquals(OmronTrouble.ANOTHER_KEY, read())
+        assertEquals(scale.mac, reader.address())
+        reader.keyLost()
+        assertEquals(OmronTrouble.ANOTHER_KEY, reader.state.value.trouble)
+    }
+
     @Test
     fun `a database that fails says so, and the app stays open`() = runTest {
         scale.weigh(1, here.minusDays(1), 82.0)
@@ -750,10 +778,17 @@ class OmronReaderTest {
     fun `it has shown to work with the first measurement that came, and not before`() = runTest {
         start()
         pair()
-        assertEquals("the scale had nothing", 0, proofs)
+        assertEquals("the scale had nothing", emptyList<String>(), proofs)
         scale.weigh(1, here, 82.0)
         read()
-        assertEquals(1, proofs)
+        assertEquals(listOf("omron_scale"), proofs)
+    }
+
+    /** They stand in what was kept, and in backups. */
+    @Test
+    fun `what each device has shown goes by the same name forever`() {
+        assertEquals(listOf("omron_scale", "omron_monitor"), OmronModel.entries.map { it.proof })
+        assertEquals(listOf("omron_scale_alone", "omron_monitor_alone"), OmronModel.entries.map { it.proofAlone })
     }
 
     // --- read by itself, because it called ---
@@ -805,7 +840,7 @@ class OmronReaderTest {
         assertEquals("nothing new", 0, reader.readCalled(call()))
         assertEquals(listened, air.listened)
         assertEquals(listOf(OmronErrand.PAIR, OmronErrand.CALLED, OmronErrand.CALLED), air.errands)
-        assertEquals(1, proofs)
+        assertEquals("a measurement came, and it came by itself", listOf("omron_scale", "omron_scale_alone"), proofs)
     }
 
     @Test
