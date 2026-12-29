@@ -231,8 +231,9 @@ class LightScreenTest : LitDays() {
         for (x in names.left.toInt() until names.right.toInt()) page.amber(x, bar).let { now -> if (parts.lastOrNull()?.first() == now) parts.last()[1]++ else parts += intArrayOf(now, 1) }
         val four = parts.filter { it[0] > 20 && it[1] > 8 }
         assertEquals(listOf(53, 68, 84, 100), four.map { it[0] })
-        val beside = listOf("Escuro ou penumbra", "Luz fraca", "Luz média", "Luz forte 1.000").map { name -> nodes().first { words(it).startsWith(name) }.boundsInRoot }
-        assertEquals("each name has the colour of its part", listOf(53, 68, 84, 100), beside.map { page.amber(it.left.toInt() + 14, it.center.y.toInt()) })
+        // The colour stands before the name, on its line: 12 dp wide and 8 dp away from it.
+        val beside = listOf("Escuro ou penumbra", "Luz fraca", "Luz média", "Luz forte").map { name -> parts().first { words(it) == name && it.boundsInRoot.top > bar }.boundsInRoot }
+        assertEquals("each name has the colour of its part", listOf(53, 68, 84, 100), beside.map { page.amber(it.left.toInt() - 28, it.center.y.toInt()) })
         val all = four.sumOf { it[1] }
         // 2h, 10h 25m, 3h and 1h 35m.
         listOf(120, 625, 180, 95).zip(four) { minutes, part -> assertEquals(minutes.toFloat(), part[1] * 1_020f / all, 12f) }

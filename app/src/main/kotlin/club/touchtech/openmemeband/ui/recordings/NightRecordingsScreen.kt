@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -117,7 +118,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
         }
         card("switch") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BandSettingCard(stringResource(R.string.rec_title), SettingKind.NIGHT_RECORDING, features) { raw ->
+                BandSettingCard(null, SettingKind.NIGHT_RECORDING, features) { raw ->
                     InnerGroup {
                         InnerSwitch(stringResource(R.string.rec_on), stringResource(R.string.rec_on_sub), NightRecordingSettings.read(raw).enabled) { on ->
                             features.changeSetting(SettingKind.NIGHT_RECORDING) { NightRecordingSettings(on).applyTo(it) }
@@ -135,7 +136,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
         nights?.let { all ->
             card("nights") { SectionTitle(stringResource(R.string.rec_nights)) }
             if (all.isEmpty()) {
-                card("none") { Footnote(stringResource(R.string.rec_none)) }
+                card("none") { EmptyCard(stringResource(R.string.rec_none), stringResource(R.string.rec_none_sub)) }
             } else {
                 card("export") {
                     PillButton(

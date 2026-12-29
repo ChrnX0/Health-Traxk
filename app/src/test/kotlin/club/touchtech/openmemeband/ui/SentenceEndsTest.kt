@@ -40,6 +40,15 @@ class SentenceEndsTest {
         assertEquals("", wronglyEnded(rule.toSet()))
     }
 
+    /** The search tells why a setting isn't there under the name of the setting. */
+    @Test
+    fun `why the search finds a setting that isn't there ends as a note does`() {
+        val catalogue = sources.entries.single { it.key.endsWith("ControlCatalog.kt") }.value
+        val why = Regex("missing(?:: Int)? = R\\.string\\.(\\w+)").findAll(catalogue).map { it.groupValues[1] }.toSet() + "only_band_refused"
+        assertTrue("only $why", why.size > 9)
+        assertEquals("", wronglyEnded(why))
+    }
+
     @Test
     fun `a hint and an empty page speak in whole sentences`() {
         val hints = handedTo("HintRow", "text") { 0 }

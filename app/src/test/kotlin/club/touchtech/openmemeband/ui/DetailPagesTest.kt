@@ -1,6 +1,10 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
+import android.graphics.Bitmap
+import androidx.core.graphics.ColorUtils
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.putWorkoutFields
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -69,6 +73,48 @@ class DetailPagesTest : RealApp() {
         assertExactly("80")
     }
 
+    /** Opens the calories of yesterday, when a workout went from ten to eleven, and more was spent from two to three. */
+    private fun openWorkoutDay() {
+        val yesterday = today.minusDays(1)
+        val start = midnight(yesterday) + 36_000
+        day(yesterday, "active_kcal" to 900)
+        repeat(60) { minute(start + it * 60, "active_kcal" to 5) }
+        repeat(60) { minute(start + 14_400 + it * 60, "active_kcal" to 10) }
+        put("workouts", "start" to start, "end_ts" to start + 3600, "tz" to offset(start), "sport" to 308, "file_subtype" to 8, "duration_s" to 3600, "kcal" to 300)
+        open()
+        go(Route.MetricDetail(Metric.CALORIES, yesterday))
+        assertSees("Treino de força")
+    }
+
+    /** They were painted with the ground of an icon, which on a white card is all but white. */
+    @Test
+    fun `the hours of a workout and its share of the calories can be seen`() {
+        openWorkoutDay()
+        val pale = listOf(ThemeMode.LIGHT, ThemeMode.DARK).flatMap { theme ->
+            app.features.update { it.copy(themeMode = theme) }
+            settle(600)
+            val hours = picture("Calorias por hora")
+            val title = parts().first { words(it) == "Fontes" && inWindow(it) }
+            val dp = title.layoutInfo.density.density
+            val under = title.boundsInRoot.bottom.toInt()
+            listOf(
+                "ten o'clock" to hours.contrast(hours.width * 21 / 48, 0 until hours.height),
+                "the share" to screen().contrast((title.boundsInRoot.left + 6 * dp).toInt(), under until (under + 30 * dp).toInt()),
+            ).filter { it.second < 3 }.map { "$theme: ${it.first} is ${it.second} from its card" }
+        }
+        assertEquals("", pale.joinToString("\n"))
+    }
+
+    /** Some of the hours had another colour, and only a finger on them told why. */
+    @Test
+    fun `the hours of a workout say what they are`() {
+        openWorkoutDay()
+        assertExactly("Horas com treino")
+    }
+
+    /** How far the strongest dot of a column is from the one it begins with, as the eye tells colours apart: 1 is the same, and 3 is what a drawing needs. */
+    private fun Bitmap.contrast(x: Int, rows: IntRange): Double = rows.maxOf { ColorUtils.calculateContrast(getPixel(x, it), getPixel(x, rows.first)) }
+
     /** A bar with nothing to share out was an empty line between the title and the first row. */
     @Test
     fun `a day that has spent nothing yet has no gap where its shares would be`() {
@@ -77,6 +123,7 @@ class DetailPagesTest : RealApp() {
         open()
         go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
         assertSees("Movimento diário")
+        assertGone("Horas com treino")
         val (title, row) = listOf("Fontes", "Movimento diário").map { text -> parts().first { words(it) == text && inWindow(it) } }
         val gap = (row.boundsInRoot.top - title.boundsInRoot.bottom) / title.layoutInfo.density.density
         assertTrue("$gap dp between the title and the first row", gap in 8f..20f)

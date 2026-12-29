@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.OmbField
-import club.touchtech.openmemeband.ui.components.PillStyle
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,10 +33,10 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -46,7 +45,6 @@ import club.touchtech.openmemeband.ui.settings.InnerGroup
 import club.touchtech.openmemeband.ui.settings.InnerSwitch
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.settings.TimePickRow
-import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalTime
 import java.util.UUID
 
@@ -93,7 +91,7 @@ internal fun WristQuestionsScreen() {
                         InnerDivider()
                         TimePickRow(stringResource(R.string.wrist_every_day), DayTime(q.minute / 60, q.minute % 60)) { save(q.copy(minute = it.hour * 60 + it.minute)) }
                     }
-                    PillButton(stringResource(R.string.alarms_delete), { deleting = q.id }, Modifier.inLine(), PillStyle.TEXT, content = Omb.colors.onRoseContainer)
+                    LineButton(stringResource(R.string.alarms_delete), { deleting = q.id }, erases = true)
                 }
             }
         }

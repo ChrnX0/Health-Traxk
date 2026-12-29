@@ -30,14 +30,13 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.Swatch
+import club.touchtech.openmemeband.ui.today.PartName
 import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.trends.StageLook
@@ -172,12 +171,7 @@ private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(vertic
 @Composable
 internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = BothEnds(
     Modifier.saidAsOne(),
-    start = {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (color != null) OnFirstLine(Omb.text.rowTitle) { Swatch(color, line = line) }
-            Text(name, style = Omb.text.rowTitle, color = Omb.colors.text)
-        }
-    },
+    start = { PartName(name, color, line) },
     end = { Text(value, style = noteStyle(), color = Omb.colors.textSecondary) },
 )
 

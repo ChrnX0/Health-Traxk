@@ -352,7 +352,7 @@ class ExportsTest : InTheMorning() {
 
     private fun sheets(): Map<String, List<Map<String, String>>> {
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
-        tap("Exportar CSV")
+        tap("Exportar em CSV")
         return ZipFile(shared("zip")).use { zip ->
             zip.entries().asSequence().associate { e ->
                 val lines = zip.getInputStream(e).bufferedReader().readText().split("\r\n").dropLast(1).map { it.split(",") }

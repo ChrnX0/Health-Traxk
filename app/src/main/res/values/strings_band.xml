@@ -132,7 +132,8 @@
 
     <!-- Tasks: the band's own list of reminders and to-dos -->
     <string name="band_tasks_title">Tasks</string>
-    <string name="band_tasks_none">No tasks on the band yet.</string>
+    <string name="band_tasks_none">No tasks on the band</string>
+    <string name="band_tasks_none_sub">Create one and the band reminds you on its day, at its time.</string>
     <string name="band_tasks_done">Done</string>
     <string name="band_tasks_all_done">All done</string>
     <string name="band_task_new">New task</string>

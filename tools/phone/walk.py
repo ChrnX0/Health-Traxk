@@ -78,9 +78,15 @@ def build(into):
     return into / "walk.apk"
 
 
+def close(phone):
+    """Closes the app and sees that it stays closed: a work that Android was about to run opens it again at once, and only that once."""
+    if phone.sh(f"for i in 1 2 3 4 5 6 7 8 9; do am force-stop {APP}; sleep 0.7; pidof {APP} || break; done").split()[8:]:
+        raise SystemExit("Android goes on opening the app that was closed")
+
+
 def stored(phone, folder):
     """The app's database as it is now, with the app closed."""
-    phone.sh(f"am force-stop {APP}")
+    close(phone)
     database = folder / "health.db"
     phone.adb("pull", f"{HOME}/databases/health.db", database)
     phone.adb("pull", f"{HOME}/databases/health.db-journal", f"{database}-journal")

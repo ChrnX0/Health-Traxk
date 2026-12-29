@@ -132,16 +132,52 @@ class AutomationsTest {
         assertEquals(listOf(Event.ACTED, Event.ENDED), again.events())
     }
 
+    /** The app that Android has just started, [hours] after it closed it, with nothing read yet: its files and the band's nights take a moment. */
+    private fun TestScope.justOpened(hours: Long = 0) =
+        Automations(context, backgroundScope, { trials }, { meetings }, { _, _ -> true }, StandardTestDispatcher(testScheduler), { START + hours * 3_600 }).also { it.start() }
+
     @Test
     fun `what arrives before the rules are read still counts`() = runTest {
         automations(workout)
-        val again = Automations(context, backgroundScope, { trials }, { meetings }, { _, _ -> true }, StandardTestDispatcher(testScheduler), { START })
+        val again = justOpened()
+        assertTrue("no workout goes on", again.lets(call = false, name = "Ana"))
         again.on(Signal.Workout(true))
-        assertTrue("nothing is held while the rules aren't known", again.lets(call = false, name = "Ana"))
-        again.start()
+        assertFalse("one goes on", again.lets(call = false, name = "Ana"))
         runCurrent()
         assertFalse(again.lets(call = false, name = "Ana"))
         assertTrue(again.lets(call = true, name = null))
+        assertEquals(listOf(Event.ACTED), again.events())
+    }
+
+    /** The message for which Android started the app in the night comes before anything else. */
+    @Test
+    fun `what was on when the app was closed holds back the first message too`() = runTest {
+        automations(sleep).on(Signal.Band(asleep = true, worn = true))
+        runCurrent()
+        val again = justOpened(hours = 2)
+        assertFalse("it woke its wearer up", again.lets(call = false, name = "Ana"))
+        runCurrent()
+        assertFalse(again.lets(call = false, name = "Ana"))
+        assertEquals("asking changes nothing of what the rule did", listOf(Event.ACTED), again.events())
+    }
+
+    @Test
+    fun `what can't be on any more holds nothing back`() = runTest {
+        automations(sleep).on(Signal.Band(asleep = true, worn = true))
+        runCurrent()
+        val again = justOpened(hours = 15)
+        assertTrue("nobody sleeps that long", again.lets(call = false, name = "Ana"))
+        runCurrent()
+        assertTrue(again.lets(call = false, name = "Ana"))
+        assertEquals(listOf(Event.ACTED, Event.LOST), again.events())
+    }
+
+    @Test
+    fun `rules that can't be read hold nothing back`() = runTest {
+        automations(sleep).on(Signal.Band(asleep = true, worn = true))
+        runCurrent()
+        context.filesDir.listFiles().orEmpty().filter { it.name.startsWith("automation_") }.forEach { it.writeText("{") }
+        assertTrue(justOpened().lets(call = false, name = "Ana"))
     }
 
     @Test
