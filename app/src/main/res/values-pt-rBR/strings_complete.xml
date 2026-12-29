@@ -41,6 +41,8 @@
     <string name="alerts_emoji_names">Emojis pelo nome</string>
     <string name="alerts_emoji_names_off_sub">A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora.</string>
     <string name="alerts_emoji_names_sub">A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo].</string>
+    <string name="alerts_live_notices">Notificações ao vivo</string>
+    <string name="alerts_live_notices_sub">Entregas, downloads e placares num só cartão, que muda sem vibrar</string>
     <string name="alerts_fav_open_contacts">Abrir contatos</string>
     <string name="alerts_fav_star_hint">Marque um contato como favorito no app Contatos. A pulseira atualiza a lista automaticamente.</string>
     <string name="alerts_fav_switch">Sincronizar contatos favoritos</string>

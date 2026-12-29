@@ -168,8 +168,8 @@ class LiveReadingTest : PhoneNotices() {
     @Test
     fun `a clock of days has the date`() {
         fun clock(at: Long, down: Boolean) = wordsOf(notice { setOngoing(true).setUsesChronometer(true).setChronometerCountDown(down).setWhen(at) })?.extras?.single()
-        assertTrue(clock(at(9, 40, day = 13), down = false)!!, clock(at(9, 40, day = 13), down = false)!!.matches(Regex("desde 13.de.dez.*09:40")))
-        assertTrue(clock(at(8, 0, day = 25), down = true)!!, clock(at(8, 0, day = 25), down = true)!!.matches(Regex("até 25.de.dez.*08:00")))
+        assertTrue(clock(at(9, 40, day = 13), down = false)!!, clock(at(9, 40, day = 13), down = false)!!.matches(Regex("desde dom\\..13.dez.*09:40")))
+        assertTrue(clock(at(8, 0, day = 25), down = true)!!, clock(at(8, 0, day = 25), down = true)!!.matches(Regex("até sex\\..25.dez.*08:00")))
     }
 
     @Test

@@ -13,7 +13,7 @@ import androidx.core.app.NotificationCompat.Metric
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.LiveWords
 import club.touchtech.openmemeband.ui.today.ShortDate
-import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.Instant
@@ -87,12 +87,14 @@ internal class LiveReader(private val context: Context) {
     private fun clock(at: Long, down: Boolean, now: Long): String? =
         if (at > now != down) null else context.getString(if (down) R.string.live_until else R.string.live_since, hour(at, now))
 
-    private fun hour(at: Long, now: Long): String =
-        if (abs(at - now) < DateUtils.DAY_IN_MILLIS) {
-            Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(timeFormat(context, locale))
-        } else {
-            dateTimeText(context, at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
-        }
+    private fun hour(at: Long, now: Long): String {
+        val zone = ZoneId.systemDefault()
+        val time = Instant.ofEpochMilli(at).atZone(zone).format(timeFormat(context, locale))
+        if (abs(at - now) < DateUtils.DAY_IN_MILLIS) return time
+        // A day with its hour, as every page writes it.
+        fun dayOf(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+        return context.getString(R.string.workouts_day_at, context.resources.dayName(dayOf(at), true, dayOf(now), locale), time)
+    }
 
     /** The figures of Android 17, each after its name, which may be a unit: "Ritmo: 5:12 /km", "bpm: 142". */
     private fun figures(n: Notification, now: Long): List<String> {
