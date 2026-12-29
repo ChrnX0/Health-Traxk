@@ -5,14 +5,17 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-/** The band's side of things that outlive one run of the app. Reading a key in `unreadable` fails, writing it works. */
+/**
+ * The band's side of things that outlive one run of the app. Reading a key in `unreadable` fails, writing it works.
+ * `tells` is what it lets a page know of a finger: its touches, its clicks or both.
+ */
 export function newBand(now = Date.UTC(2026, 11, 22, 10, 30)) {
-  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, sent: [], phone: null }
+  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, sent: [], phone: null, tells: ['touch', 'click'] }
 }
 
 /**
  * Starts the page. [band].phone(msg, reply) plays the phone: it gets each message the app sends.
- * Returns the running app: tap(text), text(), advance(ms), receive(msg), back(), stop().
+ * Returns the running app: tap(text), finger(text), text(), advance(ms), receive(msg), back(), stop().
  */
 export function runApp(file, band) {
   const source = readFileSync(file, 'utf8').trim().replace(/^export default /, '').replace(/;$/, '')
@@ -106,7 +109,7 @@ export function runApp(file, band) {
       }
     }
     Object.assign(css, value(node.o.style) || {})
-    return [{ tag: node.tag, css, value: value(node.o.value), src: value(node.o.src), click: node.o.events && node.o.events.click, children: node.children.flatMap(build) }]
+    return [{ tag: node.tag, css, value: value(node.o.value), src: value(node.o.src), on: node.o.events || {}, click: node.o.events && node.o.events.click, children: node.children.flatMap(build) }]
   }
   const tree = () => build(def.template(app))
   const flat = (nodes) => nodes.flatMap((n) => [n, ...flat(n.children)])
@@ -125,6 +128,9 @@ export function runApp(file, band) {
     }
     band.now = end
   }
+  /** The smallest things that answer to a tap and say [label], or show the picture [label].png. */
+  const named = (label) => flat(tree()).filter((n) => n.click && (said(n) === label || flat([n]).some((x) => String(x.src).endsWith(`/${label}.png`))))
+
   if (app.onInit) app.onInit()
   if (app.onShow) app.onShow()
 
@@ -143,6 +149,34 @@ export function runApp(file, band) {
       const hits = flat(tree()).filter((n) => n.click && said(n) === label)
       if (!hits[nth]) throw new Error(`nothing to tap says "${label}" in: ${tree().map(said).join(' ')}`)
       hits[nth].click({})
+    },
+    /**
+     * A finger on what says [label] or shows the picture [label].png: down(), move(x, y), then up() or gone(), which is the band
+     * taking the touch for a gesture of its own. A page that changed under it hears nothing more of it.
+     */
+    finger: (label) => {
+      let from = null
+      let to = null
+      const tell = (kind, event) => {
+        const hit = named(label).at(-1)
+        if (hit && hit.on[event] && band.tells.includes(kind)) hit.on[event]({ touches: [to], changedTouches: [to] })
+      }
+      return {
+        down(x = 100, y = 100) {
+          if (!named(label).length) throw new Error(`nothing to touch shows "${label}" in: ${tree().map(said).join(' ')}`)
+          from = to = { clientX: x, clientY: y }
+          tell('touch', 'touchstart')
+        },
+        move(x, y) {
+          to = { clientX: x, clientY: y }
+          tell('touch', 'touchmove')
+        },
+        up() {
+          tell('touch', 'touchend')
+          if (Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) < 20) tell('click', 'click')
+        },
+        gone: () => tell('touch', 'touchcancel'),
+      }
     },
     back: () => app.onBackPress(),
     stop: () => {
