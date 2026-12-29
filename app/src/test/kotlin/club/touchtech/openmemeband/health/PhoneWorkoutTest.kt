@@ -1400,6 +1400,24 @@ class PhoneWorkoutTest {
         assertEquals(150, store.samples(w.start).size)
     }
 
+    /** The answer from before would end the rules that hold during a workout, in the middle of it, and take its notice out of the shade. */
+    @Test
+    fun `whoever asks as the app opens again hears at once that it goes on`() = runTest {
+        begun()
+        pass(90)
+        process?.cancel()
+        link.isReady = false
+        val hub = HealthHub(context, link, backgroundScope)
+        runCurrent()
+        assertFalse(hub.workout.value.running)
+        hub.phone.takeUp()
+        val heard = mutableListOf<Boolean>()
+        backgroundScope.launch { hub.workout.collect { heard += it.running } }
+        assertTrue("whoever looks", hub.workout.value.running)
+        runCurrent()
+        assertEquals("whoever listens", listOf(true), heard)
+    }
+
     @Test
     fun `outdoors the GPS goes on too`() = runTest {
         begun(OUTDOOR_RUN)
