@@ -6,32 +6,32 @@ import java.io.ByteArrayOutputStream
  * One message of a page, field after field. The app only reads pages, so nothing of its own writes them, and what it reads them with is what the
  * tests are after.
  */
-internal class PretendMessage {
+public class PretendMessage {
     private val out = ByteArrayOutputStream()
 
-    fun uint(field: Int, value: Long) = apply {
+    public fun uint(field: Int, value: Long): PretendMessage = apply {
         number(field.toLong() shl 3)
         number(value)
     }
 
-    fun uint(field: Int, value: Int) = uint(field, value.toLong() and 0xFFFF_FFFF)
+    public fun uint(field: Int, value: Int): PretendMessage = uint(field, value.toLong() and 0xFFFF_FFFF)
 
     /** One that may be below zero. */
-    fun sint(field: Int, value: Int) = uint(field, value shl 1 xor (value shr 31))
+    public fun sint(field: Int, value: Int): PretendMessage = uint(field, value shl 1 xor (value shr 31))
 
-    fun bytes(field: Int, value: ByteArray) = apply {
+    public fun bytes(field: Int, value: ByteArray): PretendMessage = apply {
         number(field.toLong() shl 3 or 2)
         number(value.size.toLong())
         out.write(value)
     }
 
-    fun message(field: Int, value: PretendMessage) = bytes(field, value.toByteArray())
+    public fun message(field: Int, value: PretendMessage): PretendMessage = bytes(field, value.toByteArray())
 
-    fun float(field: Int, value: Float) = whole(field, 5, 4, value.toRawBits().toLong())
+    public fun float(field: Int, value: Float): PretendMessage = whole(field, 5, 4, value.toRawBits().toLong())
 
-    fun double(field: Int, value: Double) = whole(field, 1, 8, value.toRawBits())
+    public fun double(field: Int, value: Double): PretendMessage = whole(field, 1, 8, value.toRawBits())
 
-    fun toByteArray(): ByteArray = out.toByteArray()
+    public fun toByteArray(): ByteArray = out.toByteArray()
 
     private fun whole(field: Int, kind: Int, size: Int, bits: Long) = apply {
         number(field.toLong() shl 3 or kind.toLong())
@@ -49,15 +49,15 @@ internal class PretendMessage {
 }
 
 /**
- * Pages written the way an AirSense 11 writes them, for what the real ones don't show. The tests of both modules have this file: here they read
- * the pages, and in the app a pretend machine hands them over.
+ * Pages written the way an AirSense 11 writes them, for what the real ones don't show. The tests of this module read them, and in those of the
+ * app a pretend machine hands them over.
  */
-internal object PretendPages {
+public object PretendPages {
     /**
      * [values] packed as the machine packs them, in steps of [coefficient] times ten to the [exponent]: a head of six numbers, and then the
      * same as [headless].
      */
-    fun packed(values: List<Int>, rice: Int = 8, coefficient: Int = 2, exponent: Int = -1): ByteArray {
+    public fun packed(values: List<Int>, rice: Int = 8, coefficient: Int = 2, exponent: Int = -1): ByteArray {
         val numbers = listOf(coefficient, exponent, 0, 250, rice, 1).flatMap { number ->
             val shown = number shl 1 xor (number shr 31)
             if (shown < 0x80) listOf(shown) else listOf(shown and 0x7F or 0x80, shown shr 7)
@@ -67,7 +67,7 @@ internal object PretendPages {
     }
 
     /** The first two of [values] whole, then how far each one is from where the two before it point to, in codes of [rice]. */
-    fun headless(values: List<Int>, rice: Int): ByteArray {
+    public fun headless(values: List<Int>, rice: Int): ByteArray {
         val low = Integer.numberOfTrailingZeros(rice)
         val bits = ArrayList<Int>()
         for (n in 2 until values.size) {
@@ -83,11 +83,11 @@ internal object PretendPages {
     }
 
     /** One stretch of a signal, from [start] to [end], Unix milliseconds. */
-    fun stretch(field: Int, interval: Int, start: Long, end: Long, packed: ByteArray): ByteArray = PretendMessage()
+    public fun stretch(field: Int, interval: Int, start: Long, end: Long, packed: ByteArray): ByteArray = PretendMessage()
         .message(field, PretendMessage().uint(1, 1).message(2, PretendMessage().uint(1, interval).uint(2, start).uint(3, end).bytes(4, packed)))
         .toByteArray()
 
-    fun stretch(signal: AirSenseSignal, start: Long, values: List<Int>): ByteArray {
+    public fun stretch(signal: AirSenseSignal, start: Long, values: List<Int>): ByteArray {
         // Written again on purpose. With the app's own ones a wrong number there would pass.
         val (field, interval) = when (signal) {
             AirSenseSignal.FLOW -> 18 to 160
@@ -99,7 +99,7 @@ internal object PretendPages {
     }
 
     /** Events as the machine keeps them: what it was, when it ended and for how long, both in milliseconds. */
-    fun events(vararg events: Triple<Int, Long, Int>): ByteArray {
+    public fun events(vararg events: Triple<Int, Long, Int>): ByteArray {
         val all = PretendMessage()
         for ((type, end, millis) in events) all.message(1, PretendMessage().uint(1, type).uint(2, end).uint(3, end).uint(4, millis))
         return PretendMessage().message(4, PretendMessage().message(1, all)).toByteArray()
@@ -114,7 +114,7 @@ internal object PretendPages {
      * A day as the machine adds it up, from the noon [noon] on, Unix milliseconds, with the mask on in each of [sessions] (when, and for how
      * many minutes). None of the numbers is anybody's: they are those of the tests of hms-cpapdash-parser. [more] goes at the end of it.
      */
-    fun day(
+    public fun day(
         noon: Long,
         sessions: List<Pair<Long, Int>>,
         minutes: Int = sessions.sumOf { it.second },
@@ -146,7 +146,7 @@ internal object PretendPages {
      * One change of the settings, as the machine keeps it: when, the mode that it was in from then on, and what each mode ([profiles]) and
      * each of the other settings ([features]) were, by their numbers.
      */
-    fun settings(applied: Long, active: Int, profiles: Map<Int, List<Pair<Int, Int>>>, features: Map<Int, List<Pair<Int, Int>>> = emptyMap()): ByteArray {
+    public fun settings(applied: Long, active: Int, profiles: Map<Int, List<Pair<Int, Int>>>, features: Map<Int, List<Pair<Int, Int>>> = emptyMap()): ByteArray {
         fun numbers(of: List<Pair<Int, Int>>) = PretendMessage().apply { for ((field, value) in of) uint(field, value) }
         fun all(of: Map<Int, List<Pair<Int, Int>>>) = PretendMessage().apply { for ((field, set) in of) message(field, numbers(set)) }
         val change = PretendMessage()
@@ -158,10 +158,10 @@ internal object PretendPages {
     }
 
     /** AutoSet between 7 and 15 cmH₂O, from 5 on, by the numbers of its fields. */
-    val AUTOSET = 1 to listOf(1 to 2, 2 to 500, 3 to 700, 4 to 1500)
+    public val AUTOSET: Pair<Int, List<Pair<Int, Int>>> = 1 to listOf(1 to 2, 2 to 500, 3 to 700, 4 to 1500)
 
     /** What the machine wrote once a minute from [start] on, each signal by its number, with how far apart its codes grow and its counts. */
-    fun minutes(start: Long, vararg signals: Triple<Int, Int, List<Int>>, every: Int? = 1): ByteArray {
+    public fun minutes(start: Long, vararg signals: Triple<Int, Int, List<Int>>, every: Int? = 1): ByteArray {
         val block = PretendMessage()
         for ((field, rice, counts) in signals) block.message(field, PretendMessage().uint(1, 1).uint(2, start).bytes(3, headless(counts, rice)))
         every?.let { block.uint(15, it) }
@@ -169,7 +169,7 @@ internal object PretendPages {
     }
 
     /** What happened to the machine itself: its code and when, with as many wrappers around each as [deep]. */
-    fun status(vararg moments: Pair<Int, Long>, deep: Int = 2): ByteArray {
+    public fun status(vararg moments: Pair<Int, Long>, deep: Int = 2): ByteArray {
         var all = PretendMessage()
         for ((code, at) in moments) all.message(1, PretendMessage().uint(1, code).uint(2, at).uint(3, at))
         repeat(deep - 1) { all = PretendMessage().message(1, all) }

@@ -16,8 +16,6 @@ import android.os.SystemClock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import java.io.File
 import java.io.IOException
-import java.util.Collections
-import java.util.WeakHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,19 +40,34 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
     @Volatile var waits = aside.isDirectory && waiting().isNotEmpty()
         private set
 
-    private val seen = Collections.newSetFromMap(WeakHashMap<SQLiteDatabase, Boolean>())
+    /** The one that the app has open. Whoever still reads another one reads a file that isn't in its place any more. */
+    private var inUse: SQLiteDatabase? = null
+    private var opening = false
+
+    /** The only way to the history: who comes while its file is put aside would open the damaged one, and write to what nobody reads again. */
+    @Synchronized
+    fun opened(open: () -> SQLiteDatabase): SQLiteDatabase {
+        opening = true
+        return try {
+            open().also { inUse = it }
+        } finally {
+            opening = false
+        }
+    }
 
     /** SQLite calls this in the middle of whatever was going on, maybe for several readers at once. The first of them puts the file aside. */
     @Synchronized
     override fun onCorruption(db: SQLiteDatabase) {
         runCatching { db.close() }
         foundAt = SystemClock.elapsedRealtime()
-        if (!seen.add(db)) return
+        if (!opening && db !== inUse) return
+        inUse = null
         LogBook.w("The history is damaged; put aside (${file.length()} bytes)")
         val folder = File(aside, "${(aside.list().orEmpty().mapNotNull { it.substringAfter(READ).toIntOrNull() }.maxOrNull() ?: 0) + 1}")
         folder.mkdirs()
         runCatching { File(folder, PLAN).writeText(prefs.getString(PLAN, null)!!) }
-        lacking = true
+        // The app may not live to the next line.
+        prefs.edit().putBoolean(LACKING, true).commit()
         // The file last: an app closed in between finds it in its place, damaged as before, and starts over.
         for (part in listOf("-wal", "-journal", "")) File(file.path + part).takeIf { it.isFile }?.renameTo(File(folder, file.name + part))
         File(file.path + "-shm").delete()
@@ -149,8 +162,10 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         }
     }
 
-    /** For another try after too many: something may be different now. */
-    fun tryAgain() = prefs.edit().remove(TRIES).apply()
+    /** For another try after too many: something may be different now. The app starts over for it, so it is written at once. */
+    fun tryAgain() {
+        prefs.edit().remove(TRIES).commit()
+    }
 
     /** A file that was read is kept for a while, for a better reader than this one. It goes at once with the records that the user erases. */
     fun forget(olderThan: Long = Long.MAX_VALUE) {

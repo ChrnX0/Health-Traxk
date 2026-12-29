@@ -1,12 +1,12 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    // Pretend devices that the app's tests use too (src/testFixtures). Nothing of them goes into the app.
+    `java-test-fixtures`
 }
 
 kotlin {
     jvmToolchain(17)
     explicitApi()
-    // What the tests of the app make up too.
-    sourceSets.test { kotlin.srcDir("src/pretend/kotlin") }
 }
 
 dependencies {

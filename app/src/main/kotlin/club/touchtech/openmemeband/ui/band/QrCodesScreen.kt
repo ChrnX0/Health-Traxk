@@ -99,7 +99,8 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
     val found by vm.found.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
     val apps by files.apps.collectAsStateWithLifecycle()
-    val bundled by files.bundledQr.collectAsStateWithLifecycle()
+    val carried by files.bundled.collectAsStateWithLifecycle()
+    val bundled = carried[OurApp.QR_CODES]
     val job by files.job.collectAsStateWithLifecycle()
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()

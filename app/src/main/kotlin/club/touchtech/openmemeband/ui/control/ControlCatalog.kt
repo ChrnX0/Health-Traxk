@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.tv.TvFeature
 import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.bandsettings.otherCities
@@ -479,6 +480,8 @@ internal object ControlCatalog {
         // The band's own remote: there is nothing to turn on, only Android's leave to see to.
         ControlItem("camera_button", R.string.camera_button_title, ControlGroup.CARRIES, R.drawable.ic_image, R.string.control_words_camera_button, page(SettingsPage.CAMERA_BUTTON),
             proof = CameraButton.PROOF, value = { stringResource(R.string.camera_button_sub) }),
+        ControlItem("tv", R.string.tv_title, ControlGroup.CARRIES, R.drawable.ic_tv, R.string.control_words_tv, Opens.Screen(Route.TvRemote),
+            proof = TvFeature.PROOF, value = { stringResource(R.string.tv_sub) }),
         phoneValue("calendar", R.string.alerts_calendar, ControlGroup.CARRIES, R.drawable.ic_calendar_today, R.string.control_words_calendar, PhoneSettings.CALENDAR, Route.Alerts, blocked = without(Access.CALENDAR) { it.calendarOn }),
         ControlItem(
             "favourites", R.string.alerts_favourites, ControlGroup.CARRIES, R.drawable.ic_contacts, R.string.control_words_favourites, Opens.Screen(Route.FavouriteContacts), listed = false,

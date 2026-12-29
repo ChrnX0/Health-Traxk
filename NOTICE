@@ -69,6 +69,8 @@ hass-resmed-airsense (messages of the   MIT                 hass-resmed-airsense
   AirSense 11)
 airbreak-plus (the logs, events and     MIT                 airbreak-plus-MIT.txt
   settings that the AirSense 11 keeps)
+androidtvremote2 (messages and pairing  Apache-2.0          material-symbols-Apache-2.0.txt
+  of TVs with Google TV)                                      (same licence text)
 You Snooze You Win, PhysioNet/CinC      ODC-By-1.0          physionet-challenge-2018-ODC-By-1.0.txt
   Challenge 2018 (its nights trained
   what looks for pauses in breathing)

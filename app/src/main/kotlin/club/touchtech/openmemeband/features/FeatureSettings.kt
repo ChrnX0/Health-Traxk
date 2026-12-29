@@ -8,7 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import club.touchtech.openmemeband.data.keptSettings
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
@@ -105,7 +105,7 @@ data class FeatureState(
     val globalRules: GlobalRules get() = GlobalRules(quietHours, followPhoneDnd, skipWhenScreenOn)
 }
 
-internal val Context.featureStore: DataStore<Preferences> by preferencesDataStore(name = "features")
+internal val Context.featureStore: DataStore<Preferences> by keptSettings("features")
 
 class FeatureSettings(private val context: Context) {
 

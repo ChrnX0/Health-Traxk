@@ -97,8 +97,6 @@ android {
         }
         // The app's name on the phone.
         getByName("published") { res.directories.add("src/debug/res") }
-        // What the tests of :protocol make up too.
-        getByName("test") { kotlin.directories.add("../protocol/src/pretend/kotlin") }
     }
 
     testOptions {
@@ -197,6 +195,7 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":protocol")))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

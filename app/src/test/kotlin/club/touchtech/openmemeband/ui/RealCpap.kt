@@ -26,7 +26,6 @@ import org.junit.After
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.robolectric.Shadows.shadowOf
 
 /** The real app, a myAir account that nobody has and an AirSense 11 that doesn't exist, each with nights of its own, all made up. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -136,12 +135,6 @@ abstract class RealCpap : RealRecordings() {
     protected fun assertOnSheet(text: String) {
         val there = await { inFront().any { text in words(it) } }
         assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
-    }
-
-    /** Android's windows that opened before this don't count. */
-    protected fun forgetWhatWasOpened() {
-        generateSequence { shadowOf(activity).nextStartedActivity }.count()
-        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
     }
 
     /** No sheet is over the page any more. */

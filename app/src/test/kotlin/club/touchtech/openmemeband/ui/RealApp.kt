@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -59,6 +61,7 @@ import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.WholeApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
@@ -87,7 +90,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -99,6 +101,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -116,6 +119,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /**
  * Puts over [window] what a phone does, in dp: its [bars], its [camera], and its [keyboard], which comes from the bottom. Robolectric has
@@ -142,7 +147,7 @@ internal fun cover(window: View, bars: Insets, camera: Insets = Insets.NONE, key
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [35], application = OpenMemeBandApp::class)
+@Config(sdk = [35], application = WholeApp::class)
 abstract class RealApp {
     private lateinit var controller: ActivityController<MainActivity>
     protected lateinit var activity: MainActivity
@@ -210,17 +215,6 @@ abstract class RealApp {
         meanwhile()
         controller.start().postCreate(null).resume().visible().topActivityResumed(true)
         settle(1200)
-    }
-
-    /**
-     * On a phone Android starts it before the app. Here nobody does, and whoever asks for it would stop on the spot. What is put off
-     * for later stays in its list: it is one per process, and would run with the first test's app.
-     */
-    @Before
-    fun startWorkManager() {
-        if (!WorkManager.isInitialized()) {
-            WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
-        }
     }
 
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
@@ -962,6 +956,29 @@ abstract class RealApp {
     /** What the field under [label] holds, in the window that a finger reaches: a page behind a sheet may have a field of the same name. */
     protected fun typed(label: String): String =
         find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
+
+    /** The person answers Android's question about a permission, [after] this many milliseconds. After a no for good Android answers by itself, at once. */
+    protected fun answer(yes: Boolean, after: Long = 2_000) {
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
+        if (yes) shadowOf(app).grantPermissions(*asked.requestedPermissions)
+        val said = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions).putExtra(
+            "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS",
+            IntArray(asked.requestedPermissions.size) { if (yes) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED },
+        )
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            Activity::class.java, activity, "dispatchRequestPermissionsResult",
+            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, said),
+        )
+        settle(600)
+    }
+
+    /** Android's windows that opened before this don't count. */
+    protected fun forgetWhatWasOpened() {
+        generateSequence { shadowOf(activity).nextStartedActivity }.count()
+        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
+    }
 
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
