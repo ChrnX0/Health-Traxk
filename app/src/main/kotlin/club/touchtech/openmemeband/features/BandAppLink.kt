@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.QuickApps
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -56,6 +57,13 @@ class BandAppLink(
 
     /** The apps that were told we're here since the band connected. */
     private val announced = ConcurrentHashMap.newKeySet<String>()
+
+    /** What the handlers have yet to hear: one thing at a time and in the band's order, away from the thread that listens to it. */
+    private val heard = Channel<() -> Unit>(Channel.UNLIMITED)
+
+    init {
+        scope.launch { for (tell in heard) runCatching(tell).onFailure { LogBook.w("Band app handler failed", it) } }
+    }
 
     fun register(packageName: String, handler: Handler) {
         handlers[packageName] = handler
@@ -119,7 +127,7 @@ class BandAppLink(
         event.fingerprint?.let { fingerprints[event.packageName] = it }
         known.putIfAbsent(event.packageName, BandApp(event.packageName, event.packageName, null, true, event.fingerprint))
         connection.send(QuickApps.phoneAppStatus(event.packageName, event.fingerprint, QuickApps.STATUS_CONNECTED), "band app phone status")
-        handlers[event.packageName]?.let { h -> scope.launch { runCatching { h.onConnected() }.onFailure { LogBook.w("Band app handler failed", it) } } }
+        handlers[event.packageName]?.let { h -> heard.trySend { h.onConnected() } }
     }
 
     private fun onMessage(event: Incoming.AppMessage) {
@@ -129,7 +137,7 @@ class BandAppLink(
             send(event.packageName, WELCOME)
         }
         handlers[event.packageName]?.let { h ->
-            scope.launch { runCatching { h.onMessage(event.payload) }.onFailure { LogBook.w("Band app handler failed", it) } }
+            heard.trySend { h.onMessage(event.payload) }
             return
         }
         LogBook.i("Message from another band app, ${event.payload.size} bytes")
