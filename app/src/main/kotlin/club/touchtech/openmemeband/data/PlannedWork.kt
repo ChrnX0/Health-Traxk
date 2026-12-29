@@ -16,8 +16,6 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withContext
 
 /**
@@ -27,7 +25,7 @@ import kotlinx.coroutines.withContext
  */
 // It tidies up after itself only as the app starts, and has no public way to be asked for that.
 @SuppressLint("RestrictedApi", "VisibleForTests")
-internal class PlannedWork(private val pause: Duration = 500.milliseconds, works: () -> WorkManager) : Unsaved.Keeper {
+internal class PlannedWork(works: () -> WorkManager) : Unsaved.Keeper {
     private val works by lazy { (works() as WorkManagerImpl).also(::watch) }
 
     /** Something isn't written down as it is: a work that ended still counts as running, or one that waits has nobody to call it. */
@@ -40,6 +38,9 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
     /** The last word on each name, until it is written down. */
     private val asks = ConcurrentHashMap<String, Asked>()
 
+    /** Works that failed without having begun, and whether they still wait to be put back in line. */
+    private val unbegun = ConcurrentHashMap<String, Boolean>()
+
     /** WorkManager gives it one thing after the other. */
     private val bookkeeper = Executors.newSingleThreadExecutor { Thread(it, "planned work") }
 
@@ -47,8 +48,6 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
         .setInitializationExceptionHandler(::leftUntidy)
         .setTaskExecutor { task ->
             bookkeeper.execute {
-                // A work whose beginning can't be written is begun again at once, without end.
-                if (untidy) Thread.sleep(pause.inWholeMilliseconds)
                 try {
                     task.run()
                 } catch (e: SQLiteException) {
@@ -66,9 +65,8 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
         Unsaved.owes(this)
     }
 
-    /** A beginning or an end that can't be written often gives no error: WorkManager only says that the work has to come again. */
+    /** A beginning or an end that can't be written often gives no error: WorkManager only says that the work has to come again, or that it failed. */
     private fun watch(works: WorkManagerImpl) = works.processor.addExecutionListener { work, again ->
-        if (!again) return@addExecutionListener
         val found = works.getWorkInfoById(UUID.fromString(work.workSpecId))
         found.addListener({
             val info = try {
@@ -76,12 +74,14 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
             } catch (e: ExecutionException) {
                 return@addListener leftUntidy(e.cause)
             }
-            val overdue = when (info?.state) {
-                WorkInfo.State.RUNNING -> true
-                WorkInfo.State.ENQUEUED -> info.nextScheduleTimeMillis <= System.currentTimeMillis()
+            val left = when (info?.state) {
+                WorkInfo.State.RUNNING -> again
+                WorkInfo.State.ENQUEUED -> again && info.nextScheduleTimeMillis <= System.currentTimeMillis()
+                // There was no room for its beginning, but a moment later for this. One more chance: a work that can't be made at all fails so too.
+                WorkInfo.State.FAILED -> info.runAttemptCount == 0 && unbegun.putIfAbsent(work.workSpecId, true) == null
                 else -> false
             }
-            if (overdue && !works.processor.isEnqueued(work.workSpecId)) leftUntidy(null)
+            if (left && !works.processor.isEnqueued(work.workSpecId)) leftUntidy(null)
         }, Runnable::run)
     }
 
@@ -121,6 +121,10 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
                 if (works.processor.hasWork()) return@withContext
                 // Said first: should the app end in the middle of it, its next start goes on with it. And without room nothing is called off.
                 works.preferenceUtils.setNeedsReschedule(true)
+                for ((id, waits) in unbegun) if (waits) {
+                    works.workDatabase.workSpecDao().setState(WorkInfo.State.ENQUEUED, id)
+                    unbegun[id] = false
+                }
                 ForceStopRunnable(works.applicationContext, works).forceStopRunnable()
                 untidy = false
             }

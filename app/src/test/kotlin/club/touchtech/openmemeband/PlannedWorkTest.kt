@@ -36,7 +36,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -99,7 +98,7 @@ class PlannedWorkTest {
     }
 
     /** With files of its own, as all tests of a run share the other. It really runs what is planned. */
-    private val plans: PlannedWork = PlannedWork(pause = 20.milliseconds) { own }
+    private val plans: PlannedWork = PlannedWork { own }
     private val own: WorkManagerImpl by lazy {
         // It runs nothing in a process that isn't the app's.
         app.applicationInfo.processName = Application.getProcessName()
@@ -123,6 +122,11 @@ class PlannedWorkTest {
         companion object {
             var during: (Set<String>) -> Unit = {}
         }
+    }
+
+    /** WorkManager can't make one: it knows of no third thing. */
+    class Unmade(context: Context, parameters: WorkerParameters, @Suppress("unused") third: Int) : Worker(context, parameters) {
+        override fun doWork() = Result.success()
     }
 
     private fun await(what: String, done: () -> Boolean) {
@@ -239,6 +243,71 @@ class PlannedWorkTest {
         assertEquals(2 to false, calls() to owes())
     }
 
+    /** WorkManager plans the next round of both after the end of the first, and then calls off the job of the second. */
+    @Test
+    fun `two works that end at the same moment both come again`() {
+        val rounds = AtomicInteger()
+        val end = CountDownLatch(1)
+        Round.during = {
+            rounds.incrementAndGet()
+            end.await()
+        }
+        for (name in listOf("one", "other")) plans.ask(name) {
+            enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<Round>(15, TimeUnit.MINUTES).build())
+        }
+        await("both") { rounds.get() == 2 }
+        val steps = own.workTaskExecutor.serialTaskExecutor
+        val waiting = steps.javaClass.getDeclaredField("mTasks").apply { isAccessible = true }.get(steps) as Collection<*>
+        val hold = CountDownLatch(1)
+        steps.execute { hold.await() }
+        end.countDown()
+        await("the end of both waits to be written down") { waiting.size == 2 }
+        hold.countDown()
+        awaitTheEnd()
+        assertEquals(2, calls())
+    }
+
+    @Test
+    fun `a work of every quarter of an hour that fails with an error comes again the next time`() {
+        val rounds = AtomicInteger()
+        Round.during = {
+            rounds.incrementAndGet()
+            throw SQLiteFullException("database or disk is full")
+        }
+        askForRounds()
+        await("a round") { rounds.get() == 1 }
+        awaitTheEnd()
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), states("round"))
+        await("planned again") { calls() == 1 }
+        assertFalse(owes())
+    }
+
+    /** What was missing as it began is there a moment later, as WorkManager writes down that it failed. */
+    @Test
+    fun `a work whose beginning alone found no room isn't given up`() {
+        val rounds = AtomicInteger()
+        Round.during = { rounds.incrementAndGet() }
+        FullPlans(own).fill("WorkSpec" to "UPDATE OF run_attempt_count")
+        plans.ask("now") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Round>().build()) }.result.get()
+        await("an end") { ShadowLog.getLogs().any { it.tag == "WM-WorkerWrapper" } }
+        awaitTheEnd()
+        assertEquals(0, rounds.get())
+        FullPlans(own).makeRoom()
+        tryAgain()
+        await("the work: ${states("now")}") { rounds.get() == 1 && states("now") == listOf(WorkInfo.State.SUCCEEDED) }
+    }
+
+    @Test
+    fun `a work that can't be made at all gets one more chance and no more`() {
+        fun tries() = ShadowLog.getLogs().count { "Could not create Worker" in it.msg }
+        plans.ask("unmade") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<Unmade>().build()) }.result.get()
+        await("a try") { tries() == 1 && owes() }
+        tryAgain()
+        await("one more") { tries() == 2 }
+        awaitTheEnd()
+        assertEquals(listOf(WorkInfo.State.FAILED) to false, states("unmade") to owes())
+    }
+
     @Test
     fun `a work that can't be looked at counts as left behind`() {
         plans.ask("later") { enqueueUniqueWork(it, ExistingWorkPolicy.KEEP, inADay()) }.result.get()
@@ -261,12 +330,12 @@ class PlannedWorkTest {
         // WorkManager goes by the time of day, and Android's handler by the time since the phone was turned on.
         Thread.sleep(1_100)
         shadowOf(Looper.getMainLooper()).idleFor(1_100, TimeUnit.MILLISECONDS)
-        await("Android's call given up") { calls() == 0 }
         fun begun() = ShadowLog.getLogs().count { it.tag == "WM-WorkerWrapper" }
+        await("a try") { begun() > 0 }
         val before = begun()
         val end = System.nanoTime() + 1_000_000_000
         await("a second") { System.nanoTime() > end }
-        assertTrue("begun ${begun() - before} times in a second", begun() - before in 1..20)
+        assertEquals("tries in the next second", 0, begun() - before)
         assertEquals(listOf(WorkInfo.State.ENQUEUED) to 0, states("soon") to rounds.get())
         FullPlans(own).makeRoom()
         tryAgain()
