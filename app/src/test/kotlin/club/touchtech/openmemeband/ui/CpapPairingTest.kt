@@ -406,7 +406,8 @@ class CpapPairingTest : RealCpap() {
         tap("Procurar")
         assertCodeAsked()
         type("Código", "407")
-        assertFalse("the code is in what Android keeps of the screen", "407" in savedState())
+        // As a word of its own: the ids and addresses that Android keeps beside it are random, and now and then have "407" inside.
+        assertFalse("the code is in what Android keeps of the screen", Regex("(?<![0-9A-Za-z])407(?![0-9A-Za-z])").containsMatchIn(savedState()))
         rotate()
         assertCodeAsked()
         assertEquals("407", held("Código"))
