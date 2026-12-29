@@ -142,7 +142,10 @@ def closings(phone, out):
     (out / "log.txt").write_text(phone.adb("logcat", "-b", "main,system,crash,events", "-d"), encoding="utf-8")
     crashes = re.split(r"(?m)^(?=.*FATAL EXCEPTION)", phone.adb("logcat", "-b", "crash", "-d"))[1:]
     found = [crash for crash in crashes if f"Process: {APP}" in crash]
-    return found + [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if "am_anr" in line and APP in line]
+    events = [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if APP in line]
+    # Where something else than Java's code ended the app there is no exception, only Android's line about it.
+    ended = [line for line in events if "am_crash" in line]
+    return found + (ended if len(ended) > len(found) else []) + [line for line in events if "am_anr" in line]
 
 
 def readable(crash, mapping):
@@ -281,7 +284,7 @@ def full(phone, out, seconds):
         "Hoje doesn't say that there is no room": told,
         "Hoje still says it with room again": gone,
         **{f"what was changed by {way} wasn't written afterwards": file in written for way, file in CHOICES.items()},
-    }.items() if not right] + [line for line in said if line.startswith("NOT PRESSED")]
+    }.items() if not right] + [line for line in said if line.startswith(("NOT PRESSED", "CLOSED"))]
 
 
 def hand(phone, does, out, **asked):
@@ -402,7 +405,7 @@ def walked(phone, given, look):
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
-    unseen = [line for line in said if line.startswith("NOT SEEN")]
+    unseen = [line for line in said if line.startswith(("NOT SEEN", "CLOSED"))]
     return end and after >= before and not forgot and not elsewhere and not broke and not lost and not stuck and not wrong and not stood and not unseen
 
 
