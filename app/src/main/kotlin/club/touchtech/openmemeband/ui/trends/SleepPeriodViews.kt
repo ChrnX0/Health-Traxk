@@ -188,12 +188,9 @@ internal fun LazyListScope.sleepPeriod(
                 }
             }
             val naps: @Composable (Modifier) -> Unit = { m ->
-                StatCard(
-                    R.drawable.ic_bedtime,
-                    stringResource(R.string.sleep_naps),
-                    counted(R.plurals.sleep_naps_count, totalNaps, hm(totalNapMin)),
-                    m,
-                )
+                StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_naps), hm(totalNapMin), m) {
+                    Text(counted(R.plurals.sleep_naps_count, totalNaps), style = Omb.text.meta, color = Omb.colors.textSecondary)
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {

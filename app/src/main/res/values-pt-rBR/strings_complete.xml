@@ -833,8 +833,8 @@
     <string name="sleep_bpm">%1$d\u00A0bpm</string>
     <string name="sleep_hrv_value">%1$d\u00A0ms</string>
     <plurals name="sleep_naps_count">
-        <item quantity="one">%1$d cochilo\u00A0· %2$s</item>
-        <item quantity="other">%1$d cochilos\u00A0· %2$s</item>
+        <item quantity="one">%1$d\u00A0cochilo</item>
+        <item quantity="other">%1$d\u00A0cochilos</item>
     </plurals>
     <string name="sleep_no_beats_sub">A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
