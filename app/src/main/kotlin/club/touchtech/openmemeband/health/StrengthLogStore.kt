@@ -33,6 +33,7 @@ internal object StrengthLogStore {
                 )
             },
             starts = o.optJSONArray("starts")?.let { all -> List(all.length()) { all.getLong(it) } }.orEmpty(),
+            doneAt = if (o.has("doneAt")) o.getLong("doneAt") else null,
         )
     }
 
@@ -100,6 +101,7 @@ internal object StrengthLogStore {
         }
         val entry = JSONObject().put("id", session.id).put("start", session.start).put("note", session.note).put("exercises", JSONArray(exercises))
         if (session.starts.isNotEmpty()) entry.put("starts", JSONArray(session.starts))
+        entry.putOpt("doneAt", session.doneAt)
         put("sessions", JSONArray(others(session) + entry))
     }
 
