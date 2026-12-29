@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.data.BandFiles
 import club.touchtech.openmemeband.data.BandOccurrence
 import club.touchtech.openmemeband.data.BandSleep
+import club.touchtech.openmemeband.data.BandWorkout
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -18,6 +19,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.zip.CRC32
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -64,8 +66,8 @@ class ActivitySyncerTest {
     fun close() = store.close()
 
     /** A file of a kind we have no parser for: enough to be stored and acknowledged. */
-    private fun file(timestamp: Long): ActivityFile {
-        val body = ActivityFileId(timestamp, 0, version = 1, type = 0, subtype = 20, detailType = 0).toBytes() + byteArrayOf(0, 1, 2, 3)
+    private fun file(timestamp: Long, subtype: Int = 20): ActivityFile {
+        val body = ActivityFileId(timestamp, 0, version = 1, type = 0, subtype = subtype, detailType = 0).toBytes() + byteArrayOf(0, 1, 2, 3)
         val crc = CRC32().apply { update(body) }.value
         return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
     }
@@ -233,6 +235,50 @@ class ActivitySyncerTest {
         assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
     }
 
+    /** No more than [pages] of the database's pages can be added from here on, as on a phone that is full; null for as many as it wants. */
+    private fun room(pages: Int?) = store.tx { db ->
+        val now = db.rawQuery("PRAGMA page_count", null).use { it.moveToFirst(); it.getLong(0) }
+        db.rawQuery("PRAGMA max_page_count = ${pages?.let { now + it } ?: 1_000_000_000}", null).use { it.moveToFirst() }
+    }
+
+    @Test
+    fun `what the phone had no room for is read at the next sync, though the band doesn't have it any more`() = runTest {
+        val run = BandWorkout(sport = 1, 1_795_212_600L, 1_795_213_800L, List(1_200) { 120 + it % 30 }, kcal = 150)
+        earlier = BandFiles.workout(run)
+        start()
+        // There was room for both files, which the band is told, and none for the thousand readings in the second one.
+        link.onSend = { sent ->
+            if (link.count("8/5") == earlier.size) room(0)
+            answer(sent)
+        }
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals("the band wasn't told", earlier.size, link.count("8/5"))
+        assertEquals("it was read, so the phone wasn't full", 0, store.samples(run.start).size)
+        assertTrue("the user is told that all came", syncer.status.value.interrupted)
+        room(null)
+        link.onSend = ::answer
+        earlier = emptyList()
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals(1_200, store.samples(run.start).size)
+        assertFalse(syncer.status.value.interrupted)
+    }
+
+    @Test
+    fun `a file that an earlier version gave up for want of room is read after all`() = runTest {
+        val given = BandFiles.sleep(listOf(BandSleep(1_795_212_600L, listOf(1 to 20, 2 to 30))))
+        store.putRaw(given)
+        store.markParsed(given.id, ok = false, note = "SQLiteFullException: database or disk is full (code 13 SQLITE_FULL)")
+        val unknown = file(1_795_300_000L)
+        store.putRaw(unknown)
+        store.markParsed(unknown.id, ok = false, note = "no parser")
+        start()
+        runCurrent()
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+        assertEquals("the one that can't be read isn't tried at every sync", 0, store.pendingRawFiles().count())
+    }
+
     @Test
     fun `files saved before an interruption are read at the next start, though one of them is damaged`() = runTest {
         val night = 1_795_212_600L
@@ -242,7 +288,12 @@ class ActivitySyncerTest {
         start()
         assertEquals(listOf(night), store.sleeps(0, Long.MAX_VALUE).map { it.start })
         assertEquals("the screens hear of it", before + 1, store.changes.value)
+        val called = mutableListOf<Long>()
+        backgroundScope.launch { syncer.completedWithData.collect { called += it } }
+        runCurrent()
         assertTrue("and the band is still asked", syncer.sync(background = false))
+        runCurrent()
+        assertEquals("who waits for new data, Health Connect among them, is called to it by a sync that brings nothing itself", 1, called.size)
     }
 
     @Test
@@ -351,6 +402,102 @@ class ActivitySyncerTest {
         assertEquals(1, acked(extra))
         assertEquals("1 of 1 files", syncer.status.value.lastResult)
         assertFalse(syncer.status.value.interrupted)
+    }
+
+    /** A Band 10 does it with a night, once its wearer is up. */
+    @Test
+    fun `a file that the band hands over by itself is taken in at once`() = runTest {
+        val night = allDaySleep(1_795_212_600L, 1_795_212_600L)
+        store.bandNumber("another one")
+        start()
+        val said = announcements()
+        val before = store.changes.value
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(night))
+        runCurrent()
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+        assertNotNull("kept as of another band", store.receivedAt(night.id, store.bandNumber(link.address)))
+        assertEquals("all it is told is that the app has it", listOf("8/5"), link.commands)
+        assertEquals(1, acked(night))
+        assertEquals("the pages don't hear of it", before + 1, store.changes.value)
+        assertEquals("nor does what goes by the night", 1, said.size)
+
+        // Some wait until a pass had nothing more of that night, and look again only when they hear of one.
+        syncer.sync(background = true)
+        runCurrent()
+        assertEquals("the pass after it isn't told of", 2, said.size)
+        syncer.sync(background = true)
+        runCurrent()
+        assertEquals("nothing came since", 2, said.size)
+    }
+
+    @Test
+    fun `a file handed over while the app waits for a list is kept, and the pass goes on`() = runTest {
+        val night = allDaySleep(1_795_212_600L, 1_795_212_600L)
+        earlier = listOf(file(1_000))
+        start()
+        val said = announcements()
+        link.onSend = { sent ->
+            val slow = FakeBandLink.commandOf(sent) == "8/2"
+            if (slow) link.activity.tryEmit(BandEvent.ActivityFileReceived(night))
+            backgroundScope.launch {
+                if (slow) delay(500)
+                answer(sent)
+            }
+        }
+        syncer.sync(background = true)
+        advanceTimeBy(1_000)
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+        assertEquals(1, acked(night))
+        assertNotNull(store.receivedAt(earlier.single().id))
+        assertEquals("1 of 1 files", syncer.status.value.lastResult)
+        assertEquals("told of once, with the pass", 1, said.size)
+    }
+
+    /** Once the band has heard that the file is here it has it no more, and says nothing to who asks for it. */
+    @Test
+    fun `a file that comes by itself after it was listed isn't asked for in vain`() = runTest {
+        val night = allDaySleep(1_795_212_600L, 1_795_212_600L)
+        earlier = listOf(night, file(1_000))
+        mute += night.id
+        start()
+        link.onSend = { sent ->
+            val slow = FakeBandLink.commandOf(sent) == "8/2"
+            if (slow) link.activity.tryEmit(BandEvent.ActivityFileReceived(night))
+            backgroundScope.launch {
+                if (slow) delay(500)
+                answer(sent)
+            }
+        }
+        syncer.sync(background = true)
+        advanceTimeBy(30_000)
+        assertNotNull(store.receivedAt(night.id))
+        assertEquals("2 of 2 files", syncer.status.value.lastResult)
+        assertFalse(syncer.status.value.interrupted)
+        assertEquals(0, requested(night))
+    }
+
+    /** The link went to another band while the first of two files was being kept. */
+    @Test
+    fun `a file is of the band that sent it, and no other is told that it is here`() = runTest {
+        val sender = link.address
+        val files = listOf(file(1_000), file(5_000))
+        start()
+        link.onSend = { link.address = "another one" }
+        files.forEach { link.activity.tryEmit(BandEvent.ActivityFileReceived(it)) }
+        runCurrent()
+        assertEquals(listOf(1, 0), files.map(::acked))
+        for (file in files) assertNotNull("${file.id}", store.receivedAt(file.id, store.bandNumber(sender)))
+    }
+
+    /** Nothing in it is of use, and nobody knows what the band makes of the answer (docs/protocol/spec-activity-sync.md §4.7). */
+    @Test
+    fun `the profile is neither kept nor acknowledged, although the band hands it over`() = runTest {
+        val profile = file(1_000, subtype = 5)
+        start()
+        link.activity.tryEmit(BandEvent.ActivityFileReceived(profile))
+        runCurrent()
+        assertNull(store.receivedAt(profile.id))
+        assertEquals(emptyList<String>(), link.commands)
     }
 
     @Test
