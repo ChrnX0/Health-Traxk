@@ -162,12 +162,15 @@ fun TabScreen(
 ) {
     CardList(
         modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
-        PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+        PaddingValues(start = 16.dp, end = 16.dp, top = TAB_TOP, bottom = 20.dp),
         gap,
         state,
         content,
     )
 }
+
+/** What stands over the header of every tab. */
+internal val TAB_TOP = 10.dp
 
 /** A lazy column that keeps its place as its cards come and go. Every page has this one: opened again, it reads its cards again. */
 @Composable
