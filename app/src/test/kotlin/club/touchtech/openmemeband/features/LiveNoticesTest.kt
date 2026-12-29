@@ -698,16 +698,49 @@ class LiveNoticesTest : PhoneNotices() {
         assertWrist()
     }
 
-    /** Until then nobody knows what the person wants: the settings are still being read. */
+    /** As a message first and as a card a moment later, a download that the phone shows in silence would make the wrist vibrate. */
     @Test
-    fun `before the shade was read it is a notice like any other`() = runTest {
+    fun `one that comes before the shade was read waits for its card`() = runTest {
         start()
-        assertFalse(live.onPosted(order(), silent))
+        post(download(20))
+        post(download(5, id = 2), silent)
+        after(1)
+        assertEquals(0, wrist.messages)
+        reads(download(20), download(5, id = 2))
+        assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20", "Mapa do Brasil | Baixando | 5% | bar at 5")
+        assertEquals("the phone sounded for one of them", 1, wrist.buzzes)
         after(600)
-        assertEquals(emptyList<String>(), link.commands)
-        live.onShade(listOf(order()))
-        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
-        assertEquals(0, wrist.buzzes)
+        assertEquals(2, wrist.messages)
+    }
+
+    /** The settings may still be read, and until then nobody knows what the person wants or which band this is. */
+    @Test
+    fun `one that has no card to wait for is a notice like any other before the shade was read`() = runTest {
+        start()
+        state = state.copy(liveNotices = false)
+        assertFalse("nobody asked for them", live.onPosted(download(5), loud))
+        state = state.copy(liveNotices = true, notificationsOn = false)
+        assertFalse("the wrist gets no notices", live.onPosted(download(5), loud))
+        state = state.copy(notificationsOn = true, allowedApps = setOf(OTHER))
+        assertFalse("not of this app", live.onPosted(download(5), loud))
+        state = state.copy(allowedApps = setOf(FOOD, OTHER))
+        offered = false
+        assertFalse("the band has no cards", live.onPosted(download(5), loud))
+        offered = true
+        assertFalse("a message", live.onPosted(posted(notice("Restaurante", "Bom apetite")), loud))
+        assertTrue(live.onPosted(download(5), loud))
+    }
+
+    @Test
+    fun `one that only stays has its card if the phone sounded for it just before the shade was read`() = runTest {
+        start()
+        post(score("1 a 0"))
+        post(score("2 a 2", title = "Semifinal", id = 2), silent)
+        reads(score("1 a 0"), score("2 a 2", title = "Semifinal", id = 2))
+        assertWrist("Final | 1 a 0")
+        assertEquals(1, wrist.buzzes)
+        after(600)
+        assertEquals(1, wrist.messages)
     }
 
     @Test
@@ -776,8 +809,10 @@ class LiveNoticesTest : PhoneNotices() {
     @Test
     fun `one that was told as any other just before the shade was read doesn't vibrate again`() = runTest {
         start()
+        offered = false // the app hasn't read yet which band it has
         post(download(20))
         assertWrist("Mapa do Brasil: Baixando")
+        offered = true
         reads(download(20))
         assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20")
         assertEquals(1, wrist.buzzes)
@@ -1026,10 +1061,13 @@ class LiveNoticesTest : PhoneNotices() {
         live.onShade(null)
         after(119)
         post(download(40))
+        post(download(5, id = 2))
         assertWrist()
         after(1)
         post(download(60))
         assertWrist("Mapa do Brasil: Baixando")
+        post(download(6, id = 2))
+        assertWrist("Mapa do Brasil: Baixando", "Mapa do Brasil: Baixando")
     }
 
     @Test

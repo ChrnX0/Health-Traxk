@@ -127,9 +127,10 @@ internal class LiveNotices(
             // The settings may not be read yet, and the shade will be, but nothing says that it ever is.
             if (clock() - since >= BLIND_MS) return false
             // It may have been there long before: only one that sounds each time did so now.
-            if (reader.sounds(sbn.notification, ranking, again = true)) unread += sbn.key
-            // One that has a card doesn't need another place on the wrist until then.
-            return sbn.key in lives
+            val sounds = reader.sounds(sbn.notification, ranking, again = true)
+            if (sounds) unread += sbn.key
+            // One that has a card, or gets it then, needs no other place on the wrist before.
+            return sbn.key in lives || isWanted(sbn.packageName) && read(sbn, sounds) != null
         }
         val again = !there.add(sbn.key)
         if (!isWanted(sbn.packageName)) {
@@ -161,7 +162,7 @@ internal class LiveNotices(
         val now = clock()
         shade?.filter { isWanted(it.packageName) }?.sortedBy { it.postTime }?.forEach { sbn ->
             // What was there before goes at once: how long it has been in the shade nobody knows either.
-            val one = follow(sbn, sounds = false, since = if (sbn.key in there) now - SETTLED_MS else now) ?: return@forEach
+            val one = follow(sbn, sounds = sbn.key in unread, since = if (sbn.key in there) now - SETTLED_MS else now) ?: return@forEach
             if (sbn.key in unread) sounded(one, now)
             // The person may have just said that the wrist is to show less of it.
             if (one.shown != forWrist(one)) one.renew = true
@@ -222,10 +223,13 @@ internal class LiveNotices(
         return s.liveNotices && s.notificationsOn && packageName in s.allowedApps && offered()
     }
 
+    private fun read(sbn: StatusBarNotification, sounds: Boolean): LiveReading? =
+        reader.read(sbn, known = sbn.key in lives, sounds, System.currentTimeMillis())
+
     /** Takes note of what it says now. Null when it is a notice like any other, which it may have become. */
     private fun follow(sbn: StatusBarNotification, sounds: Boolean, since: Long): Live? {
         val known = lives[sbn.key]
-        val reading = reader.read(sbn, known != null, sounds, System.currentTimeMillis())
+        val reading = read(sbn, sounds)
         if (reading == null) {
             known?.let(::leave)
             return null

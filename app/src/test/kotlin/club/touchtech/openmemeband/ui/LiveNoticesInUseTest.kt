@@ -23,8 +23,10 @@ import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
 
 /** The phone's notices that change in place, as an order on its way, with the whole app in use and Android's part played as on a phone. */
 class LiveNoticesInUseTest : ShadeInUse() {
@@ -60,8 +62,14 @@ class LiveNoticesInUseTest : ShadeInUse() {
         assertTrue("the shade was never read", await { "the shade is read: true" in app.features.live.report().single() })
     }
 
-    /** For another thread to be done, or to wait for a lock. */
-    private fun until(done: () -> Boolean) = repeat(5_000) { if (!done()) Thread.sleep(1) }
+    /** For another thread to be done, or to wait for a lock. False when that never came. */
+    private fun until(done: () -> Boolean): Boolean {
+        repeat(5_000) {
+            if (done()) return true
+            Thread.sleep(1)
+        }
+        return false
+    }
 
     private fun outOfReach() {
         band.carryAway()
@@ -101,18 +109,32 @@ class LiveNoticesInUseTest : ShadeInUse() {
         start()
         order(20)
         download(5)
-        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        comes(Notification.Builder(app, "c").setContentTitle("Restaurante").setContentText("Bom apetite").build(), FOOD, MESSAGE)
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20", "Restaurante: Bom apetite")
         assertTrue(PhoneSettings.LIVE_NOTICES !in app.features.settingMemory.records.value.proven)
         band.notices.keys.toList().forEach(band::clear)
-        assertTrue("what can be cleared is still on the phone", await { clears() })
-        assertEquals("an app keeps its order there", listOf(ORDER), inShade.values.map { it.id })
+        val left = await { clears(); inShade.values.map { it.id } == listOf(ORDER) }
+        assertTrue("an app keeps its order there, and all else can be cleared: ${inShade.keys}", left)
         assertTrue("it was on the wrist, or nobody could have dismissed it", await { PhoneSettings.LIVE_NOTICES in app.features.settingMemory.records.value.proven })
         order(45)
         pass(Duration.ofSeconds(45))
         wristShows()
         order(60, "O entregador chegou", news = true)
         wristShows("Pedido a caminho | O entregador chegou | 60% | bar at 60")
-        assertEquals(listOf("Pedido a caminho", "Pedido a caminho"), buzzes())
+        assertEquals(listOf("Pedido a caminho", "Restaurante", "Pedido a caminho"), buzzes())
+    }
+
+    @Test
+    fun `it stays on the phone if the person wants that`() {
+        start()
+        app.features.update { it.copy(dismissOnPhone = false) }
+        assertTrue(await { !app.features.state.value.dismissOnPhone })
+        download(5)
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
+        band.clear(band.notices.keys.single())
+        assertTrue("the app never heard of it", await { PhoneSettings.LIVE_NOTICES in app.features.settingMemory.records.value.proven })
+        settle(600)
+        assertFalse("cleared on the phone", clears())
     }
 
     @Test
@@ -170,6 +192,7 @@ class LiveNoticesInUseTest : ShadeInUse() {
         wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
         settle(1_500)
         assertEquals(2, wrist.size)
+        assertEquals("nobody knows since when they are there", emptyList<String>(), buzzes())
     }
 
     /** The shade is read on a thread of its own, and may be read between the two questions that each notice is put to: is it one of these, and if not, does it go as a message. */
@@ -177,13 +200,15 @@ class LiveNoticesInUseTest : ShadeInUse() {
     fun `one that comes at the very moment has one place on the wrist too`() {
         start()
         letGo()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(3)) // so long after the shade was last read, none waits for a card
         val live = app.features.live
         val told = Thread.currentThread()
         val holds = CountDownLatch(1)
+        var asMessage = false
         val reads = Thread {
             synchronized(app.features.notifications) {
                 holds.countDown()
-                until { told.state == Thread.State.BLOCKED } // it is none of these, and waits to go as a message
+                asMessage = until { told.state == Thread.State.BLOCKED } // it is none of these, and waits to go as a message
                 val asks = Thread { synchronized(live) { } }.apply { start() }
                 until { !asks.isAlive || asks.state == Thread.State.BLOCKED }
                 if (!asks.isAlive) live.onShade(inShade.values.toList()) // nobody keeps the two questions together
@@ -197,6 +222,7 @@ class LiveNoticesInUseTest : ShadeInUse() {
             download(5)
             reads.join()
         }
+        assertTrue("it never went as a message", asMessage)
         wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
     }
 
@@ -228,6 +254,11 @@ class LiveNoticesInUseTest : ShadeInUse() {
         start()
         order(20)
         wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        val first = listener!!
+        listen()
+        first.onListenerDisconnected()
+        pass(Duration.ofSeconds(45))
+        assertEquals("Android tells the app by the second one", 1, wrist.size)
         letGo()
         pass(Duration.ofSeconds(30))
         assertEquals("Android may let go for a moment", 1, wrist.size)
@@ -252,6 +283,11 @@ class LiveNoticesInUseTest : ShadeInUse() {
         wristShows()
         app.features.update { it.copy(notificationsOn = true) }
         wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        goes(DOWNLOAD)
+        order(20, "Chega de 🛵 em 12 min")
+        wristShows("Pedido a caminho | Chega de [motoneta] em 12 min | 20% | bar at 20 | quiet")
+        app.features.update { it.copy(emojiNames = false) }
+        wristShows("Pedido a caminho | Chega de em 12 min | 20% | bar at 20 | quiet")
         app.features.update { it.copy(liveNotices = false) }
         wristShows()
         assertEquals("only the message, before they were asked for", listOf("Mapa do Brasil"), buzzes())
@@ -268,16 +304,33 @@ class LiveNoticesInUseTest : ShadeInUse() {
         wristShows("Mapa do Brasil: 5 de 100 MB")
     }
 
+    /** Both are called the same, and only once it is connected the second one says that it is another model. */
+    @Test
+    fun `nor does another one get any that takes the place of the first`() {
+        val another = SimulatedBand(app, "AA:BB:CC:DD:EE:02").apply { model = SimulatedBand.ANOTHER }
+        start()
+        order(20)
+        download(5)
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        outOfReach()
+        another.turnOn()
+        connected()
+        assertTrue("never at rest: ${another.commands}", await { "8/0" in another.commands })
+        settle(1_500)
+        download(6)
+        assertTrue("it has ${another.notices.values.map { it.title }}", await { another.notices.values.map { "${it.title}: ${it.body}" } == listOf("Mapa do Brasil: 6 de 100 MB") })
+    }
+
     /** They have a switch of their own, and an app of their own on the wrist. */
     @Test
     fun `the directions of Google Maps are none of these`() {
-        start(apps = setOf(MAPS))
+        start(apps = setOf(MAPS, WAZE))
         app.features.update { it.copy(navOn = false) }
         assertTrue(await { !app.features.state.value.navOn })
-        fun directions(road: String) = comes(
+        fun directions(road: String, from: String = MAPS) = comes(
             Notification.Builder(app, "c").setCategory(Notification.CATEGORY_NAVIGATION).setOngoing(true).setContentTitle("200 m").setContentText(road)
                 .setSubText("13 min · 4,6 km · 11:55").setProgress(100, 20, false).build(),
-            MAPS,
+            from,
         )
         directions("Rua das Flores")
         letGo()
@@ -291,6 +344,13 @@ class LiveNoticesInUseTest : ShadeInUse() {
         listen()
         pass(Duration.ofSeconds(15))
         wristShows()
+        // Any other app has none of that.
+        directions("Rua do Porto", from = WAZE)
+        wristShows("200 m | Rua do Porto | 20% | bar at 20")
+        letGo()
+        listen()
+        pass(Duration.ofSeconds(15))
+        assertEquals(1, wrist.size)
     }
 
     @Test
@@ -350,6 +410,19 @@ class LiveNoticesInUseTest : ShadeInUse() {
         assertEquals(listOf("Pedido a caminho", "Pedido a caminho"), buzzes())
     }
 
+    /** The phone lies on a table with its screen off: nothing else tells the app that its owner may be back. */
+    @Test
+    fun `news has the phone look for a band that was away for long`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        leaveBehind()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        band.turnOn()
+        connectedSoonAfter { order(60, "O entregador chegou", news = true) }
+        wristShows("Pedido a caminho | O entregador chegou | 60% | bar at 60")
+    }
+
     /** The diagnostic is made to be sent to somebody. */
     @Test
     fun `the diagnostic counts them and nothing of the app writes down what they say`() {
@@ -365,8 +438,10 @@ class LiveNoticesInUseTest : ShadeInUse() {
     private companion object {
         const val FOOD = "com.food"
         const val MAPS = "com.google.android.apps.maps"
+        const val WAZE = "com.waze"
         const val ORDER = 1
         const val DOWNLOAD = 2
+        const val MESSAGE = 3
         const val STRENGTH = 308
     }
 }
