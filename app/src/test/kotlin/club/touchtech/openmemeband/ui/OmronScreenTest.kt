@@ -446,7 +446,7 @@ class OmronScreenTest : RealOmron() {
     fun `whoever keeps the official app is told how its measurements can come`() {
         page(monitor)
         assertSees("Ou continue com o OMRON connect")
-        assertSees("escolha o que mandar")
+        assertSees("escolha o que enviar")
         assertFalse(sees("Já chegam medidas"))
         tap("Dados de outros apps")
         assertEquals(Route.SettingsSub(SettingsPage.OTHER_APPS), pages().last())

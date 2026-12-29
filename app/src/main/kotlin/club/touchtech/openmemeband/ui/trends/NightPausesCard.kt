@@ -44,7 +44,6 @@ import club.touchtech.openmemeband.ui.cpap.eventsIn
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -77,7 +76,7 @@ internal fun NightPausesCard(night: PauseNight, hours: Span, cpap: CpapNight?, z
                 1 -> stringResource(R.string.truth_pauses_when, signs.single().let { stringResource(R.string.today_time_range, clock.at(it.start), clock.at(it.end)) })
                 else -> counted(R.plurals.truth_pauses_parts, signs.size)
             }
-            beside?.let { WholeText(it, style = noteStyle(), color = c.textSecondary) }
+            beside?.let { WholeText(it, style = Omb.text.note, color = c.textSecondary) }
         }
         val meaning = when {
             signs.isEmpty() -> R.string.truth_pauses_none_means

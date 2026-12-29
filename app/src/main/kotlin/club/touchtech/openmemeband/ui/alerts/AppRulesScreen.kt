@@ -35,7 +35,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -116,12 +115,12 @@ fun AppRulesScreen(packageName: String) {
                 ) {
                     Text(
                         stringResource(R.string.alerts_rules_in_short).uppercase(),
-                        style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = 1.2.sp),
+                        style = Omb.text.eyebrow,
                         color = c.onPrimary,
                     )
                     Text(
                         if (rule.isDefault) stringResource(R.string.alerts_rules_none) else ruleSummary(rule),
-                        style = Omb.text.cardTitle.copy(fontSize = 17.sp, lineHeight = 23.sp),
+                        style = Omb.text.cardTitle,
                         color = c.onPrimary,
                     )
                 }
@@ -251,7 +250,7 @@ private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () ->
         StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled && canDown, onDown)
         Column(Modifier.weight(1f).alpha(if (dimmed) 0.5f else 1f).saidAsOne(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = Omb.text.meta, color = c.textSecondary)
-            Text(value, Modifier.saidWhenChanged(), style = Omb.text.rowTitle.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.text)
+            Text(value, Modifier.saidWhenChanged(), style = Omb.text.rowTitle, color = c.text)
         }
         StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase) + ", " + label, enabled && canUp, onUp)
     }

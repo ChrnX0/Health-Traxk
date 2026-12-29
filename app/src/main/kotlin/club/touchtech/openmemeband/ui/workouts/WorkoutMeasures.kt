@@ -27,7 +27,7 @@ internal fun cadence(sport: Sports.Sport, value: Int): String =
  * rest: those stay out. [fields] is empty for a workout that didn't come from the band.
  */
 @Composable
-private fun measures(w: HealthStore.Workout, fields: Map<WorkoutField, Double>): List<Measure> {
+internal fun measures(w: HealthStore.Workout, fields: Map<WorkoutField, Double>): List<Measure> {
     val sport = Sports.of(w)
     val distance = w.shownDistance()
     fun sent(field: WorkoutField): Int? = fields[field]?.roundToInt()?.takeIf { it > 0 }
@@ -80,9 +80,7 @@ private fun measures(w: HealthStore.Workout, fields: Map<WorkoutField, Double>):
 }
 
 @Composable
-internal fun WorkoutMeasuresCard(w: HealthStore.Workout, fields: Map<WorkoutField, Double>) {
-    val cells = measures(w, fields)
-    if (cells.isEmpty()) return
+internal fun WorkoutMeasuresCard(cells: List<Measure>, fields: Map<WorkoutField, Double>) {
     Card {
         CardHead(stringResource(R.string.wmeasure_title), null)
         MeasureGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
@@ -99,7 +97,6 @@ private fun Map<WorkoutField, Double>.filled(field: WorkoutField) = (this[field]
 /** The race times the band forecasts. It never says how it gets them, and neither can this card. */
 @Composable
 internal fun RaceForecastCard(races: List<RacePrediction>) {
-    if (races.isEmpty()) return
     Card {
         CardHead(stringResource(R.string.wrace_title), null, R.drawable.ic_flag, Omb.colors.primary)
         val cells = races.map { race ->

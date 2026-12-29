@@ -33,13 +33,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
@@ -132,12 +129,9 @@ internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable 
 /** How tall the word is that says a figure, at the usual text size. */
 internal val LEVEL_HEIGHT = 28.dp
 
-/** The tiles' figure: Bricolage 28. */
-internal val tileFigure get() = Omb.text.figureL.copy(fontSize = 28.sp, letterSpacing = (-0.025).em)
-
 /** What a card's figure is counted in, written small beside it. */
 @Composable
-internal fun FigureUnit(unit: String, modifier: Modifier) = Text(unit, modifier, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = Omb.colors.textSecondary)
+internal fun FigureUnit(unit: String, modifier: Modifier) = Text(unit, modifier, style = Omb.text.tag, color = Omb.colors.textSecondary)
 
 /**
  * The bars of a card of Histórico with its days under them, alike on all cards. They are of [hue], or each of its own [color]. On a [tile], which is
@@ -164,12 +158,6 @@ internal fun TrendBars(
     }
 }
 
-/** How tall a line of an axis is, in times its letters. */
-internal const val AXIS_LINE = 4 / 3f
-
-/** What the days under a chart are written in. */
-internal val axisStyle get() = Omb.text.meta.copy(lineHeight = AXIS_LINE.em)
-
 /**
  * The days under a chart: for a week a letter for each, for a longer period its first, middle and last date. The bars of a week share the width with
  * [gap] between them; without one it is a line, which goes from one edge to the other.
@@ -181,10 +169,10 @@ internal fun AxisLabels(t: Trends, gap: Dp? = null) {
     val days = if (week) t.days.map { weekdayLetter(it.date) } else ShortDate.DAY.format(uiLocale()).let { f -> listOf(t.days.first(), t.days[t.days.size / 2], t.days.last()).map { f.format(it.date) } }
     if (week && gap != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            days.forEach { Text(it, Modifier.weight(1f).forTheEye(), style = axisStyle, color = c, textAlign = TextAlign.Center) }
+            days.forEach { Text(it, Modifier.weight(1f).forTheEye(), style = Omb.text.axis, color = c, textAlign = TextAlign.Center) }
         }
     } else {
-        LabelsAlong(days, axisStyle, c)
+        LabelsAlong(days, Omb.text.axis, c)
     }
 }
 

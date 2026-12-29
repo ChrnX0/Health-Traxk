@@ -174,7 +174,7 @@
 
     <!-- O caminho pelo OMRON connect -->
     <string name="omron_other_way">Ou continue com o OMRON connect</string>
-    <string name="omron_other_way_sub">Se preferir não mexer no pareamento, o OMRON connect pode mandar as medidas para a Conexão Saúde, e este app lê de lá. No OMRON connect, abra os conteúdos, ligue o compartilhamento com a Conexão Saúde e escolha o que mandar. Ele só manda o que for medido dali em diante, a menos que você peça para exportar tudo.</string>
+    <string name="omron_other_way_sub">Se preferir não mexer no pareamento, o OMRON connect pode enviar as medidas para a Conexão Saúde, e este app lê de lá. No OMRON connect, abra os conteúdos, ligue o compartilhamento com a Conexão Saúde e escolha o que enviar. Ele só envia o que for medido dali em diante, a menos que você peça para exportar tudo.</string>
     <string name="omron_others_sub">O que já chega pela Conexão Saúde</string>
     <string name="omron_comes">Já chegam medidas pelo OMRON connect</string>
     <string name="omron_comes_last">Última: %1$s</string>

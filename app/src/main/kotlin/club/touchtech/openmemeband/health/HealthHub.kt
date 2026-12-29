@@ -203,7 +203,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         recordings.start()
         syncer.start()
         syncer.backfillOnce()
-        syncer.hrvBackfillOnce()
+        syncer.correctSleepReadingsOnce()
         syncer.recoverNightsOnce()
         syncer.joinWorkoutTwinsOnce()
         syncer.fillDroppedOnce()

@@ -214,7 +214,7 @@
     <string name="today_sub_calories">gasto ativo</string>
     <string name="today_steps_short">Faltam %1$s para a meta</string>
     <string name="today_peak_at">Pico de %1$s às %2$s</string>
-    <string name="today_peak_hour">Pico de %1$s</string>
+    <string name="today_peak_hour">Pico às %1$s</string>
     <string name="today_workout_hours">Horas com treino</string>
     <string name="today_vitality_week">Vitalidade em 7\u00A0dias</string>
     <string name="today_bpm_now">bpm agora</string>
@@ -304,9 +304,15 @@
     <string name="info_heading_what">O que é</string>
     <string name="info_heading_how">Como interpretar</string>
     <string name="sleep_hrv">VFC noturna</string>
-    <string name="sleep_no_beats_title">Sem VFC nesta noite</string>
-    <string name="sleep_no_beats_action">Configurações</string>
-    <string name="sleep_no_beats_close">Ocultar</string>
+    <string name="sleep_no_hrv_title">Sem VFC nesta noite</string>
+    <string name="sleep_no_hrv_beats">A pulseira não enviou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
+    <string name="sleep_no_hrv_steady">O coração variou menos do que a pulseira consegue medir</string>
+    <string name="sleep_no_hrv_few">Houve menos de uma hora de batidas limpas, e a VFC pede pelo menos isso</string>
+    <string name="sleep_no_hrv_settings">Configurações</string>
+    <string name="sleep_no_hrv_close">Ocultar</string>
+    <string name="hrv_scale_title">Sua VFC noturna mudou de escala</string>
+    <string name="hrv_scale_text">O app agora desconta o erro da própria pulseira, e refez as noites guardadas. Os números ficaram menores, mas nada mudou em você.</string>
+    <string name="hrv_scale_close">Fechar o aviso sobre a VFC noturna</string>
     <string name="sleep_title">Sono</string>
     <string name="sleep_last_night">Última noite</string>
     <string name="sleep_last_night_of">Última noite, de %1$s para %2$s</string>

@@ -5,6 +5,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.PhoneFix
 import club.touchtech.openmemeband.protocol.activity.RouteWay
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
 
 /**
  * Names, groups and export types for the band's workout kinds. The exact sport code (summary
@@ -35,6 +36,9 @@ object Sports {
     ) {
         /** Whether the best time over a usual distance says something: a way gone on foot or on a bike. */
         val timed: Boolean get() = category == Category.OUTDOOR_DISTANCE && (pace || bike)
+
+        /** Whether it is done in sets, which can be written down. */
+        val inSets: Boolean get() = code in IN_SETS
     }
 
     private val OTHER = Sport("Workout", ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, "workout", "Other")
@@ -48,6 +52,9 @@ object Sports {
     /** On foot and on a bike, by file subtype and by code. Swimming is counted in shorter ways. */
     private val KEPT_FROM_100_M = setOf(1, 2, 3, 4, 5, 6, 15, 17)
     private val KEPT_FROM_10_M = setOf(9, 10)
+
+    /** The strength sports but gymnastics, battle ropes and indoor climbing, which are of the same [Category]: nobody counts sets in those. */
+    private val IN_SETS = setOf(303, 308, 309, 327, 328) + (311..323)
 
     /** Outdoor rock climbing records a route whatever its file subtype. */
     private const val OUTDOOR_ROCK_CLIMBING = 1001
@@ -105,3 +112,6 @@ internal fun HealthStore.Workout.way(route: List<HealthStore.Point>): RouteWay? 
 
 /** How long the workout took: as the band tells it, or from its start to its end. */
 internal fun HealthStore.Workout.seconds(): Int = durationS ?: (end - start).toInt()
+
+/** The workout as the strength log looks at it: when it went on, and whether there are sets to write down. */
+internal fun HealthStore.Workout.recorded() = StrengthLog.Recorded(start, end, Sports.of(this).inSets)

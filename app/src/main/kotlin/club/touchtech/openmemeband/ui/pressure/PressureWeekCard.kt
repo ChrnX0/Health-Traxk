@@ -175,7 +175,7 @@ private fun WeekGrid(days: List<PressureWeek.Day>, today: LocalDate?) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(weekdayLetter(day.day), style = Omb.text.meta, color = c.textSecondary)
-                    Text(day.day.dayOfMonth.toString(), style = Omb.text.rowSub.copy(fontWeight = Omb.text.rowTitle.fontWeight), color = c.text)
+                    Text(day.day.dayOfMonth.toString(), style = Omb.text.note, color = c.text)
                     Dots(morning)
                     Dots(evening)
                 }

@@ -60,6 +60,14 @@ class SetHeartsTest {
     }
 
     @Test
+    fun `a set written down later has none, and takes nothing from the others`() {
+        val rates = pulse(90, 100 to 90, 40 to 140, 5 to 140, 60 to 95, 195 to 95, 40 to 150, 5 to 150, 60 to 100)
+        val later = StrengthLog.Entry(8, 60.0, start + 121, later = true)
+        assertEquals(mapOf(120 to 140, 480 to 150), hearts(rates, listOf(set(120), later, set(480))))
+        assertEquals(emptyMap(), hearts(rates, listOf(later)))
+    }
+
+    @Test
     fun `with less than half of its time read a set has none`() {
         val rates = pulse(90, 100 to 90, 40 to 140, 5 to 140, 200 to 95)
         assertEquals(mapOf(120 to 140), hearts(rates.keep { it !in 60 until 100 }, sets(120)))

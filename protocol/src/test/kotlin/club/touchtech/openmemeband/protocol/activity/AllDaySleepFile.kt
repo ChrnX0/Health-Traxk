@@ -9,7 +9,7 @@ internal fun hexBytes(s: String): ByteArray = s.split(" ").filter { it.isNotEmpt
 
 internal fun ByteArrayOutputStream.le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
 
-/** One packet with its time as the band writes it, in nanoseconds or seconds: [ts] goes in as it is. */
+/** One packet with its time as the band writes it, in whatever unit: [ts] goes in as it is. */
 internal fun ByteArrayOutputStream.packet(type: Int, ts: Long, payload: ByteArray) {
     write(hexBytes("FB FA FC FF 11")); le(ts, 8); write(0); write(type); write(payload.size shr 8); write(payload.size and 0xFF)
     write(payload)

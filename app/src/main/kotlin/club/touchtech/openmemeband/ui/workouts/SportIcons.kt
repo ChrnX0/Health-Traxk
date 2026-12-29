@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.workouts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.Sports.Category
 
@@ -75,6 +76,10 @@ internal fun categoryIcon(category: Category): Int = when (category) {
 /** The icon for a workout type: its own if it has one, else its category's. */
 @DrawableRes
 internal fun sportIcon(sport: Sports.Sport): Int = BY_CODE[sport.code] ?: categoryIcon(sport.category)
+
+/** The same by the [code] that the band or a plan gives. One that nobody knows has the picture of the workouts. */
+@DrawableRes
+internal fun sportIcon(code: Int?): Int = code?.let { SportCodes.byCode(it) }?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts
 
 /** The filter sheet's heading for a category. */
 @StringRes

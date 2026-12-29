@@ -10,6 +10,8 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
+import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
@@ -17,6 +19,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.json.JSONArray
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +30,11 @@ import org.robolectric.Shadows.shadowOf
 class OneSessionScreenTest : RealUse() {
     private val now = System.currentTimeMillis() / 1000
     private var notes = 0
+
+    @After
+    fun clock() {
+        ScreenClock.millis = System::currentTimeMillis
+    }
 
     private fun hour(at: Long) = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()))
 
@@ -259,6 +267,54 @@ class OneSessionScreenTest : RealUse() {
         tap("Treinos")
         assertSees("AO VIVO")
         assertFalse(sees("Anotar séries"))
+    }
+
+    @Test
+    fun `that the workout before has ended says nothing while another goes on`() {
+        app.features.health.store.putStrength(now - 3_000, 1_200)
+        app.putSession(now - 2_400, "Supino" to "8x60 8x60")
+        use()
+        band.counters = SimulatedBand.Counters(4_000, 210, 112, 5)
+        band.startWorkout(STRENGTH, SimulatedBand.Telling.NUMBERS)
+        tap("Treinos")
+        assertSees("AO VIVO")
+        tap("Anotar séries")
+        assertSees("2. 8 × 60 kg")
+        assertSees("Adicionar série")
+        assertFalse(sees("entra no fim da sessão") || sees("Anotar mais séries"))
+        set("Supino")
+        assertSees("Descanso: ")
+        assertTrue(StrengthLogStore.sessions(app).single().exercises.single().sets.last().timed)
+        go(Route.StrengthLog)
+        assertSees("Sessão em andamento")
+    }
+
+    /** The band sends what it recorded some seconds after the end, and a last set may be noted for two minutes. Then the page turns by itself. */
+    @Test
+    fun `the session ends with the workout that is ended on the wrist`() {
+        use()
+        band.counters = SimulatedBand.Counters(4_000, 210, 112, 5)
+        band.startWorkout(STRENGTH, SimulatedBand.Telling.NUMBERS)
+        tap("Treinos")
+        assertSees("AO VIVO")
+        tap("Anotar séries")
+        set("Supino")
+        assertSees("Descanso: ")
+        await { band.exercise!!.pulse.size > 2 }
+        band.finishWorkout()
+        assertTrue("its record never comes", await { app.features.health.store.workoutsIn(now - 86_400, now + 86_400).isNotEmpty() })
+        assertFalse(sees("entra no fim da sessão"))
+        ScreenClock.millis = { System.currentTimeMillis() + 600_000 }
+        pass(Duration.ofSeconds(60))
+        assertSees("A série que você anotar agora entra no fim da sessão, sem horário.")
+        assertFalse(sees("Descanso: ") || sees("Pronto: "))
+        assertEquals("the fields stay where they were", "Adicionar série", texts().first { it == "Adicionar série" || it.startsWith("1. 10 × peso do corpo") })
+        set("Supino")
+        assertSees("2. 10 × peso do corpo Anotada depois")
+        assertEquals(listOf(false, true), StrengthLogStore.sessions(app).single().exercises.single().sets.map { it.later })
+        go(Route.StrengthLog)
+        assertSees("2 séries Supino")
+        assertFalse(sees("Sessão em andamento") || sees("sem séries anotadas"))
     }
 
     private companion object {

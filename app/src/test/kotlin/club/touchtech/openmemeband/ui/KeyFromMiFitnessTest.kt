@@ -67,7 +67,7 @@ class KeyFromMiFitnessTest : RealApp() {
     @Test
     fun `a file without a key says which file to pick`() {
         pick { log("2026-11-13 21:50 I nothing of a band") }
-        assertSees("Chave não encontrada. Selecione o ZIP gerado pela opção de compartilhar registros no Mi Fitness.")
+        assertSees("Chave não encontrada. Escolha o ZIP gerado pela opção de compartilhar registros no Mi Fitness.")
     }
 
     /** A file in the cloud with no internet, or one erased meanwhile. The phone's own words for it are for programmers, and in English. */

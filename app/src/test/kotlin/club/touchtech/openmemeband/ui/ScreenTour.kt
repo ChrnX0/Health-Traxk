@@ -44,8 +44,10 @@ import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
+import club.touchtech.openmemeband.health.fillHrv
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
@@ -151,10 +153,11 @@ class ScreenTour {
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does these once as it starts, when there was no night yet.
+        // The app does these as it starts, when there was no night yet.
         store.fillMotion()
         val breathing = store.fillBreathing()
-        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
+        val variability = store.fillHrv()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights and the variability of $variability")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.
@@ -223,6 +226,7 @@ class ScreenTour {
                 step == "stronger" -> stronger(app)
                 step == "going" -> going(app)
                 step == "hearts" -> hearts(app)
+                step == "unwritten" -> unwritten(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
@@ -394,6 +398,14 @@ class ScreenTour {
         val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
         val noted = app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, null, 135, 118, 122)
         app.putSession(noted, "Supino reto" to "w12x20 8x60 8x60 7x60", "Remada curvada" to "10x50 10x50 9x50", "Rosca direta" to "12x12.5 11x12.5")
+    }
+
+    /** The strength workout of yesterday at noon, of which nobody wrote down a set, and a session of the week before, which has them in rows. */
+    private fun unwritten(app: OpenMemeBandApp) {
+        val noon = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putLifts(noon, 112, 131, 138, 144, 126, 129, 135, 118, 122)
+        StrengthLogStore.sessions(app).filter { it.start in noon..noon + 3_600 }.forEach { StrengthLogStore.delete(app, it.id) }
+        app.putSession(noon - 7 * 86_400, "Supino reto" to "w12x20 8x60 8x60 8x60", "Remada curvada" to "10x50 10x50 10x50")
     }
 
     /**

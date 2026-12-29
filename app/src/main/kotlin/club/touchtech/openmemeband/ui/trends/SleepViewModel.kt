@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.health.hiddenSleeps
 import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.hrvRawFile
+import club.touchtech.openmemeband.health.hrvTooSteady
 import club.touchtech.openmemeband.health.queueDayExport
 import club.touchtech.openmemeband.health.sleepRawFile
 import club.touchtech.openmemeband.health.sleepReadingSources
@@ -89,10 +90,26 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** Why a night that is long enough has no HRV. [closedAt] is where it is kept when the user closed what the page says of it. */
+enum class NoHrv(internal val closedAt: String) {
+    /**
+     * The band's sleep file holds no beat-to-beat (RR) intervals at all for it. The band stops recording them when its sleep tracking settings
+     * change, e.g. after a reset.
+     */
+    NO_BEATS("no_beats_dismissed_at"),
+
+    /** From one beat to the next the heart varied less than the band can tell from its own error. */
+    TOO_STEADY("no_hrv_steady_dismissed_at"),
+
+    /** Too few clean beats: less than [NightlyHrv.MIN_WINDOWS] stretches of five minutes. */
+    FEW_BEATS("no_hrv_few_dismissed_at"),
+}
 
 /** One day on the Sleep screen with full stage/HRV/score details loaded for display. */
 data class LoadedSleepDay(
@@ -101,12 +118,8 @@ data class LoadedSleepDay(
     val main: SleepNight,
     val score: NightScore?,
     val extras: List<SleepNight>,
-    /**
-     * The main night came from a band sleep file that holds no beat-to-beat (RR) intervals at all
-     * for it, so no HRV can be worked out (the band stops recording them when its sleep tracking
-     * settings change, e.g. after a reset). False when it simply had too few clean beats.
-     */
-    val noBeats: Boolean = false,
+    /** Null with an HRV, on a short night, or where no file of the band says why there is none. */
+    val noHrv: NoHrv? = null,
     val readings: SleepReadings? = null,
     val hrvReadings: SleepReadingSeries? = null,
     val readingSources: SourcedSleepReadings? = null,
@@ -269,9 +282,15 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?: readingFiles.firstOrNull { it.id == readingFileId }
             ?: store.sleepRawFile(day.main.recordedStart)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
-        val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
-            (day.main.recordedSleepMinutes ?: day.main.lengthMinutes) >= MIN_HRV_MINUTES &&
-            rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
+        val hrv = rr?.let { beats -> NightlyHrv.compute(beats, day.main.start, day.main.end, mainStages.map { SleepSegment(it.start, it.end, it.stage) }) }
+        val noHrv = when {
+            hrv == null || mainHrv != null || mainStages.isEmpty() || (day.main.recordedSleepMinutes ?: day.main.lengthMinutes) < MIN_HRV_MINUTES -> null
+            rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 } -> NoHrv.NO_BEATS
+            store.hrvTooSteady(day.main.start, day.main.end) -> NoHrv.TOO_STEADY
+            hrv.rmssdMs == null && !hrv.tooSteady -> NoHrv.FEW_BEATS
+            // It is being worked out again: see [club.touchtech.openmemeband.health.fillHrv].
+            else -> null
+        }
         val fromFile = readingSources.readings
         // A night brought in from another app has no sleep file, and a file can hold only a few readings;
         // the day's minutes may still have the night.
@@ -288,19 +307,14 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             readingSources.heartRate?.takeIf { it.series == readings.heartRate },
             readingSources.oxygen?.takeIf { it.series == readings.oxygen },
         )
-        val hrvReadings = rr?.let {
-            val segments = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
-            val windows = NightlyHrv.compute(it, day.main.start, day.main.end, segments).cleanWindows
-            val points = windows.map { (start, value) ->
-                val end = minOf(start + NightlyHrv.WINDOW_S, day.main.end)
-                SleepReading(start + (end - start) / 2, value.roundToInt())
-            }
-            points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
-        }
+        val hrvReadings = hrv?.cleanWindows?.map { (start, value) ->
+            val end = minOf(start + NightlyHrv.WINDOW_S, day.main.end)
+            SleepReading(start + (end - start) / 2, value.roundToInt())
+        }?.takeIf { it.isNotEmpty() }?.let { SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), it) }
         val breathing = if (day.main.nap || day.main.imported) null else store.breathingFor(day.main.start, day.main.end)
         val breathingStretches = breathing?.let(store::breathingStretches).orEmpty().filter { it.end > day.main.start && it.start < day.main.end }
         LoadedSleepDay(
-            day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
+            day.date, mainNight, score, extras, noHrv, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
             if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
             if (day.main.nap || day.main.imported) emptyList() else store.motionStretches(night.start, night.end),
             store.cpapOf(day.date, SleepNight(night, stages)),
@@ -339,23 +353,27 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { diaryWrites.withLock { withContext(Dispatchers.IO) { answer(getApplication()) } } }
     }
 
-    /** When the card was closed in this session; earlier closings are read from [notes]. */
-    private val noBeatsClosedNow = MutableStateFlow<Long?>(null)
+    /** When each was closed in this session; earlier closings are read from [notes]. */
+    private val noHrvClosedNow = MutableStateFlow<Map<NoHrv, Long>>(emptyMap())
 
     /**
-     * The "no HRV" card is hidden on nights that ended at or before this time (Unix s); null shows
-     * it on every such night. Once closed it stays hidden until the band records HRV again, so it
-     * comes back only for nights after that, when the beats go missing anew.
+     * The card of a night without HRV is hidden on those that ended at or before this time (Unix s), by the reason it tells; one that isn't among
+     * them is shown on every such night. Once closed it stays hidden until the band records HRV again, so it comes back only for nights after that,
+     * when it goes missing anew. Each by itself: only that of [NoHrv.NO_BEATS] asks for something. Null until it has been read.
      */
-    val noBeatsHiddenThrough: StateFlow<Long?> = combine(store.changes, noBeatsClosedNow) { _, closedNow ->
-        val at = closedNow ?: notes.getLong(K_NO_BEATS_DISMISSED, 0L).takeIf { it > 0 }
-        at?.let { store.hrv(it, Long.MAX_VALUE).firstOrNull()?.end ?: Long.MAX_VALUE }
-    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Long.MAX_VALUE)
+    val noHrvHiddenThrough: StateFlow<Map<NoHrv, Long>?> = combine(store.changes, noHrvClosedNow) { _, closedNow ->
+        buildMap {
+            for (why in NoHrv.entries) {
+                val at = closedNow[why] ?: notes.getLong(why.closedAt, 0L).takeIf { it > 0 } ?: continue
+                put(why, store.hrv(at, Long.MAX_VALUE).firstOrNull()?.end ?: Long.MAX_VALUE)
+            }
+        }
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun dismissNoBeats() {
+    fun closeNoHrv(why: NoHrv) {
         val now = System.currentTimeMillis() / 1000
-        noBeatsClosedNow.value = now
-        viewModelScope.launch(Dispatchers.IO) { notes.edit().putLong(K_NO_BEATS_DISMISSED, now).apply() }
+        noHrvClosedNow.update { it + (why to now) }
+        viewModelScope.launch(Dispatchers.IO) { notes.edit().putLong(why.closedAt, now).apply() }
     }
 
     fun cachedPeriod(period: Period, start: LocalDate): SleepPeriodData? =
@@ -441,6 +459,5 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
         /** An hour asleep: the least that can give a nightly HRV (NightlyHrv.MIN_WINDOWS 5-minute windows). */
         private const val MIN_HRV_MINUTES = (NightlyHrv.MIN_WINDOWS * NightlyHrv.WINDOW_S / 60).toInt()
-        private const val K_NO_BEATS_DISMISSED = "no_beats_dismissed_at"
     }
 }
