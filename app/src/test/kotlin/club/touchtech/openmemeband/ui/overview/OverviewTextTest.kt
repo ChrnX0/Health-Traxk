@@ -403,6 +403,18 @@ class OverviewTextTest : RealApp() {
         assertEquals("com.watch · " + told { dayName(today.minusDays(75), inside = true) }.common(), told { known("water", 700.0, 1, "com.watch", before = 75).origin() }.common())
     }
 
+    /** "Band · mon, Dec 21": only the first word of a phrase of ours goes without its capital, and never the name of a day. */
+    @Test
+    fun `in English the day under a figure keeps its capital`() {
+        open("en-rUS")
+        fun of(area: HealthArea, known: Known) = area(area, known).numbers.single().let { told { it.origin() } }.common()
+        val day = told { dayName(today.minusDays(5), inside = true) }.common()
+        assertTrue(day, day.first().isUpperCase())
+        assertEquals("From your profile · $day", of(HealthArea.BODY, known("weight", 81.3, 1, before = 5)))
+        assertEquals("Band · average of 26 nights", of(HealthArea.SLEEP, known("sleep", 441.0, 26)))
+        assertEquals("From your diary · last 4 weeks", of(HealthArea.MIND, known("symptoms", 1.0, 2)))
+    }
+
     @Test
     fun `one day of a number is told by itself, and the dashed line by what it is`() {
         open("pt-rBR")

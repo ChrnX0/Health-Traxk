@@ -567,10 +567,10 @@ internal fun NumberView.origin(period: HomePressure.Period? = null): String {
     val day = day(period)
     val of = when {
         day != null -> dayName(day, inside = true)
-        kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_period)
-        else -> stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known))
+        kind.told == NumberKind.Told.DAYS -> stringResource(R.string.ov_period).insideText()
+        else -> stringResource(R.string.ov_mean_of, period?.all?.let { measuredIn(period, it) } ?: daysOf(kind, known)).insideText()
     }
-    return stringResource(R.string.today_sub, name, of.insideText())
+    return stringResource(R.string.today_sub, name, of)
 }
 
 /** The same of one that has no day in the four weeks that counts. */
