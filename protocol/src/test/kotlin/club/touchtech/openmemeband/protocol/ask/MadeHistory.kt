@@ -22,6 +22,8 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.TreeMap
 import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** A history that a test makes up. Only what it puts in is known, and its days are told as `day(0)` for today and `day(1)` for yesterday. */
 internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) : AskData {
@@ -85,6 +87,15 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
         tags[day + 1] = tags[day + 1].orEmpty() + what.associate { it.removePrefix("!") to !it.startsWith("!") }
     }
 
+    /** What it says to a question asked in [words], all of which the reader has to understand. */
+    fun ask(words: String): Answer {
+        val read = assertIs<Understood.Asked>(READER.read(words, now), words)
+        assertEquals(emptyList(), read.unknown, words)
+        return Answers(this).of(read.questions.single())
+    }
+
+    inline fun <reified T : Said> said(words: String): T = ask(words).said.let { assertIs<T>(it, "$words: $it") }
+
     override fun sources(key: String): List<AskData.Source> = if (key in AskNumbers.PRESSURES) {
         measured.map { (app, of) -> of.map { HomePressure.day(it.at).toEpochDay() }.distinct().let { AskData.Source(app, it.min(), it.size) } }
     } else {
@@ -138,6 +149,7 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
     }
 
     companion object {
+        private val READER by lazy { QuestionReader(QuestionReader.PORTUGUESE).knowing(AskNames(mapOf("Tênis" to "#609", "Musculação" to "#308"), mapOf("Sauna" to "own:Sauna"))) }
         private val ON_FOOT = setOf(Sports.RUN, Sports.WALK, Sports.HIKE)
 
         /** Two years of somebody who tells of everything: a drink costs them sleep, they run, lift and ride, and lose weight. */
