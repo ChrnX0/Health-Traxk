@@ -7,6 +7,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -50,6 +51,9 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
     /** What the changes behind each token are of. */
     private val asked = HashMap<String, ChangesTokenRequest>()
+
+    /** How many of all changes there were are no longer in the log. */
+    private var forgotten = 0
 
     /**
      * The workouts there, with how hard each was and the loads of its sets too. Google's fake client loses both without a word, and so does the
@@ -110,14 +114,23 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
         override suspend fun getChanges(changesToken: String, pageSize: Int): ChangesResponse {
             reads()
-            val answer = fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
+            if (changesToken !in asked) throw IllegalArgumentException("Unknown token")
+            // The token of Google's fake client is the number of the next change and what it was asked for.
+            val token = if (changesToken.substringBefore('_').toInt() < forgotten) "${forgotten}_${changesToken.substringAfter('_')}" else changesToken
+            val answer = fake.getChanges(token, minOf(pageSize, fake.pageSizeGetChanges))
             asked[changesToken]?.let { request ->
                 asked[answer.nextChangesToken] = request
                 // Google's fake client has just put the next token a whole page further, and what changes from now on would never be told. Asked again for one
                 // it gives the same, in its place.
                 if (!answer.hasMore && !answer.changesTokenExpired) check(fake.getChangesToken(request) == answer.nextChangesToken)
             }
-            return answered(answer).also { note(it.changes.mapNotNull { change -> (change as? UpsertionChange)?.record }) }
+            return answered(asAndroid(answer)).also { note(it.changes.mapNotNull { change -> (change as? UpsertionChange)?.record }) }
+        }
+
+        /** As Android tells it: first what is there now of all that was written, then all that was deleted, also of what was written again since. */
+        private fun asAndroid(answer: ChangesResponse): ChangesResponse {
+            val (written, deleted) = answer.changes.partition { it is UpsertionChange }
+            return ChangesResponse(written + deleted, answer.nextChangesToken, answer.hasMore, answer.changesTokenExpired)
         }
     }
 
@@ -143,8 +156,27 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
         from(app) { deleteRecords(T::class, ids, emptyList()) }
     }
 
-    suspend inline fun <reified T : Record> there(app: String = RuntimeEnvironment.getApplication().packageName): List<T> =
-        fake.readRecords(ReadRecordsRequest(T::class, TimeRangeFilter.after(Instant.EPOCH))).records.filter { it.metadata.dataOrigin.packageName == app }
+    suspend inline fun <reified T : Record> there(app: String = RuntimeEnvironment.getApplication().packageName): List<T> = there(T::class, app)
+
+    suspend fun <T : Record> there(type: KClass<T>, app: String): List<T> =
+        fake.readRecords(ReadRecordsRequest(type, TimeRangeFilter.after(Instant.EPOCH))).records.filter { it.metadata.dataOrigin.packageName == app }
+
+    /** How many changes there were so far. */
+    suspend fun changes(): Int = fake.getChangesToken(ChangesTokenRequest(setOf(StepsRecord::class))).substringBefore('_').toInt()
+
+    /**
+     * More than 32 days went by since the first [count] changes. Android's log goes back no further, and who comes with an older token gets what is left:
+     * nothing says that something is missing (`ChangeLogsHelper` and `DailyCleanupJob` in its module HealthFitness).
+     */
+    fun forgetChanges(count: Int) {
+        forgotten = count
+    }
+
+    /** Its data was cleared in Android's settings: nothing is left, and it knows no token any more. */
+    suspend fun clear(vararg types: KClass<out Record>) {
+        types.forEach { fake.deleteRecords(it, TimeRangeFilter.after(Instant.EPOCH)) }
+        asked.clear()
+    }
 }
 
 /** The whole history, sent as the app does it: what is new first, and then piece by piece. Returns what the app says of it. */

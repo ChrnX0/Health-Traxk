@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.health.records
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.seconds
+import club.touchtech.openmemeband.health.setHearts
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.health.suggestionReadings
@@ -172,11 +173,13 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val sessions = StrengthLogStore.sessions(getApplication())
         val exercises by lazy { StrengthRecords.of(sessions) }
         val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= w.end }.flatMap { s ->
+            val hearts = health.store.setHearts(s)
             s.exercises.mapNotNull { e ->
                 e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
                     ?.let { sets ->
                         val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
-                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }, took)
+                        val before = StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }
+                        LiftedExercise(e.name, sets, before, took, s.start, sets.mapNotNull { hearts[it.at] }.maxOrNull())
                     }
             }
         }

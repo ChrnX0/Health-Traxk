@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.R
 import android.net.Uri
 import android.provider.OpenableColumns
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.mifitness.ExportRecord
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
@@ -69,6 +70,9 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         var workouts = 0
         var workoutsSkipped = 0
         var scores = 0
+
+        /** Written once all files are read: a score can come ahead of its night, and of several records of one night the best stays. */
+        val nights = ArrayList<ExportRecord.Sleep>()
         val pendingScores = ArrayList<ExportRecord.SleepScore>()
         var vo2 = 0
         var tables = 0
@@ -188,14 +192,14 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                         context.contentResolver.openInputStream(uri)?.use { readZip(it, password, zone, counts, stats) }
                     }
                 }
-                // The scores can come in a table ahead of the nights they belong to.
-                store.importBatch { w -> counts.scores += counts.pendingScores.count { w.sleepScore(it.bedtime, it.score) } }
+                store.importBatch { w -> writeSleeps(w, zone, counts) }
                 store.notifyChanged()
                 LogBook.i("Import: $stats")
                 val summary = buildList {
                     if (counts.minutes > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_minutes, counts.minutes, counts.minutes))
                     if (counts.days > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_days, counts.days, counts.days))
-                    if (counts.sleeps > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_nights, counts.sleeps, counts.sleeps, counts.scores))
+                    if (counts.sleeps > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_nights, counts.sleeps, counts.sleeps))
+                    if (counts.scores > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_scores, counts.scores, counts.scores))
                     if (counts.workouts > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_workouts, counts.workouts, counts.workouts))
                     if (counts.manual > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_measurements, counts.manual, counts.manual))
                     if (counts.vo2 > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_vo2, counts.vo2, counts.vo2))
@@ -376,59 +380,63 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                 )
                 if (day || training) counts.dayStarts += start
             }
-            is ExportRecord.Sleep -> {
-                val s = r.session
-                val tz = if (r.zoneKnown) s.zoneOffsetSeconds else offset(zone, s.start)
-                val added = w.sleep(
-                    HealthStore.Sleep(
-                        start = s.start,
-                        end = s.end,
-                        tz = tz,
-                        deepMin = s.deepMin ?: s.segments.minutesOf(SleepStage.DEEP),
-                        lightMin = s.lightMin ?: s.segments.minutesOf(SleepStage.LIGHT),
-                        remMin = s.remMin ?: s.segments.minutesOf(SleepStage.REM),
-                        awakeMin = s.awakeMin ?: s.segments.minutesOf(SleepStage.AWAKE),
-                        score = s.score,
-                        avgHr = s.avgHr,
-                        avgSpo2 = s.avgSpo2,
-                        nap = s.nap,
-                        source = s.source,
-                    ),
-                    s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
-                )
-                if (added) counts.sleeps++
-            }
+            is ExportRecord.Sleep -> counts.nights += r
             is ExportRecord.Workout -> {
-                val added = w.workout(
-                    HealthStore.Workout(
-                        start = r.start,
-                        end = r.end,
-                        tz = r.zoneOffsetSeconds ?: offset(zone, r.start),
-                        sport = r.sport,
-                        fileSubtype = r.protoType ?: 0,
-                        durationS = r.durationS,
-                        distanceM = r.distanceM,
-                        kcal = r.kcal,
-                        avgHr = r.avgHr,
-                        maxHr = r.maxHr,
-                        minHr = r.minHr,
-                        steps = r.steps,
-                        avgPaceS = r.avgPaceS,
-                        avgCadence = r.avgCadence,
-                        ascentM = r.ascentM,
-                        descentM = r.descentM,
-                        load = r.load,
-                        effect = r.effect,
-                        vo2max = r.vo2max,
-                        vo2maxLevel = r.vo2maxLevel,
-                        recoveryHours = r.recoveryHours,
-                        anaerobicEffect = r.anaerobicEffect,
-                        loadLevel = r.loadLevel,
-                    ),
+                val workout = HealthStore.Workout(
+                    start = r.start,
+                    end = r.end,
+                    tz = r.zoneOffsetSeconds ?: offset(zone, r.start),
+                    sport = r.sport,
+                    fileSubtype = r.protoType ?: 0,
+                    durationS = r.durationS,
+                    distanceM = r.distanceM,
+                    kcal = r.kcal,
+                    avgHr = r.avgHr,
+                    maxHr = r.maxHr,
+                    minHr = r.minHr,
+                    steps = r.steps,
+                    avgPaceS = r.avgPaceS,
+                    avgCadence = r.avgCadence,
+                    ascentM = r.ascentM,
+                    descentM = r.descentM,
+                    load = r.load,
+                    effect = r.effect,
+                    vo2max = r.vo2max,
+                    vo2maxLevel = r.vo2maxLevel,
+                    recoveryHours = r.recoveryHours,
+                    anaerobicEffect = r.anaerobicEffect,
+                    loadLevel = r.loadLevel,
                 )
-                if (added) counts.workouts++ else counts.workoutsSkipped++
+                if (w.workout(workout)) counts.workouts++ else if (w.hasWorkout(workout)) counts.workoutsSkipped++
             }
         }
+    }
+
+    private fun writeSleeps(w: HealthImportWriter, zone: ZoneId, counts: Counts) {
+        for (r in counts.nights.sortedWith(compareBy(SleepOverlap.bestFirst) { MiFitnessExport.overlapOf(it.session) })) {
+            val s = r.session
+            val added = w.sleep(
+                HealthStore.Sleep(
+                    start = s.start,
+                    end = s.end,
+                    tz = if (r.zoneKnown) s.zoneOffsetSeconds else offset(zone, s.start),
+                    deepMin = s.deepMin ?: s.segments.minutesOf(SleepStage.DEEP),
+                    lightMin = s.lightMin ?: s.segments.minutesOf(SleepStage.LIGHT),
+                    remMin = s.remMin ?: s.segments.minutesOf(SleepStage.REM),
+                    awakeMin = s.awakeMin ?: s.segments.minutesOf(SleepStage.AWAKE),
+                    score = s.score,
+                    avgHr = s.avgHr,
+                    avgSpo2 = s.avgSpo2,
+                    nap = s.nap,
+                    source = s.source,
+                ),
+                s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
+            )
+            if (added) counts.sleeps++
+        }
+        // A night that is here without a score gains it from any record of it, and from the rows that only have scores.
+        val scores = counts.nights.mapNotNull { r -> r.session.score?.let { ExportRecord.SleepScore(r.session.start, it) } } + counts.pendingScores
+        counts.scores = scores.count { w.sleepScore(it.bedtime, it.score) }
     }
 
     private fun List<club.touchtech.openmemeband.protocol.activity.SleepSegment>.minutesOf(stage: SleepStage): Int? =

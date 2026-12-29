@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.protocol.mifitness
 
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
+import club.touchtech.openmemeband.protocol.activity.SleepSession
+
 /**
  * Pure dry-run audit & preview aggregator for Mi Fitness exports (roadmap item 018).
  *
@@ -14,14 +17,35 @@ public object MiFitnessImportAudit {
     public const val MINUTE_SPO2: Int = 1 shl 4
     public const val MINUTE_STRESS: Int = 1 shl 5
 
-    public const val SUMMARY_STEPS: Int = 1 shl 0
-    public const val SUMMARY_KCAL: Int = 1 shl 1
-    public const val SUMMARY_HR: Int = 1 shl 2
-    public const val SUMMARY_STRESS: Int = 1 shl 3
-    public const val SUMMARY_SPO2: Int = 1 shl 4
-    public const val SUMMARY_STAND: Int = 1 shl 5
-    public const val SUMMARY_LOAD: Int = 1 shl 6
-    public const val SUMMARY_VITALITY: Int = 1 shl 7
+    /** The figures of a day. An import fills in each one that is missing, so having one says nothing of another. */
+    public enum class DayField {
+        STEPS,
+        KCAL,
+        RESTING_HR,
+        AVG_HR,
+        MIN_HR,
+        MAX_HR,
+        AVG_STRESS,
+        MIN_STRESS,
+        MAX_STRESS,
+        AVG_SPO2,
+        MIN_SPO2,
+        MAX_SPO2,
+        STANDING,
+        LOAD_DAY,
+        LOAD_WEEK,
+        LOAD_LEVEL,
+        VITALITY_TOTAL,
+        VITALITY_LOW,
+        VITALITY_MEDIUM,
+        VITALITY_HIGH,
+        VITALITY_TODAY,
+        VITALITY_SUGGESTED_TYPE,
+        VITALITY_SUGGESTED_MIN,
+        ;
+
+        public val bit: Int get() = 1 shl ordinal
+    }
 
     public fun minuteFieldMask(r: ExportRecord.Minute): Int {
         var mask = 0
@@ -34,21 +58,33 @@ public object MiFitnessImportAudit {
         return mask
     }
 
-    public fun summaryFieldMask(r: ExportRecord.Daily): Int {
-        var mask = 0
-        if (r.steps != null) mask = mask or SUMMARY_STEPS
-        if (r.kcal != null) mask = mask or SUMMARY_KCAL
-        if (r.restingHr != null || r.avgHr != null || r.minHr != null || r.maxHr != null) mask = mask or SUMMARY_HR
-        if (r.avgStress != null || r.minStress != null || r.maxStress != null) mask = mask or SUMMARY_STRESS
-        if (r.avgSpo2 != null || r.minSpo2 != null || r.maxSpo2 != null) mask = mask or SUMMARY_SPO2
-        if (r.standHours != null) mask = mask or SUMMARY_STAND
-        if (r.loadDay != null || r.loadWeek != null || r.loadLevel != null) mask = mask or SUMMARY_LOAD
-        if (r.vitalityTotal != null || r.vitalityLow != null || r.vitalityMedium != null || r.vitalityHigh != null ||
-            r.vitalitySuggestedType != null || r.vitalitySuggestedMin != null
-        ) {
-            mask = mask or SUMMARY_VITALITY
-        }
-        return mask
+    public fun summaryFieldMask(r: ExportRecord.Daily): Int =
+        DayField.entries.fold(0) { mask, field -> if (r.figure(field) == null) mask else mask or field.bit }
+
+    private fun ExportRecord.Daily.figure(field: DayField): Int? = when (field) {
+        DayField.STEPS -> steps
+        DayField.KCAL -> kcal
+        DayField.RESTING_HR -> restingHr
+        DayField.AVG_HR -> avgHr
+        DayField.MIN_HR -> minHr
+        DayField.MAX_HR -> maxHr
+        DayField.AVG_STRESS -> avgStress
+        DayField.MIN_STRESS -> minStress
+        DayField.MAX_STRESS -> maxStress
+        DayField.AVG_SPO2 -> avgSpo2
+        DayField.MIN_SPO2 -> minSpo2
+        DayField.MAX_SPO2 -> maxSpo2
+        DayField.STANDING -> standHours
+        DayField.LOAD_DAY -> loadDay
+        DayField.LOAD_WEEK -> loadWeek
+        DayField.LOAD_LEVEL -> loadLevel
+        DayField.VITALITY_TOTAL -> vitalityTotal
+        DayField.VITALITY_LOW -> vitalityLow
+        DayField.VITALITY_MEDIUM -> vitalityMedium
+        DayField.VITALITY_HIGH -> vitalityHigh
+        DayField.VITALITY_TODAY -> vitalityLow ?: vitalityMedium ?: vitalityHigh // An import adds the three up.
+        DayField.VITALITY_SUGGESTED_TYPE -> vitalitySuggestedType
+        DayField.VITALITY_SUGGESTED_MIN -> vitalitySuggestedMin
     }
 
     public enum class Category {
@@ -108,10 +144,13 @@ public object MiFitnessImportAudit {
         public fun hasManual(time: Long, kindOrdinal: Int): Boolean
         public fun hasVo2Max(time: Long): Boolean
         public fun hasOverlappingWorkout(start: Long, end: Long): Boolean
-        public fun hasCoveredSleep(start: Long, end: Long): Boolean
 
-        /** `true` if sleep exists and has a score, `false` if sleep exists without score, `null` if missing. */
-        public fun sleepScoreState(bedtime: Long): Boolean?
+        /** The sleeps that are here, and whether each has a score. */
+        public fun sleeps(): Map<SleepOverlap.Session, Boolean>
+
+        /** Whether it was here and the user deleted it: that stays out. */
+        public fun isDeletedWorkout(start: Long, end: Long): Boolean
+        public fun isDeletedSleep(start: Long, end: Long): Boolean
     }
 
     /**
@@ -155,20 +194,20 @@ public object MiFitnessImportAudit {
         private var tablesFound = 0
         private var ignoredFiles = 0
         private var emptyRecords = 0
-        private var unmatchedScores = 0
 
         private val pendingByCategory = IntArray(Category.entries.size)
         private val duplicateByCategory = IntArray(Category.entries.size)
+        private var deletedRecords = 0
 
         private val pendingMinutes = Minutes()
         private val pendingSummaries = HashMap<Long, Pair<Int, Counts>>()
         private val pendingManual = HashSet<Pair<Long, Int>>()
         private val pendingVo2 = HashSet<Long>()
         private val pendingWorkouts = ArrayList<Pair<Long, Long>>()
-        private val pendingSleeps = ArrayList<Pair<Long, Long>>()
-        private val pendingSleepNullScores = HashSet<Long>()
-        private val pendingSleepScored = HashSet<Long>()
-        private val seenSleepScores = ArrayList<Long>()
+
+        // Looked at once all files are read, as the import does: a score can come ahead of its night, and one night in several rows.
+        private val sleeps = ArrayList<SleepSession>()
+        private val sleepScores = ArrayList<Long>()
 
         public fun recordTableFound() {
             tablesFound++
@@ -234,53 +273,50 @@ public object MiFitnessImportAudit {
                     val overlapsPending = pendingWorkouts.any { it.first < record.end && it.second > record.start }
                     if (existing.hasOverlappingWorkout(record.start, record.end) || overlapsPending) {
                         duplicateByCategory[Category.WORKOUTS.ordinal]++
+                    } else if (existing.isDeletedWorkout(record.start, record.end)) {
+                        deletedRecords++
                     } else {
                         pendingByCategory[Category.WORKOUTS.ordinal]++
                         pendingWorkouts += record.start to record.end
                     }
                 }
 
-                is ExportRecord.Sleep -> {
-                    val s = record.session
-                    val overlapsPending = pendingSleeps.any { it.first < s.end && it.second > s.start }
-                    if (existing.hasCoveredSleep(s.start, s.end) || overlapsPending) {
-                        duplicateByCategory[Category.SLEEP.ordinal]++
-                    } else {
-                        pendingByCategory[Category.SLEEP.ordinal]++
-                        pendingSleeps += s.start to s.end
-                        if (s.score == null) {
-                            pendingSleepNullScores += s.start
-                        } else {
-                            pendingSleepScored += s.start
-                        }
-                    }
-                }
+                is ExportRecord.Sleep -> sleeps += record.session
 
-                is ExportRecord.SleepScore -> {
-                    // Defer score matching until all files are read so zip entry order never hides a matching sleep.
-                    seenSleepScores += record.bedtime
-                }
+                is ExportRecord.SleepScore -> sleepScores += record.bedtime
             }
         }
 
-        public fun build(stats: MiFitnessExport.Stats): Report {
-            val resolvedScored = HashSet(pendingSleepScored)
-            for (bedtime in seenSleepScores) {
-                val existingState = existing.sleepScoreState(bedtime)
-                when {
-                    existingState == true || bedtime in resolvedScored -> {
-                        duplicateByCategory[Category.SLEEP_SCORES.ordinal]++
-                    }
-                    existingState == false || bedtime in pendingSleepNullScores -> {
-                        pendingByCategory[Category.SLEEP_SCORES.ordinal]++
-                        resolvedScored += bedtime
-                    }
-                    else -> {
-                        unmatchedScores++
-                    }
+        /** Each sleep of the files against those there by then, the best record of a time first; then the scores. Returns the scores of no night. */
+        private fun countSleeps(): Int {
+            val there = existing.sleeps().toMutableMap()
+            val left = ArrayList<SleepSession>()
+            for ((sleep, session) in sleeps.map { it to MiFitnessExport.overlapOf(it) }.sortedWith(compareBy(SleepOverlap.bestFirst) { it.second })) {
+                val replaced = SleepOverlap.replacedBy(session, there.keys)
+                if (replaced == null) {
+                    left += sleep
+                } else if (existing.isDeletedSleep(sleep.start, sleep.end)) {
+                    deletedRecords++
+                } else {
+                    pendingByCategory[Category.SLEEP.ordinal]++
+                    val hasScore = sleep.score != null || replaced.any { it.start == sleep.start && there[it] == true }
+                    there -= replaced.toSet()
+                    there[session] = hasScore
                 }
             }
+            val scored = there.entries.associateTo(HashMap()) { it.key.start to it.value }
+            fun gains(start: Long) = scored.replace(start, false, true)
+            for (sleep in left) {
+                val counts = if (sleep.score != null && gains(sleep.start)) pendingByCategory else duplicateByCategory
+                counts[Category.SLEEP.ordinal]++
+            }
+            val (known, unmatched) = sleepScores.partition { it in scored }
+            for (start in known) (if (gains(start)) pendingByCategory else duplicateByCategory)[Category.SLEEP_SCORES.ordinal]++
+            return unmatched.size
+        }
 
+        public fun build(stats: MiFitnessExport.Stats): Report {
+            val unmatchedScores = countSleeps()
             val categories = Category.entries.mapNotNull { cat ->
                 val p = pendingByCategory[cat.ordinal]
                 val d = duplicateByCategory[cat.ordinal]
@@ -288,7 +324,7 @@ public object MiFitnessImportAudit {
             }
             val pendingRecords = categories.sumOf { it.pending }
             val duplicateRecords = categories.sumOf { it.duplicate }
-            val incompatibleRecords = stats.badRows + stats.dropped + stats.unknownKeys.values.sum() + emptyRecords + unmatchedScores
+            val incompatibleRecords = stats.badRows + stats.dropped + stats.unknownKeys.values.sum() + emptyRecords + unmatchedScores + deletedRecords
 
             return Report(
                 tablesFound = tablesFound,

@@ -339,8 +339,8 @@ Keep the fingerprint for each package: uninstall, launch and messages need it.
 | 3 | P→B | 22/0 | Upload request with type **64**, the md5 of the `.rpk` and its size (§3) |
 | 4 | B→P | 22/0 | Upload ack |
 | 5 | P→B | channel 2 | Upload parts |
-| 6 | B→P | 20/2 | "Installed". No timeout is known; use the face one (80 s) |
-| 7 | P→B | 20/0 | Refresh the list and check the package is now in it |
+| 6 | P→B | 20/0 | Every 3 s from the end of the upload, for up to 80 s (the time of a face). The app is in once the list has the package with the new `versionCode` |
+| 7 | B→P | 20/2 | "Installed", at any moment of step 6. Nobody has seen one arrive, so don't wait for it alone |
 
 **Uninstall**
 1. Send 20/3 with `Rpk{5: {1: package, 2: fingerprint}}`. The fingerprint comes from the list.
@@ -506,9 +506,9 @@ General rules:
 3. **Handshake.** As for faces, with type **64**.
 4. **Send the parts.** As for faces.
 5. **Wait for the result.**
-   - Wait up to 80 s for 20/2, then send 20/0.
-   - Success means the package is in the list, with the new `versionCode` if it had one.
-   - If no 20/2 arrives, still send 20/0 and judge by the list.
+   - Send 20/0 every 3 s for up to 80 s, and stop at a 20/2 too.
+   - Success means the package is in the list, with the new `versionCode` if it had one. An older version that is still there means nothing yet.
+   - At the end send 20/0 once more and judge by the list.
 
 **RPK: uninstall**
 1. Only if the package is in the list and `canRemove` is not false.
