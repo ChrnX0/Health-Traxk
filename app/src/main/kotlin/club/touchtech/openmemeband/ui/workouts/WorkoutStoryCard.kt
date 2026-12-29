@@ -70,6 +70,8 @@ internal data class WorkoutStoryPage(
     val heart: HeartAtPace? = null,
     /** How far the heart rate rose from one half of a run to the other; null where that can't be told. */
     val drift: HeartDrift? = null,
+    /** Where the page begins on which the sets of this workout can still be written down (Unix s); null when they are, and for one that isn't done in sets. */
+    val noteAt: Long? = null,
 )
 
 private val PACES = setOf(
@@ -142,7 +144,7 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, second
     val c = Omb.colors
     val colors = ribbonColors()
     val about = stringResource(if (page.againstUsual) R.string.wstory_ribbon_usual else R.string.wstory_ribbon_own)
-    val knots = page.lifts.flatMap { it.sets }.filter { it.at in ribbon.start..ribbon.end }.map { it.at }
+    val knots = page.lifts.flatMap { it.sets }.filter { it.timed && it.at in ribbon.start..ribbon.end }.map { it.at }
     val span = (ribbon.end - ribbon.start).coerceAtLeast(1L)
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp),
@@ -185,10 +187,12 @@ internal fun WorkoutLifts(lifts: List<LiftedExercise>, zone: ZoneId, onSession: 
                 lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
             }
         }
-        lifts.map { it.session }.distinct().forEach { start ->
+        lifts.groupBy { it.session }.forEach { (start, done) ->
+            // Without the time of a single set there is neither rest nor heart rate to see there.
+            val timed = done.any { lift -> lift.sets.any { it.timed } }
             LiftRow({ onSession(start) }) {
                 Text(stringResource(R.string.seth_session, timeOfDay(start, zone)), style = Omb.text.rowTitle, color = c.text)
-                Text(stringResource(R.string.seth_session_sub), style = Omb.text.rowSub, color = c.textSecondary)
+                Text(stringResource(if (timed) R.string.seth_session_sub else R.string.later_session_sub), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }

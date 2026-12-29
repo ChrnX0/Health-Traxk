@@ -12,9 +12,12 @@ import java.time.ZoneId
 class FastSetsTest : RealApp() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
+    /** The session under way is of now, whatever the hour is: one of noon would be over by the evening, and not begun yet at midnight. */
+    private val now = System.currentTimeMillis() / 1000
+
     private fun session(language: String = "pt-rBR") {
         open(language)
-        go(Route.StrengthSession(noon(0)))
+        go(Route.StrengthSession(now))
     }
 
     /** The names under the field, in their order. */
@@ -30,7 +33,7 @@ class FastSetsTest : RealApp() {
         assertEquals("Repetições $reps $load", fields())
     }
 
-    private fun sets() = StrengthLogStore.sessions(app).single { it.isOf(noon(0)) }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
+    private fun sets() = StrengthLogStore.sessions(app).maxBy { it.start }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
 
     @Test
     fun `the most common exercises are offered, then the ones that go on from what is typed`() {
@@ -106,7 +109,7 @@ class FastSetsTest : RealApp() {
         session()
         tap("Supino reto")
         assertFields(12, "40")
-        StrengthLogStore.change(app, noon(0)) { StrengthLog.add(it, "Supino reto", StrengthLog.Entry(12, 40.0, noon(0) + 60)) }
+        StrengthLogStore.change(app, now) { StrengthLog.add(it, "Supino reto", StrengthLog.Entry(12, 40.0, now)) }
         assertFields(10, "50")
         tap("1. 12 × 40 kg")
         tap("Remover série")
@@ -121,7 +124,7 @@ class FastSetsTest : RealApp() {
         tap("Supino reto")
         assertFields(12, "45")
         val before = System.currentTimeMillis() / 1000 - 60
-        StrengthLogStore.change(app, noon(0)) { StrengthLog.add(it, "Rosca", StrengthLog.Entry(9, 10.0, before)) }
+        StrengthLogStore.change(app, now) { StrengthLog.add(it, "Rosca", StrengthLog.Entry(9, 10.0, before)) }
         assertSees("1. 9 × 10 kg")
         assertFields(12, "45")
         tap("Adicionar série")
