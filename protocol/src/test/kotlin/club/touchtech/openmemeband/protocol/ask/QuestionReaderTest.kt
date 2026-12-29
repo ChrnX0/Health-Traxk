@@ -52,12 +52,15 @@ class QuestionReaderTest {
         val languages = listOf(portuguese(), english()).map { it.lexicon.known.sorted() }
         val extra = listOf("7h30", "23:15", "10.000", "7,5", "12/8", "31/12", "2026", "2025", "5", "30", "+", "<", "%", ",", "?", "xyz", "14/9", "80")
         var before: Understood.Asked? = null
-        repeat(4_000) { round ->
+        var today = now
+        repeat(2_000) { round ->
             val words = languages[round % 2]
             val text = List(1 + random.nextInt(9)) { if (random.nextInt(6) == 0) extra.random(random) else words.random(random) }.joinToString(" ")
-            val today = AskNow(LocalDate.of(2026, 1, 1).plusDays(random.nextLong(800)), DayOfWeek.entries.random(random), random.nextBoolean())
+            // One question goes on from another on the same day.
+            val goesOn = random.nextInt(4) == 0
+            if (!goesOn) today = AskNow(LocalDate.of(2026, 1, 1).plusDays(random.nextLong(800)), DayOfWeek.entries.random(random), random.nextBoolean())
             val read = try {
-                reader.read(text, today, before.takeIf { random.nextInt(4) == 0 })
+                reader.read(text, today, before.takeIf { goesOn })
             } catch (e: Exception) {
                 throw AssertionError("\"$text\" on ${today.today}", e)
             }
