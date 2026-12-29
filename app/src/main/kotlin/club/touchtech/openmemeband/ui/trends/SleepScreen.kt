@@ -159,6 +159,7 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.startOfRange
+import club.touchtech.openmemeband.ui.today.stateOf
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
@@ -608,10 +609,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     verticalAlignment = Alignment.Top,
                 ) { page ->
                     val start = period.startAt(page, today, firstDay)
-                    val flow = remember(period, start) { sleepVm.period(period, start) }
-                    val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
-                    val pd by flow.collectAsStateWithLifecycle(initial)
-                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(UsualAverages())
+                    val pd by stateOf(period to start, { sleepVm.cachedPeriod(period, start) }) { sleepVm.period(period, start) }
+                    val usual by stateOf(period to start, { UsualAverages() }) { sleepVm.usualAverages(period, start) }
                     val unusual by sleepVm.unusual.collectAsStateWithLifecycle()
                     // Of one week against another luck tells nearly all.
                     val others = remember(allDays, period, start, unusual) {

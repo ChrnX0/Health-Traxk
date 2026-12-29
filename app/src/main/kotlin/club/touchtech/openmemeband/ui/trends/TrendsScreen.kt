@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.kmText
 import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.today.stateOf
 import club.touchtech.openmemeband.ui.today.weekText
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
@@ -269,7 +270,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
 @Composable
 private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, active: ActiveViewModel = viewModel(), onOpen: () -> Unit) {
     val first = Period.WEEK.startOf(end)
-    val page by remember(first) { active.page(first) }.collectAsStateWithLifecycle(remember(first) { active.cached(first) })
+    val page by stateOf(first, { active.cached(first) }) { active.page(first) }
     val says = page?.let { p ->
         val average = if (range == TrendRange.WEEK) null else ActiveWeek.average(p.weeks.filter { !it.days.first().date.isBefore(window.start) })
         when {

@@ -227,14 +227,15 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     val stored by health.changes.collectAsStateWithLifecycle()
     val newest by produceState<ExternalRow?>(null, others.version, stored) { value = health.lastMeasured(key) }
     val until = if (ahead) today.plusDays(PLANS_AHEAD) else today
-    val rows by produceState<List<ExternalRow>?>(null, others.version, stored, reach, until) {
+    // Kept with the stretch they are of: until those of a year have come, what there is of a month isn't shown as a year.
+    val read by produceState<Pair<Reach, List<ExternalRow>>?>(null, others.version, stored, reach, until) {
         // A night began the day before the one it counts for.
         val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
-        value = health.recorded(key, from, maxOf(until.plusDays(1).atStartOfDay(zone).toEpochSecond(), measuredUntil()))
+        value = reach to health.recorded(key, from, maxOf(until.plusDays(1).atStartOfDay(zone).toEpochSecond(), measuredUntil()))
     }
     LaunchedEffect(Unit) { health.readOthers() }
     PushedScreen(externalName(key), onBack = { navigator.back() }) {
-        val all = rows ?: return@PushedScreen
+        val (within, all) = read ?: return@PushedScreen
         val readings = all.associateWith { it.reading(key, zone) }
         val apps = choices(readings.values.toList())
         val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
@@ -242,8 +243,8 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         val open = today.toEpochDay().takeIf { kind.allDay }
         // The clock of an own device may be past midnight already.
         val end = maxOf(until.toEpochDay(), readings.values.maxOfOrNull { it.day } ?: 0)
-        val days = ExternalDays.points(mine.map(readings::getValue), end, reach.days, 1, kind.day)
-        val points = ExternalDays.points(mine.map(readings::getValue), end, reach.count, reach.step, kind.day, open)
+        val days = ExternalDays.points(mine.map(readings::getValue), end, within.days, 1, kind.day)
+        val points = ExternalDays.points(mine.map(readings::getValue), end, within.count, within.step, kind.day, open)
         item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
         if (app == null) {
@@ -254,10 +255,10 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         }
         // A single record says little about a day that is added up; its last total does.
         val lastDay = if (kind.day == ExternalDays.Rule.TOTAL) days.lastOrNull { it != null } else null
-        item { HistoryCard(kind, mine.first(), lastDay, points, days.filterNotNull(), open, reach, zone, showNewest = !ahead) }
+        item { HistoryCard(kind, mine.first(), lastDay, points, days.filterNotNull(), open, within, zone, showNewest = !ahead) }
         // Kinds with many records a day are listed by day; one of their records alone says nothing.
         val byDay = if (kind.keepDays != null) points.filterNotNull().reversed() else null
-        item { SectionTitle(stringResource(if (byDay == null) R.string.hcx_readings else if (reach.step == 1) R.string.hcx_by_day else R.string.hcx_by_week)) }
+        item { SectionTitle(stringResource(if (byDay == null) R.string.hcx_readings else if (within.step == 1) R.string.hcx_by_day else R.string.hcx_by_week)) }
         item {
             RowGroup {
                 byDay?.take(shown)?.forEach { p ->

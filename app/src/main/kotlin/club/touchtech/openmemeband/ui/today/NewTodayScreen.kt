@@ -113,6 +113,8 @@ internal fun NewTodayTab(
     setup: SetupViewModel = viewModel(),
     model: NewTodayViewModel = viewModel(),
     alarms: AlarmsViewModel = viewModel(),
+    lights: LightViewModel = viewModel(),
+    active: ActiveViewModel = viewModel(),
 ) {
     CollectBandMessages(alarms.messages)
     val navigator = nav
@@ -123,20 +125,26 @@ internal fun NewTodayTab(
     val battery by vm.battery.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val day by health.day.collectAsStateWithLifecycle()
+    val asked by health.day.collectAsStateWithLifecycle()
     val today by health.today.collectAsStateWithLifecycle()
+    // Where another day is chosen the press is answered at once. All the rest goes over to it together.
+    val day = shownDay(asked, today) { date ->
+        val week: suspend (LocalDate) -> Unit = { if ("active" !in settings.hiddenTodayCards) active.knowWeek(Period.WEEK.startOf(it)) }
+        readAll(date, vm::know, model::know, health::know, lights::know, model::knowEffort, week)
+    }
     val isToday = day == today
     // Another one every second with the band near: read only where they are shown, or the whole page would be done again for each.
     val live = health.live.collectAsStateWithLifecycle()
     val counted = health.counted.collectAsStateWithLifecycle()
-    LaunchedEffect(day) { vm.setDay(day) }
-    LiveWatch(health, connected && isToday)
+    LaunchedEffect(asked) { vm.setDay(asked) }
+    LiveWatch(health, connected && asked == today)
 
-    val pageFlow = remember(model, day) { model.page(day) }
-    val page by pageFlow.collectAsStateWithLifecycle(remember(model, day) { model.cached(day) })
-    val effortFlow = remember(model, day) { model.effort(day) }
-    val effort by effortFlow.collectAsStateWithLifecycle(remember(model, day) { model.cachedEffort(day) })
-    val extras = dayExtrasOf(vm, day)
+    val story by stateOf(day, { model.cached(day) }) { model.page(day) }
+    val effort by stateOf(day, { model.cachedEffort(day) }) { model.effort(day) }
+    val measures = dayExtrasOf(vm, day)
+    // One without the other would say that there is no data of what just isn't read yet.
+    val page = story.takeIf { measures != null }
+    val extras = measures.takeIf { story != null }
     fun dayLive() = live.value.takeIf { isToday }
     fun steps() = extras?.inputs?.let { if (isToday) it.withLive(dayLive()) else it }?.steps
     val now = rememberMillis(60_000L) / 1000
@@ -144,7 +152,7 @@ internal fun NewTodayTab(
     // The cards of the detail wait for the story. Theirs also changes with each count of the band.
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
-    val lit = if (page == null) null else lightDayOf(day)
+    val lit = if (page == null) null else lightDayOf(day, lights)
     val light = lit?.takeIf { it.light != null }
     val read = page != null && extras != null && lit != null
     val filled by remember(data, read) { derivedStateOf { read && data?.value != null } }
@@ -177,7 +185,7 @@ internal fun NewTodayTab(
     val modes = modesToday()
     TabScreen {
         item(key = "date") {
-            DateRow(day, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
+            DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
@@ -216,7 +224,7 @@ internal fun NewTodayTab(
                 val open = { item: DayItem -> openItem(item, day, navigator) { context.startActivity(it) } }
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)
-                        .daySwipe(day, today, health::showDay).padding(16.dp),
+                        .daySwipe(asked, today, health::showDay).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     GlanceDials(
@@ -298,14 +306,13 @@ internal fun NewTodayTab(
         if (connected) item(key = "sync") { syncCard() }
     }
     TodaySheets(sheet, health, vm, setup) { sheet = it }
-    val asked = page
-    val alarm = asked?.bandAlarm
+    val alarm = page?.bandAlarm
     if (askAlarm && alarm != null && ring != null) {
         val to = AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault())
         val clock = rememberClock()
         val question = listOfNotNull(
             stringResource(R.string.day_alarm_ask, clock.at(ring), clock.at(to)),
-            sleepLeft(asked, to, now)?.let { "$it." },
+            sleepLeft(page, to, now)?.let { "$it." },
             if (alarm.repeat == AlarmRepeat.ONCE) null else stringResource(R.string.day_alarm_ask_repeats),
             stringResource(R.string.day_alarm_ask_testing),
         ).joinToString(" ")
@@ -322,7 +329,7 @@ internal fun NewTodayTab(
             },
         )
     }
-    if (picking) PickDateDialog(day, onPick = health::showDay, onDismiss = { picking = false }, latest = today)
+    if (picking) PickDateDialog(asked, onPick = health::showDay, onDismiss = { picking = false }, latest = today)
     if (legend) {
         OmbSheet(onDismiss = { legend = false }) {
             SheetHead(stringResource(R.string.ribbon_legend_title))

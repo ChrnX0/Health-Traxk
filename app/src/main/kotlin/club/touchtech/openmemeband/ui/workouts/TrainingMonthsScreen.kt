@@ -82,7 +82,9 @@ private fun MonthPage(
     val months = remember(log, first) { WorkoutLog.months(log, first, MONTHS) }
     val inside = remember(months, workouts) { months.flatMapTo(HashSet()) { it.ids }.let { ids -> workouts.filter { it.start in ids } } }
     val level = sport?.level == true
-    val hearts = remember(vm, workouts, first, zone) { if (level) vm.heartByMonth(workouts, first, zone) else null }?.collectAsStateWithLifecycle(null)?.value
+    // What the workouts before a sync came to stays until the new ones are gone through.
+    val pulses = remember(vm, workouts, first, zone) { if (level) vm.heartByMonth(workouts, first, zone) else null }
+    val hearts = pulses?.collectAsStateWithLifecycle(null)?.value
     PageCards {
         if (inside.isEmpty()) {
             item(key = "empty") { EmptyCard(stringResource(R.string.months_empty, MONTHS), stringResource(R.string.months_empty_text)) }

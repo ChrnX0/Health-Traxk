@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,8 +56,11 @@ private object PictureCache {
 /** [picture] decoded off the main thread; null until it's ready or when it can't be read. */
 @Composable
 private fun rememberPicture(picture: Picture?): ImageBitmap? {
-    val ready by produceState(picture?.let(PictureCache::get), picture) {
-        value = picture?.let { PictureCache.get(it) ?: withContext(Dispatchers.IO) { PictureCache.load(it) } }
+    // One for each picture, or the one before would stay in its place until this one is decoded.
+    val ready by key(picture) {
+        produceState(picture?.let(PictureCache::get)) {
+            if (value == null) value = picture?.let { withContext(Dispatchers.IO) { PictureCache.load(it) } }
+        }
     }
     return ready
 }
