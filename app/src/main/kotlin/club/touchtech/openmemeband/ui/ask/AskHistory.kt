@@ -200,6 +200,9 @@ internal class AskHistory(
             .toMap()
     }
 
+    /** The name of each sport done, by the key that the answers tell it by. */
+    val sportNames: Map<String, Int> by lazy { rows.map(Sports::of).associate { sports.getValue(it.code) to it.nameRes } }
+
     /** What [club.touchtech.openmemeband.protocol.ask.QuestionReader.knowing] takes: the sports done and the diary's own words. */
     val names: AskNames by lazy {
         AskNames(
