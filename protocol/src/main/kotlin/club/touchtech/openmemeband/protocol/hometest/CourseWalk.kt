@@ -37,6 +37,12 @@ public class CourseWalk(private val lengthM: Double, private val startMs: Long) 
         ends.removeLastOrNull()
     }
 
+    /** The [doubtful] length was two, with an end between them that nobody tapped. */
+    public fun putIn() {
+        val at = doubtful?.minus(1) ?: return
+        ends.add(at, ((if (at == 0) startMs else ends[at - 1]) + ends[at]) / 2)
+    }
+
     /** By then. Of the length that wasn't walked to its end it is as much as went into the time that was left, at the pace of all the others. */
     public fun metres(toMs: Long): Double {
         val whole = ends.count { it <= toMs }

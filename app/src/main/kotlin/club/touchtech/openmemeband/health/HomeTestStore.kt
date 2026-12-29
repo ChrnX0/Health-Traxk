@@ -1,0 +1,85 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand
+import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.protocol.hometest.WalkBody
+import club.touchtech.openmemeband.protocol.hometest.WalkDone
+import club.touchtech.openmemeband.protocol.hometest.Walked
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What came out of the tests done at home (`files/home_tests.json`, in backups). Each result is known by the second it was begun. */
+internal object HomeTestStore {
+    private const val BALANCE = "balance"
+    private const val WALKS = "walks"
+    private const val ID = "id"
+    private val file = JsonFile("home_tests.json")
+    val changes: StateFlow<Long> = file.changes
+
+    /** The tries on one leg, in the order they were kept. */
+    val tries: (Context) -> List<OneLegTry> = file.kept { root -> root.objects(BALANCE) { it.tried() } }
+
+    /** The walks of six minutes, in the order they were kept. */
+    val walks: (Context) -> List<WalkDone> = file.kept { root -> root.objects(WALKS) { it.walk() } }
+
+    fun save(context: Context, tried: OneLegTry) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, tried.at) + tried.entry())) }
+
+    fun save(context: Context, walk: WalkDone) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, walk.at) + walk.entry())) }
+
+    /** Makes the walk begun [at] another. One that was deleted meanwhile doesn't come back. */
+    fun change(context: Context, at: Long, change: (WalkDone) -> WalkDone) {
+        if (walks(context).none { it.at == at }) return
+        file.edit(context) { root ->
+            val now = root.objects(WALKS) { it.walk() }.firstOrNull { it.at == at } ?: return@edit
+            root.put(WALKS, JSONArray(root.others(WALKS, at) + change(now).entry()))
+        }
+    }
+
+    fun deleteTry(context: Context, at: Long) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, at))) }
+
+    fun deleteWalk(context: Context, at: Long) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, at))) }
+
+    /** Every other entry as it is in the file, also the ones this version can't read. */
+    private fun JSONObject.others(key: String, at: Long): List<JSONObject> = objects(key) { o -> o.takeIf { it.optString(ID) != at.toString() } }
+
+    private fun OneLegTry.entry() = JSONObject().put(ID, at.toString()).put("at", at)
+        .put("eyes", eyes.name).put("leg", leg.name).put("seconds", seconds).putOpt("sway", sway)
+
+    private fun JSONObject.tried() = OneLegTry(
+        getLong("at"), OneLegStand.Eyes.valueOf(getString("eyes")), OneLegStand.Leg.valueOf(getString("leg")), getDouble("seconds"), doubleOrNull("sway"),
+    )
+
+    private fun WalkDone.entry() = JSONObject().put(ID, at.toString()).put("at", at)
+        .put("metres", walked.metres).put("minutes", JSONArray(walked.minutes)).putOpt("stops", walked.stops).putOpt("stopped", walked.stoppedS).putOpt("hilly", walked.hilly)
+        .put("grade", walked.quality.grade.name).put("used", walked.quality.used).put("coverage", walked.quality.coveragePercent)
+        .putOpt("before", body.before).putOpt("end", body.end).putOpt("highest", body.highest)
+        .putOpt("drop", body.drop?.bpm).putOpt("dropExact", body.drop?.exact).putOpt("steps", body.steps)
+        .putOpt("length", course?.lengthM).putOpt("lengths", course?.lengths).putOpt("effort", effort)
+
+    private fun JSONObject.walk() = WalkDone(
+        at = getLong("at"),
+        walked = Walked(
+            metres = getDouble("metres"),
+            minutes = getJSONArray("minutes").let { each -> List(each.length(), each::getDouble) },
+            stops = intOrNull("stops"),
+            stoppedS = intOrNull("stopped"),
+            hilly = if (has("hilly")) getBoolean("hilly") else null,
+            quality = MetricQuality(MetricQuality.Grade.valueOf(getString("grade")), getInt("used"), getInt("coverage")),
+        ),
+        body = WalkBody.Told(
+            before = intOrNull("before"),
+            end = intOrNull("end"),
+            highest = intOrNull("highest"),
+            drop = intOrNull("drop")?.let { HeartRateRecovery.Drop(it, getBoolean("dropExact")) },
+            steps = intOrNull("steps"),
+        ),
+        course = doubleOrNull("length")?.let { WalkDone.Course(it, getInt("lengths")) },
+        effort = intOrNull("effort"),
+    )
+
+    private fun JSONObject.doubleOrNull(key: String): Double? = if (has(key)) getDouble(key) else null
+}

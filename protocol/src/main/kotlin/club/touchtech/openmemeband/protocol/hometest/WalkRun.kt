@@ -75,6 +75,11 @@ public class WalkRun(private val lengthM: Double? = null) {
         course?.takeBack()
     }
 
+    /** An end was left out by whoever tapped them, see [CourseWalk.putIn]. */
+    public fun putIn() {
+        course?.putIn()
+    }
+
     /** Doesn't wait for the pulse of a minute after. The walk itself can't be cut short: who gets tired rests, and the clock goes on. */
     public fun skip(ms: Long) {
         if (start?.let { ms >= it + DURATION_MS } == true) skipped = true

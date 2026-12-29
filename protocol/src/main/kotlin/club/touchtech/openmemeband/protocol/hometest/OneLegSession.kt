@@ -28,11 +28,7 @@ public class OneLegSession private constructor(public val tries: List<OneLegTry>
         private const val APART_S = 30 * 60L
 
         /** The newest first. */
-        public fun of(tries: List<OneLegTry>): List<OneLegSession> {
-            val sorted = tries.sortedBy { it.at }
-            val cuts = listOf(0) + sorted.indices.drop(1).filter { sorted[it].at - sorted[it - 1].at > APART_S } + sorted.size
-            return cuts.distinct().zipWithNext { from, to -> OneLegSession(sorted.subList(from, to)) }.reversed()
-        }
+        public fun of(tries: List<OneLegTry>): List<OneLegSession> = tries.inTurns(APART_S) { it.at }.map(::OneLegSession)
 
         /** What comes after all the [tries] so far, or null when the session is complete. */
         public fun next(tries: List<OneLegTry>, now: Long): Eyes? {
@@ -43,4 +39,11 @@ public class OneLegSession private constructor(public val tries: List<OneLegTry>
             }
         }
     }
+}
+
+/** Parts these by their moment wherever more than [apartS] seconds went by between two of them. The newest part comes first, and each has its oldest first. */
+internal fun <T> List<T>.inTurns(apartS: Long, at: (T) -> Long): List<List<T>> {
+    val sorted = sortedBy(at)
+    val cuts = listOf(0) + sorted.indices.drop(1).filter { at(sorted[it]) - at(sorted[it - 1]) > apartS } + sorted.size
+    return cuts.distinct().zipWithNext(sorted::subList).reversed()
 }

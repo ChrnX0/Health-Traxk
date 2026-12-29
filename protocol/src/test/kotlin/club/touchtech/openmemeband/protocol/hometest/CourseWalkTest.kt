@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.hometest
 
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -71,6 +72,23 @@ class CourseWalkTest {
         val slower = CourseWalk(30.0, START)
         listOf(20, 41, 63, 87, 113, 141, 172, 206).forEach { slower.turn(START + it * 1000) }
         assertNull(slower.doubtful)
+    }
+
+    @Test
+    fun `the end nobody tapped can be put in where it was`() {
+        val walk = CourseWalk(30.0, START)
+        listOf(20, 40, 60, 100, 120, 140).forEach { assertTrue(walk.turn(START + it * 1000)) }
+        walk.putIn()
+        assertNull(walk.doubtful)
+        assertEquals(7, walk.lengths)
+        assertEquals(210.0, walk.metres(START + 140_000), 0.01)
+        assertEquals(listOf(90.0, 90.0, 30.0), walk.minutes(START + 140_000).map { (it * 100).roundToInt() / 100.0 })
+        // The last tap is still the one that is taken back.
+        walk.takeBack()
+        assertEquals(180.0, walk.metres(START + 120_000), 0.01)
+        // Without a doubt there is nothing to put in.
+        walk.putIn()
+        assertEquals(6, walk.lengths)
     }
 
     @Test

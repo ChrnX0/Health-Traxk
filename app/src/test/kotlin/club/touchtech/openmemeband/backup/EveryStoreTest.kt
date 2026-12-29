@@ -135,6 +135,7 @@ class EveryStoreTest {
             "files/weekly_exercise.json",
             "files/competed_lifts.json",
             "files/wellbeing.json",
+            "files/home_tests.json",
             "files/guidance.json",
             "files/readiness_feedback.json",
             "files/wrist_questions.json",

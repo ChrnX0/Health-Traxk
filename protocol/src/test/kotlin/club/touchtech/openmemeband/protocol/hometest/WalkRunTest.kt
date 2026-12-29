@@ -116,6 +116,20 @@ class WalkRunTest {
     }
 
     @Test
+    fun `an end nobody tapped can still be put in after the walk`() {
+        val run = WalkRun(lengthM = 30.0)
+        run.begin(5_000)
+        for (s in 35..375 step 20) if (s != 115) assertTrue(run.turn(s * 1000L), "$s")
+        assertEquals(5, assertNotNull(run.result(380_000)).doubtful)
+        run.putIn()
+        val result = assertNotNull(run.result(380_000))
+        assertNull(result.doubtful)
+        assertEquals(18, result.lengths)
+        assertEquals(540.0, assertNotNull(result.walked).metres, 0.1)
+        assertEquals(Grade.GOOD, result.walked?.quality?.grade)
+    }
+
+    @Test
     fun `the phrases are said by the walk's own clock`() {
         val run = WalkRun()
         run.pass(1, 10)
