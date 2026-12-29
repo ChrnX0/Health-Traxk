@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import androidx.activity.compose.setContent
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,8 +16,12 @@ import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FileJob
+import club.touchtech.openmemeband.features.Picture
+import club.touchtech.openmemeband.ui.band.FaceThumb
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
@@ -313,6 +318,17 @@ class FaceStylesScreenTest : RealApp() {
         tap("Excluir")
         tap("Excluir")
         assertGone("Hands")
+        assertEquals(emptyList<File>(), kept())
+    }
+
+    /** The list may ask for a picture just as its face is deleted. */
+    @Test
+    fun `a picture that is gone by the time it is read is left out, and no file takes its place`() {
+        open()
+        pictures().mkdirs()
+        val gone = Picture(File(pictures(), "${hands.id}.png"))
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { FaceThumb(gone, current = false, swatch = Omb.colors.surface, contentDescription = "Hands") } }
+        settle(600)
         assertEquals(emptyList<File>(), kept())
     }
 
