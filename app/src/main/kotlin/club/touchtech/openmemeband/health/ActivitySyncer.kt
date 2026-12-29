@@ -290,9 +290,11 @@ class ActivitySyncer(
         if (again) sync(background = true)
     }
 
+    /** What is cut short here hasn't been: whoever asks once the band is back isn't too soon. */
     @Synchronized
     fun onDisconnected() {
         job?.cancel()
+        lastAuto = 0L
     }
 
     suspend fun awaitInterruptedSync() {
@@ -500,11 +502,15 @@ class ActivitySyncer(
             val asleep = !background && store.inTheMiddleOfTheNight(appContext)
             if (asleep) LogBook.i("Activity: asked for in the middle of the night, so the band isn't told")
             for (today in listOf(true, false)) {
-                val sent = connection.send(if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
-                if (!sent) return
-                val list = awaitList(today, onKept = came::add)
+                val ask = if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds()
+                // Asked for as soon as the band logs in, it may get lost among all that is said then.
+                val answer = listOf(LIST_AGAIN_MS, LIST_TIMEOUT_MS - LIST_AGAIN_MS).firstNotNullOfOrNull { wait ->
+                    if (!connection.send(ask, if (today) "today's file list" else "earlier file list")) return
+                    withTimeoutOrNull(wait) { awaitList(today, onKept = came::add) }
+                }
+                val list = answer?.ids
                 if (list == null) {
-                    LogBook.w("Activity: no ${if (today) "today" else "earlier"} list from the band")
+                    LogBook.w("Activity: ${if (answer == null) "no" else "malformed"} ${if (today) "today" else "earlier"} list from the band")
                     missingList = true
                     continue
                 }
@@ -632,17 +638,13 @@ class ActivitySyncer(
         return missing.filterTo(HashSet()) { now.getValue(it.key()) >= LOST_AFTER }
     }
 
-    private suspend fun awaitList(today: Boolean, onKept: (ActivityFileId) -> Unit): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
-        var ids: List<ActivityFileId>? = null
-        while (ids == null) {
+    /** The band's answer, which has no IDs when it couldn't be read. */
+    private suspend fun awaitList(today: Boolean, onKept: (ActivityFileId) -> Unit): Incoming.ActivityFileIds {
+        while (true) {
             val e = inbox.receive()
             if (e is Kept && e.ok) onKept(e.id)
-            if (e is Incoming.ActivityFileIds && e.today == today) {
-                if (e.ids == null) LogBook.w("Activity: malformed file list")
-                ids = e.ids ?: return@withTimeoutOrNull null
-            }
+            if (e is Incoming.ActivityFileIds && e.today == today) return e
         }
-        ids
     }
 
     /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
@@ -713,6 +715,7 @@ class ActivitySyncer(
         const val RECENT_NIGHT_S = 2 * 86_400L
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
+        const val LIST_AGAIN_MS = 5_000L
         const val FILE_TIMEOUT_MS = 10_000L
         const val RESUME_WINDOW_MS = 15 * 60_000L
         const val SUBTYPE_PROFILE = 5
