@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.halves
 import club.touchtech.openmemeband.data.inGallery
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.FileJob
@@ -164,6 +165,17 @@ class PhotoFaceScreenTest : RealApp() {
         choose("Escolher fotos", photo(Color.RED), inGallery("no photo".toByteArray()), inGallery(ByteArray(0)))
         assertSees("2 fotos ficaram de fora")
         assertSees("1 de 10")
+    }
+
+    @Test
+    fun `a photo that finds no room is told so, with the way to make some`() {
+        open()
+        go(Route.PhotoFace)
+        noRoomFor(File(app.filesDir, "photo-face/next.tmp"))
+        choose("Escolher fotos", photo(Color.RED))
+        assertSees("Sem espaço no celular. 1 foto ficou de fora.")
+        assertSees("Liberar espaço")
+        assertSees("Escolher fotos")
     }
 
     @Test

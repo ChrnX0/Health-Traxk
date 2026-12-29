@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.data.BandRecordings
 import club.touchtech.openmemeband.data.Fields
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer.Problem
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -233,6 +235,18 @@ class NightRecordingsScreenTest : RealRecordings() {
         go(Route.NightRecordings)
         tap("Exportar todas as noites")
         assertEquals(2, shared().size)
+    }
+
+    @Test
+    fun `nights that find no room say so`() {
+        kept(ago = 1)
+        kept(ago = 9)
+        open()
+        go(Route.NightRecordings)
+        noRoomFor(File(app.cacheDir, "shared/health-traxk-nights.zip.tmp"))
+        tap("Exportar todas as noites")
+        assertSees("Sem espaço no celular. O arquivo não foi exportado.")
+        assertSees("Liberar espaço")
     }
 
     @Test

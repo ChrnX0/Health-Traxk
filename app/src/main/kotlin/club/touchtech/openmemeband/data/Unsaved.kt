@@ -59,8 +59,7 @@ internal object Unsaved {
 
 /** Android gives the reason as text, inside or as the cause: "write failed: ENOSPC (No space left on device)". */
 internal fun Throwable.isNoRoom(): Boolean = generateSequence(this) { it.cause }.any { error ->
-    error is SQLiteFullException || NO_ROOM.any { error.message.orEmpty().contains(it, ignoreCase = true) }
+    error is SQLiteFullException || NO_ROOM.any { it in error.message.orEmpty() }
 }
 
-/** The last two are what Android says of an app that it has no room to install. */
-private val NO_ROOM = listOf("No space left on device", "ENOSPC", "Disk quota exceeded", "EDQUOT", "not enough space", "allocatable")
+private val NO_ROOM = listOf("No space left on device", "ENOSPC", "Disk quota exceeded", "EDQUOT")

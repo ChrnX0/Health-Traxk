@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.app.Activity
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.storage.StorageManager
@@ -9,13 +10,13 @@ import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.ChosenDocuments
 import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.noRoomFor
-import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -69,6 +70,18 @@ class NoRoomTest : InTheMorning() {
         assertEquals(emptyList<String>(), shared.list().orEmpty().toList())
     }
 
+    /** Its name has the second in which it was asked for. */
+    @Test
+    fun `so does the report of what the app did`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
+        val now = LocalDateTime.now()
+        val name = DateTimeFormatter.ofPattern("'health-traxk-log-'yyyyMMdd-HHmmss'.txt.tmp'", Locale.ROOT)
+        for (second in 0L..180) noRoomFor(File(shared, now.plusSeconds(second).format(name)))
+        tap("Compartilhar registros")
+        saysNoRoom("Sem espaço no celular. O arquivo não foi exportado.")
+    }
+
     /** It had nothing to do with the connection, which was what it told to look at. */
     @Test
     fun `a sleep report that wasn't shared doesn't blame the connection`() {
@@ -98,15 +111,14 @@ class NoRoomTest : InTheMorning() {
     fun `a good backup stays one on a phone without room for it`() {
         val copy = File(app.cacheDir, "copy.zip")
         assertTrue(AppBackup.backup(app, Uri.fromFile(copy)) > 0)
-        // The settings in use are among the files of the first test of the run.
-        File(app.filesDir, "datastore/features.preferences_pb").run { if (!exists()) withFolder().writeBytes(ByteArray(0)) }
+        app.getSharedPreferences("phone_gps", Context.MODE_PRIVATE).edit().putBoolean("made", true).commit()
         val settings = File(app.cacheDir, "settings.zip")
         assertTrue(PreferencesTransfer.export(app, Uri.fromFile(settings)) > 0)
         open()
         go(Route.SettingsSub(SettingsPage.DATA_BACKUPS))
         val files = listOf(
             Triple("Restaurar backup", copy, "restore/databases/health.db"),
-            Triple("Restaurar só os ajustes", settings, "restore-preferences/files/datastore/features.preferences_pb"),
+            Triple("Restaurar só os ajustes", settings, "restore-preferences/shared_prefs/phone_gps.xml"),
         )
         for ((row, file, place) in files) {
             // It is unpacked in a folder that is made anew each time, before the file is opened.

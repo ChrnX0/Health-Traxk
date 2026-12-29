@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.fit.FitActivity
 import java.io.File
@@ -105,7 +106,7 @@ object RouteExport {
      */
     internal suspend fun sharedFile(context: Context, name: String, write: suspend (File) -> Unit): File = oneAtATime.withLock {
         val file = File(sharedDir(context), name)
-        File("$file.tmp").orNothing {
+        File("$file.tmp").withFolder().orNothing {
             write(it)
             if (!it.renameTo(file)) throw IOException("Unable to name the file to share")
         }
