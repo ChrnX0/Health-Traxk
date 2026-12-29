@@ -185,6 +185,8 @@ class ReadinessTest {
         // Sleep 55 costs only 45·25 = 1125 but HRV 25 costs 75·40 = 3000.
         val t = assertNotNull(Readiness.score(Inputs(hrvAt(-2.0), hrvUsual, sleptFor(55), sleepUsual)))
         assertEquals(Factor.HRV, t.reason)
+        // Sleep 25 lost more points than HRV 50, but weighs less: 75·25 = 1875.
+        assertEquals(Factor.HRV, assertNotNull(Readiness.score(Inputs(hrvAt(-1.0), hrvUsual, sleptFor(25), sleepUsual))).reason)
     }
 
     @Test
@@ -201,5 +203,7 @@ class ReadinessTest {
         val s = assertNotNull(Readiness.score(Inputs(hrvAt(-0.6), hrvUsual, sleptFor(90), sleepUsual)))
         assertEquals(60, s.parts.first().score)
         assertNull(s.reason)
+        // At 55 it is.
+        assertEquals(Factor.HRV, assertNotNull(Readiness.score(Inputs(hrvAt(-0.8), hrvUsual, sleptFor(90), sleepUsual))).reason)
     }
 }
