@@ -211,7 +211,7 @@ OpenMemeBand uses **one at a time** (**Confirmed on a Band 10**). It keeps exact
 
 Chunks of two files never interleave.
 
-**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for. The night comes like that too, at any time (§7.2).
+**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for. The night comes like that too, at any time (§7.2). Acknowledge these as well: in a log of the official app nothing more came after the acknowledgement of a file that had come by itself. In case a band does answer every acknowledgement with the same file, OpenMemeBand doesn't acknowledge one a second time before the next sync if it came by itself with nothing new in it: otherwise the two would go on for ever.
 
 ### 4.5 How file data arrives (channel 5)
 
