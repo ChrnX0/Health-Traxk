@@ -162,6 +162,26 @@ class ReportPagesTest {
         }
     }
 
+    /** Page after page of the same columns is read faster than one where each part begins its figures somewhere else. */
+    @Test
+    fun `where there are drawings the figures of all parts are in one column`() {
+        val short = Report.Line("55 bpm", of = "Pulso", drawing = Report.Drawing(150, 40) {})
+        val page = pages(Report.Part("Coração", listOf(short)), Report.Part("Sono", listOf(measured(1))), Report.Part("Treinos", listOf(night(0)))).pages.single()
+        fun left(words: String) = page.texts.single { it.words == words }.left
+        assertEquals(left("7h 11m"), left("55 bpm"))
+        assertTrue("a part without one goes by its own names", left("7h 26m") < left("55 bpm"))
+    }
+
+    /** As many nights before it as it takes to put the title in every place of a page. */
+    @Test
+    fun `a sentence over the rows that it is of is on the page of the first of them`() {
+        for (nights in 1..70) {
+            val pages = pages(Report.Part("Sono", List(nights, ::night)), Report.Part("Treinos", listOf(Report.Line("Mudou em 4 semanas")) + List(3, ::run))).pages
+            val page = pages.single { "Treinos" in words(it) }
+            assertTrue("after $nights nights: ${words(page).takeLast(3)}", words(page).containsAll(listOf("Mudou em 4 semanas", "1º treino, em dezembro")))
+        }
+    }
+
     /** What stands behind the numbers is read by whoever looks for it: in small letters, its names too. */
     @Test
     fun `a part in small letters has them all alike`() {

@@ -58,6 +58,30 @@ class WholeOverviewTest : WholeTexts() {
         assertEquals(listOf("beside", "over"), listOf(1f, 1.5f).map(::stands))
     }
 
+    /** With every part in it: while it is chosen, and as it is read before it is shared. */
+    @Test
+    fun `the report is whole with all that can go in it`() {
+        atHour(14)
+        daysOff()
+        life.whole()
+        life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
+        life.noted(app)
+        var found = ""
+        fun look(open: String, review: String, sees: String) {
+            go(Tab.HEALTH)
+            tap(open)
+            assertSees(review)
+            found += still().joinToString("") { "the choices: $it\n" }
+            tap(review)
+            assertSees(sees)
+            found += still().joinToString("") { "the report: $it\n" }
+        }
+        atEach(sizes.takeLast(2)) { look("Relatório", "Revisar relatório", "Revise antes de compartilhar") }
+        another()
+        atEach(sizes.takeLast(1), "en-rUS") { look("Report", "Review report", "Review before sharing") }
+        assertEquals("", found)
+    }
+
     @Test
     fun `nine weeks of everything are whole in the largest letters and on the narrowest screen`() {
         atHour(14)

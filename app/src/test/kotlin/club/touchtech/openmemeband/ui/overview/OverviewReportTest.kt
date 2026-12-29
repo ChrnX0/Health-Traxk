@@ -7,13 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.data.ShadowPdf
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.LifeModeStore
-import club.touchtech.openmemeband.health.SleepDiaryStore
-import club.touchtech.openmemeband.health.WellbeingStore
-import club.touchtech.openmemeband.protocol.activity.LifeMode
-import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.Weights
-import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.dateRange
@@ -37,11 +31,7 @@ class OverviewReportTest : RealOverview() {
     private fun everything() {
         life.whole()
         life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
-        WellbeingStore.save(app, Wellbeing.Symptom("a", "Enxaqueca", life.at(3, "15:30"), 4, 95, "Depois do almoço"))
-        WellbeingStore.save(app, Wellbeing.Symptom("b", "Azia", life.at(12, "22:10"), 2, null))
-        WellbeingStore.save(app, Wellbeing.Symptom("c", "Tontura", life.at(40, "09:00"), 3, null))
-        SleepDiaryStore.save(app, life.day(11), SleepDiaryStore.Entry(quality = 2, factors = setOf(SleepDiaryStore.Factor.ILLNESS.key, SleepDiaryStore.Factor.CAFFEINE.key)))
-        LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, life.day(36), life.day(33)))
+        life.noted(app)
     }
 
     /** The report as it is read before it is shared, asked for on the page that is open, after a tap on each of the [choices]. On paper nobody knows when "today" was. */
