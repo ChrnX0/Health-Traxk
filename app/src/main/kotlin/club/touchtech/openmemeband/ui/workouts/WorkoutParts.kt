@@ -215,7 +215,7 @@ internal fun ShareButton(label: String, color: Color, onClick: () -> Unit, horiz
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(R.drawable.ic_ios_share), null, Modifier.size(14.dp), tint = color)
-        Text(label, Modifier.forTheEye(), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = color)
+        Text(label, Modifier.forTheEye(), style = Omb.text.note, color = color)
     }
 }
 

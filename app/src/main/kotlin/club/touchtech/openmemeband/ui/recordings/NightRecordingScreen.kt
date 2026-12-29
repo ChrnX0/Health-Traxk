@@ -20,8 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -120,7 +118,7 @@ private fun Hero(night: RecordedNight) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.rec_recorded), style = Omb.text.chip, color = on)
-        Text(hm(night.minutes), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), color = on)
+        Text(hm(night.minutes), style = Omb.text.figureHero, color = on)
         Text(nightFacts(night.kept), style = Omb.text.body, color = on)
     }
 }

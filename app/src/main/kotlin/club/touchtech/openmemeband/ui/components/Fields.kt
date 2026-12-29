@@ -64,7 +64,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -93,7 +92,7 @@ fun OmbField(
     keyboard: KeyboardOptions = NOTE,
     onKeyboardAction: KeyboardActionHandler? = null,
     lines: TextFieldLineLimits = TextFieldLineLimits.Default,
-    /** A name or a number is written as in a row of a list. What takes some lines is easier to read in [OmbType.body]. */
+    /** A name or a number is written as in a row of a list. What takes some lines is easier to read in `Omb.text.body`. */
     style: TextStyle = Omb.text.rowTitle,
     shownAs: OutputTransformation? = null,
     /** What the phone may fill in by itself. */
@@ -108,7 +107,7 @@ fun OmbField(
         onKeyboardAction = onKeyboardAction, lineLimits = lines, interactionSource = touched, cursorBrush = SolidColor(Omb.colors.primary), outputTransformation = shownAs,
         decorator = { typed ->
             FieldBox(label, touched, Modifier, enabled, error != null, leading, end) {
-                if (placeholder != null && state.text.isEmpty()) Text(placeholder, style = written.copy(fontWeight = Omb.text.body.fontWeight), color = Omb.colors.textSecondary)
+                if (placeholder != null && state.text.isEmpty()) Text(placeholder, style = Omb.text.body, color = Omb.colors.textSecondary)
                 typed()
             }
         },
@@ -197,7 +196,7 @@ fun Eye(what: String, open: Boolean, onClick: () -> Unit) =
 fun SearchField(value: String, onValue: (String) -> Unit, label: String = stringResource(R.string.alerts_picker_search), onSearch: (() -> Unit)? = null) {
     val c = Omb.colors
     val state = rememberHoistedTextFieldState(value, onValue)
-    val style = Omb.text.body.copy(fontSize = 16.sp, lineHeight = 22.sp, color = c.text)
+    val style = Omb.text.body.copy(color = c.text)
     val touched = remember { MutableInteractionSource() }
     val clear = stringResource(R.string.band_clear)
     BasicTextField(
@@ -279,7 +278,7 @@ fun WordsField(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     // The mark to take it out keeps its place beside a word of several lines.
-                    Text(word, Modifier.weight(1f, fill = false), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.onPrimaryContainer)
+                    Text(word, Modifier.weight(1f, fill = false), style = Omb.text.chip, color = c.onPrimaryContainer)
                     Icon(
                         painterResource(R.drawable.ic_close),
                         remove,
@@ -290,7 +289,7 @@ fun WordsField(
             }
             BasicTextField(
                 state = text,
-                textStyle = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight, color = c.text).typed(),
+                textStyle = Omb.text.body.copy(color = c.text).typed(),
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { commitTyped() },
@@ -305,7 +304,7 @@ fun WordsField(
                 decorator = { inner ->
                     Box {
                         if (text.text.isEmpty()) {
-                            Text(placeholder, Modifier.forTheEye(), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
+                            Text(placeholder, Modifier.forTheEye(), style = Omb.text.body, color = c.textSecondary)
                         }
                         inner()
                     }
@@ -345,7 +344,7 @@ internal fun FieldBox(
 
 /** How the name of a field is written, for whoever has to know how wide it is. */
 internal val FieldName: TextStyle
-    @Composable get() = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight)
+    @Composable get() = Omb.text.tag
 
 @Composable
 private fun Modifier.fieldGround(shape: Shape, touched: MutableInteractionSource, enabled: Boolean, wrong: Boolean): Modifier {
@@ -356,7 +355,7 @@ private fun Modifier.fieldGround(shape: Shape, touched: MutableInteractionSource
 }
 
 @Composable
-private fun TextStyle.asTyped(enabled: Boolean): TextStyle = copy(fontSize = 16.sp, color = Omb.colors.text.copy(alpha = if (enabled) 1f else 0.5f)).typed()
+private fun TextStyle.asTyped(enabled: Boolean): TextStyle = copy(color = Omb.colors.text.copy(alpha = if (enabled) 1f else 0.5f)).typed()
 
 /** [error] is told with the field itself, so the line under it isn't told again. */
 private fun Modifier.asks(label: String, error: String?, filled: ContentType?): Modifier = fillMaxWidth().asksFor(label).semantics {

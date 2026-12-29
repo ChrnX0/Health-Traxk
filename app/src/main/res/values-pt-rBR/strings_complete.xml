@@ -61,7 +61,7 @@
     <string name="alerts_mute_dnd_missing">Sem acesso ao Não perturbe, o celular passa a vibrar em vez de silenciar</string>
     <string name="alerts_mute_dnd_ok">Acesso ao modo Não perturbe concedido</string>
     <string name="alerts_mute_hint">Permita o acesso ao modo Não perturbe para silenciar o toque.</string>
-    <string name="alerts_no_apps">Nenhum app selecionado</string>
+    <string name="alerts_no_apps">Nenhum app escolhido</string>
     <string name="alerts_on_screen">Na tela da pulseira</string>
     <string name="alerts_perm_app_info">Informações do app</string>
     <string name="alerts_perm_cal_body">Os eventos das próximas duas semanas e seus lembretes são enviados à pulseira.</string>
@@ -113,7 +113,7 @@
     <string name="alerts_picker_recent">Notificaram recentemente</string>
     <string name="alerts_picker_rules">Regras de %1$s</string>
     <string name="alerts_picker_search">Buscar apps</string>
-    <string name="alerts_picker_selected">Selecionado</string>
+    <string name="alerts_picker_selected">Escolhidos</string>
     <string name="alerts_picker_title">Escolher apps</string>
     <string name="alerts_answer_reply">Atender</string>
     <string name="alerts_qr_answer_row">Atende a chamada em vez de enviar uma mensagem. Desative em Atender pela pulseira.</string>
@@ -792,7 +792,7 @@
     <string name="settings_perm_open_settings">Abrir configurações</string>
     <string name="settings_perms_access">Acesso às notificações</string>
     <string name="settings_perms_access_why">Mostrar na pulseira as conversas e os alertas dos apps</string>
-    <string name="settings_perms_allow_n">Permitir selecionadas (%1$d)</string>
+    <string name="settings_perms_allow_n">Permitir as escolhidas (%1$d)</string>
     <string name="settings_perms_allowed">Permitida</string>
     <string name="settings_perms_app_info">Informações do app</string>
     <string name="settings_perms_blocked">Bloqueada: o Android não pergunta mais</string>
@@ -836,7 +836,7 @@
         <item quantity="one">%1$d\u00A0cochilo</item>
         <item quantity="other">%1$d\u00A0cochilos</item>
     </plurals>
-    <string name="sleep_no_beats_sub">A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
+    <string name="sleep_no_beats_sub">A pulseira não enviou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">

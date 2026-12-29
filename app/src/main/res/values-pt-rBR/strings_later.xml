@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As séries anotadas depois que o treino acabou: na página da sessão, na lista do registro de força e na página do treino. -->
+<resources>
+    <!-- Em cima dos campos: a primeira sem nenhuma série, a segunda com as que já estão lá. -->
+    <string name="later_over">Este treino já acabou. Anote as séries na ordem em que você fez.</string>
+    <string name="later_end">A série que você anotar agora entra no fim da sessão, sem horário.</string>
+    <string name="later_training">Ainda estou treinando</string>
+    <string name="later_more">Anotar mais séries</string>
+    <string name="later_count">Quantas séries</string>
+    <plurals name="later_add">
+        <item quantity="one">Adicionar %1$d\u00A0série</item>
+        <item quantity="many">Adicionar %1$d\u00A0séries</item>
+        <item quantity="other">Adicionar %1$d\u00A0séries</item>
+    </plurals>
+    <!-- O que acabou de ser anotado, com o botão de desfazer ao lado. %2$s: o exercício. -->
+    <plurals name="later_added">
+        <item quantity="one">%1$d\u00A0série de %2$s anotada</item>
+        <item quantity="many">%1$d\u00A0séries de %2$s anotadas</item>
+        <item quantity="other">%1$d\u00A0séries de %2$s anotadas</item>
+    </plurals>
+    <string name="later_row">anotada depois</string>
+    <string name="later_why">Séries anotadas depois do treino ficam sem horário, e por isso sem descanso e sem batimento.</string>
+    <string name="later_none">Você não anotou nenhuma série neste treino.</string>
+    <string name="later_write">Anotar as séries</string>
+    <!-- Na lista do registro de força. %1$s: o esporte. -->
+    <string name="later_workout">%1$s sem séries anotadas</string>
+    <string name="later_session_sub">Corrigir ou acrescentar séries</string>
+</resources>

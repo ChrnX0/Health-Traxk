@@ -95,7 +95,7 @@ private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, onCl
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = fg)
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
+        Text(label, style = Omb.text.note, color = fg)
     }
 }
 

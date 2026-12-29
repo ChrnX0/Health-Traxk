@@ -40,8 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -371,7 +369,7 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
                 } else {
                     Text(
                         stringResource(R.string.bandsettings_weather_temp, s.shown(snap.current.temperatureC)),
-                        style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
+                        style = Omb.text.figureXXL,
                         color = c.onPrimary,
                     )
                     val today = snap.daily.firstOrNull()
@@ -383,7 +381,7 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
                             humidity != null -> stringResource(R.string.bandsettings_weather_humidity, humidity)
                             else -> stringResource(R.string.bandsettings_weather_no_forecast)
                         },
-                        style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
+                        style = Omb.text.note,
                         color = c.onPrimary,
                     )
                 }
@@ -395,18 +393,18 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
         if (snap != null || failed) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (aqi != null) {
-                    HeroChip(stringResource(R.string.bandsettings_weather_aqi, aqi, stringResource(aqiName(aqi))), c.sunContainer, c.onSunContainer, bold = true)
+                    HeroChip(stringResource(R.string.bandsettings_weather_aqi, aqi, stringResource(aqiName(aqi))), c.sunContainer, c.onSunContainer)
                 }
-                if (failed) HeroChip(stringResource(R.string.bandsettings_weather_failed), c.roseContainer, c.onRoseContainer, bold = true)
+                if (failed) HeroChip(stringResource(R.string.bandsettings_weather_failed), c.roseContainer, c.onRoseContainer)
             }
         }
     }
 }
 
 @Composable
-private fun HeroChip(text: String, container: Color, content: Color, bold: Boolean = false) {
+private fun HeroChip(text: String, container: Color, content: Color) {
     Box(Modifier.heightIn(min = 30.dp).clip(OmbShapes.label).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.rowSub.copy(fontWeight = if (bold) Omb.text.rowTitle.fontWeight else Omb.text.meta.fontWeight), color = content)
+        Text(text, style = Omb.text.note, color = content)
     }
 }
 
@@ -454,7 +452,7 @@ private fun MusicCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.bandsettings_music_title), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = c.onRoseContainer)
+                Text(stringResource(R.string.bandsettings_music_title), style = Omb.text.cardTitle, color = c.onRoseContainer)
                 Text(stringResource(R.string.bandsettings_music_sub), style = Omb.text.rowSub, color = c.onRoseContainer)
             }
             CardSwitch(null, on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)

@@ -59,7 +59,6 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.trends.SealedTitle
 import java.time.LocalDate
@@ -146,7 +145,7 @@ private fun LightCard(light: LightMovement.Day) {
             val brightest = light.brightest
             // Nought all day long is not brighter at one hour than at another.
             val brightestAt = if (brightest.light > 0) stringResource(R.string.light_brightest_at, clock.at(brightest.time)) else stringResource(R.string.light_brightest)
-            FigureOf(formatMinutes(light.brightMinutes), stringResource(R.string.light_of_bright), c.text, size = 48)
+            FigureOf(formatMinutes(light.brightMinutes), stringResource(R.string.light_of_bright), c.text, Omb.text.figureHero)
             val firstBright = light.firstBright?.let { stringResource(R.string.light_first_bright) to clock.at(it) }
             HeroStats(c.text, *listOfNotNull(firstBright, brightestAt to luxText(brightest.light)).toTypedArray())
         } else {
@@ -254,7 +253,7 @@ internal fun NightLightCard(day: LightDay, night: LightMovement.Night, clock: Cl
             SealedTitle(R.drawable.ic_light_mode, stringResource(R.string.light_night), c.energy, night.quality)
             if (onDay == null) {
                 val hours = stringResource(R.string.today_asleep_range, clock.at(day.slept.first().start), clock.at(day.slept.last().end))
-                Text(hours, style = noteStyle(), color = c.textSecondary)
+                Text(hours, style = Omb.text.note, color = c.textSecondary)
             }
         }
         EvenColumns(if (largeText) 1 else 2, gap = 12.dp) {
@@ -271,8 +270,8 @@ internal fun NightLightCard(day: LightDay, night: LightMovement.Night, clock: Cl
 private fun StretchColumn(name: String, light: LightMovement.Stretch?, most: Int, clock: Clock?) {
     val c = Omb.colors
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(name, Modifier.nameOfCell(), style = noteStyle(), color = c.textSecondary)
-        FigureText(light?.let { luxText(it.median) }, OmbType.figureM, c.text, told = true)
+        Text(name, Modifier.nameOfCell(), style = Omb.text.note, color = c.textSecondary)
+        FigureText(light?.let { luxText(it.median) }, Omb.text.figureM, c.text, told = true)
         val says = when {
             light == null -> stringResource(R.string.active_few)
             light.above == 0 -> stringResource(R.string.light_never_above, luxText(most))

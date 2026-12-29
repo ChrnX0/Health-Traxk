@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- What a screen reader says of Material's own sheets and calendar, in the words of the app. The names are Material's: no code of the app has them. -->
+    <!-- What a screen reader says of Material's own sheets, calendar and clock, in the words of the app. The names are Material's: no code of the app has them. -->
     <string name="close_sheet">Fechar painel</string>
     <string name="m3c_bottom_sheet_dismiss_description">Fechar painel</string>
     <string name="m3c_bottom_sheet_pane_title">Painel</string>
@@ -11,4 +11,9 @@
     <string name="m3c_date_picker_year_picker_pane_title">Escolha o ano</string>
     <string name="m3c_date_input_invalid_for_pattern">Escreva a data assim: %1$s</string>
     <string name="m3c_date_input_invalid_year_range">O ano precisa ficar entre %1$s e %2$s</string>
+    <string name="m3c_date_picker_title">Escolha a data</string>
+    <string name="m3c_date_input_title">Digite a data</string>
+    <string name="m3c_time_picker_hour_selection">Escolha a hora</string>
+    <string name="m3c_time_picker_minute_selection">Escolha os minutos</string>
+    <string name="m3c_time_picker_period_toggle_description">Escolha AM ou PM</string>
 </resources>

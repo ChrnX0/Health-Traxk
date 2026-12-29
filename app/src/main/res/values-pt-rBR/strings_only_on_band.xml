@@ -60,7 +60,7 @@
     <string name="only_band_sleep_mode">Liga o Não perturbe quando a pulseira percebe que você dormiu</string>
     <string name="only_band_detection">Percebe caminhada, corrida, bicicleta, corda, elíptico e remo, e pergunta se você quer começar o treino. Gasta mais bateria e não avisa com o Não perturbe ligado.</string>
     <string name="only_band_end_reminder">Avisa quando percebe que você parou de treinar</string>
-    <string name="only_band_share_heart">Manda o batimento ao vivo para outro aparelho. Não funciona nos esportes na água.</string>
+    <string name="only_band_share_heart">Envia o batimento ao vivo para outro aparelho. Não funciona nos esportes na água.</string>
     <string name="only_band_wake_method">Ligar a tela com um toque ou deslizando para cima</string>
     <string name="only_band_lock_screen">Depois de ligar a tela, é preciso deslizar para cima para desbloquear</string>
     <string name="only_band_saver">Só a hora, os passos e, se ela tiver, o NFC continuam. Para sair, segure a tela ou ponha para carregar.</string>

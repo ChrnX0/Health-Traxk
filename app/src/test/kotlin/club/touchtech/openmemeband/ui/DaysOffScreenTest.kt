@@ -261,7 +261,7 @@ class DaysOffScreenTest : RealApp() {
         type("Buscar qualquer ajuste", "feriado")
         assertSees("Feriados e folgas em teste")
         tap("Feriados e folgas")
-        assertSees("Mandar para a pulseira")
+        assertSees("Enviar para a pulseira")
         assertSees("em teste")
         assertFalse(sees("No primeiro feriado"))
         flip(0)
