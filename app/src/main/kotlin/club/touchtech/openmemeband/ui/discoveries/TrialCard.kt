@@ -1,7 +1,5 @@
 package club.touchtech.openmemeband.ui.discoveries
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,7 +7,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,17 +15,22 @@ import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.startOfRange
@@ -149,7 +151,7 @@ private fun NewTrialSheet(onDismiss: () -> Unit, onStart: (String, NightMetric, 
     var run by rememberSaveable { mutableIntStateOf(DEFAULT_RUN) }
     val factor = key.ifEmpty { own.trim() }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.disc_trial_new), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.disc_trial_new))
         SettingsCard(stringResource(R.string.disc_trial_pick_factor)) {
             ChoicePills(CHOOSABLE.map { it.key to factorName(it.key) } + ("" to stringResource(R.string.disc_trial_other)), key) { key = it }
         }
@@ -161,17 +163,14 @@ private fun NewTrialSheet(onDismiss: () -> Unit, onStart: (String, NightMetric, 
         SettingsCard(stringResource(R.string.disc_trial_pick_run)) {
             ChoicePills((1..3).map { it to it.toString() }, run) { run = it }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.disc_trial_pick_blocks), style = Omb.text.rowTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-            Stepper(blocks, SelfTrial.MIN_BLOCKS..SelfTrial.MAX_BLOCKS, blocks.toString()) { blocks = it }
+        RowGroup {
+            row {
+                ListRow(stringResource(R.string.disc_trial_pick_blocks), stringResource(R.string.disc_trial_pick_blocks_sub), trailing = {
+                    Stepper(blocks, SelfTrial.MIN_BLOCKS..SelfTrial.MAX_BLOCKS, blocks.toString()) { blocks = it }
+                })
+            }
         }
         BodyNote(stringResource(R.string.disc_trial_length, 2 * run * blocks))
-        PillButton(
-            stringResource(R.string.disc_trial_start),
-            { onStart(factor, metric, blocks, run) },
-            Modifier.fillMaxWidth(),
-            large = true,
-            enabled = factor.isNotEmpty(),
-        )
+        SheetFoot(stringResource(R.string.disc_trial_start), { onStart(factor, metric, blocks, run) }, enabled = factor.isNotEmpty()) { Cancel(onDismiss) }
     }
 }

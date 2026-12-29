@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -98,10 +99,9 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
     // Whether this page has had them read. The first time takes a while, and until it ends nobody knows whether there is anything.
     val looked by produceState(false, reading) {
-        if (reading == true) {
-            health.readOthers().join()
-            value = true
-        }
+        val reads = reading ?: return@produceState
+        health.readOthers().join()
+        value = reads
     }
     var erasing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(

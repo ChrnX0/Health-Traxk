@@ -252,7 +252,7 @@ class ExportsTest : InTheMorning() {
         open()
         report("Ocorrências notadas pela pulseira")
         assertEquals(
-            listOf("Health-Traxk | Relatório de saúde", "Sono", "Treinos", "Ocorrências notadas pela pulseira"),
+            listOf("Relatório de saúde em PDF", "Health-Traxk | Relatório de saúde", "Sono", "Treinos", "Ocorrências notadas pela pulseira"),
             inFront().filter { it.config.contains(SemanticsProperties.Heading) }.map(::words).filter { it != "Revise antes de compartilhar" },
         )
         val line = nodes().firstOrNull { words(it) == "${day(6)}: Ritmo irregular · 05:30 – 05:45" }

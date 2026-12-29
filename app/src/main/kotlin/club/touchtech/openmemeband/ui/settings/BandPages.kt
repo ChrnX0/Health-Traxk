@@ -4,10 +4,6 @@ import androidx.compose.ui.platform.LocalResources
 import club.touchtech.openmemeband.ui.components.counted
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,11 +11,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -44,6 +38,7 @@ import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.band.serialTail
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -52,11 +47,13 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.Collator
 import java.text.NumberFormat
@@ -143,7 +140,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                     PillButton(
                         stringResource(if (inUse) R.string.traxk_sensor_in_use else R.string.traxk_sensor_use),
                         { pending = Pending(profile, changes) },
-                        Modifier.fillMaxWidth(),
                         style = PillStyle.TONAL,
                         enabled = readable && !inUse && !writing,
                     )
@@ -157,7 +153,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                     PillButton(
                         stringResource(R.string.traxk_sensor_restore),
                         { pending = Pending(null, SensorProfiles.changes(current.before, values)) },
-                        Modifier.fillMaxWidth(),
                         style = PillStyle.TONAL,
                         enabled = readable && !writing,
                     )
@@ -169,30 +164,29 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
 
     pending?.let { p ->
         OmbSheet(onDismiss = { pending = null }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    stringResource(p.profile?.let { profileName(it) } ?: R.string.traxk_sensor_restore),
-                    style = Omb.text.sheetTitle,
-                    color = Omb.colors.text,
-                )
-                BodyNote(stringResource(if (p.changes.isEmpty()) R.string.traxk_sensor_nothing else R.string.traxk_sensor_will_change))
-                p.changes.forEach { change ->
-                    val from = fieldValue(change.field, change.from)
-                    val to = fieldValue(change.field, change.to)
-                    ListRow(title = stringResource(fieldName(change.field)), subtitle = stringResource(R.string.traxk_sensor_from_to, from, to))
+            SheetHead(
+                stringResource(p.profile?.let { profileName(it) } ?: R.string.traxk_sensor_restore),
+                stringResource(if (p.changes.isEmpty()) R.string.traxk_sensor_nothing else R.string.traxk_sensor_will_change),
+            )
+            if (p.changes.isNotEmpty()) {
+                RowGroup {
+                    p.changes.forEach { change ->
+                        row {
+                            val from = fieldValue(change.field, change.from)
+                            val to = fieldValue(change.field, change.to)
+                            ListRow(title = stringResource(fieldName(change.field)), subtitle = stringResource(R.string.traxk_sensor_from_to, from, to))
+                        }
+                    }
                 }
-                PillButton(
-                    stringResource(R.string.traxk_sensor_send),
-                    {
-                        features.useSensorProfile(p.profile)
-                        pending = null
-                    },
-                    Modifier.fillMaxWidth(),
-                    large = true,
-                    enabled = readable,
-                )
-                PillButton(stringResource(R.string.cancel), { pending = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }
+            SheetFoot(
+                stringResource(R.string.traxk_sensor_send),
+                {
+                    features.useSensorProfile(p.profile)
+                    pending = null
+                },
+                enabled = readable,
+            ) { Cancel { pending = null } }
         }
     }
 }

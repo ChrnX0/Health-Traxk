@@ -64,6 +64,9 @@ sealed interface LinkState {
     data class Failed(val error: LinkError) : LinkState
 }
 
+/** The phone is reaching the band, or the two are making themselves known: nothing for the user to do. */
+val LinkState.isOnTheWay: Boolean get() = this == LinkState.Connecting || this is LinkState.LoggingIn
+
 enum class LinkError {
     /** The socket didn't open: band out of range, asleep, or held by another app. */
     CANT_REACH,

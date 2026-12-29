@@ -25,6 +25,9 @@ internal fun spans(db: SQLiteDatabase, sql: String, vararg args: String): List<S
 internal fun deletedSleeps(db: SQLiteDatabase): List<Span> =
     spans(db, "SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_SLEEP")
 
+internal fun deletedWorkouts(db: SQLiteDatabase): List<Span> =
+    spans(db, "SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_WORKOUT")
+
 private fun markDeleted(db: SQLiteDatabase, kind: Int, span: Span) = db.execSQL(
     "INSERT OR REPLACE INTO deleted_records (kind, start, end_ts) VALUES (?, ?, ?)",
     arrayOf<Any>(kind, span.start, span.end),

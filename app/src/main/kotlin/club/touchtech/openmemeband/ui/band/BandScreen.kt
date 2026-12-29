@@ -76,8 +76,8 @@ internal sealed interface CardMode {
     /** The user turned the connection off. */
     data object Stopped : CardMode
 
-    /** Connecting or between attempts; the connection banner under the card says how it's going. */
-    data object Busy : CardMode
+    /** Connecting, or between attempts; the connection banner under the card says how it's going. */
+    data class Busy(val connecting: Boolean) : CardMode
 
     /** Something failed; the card explains it and offers the fix. */
     data class Error(val error: LinkError) : CardMode
@@ -88,9 +88,9 @@ internal fun cardMode(state: SetupUiState): CardMode {
     return when (val link = state.link) {
         is LinkState.Connected -> CardMode.Connected
         is LinkState.Failed -> CardMode.Error(link.error)
-        is LinkState.Waiting -> if (link.lastError == LinkError.CANT_REACH) CardMode.Error(LinkError.CANT_REACH) else CardMode.Busy
-        LinkState.Idle -> if (state.keepConnected) CardMode.Busy else CardMode.Stopped
-        LinkState.Connecting, is LinkState.LoggingIn -> CardMode.Busy
+        is LinkState.Waiting -> if (link.lastError == LinkError.CANT_REACH) CardMode.Error(LinkError.CANT_REACH) else CardMode.Busy(connecting = false)
+        LinkState.Idle -> if (state.keepConnected) CardMode.Busy(connecting = true) else CardMode.Stopped
+        LinkState.Connecting, is LinkState.LoggingIn -> CardMode.Busy(connecting = true)
     }
 }
 
@@ -194,7 +194,7 @@ internal fun DeviceCard(
                 PillButton(stringResource(fixLabel(mode.error)), { onFix(mode.error) }, large = true, icon = fixIcon(mode.error))
                 PillButton(stringResource(R.string.band_why), onWhy, style = PillStyle.OUTLINED, large = true, icon = R.drawable.ic_help_outline, content = c.onPrimaryContainer)
             }
-            CardMode.NotSetUp, CardMode.Busy -> Unit
+            CardMode.NotSetUp, is CardMode.Busy -> Unit
         }
     }
 }
@@ -229,14 +229,14 @@ private fun StatusChip(mode: CardMode) {
         CardMode.NotSetUp, CardMode.Stopped -> c.sunContainer to c.onSunContainer
         is CardMode.Error -> c.roseContainer to c.onRoseContainer
         // The connection banner right under the card says how it is going.
-        CardMode.Busy -> return
+        is CardMode.Busy -> return
     }
     val text = when (mode) {
         CardMode.Connected -> stringResource(R.string.band_connected)
         CardMode.NotSetUp -> stringResource(R.string.bn_not_set_up)
         CardMode.Stopped -> stringResource(R.string.band_not_connected_chip)
         is CardMode.Error -> stringResource(errorTitle(mode.error))
-        CardMode.Busy -> return
+        is CardMode.Busy -> return
     }
     Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.label).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
@@ -265,6 +265,7 @@ internal fun unreadText(mode: CardMode): String = stringResource(
     when (mode) {
         CardMode.NotSetUp -> R.string.ux_needs_band
         CardMode.Connected -> R.string.band_reading
+        CardMode.Busy(connecting = true) -> R.string.bn_connecting
         else -> R.string.band_connect_to_read
     },
 )

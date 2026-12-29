@@ -264,17 +264,16 @@ fun UpdateStatusRow() {
     val waitingForStable = channel == UpdateChannel.STABLE && updater.builtFor == UpdateChannel.NIGHTLY &&
         (state is UpdateState.UpToDate || state is UpdateState.NoRelease)
     val info = state.info
+    val label = actionLabel(state)
+    val underWay = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
     ListRow(
         title = stringResource(R.string.upd_row_title, LocalContext.current.installed.versionName.orEmpty()),
         subtitle = if (waitingForStable) stringResource(R.string.upd_waiting_for_stable) else statusLine(state),
         onClick = if (info != null) ({ showDialog = true }) else null,
-        trailing = {
-            val label = actionLabel(state)
-            when {
-                label != null -> PillButton(label, { showDialog = true }, modifier = Modifier.padding(start = 4.dp))
-                state !is UpdateState.Checking && state !is UpdateState.Downloading && state !is UpdateState.Installing ->
-                    PillButton(stringResource(R.string.upd_check), { updater.check() }, modifier = Modifier.padding(start = 4.dp), style = PillStyle.TONAL)
-            }
+        action = when {
+            label != null -> ({ PillButton(label, { showDialog = true }) })
+            underWay -> null
+            else -> ({ PillButton(stringResource(R.string.upd_check), { updater.check() }, style = PillStyle.TONAL) })
         },
     )
     if (showDialog && info != null) {

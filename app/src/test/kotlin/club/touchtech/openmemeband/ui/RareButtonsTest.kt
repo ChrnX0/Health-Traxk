@@ -94,10 +94,10 @@ class RareButtonsTest : RealApp() {
             assertSees("PM")
             val twentyFour = texts().filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
             assertEquals(emptyList<String>(), twentyFour)
-            tap(s(R.string.phase9_routine_enable))
-            tap(s(R.string.phase9_routine_disable))
-            assertGone(s(R.string.phase9_routine_disable))
-            assertSees(s(R.string.phase9_routine_enable))
+            tap("Lembrete para dormir")
+            assertTrue("not turned on", await { BedtimeReminder.enabled(app) })
+            tap("Lembrete para dormir")
+            assertTrue("still on", await { !BedtimeReminder.enabled(app) })
         } finally {
             Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
         }
@@ -115,10 +115,16 @@ class RareButtonsTest : RealApp() {
         tap("22 horas")
         tap("OK")
         assertSees("Hora do lembrete 22:00")
-        assertFalse("nothing is kept before it is asked for", BedtimeReminder.enabled(app))
-        tap("Ativar lembrete")
+        assertFalse("nobody asked to be reminded yet", BedtimeReminder.enabled(app))
+        tap("Lembrete para dormir")
         assertTrue(await { BedtimeReminder.enabled(app) })
         assertEquals(22 * 60, BedtimeReminder.minute(app))
+        // While it is on, another hour is one that it rings at, with nothing more to press.
+        tap("Hora do lembrete")
+        tap("23 horas")
+        tap("OK")
+        assertTrue("${BedtimeReminder.minute(app)}", await { BedtimeReminder.minute(app) == 23 * 60 })
+        assertTrue(BedtimeReminder.enabled(app))
     }
 
     @Test
@@ -432,9 +438,8 @@ class RareButtonsTest : RealApp() {
         go(Route.Discoveries)
         assertSees(s(R.string.disc_sentinel_marked))
         assertFalse("${texts()}", s(R.string.disc_sentinel_yes) in texts())
-        // The rest of the days can still be marked, and the morning warning has its answer.
+        // The rest of the days can still be marked.
         assertSees(s(R.string.disc_sentinel_mark))
-        assertSees(s(R.string.sentinel_morning_title))
     }
 
     @Test

@@ -408,14 +408,11 @@ class WholeNamesTest : WholeTexts() {
     @Test
     fun `the hour of a question on the wrist is whole`() {
         WristQuestionStore.save(app, WristQuestions.Question("q1", "Tomou café depois das 14:00?", 22 * 60))
-        wholeAtEverySize(Route.WristQuestions, "Todo dia às 22:00") { size ->
-            // The largest text has no room for it on one line of the narrowest screen.
-            if (size.width == 384 || size.fontScale < 2f) assertEquals(listOf("Todo dia às 22:00"), lines("Todo dia às 22:00"))
-        }
+        wholeAtEverySize(Route.WristQuestions, "Todo dia às") { assertEquals(listOf("22:00"), lines("22:00")) }
         another()
         show("en-rUS", 2f, twelve = true)
         go(Route.WristQuestions)
-        assertSees("Every day at 10:00 PM")
+        assertRow("Every day at", "10:00 PM")
         assertWhole("the questions in AM and PM")
     }
 

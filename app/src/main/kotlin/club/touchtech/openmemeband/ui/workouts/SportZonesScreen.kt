@@ -1,9 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,28 +12,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.SportZones
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.ChoicePills
-import club.touchtech.openmemeband.ui.theme.Omb
 
 @Composable
 private fun zonesTitle(sport: Int): String =
@@ -168,7 +166,7 @@ private fun ZonesSheet(
         )
     }
     OmbSheet(onDismiss) {
-        Text(zonesTitle(sport), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(zonesTitle(sport))
         ChoicePills(
             listOf(
                 SportZones.Method.MAX_HR to stringResource(R.string.traxk_zones_by_max),
@@ -225,10 +223,10 @@ private fun ZonesSheet(
                 ) { past = it }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.traxk_save), { onSave(version(limits)) }, Modifier.fillMaxWidth(), large = true, enabled = SportZones.valid(limits))
+        SheetFoot(stringResource(R.string.traxk_save), { onSave(version(limits)) }, enabled = SportZones.valid(limits)) {
             // Taken back altogether: "as the band counts" would be untrue of the workouts already counted.
-            if (hasOwn) PillButton(stringResource(R.string.traxk_zones_remove), { onSave(version(null).copy(from = 0L)) }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+            if (hasOwn) WayOut(stringResource(R.string.traxk_zones_remove), erases = true) { onSave(version(null).copy(from = 0L)) }
+            Cancel(onDismiss)
         }
     }
 }

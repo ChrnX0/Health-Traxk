@@ -70,19 +70,45 @@ internal fun HealthStore.putSets(at: Long, vararg drops: Int, on: Int = 0, unrea
 }
 
 /**
+ * A strength workout begun at [at] with a set noted every three minutes of it. The heart rate, read every second, is at its highest 15 seconds after each
+ * note, at those of [tops], and back at 100 a minute later. Of the three minutes of a set with no top nothing was read. Returns when each was noted.
+ */
+internal fun HealthStore.putLifts(at: Long, vararg tops: Int?): List<Long> {
+    val notes = tops.indices.map { at + 180 * (it + 1) }
+    fun height(second: Int) = when (second) {
+        in -45 until 12 -> (second + 45) / 57.0
+        in 12..18 -> 1.0
+        in 19..75 -> (75 - second) / 57.0
+        else -> 0.0
+    }
+    putStrength(at, tops.size * 180 + 90)
+    putSamples(
+        at,
+        tops.flatMapIndexed { i, top ->
+            if (top == null) emptyList() else (-89..90).map { s -> HealthStore.Sample(notes[i] + s, (100 + (top - 100) * height(s)).roundToInt(), null, null) }
+        },
+    )
+    return notes
+}
+
+/**
  * A strength session begun at [at], its sets a minute apart. "8x60 5x72.5 12" are repetitions times kilograms, or alone for the body's own weight, and
  * "w10x20" is a warm-up.
  */
-internal fun Context.putSession(at: Long, vararg exercises: Pair<String, String>) {
-    var time = at
+internal fun Context.putSession(at: Long, vararg exercises: Pair<String, String>) =
+    putSession(List(exercises.sumOf { (_, sets) -> sets.split(" ").size }) { at + it * 60 }, *exercises)
+
+/** The same, with each set noted at its time of [at]. */
+internal fun Context.putSession(at: List<Long>, vararg exercises: Pair<String, String>) {
+    val times = at.iterator()
     val done = exercises.map { (name, sets) ->
         StrengthLog.Exercise(
             name,
             sets.split(" ").map { set ->
                 val (reps, kg) = (set.removePrefix("w") + "x").split("x")
-                StrengthLog.Entry(reps.toInt(), kg.toDoubleOrNull(), time, warmUp = set.startsWith("w")).also { time += 60 }
+                StrengthLog.Entry(reps.toInt(), kg.toDoubleOrNull(), times.next(), warmUp = set.startsWith("w"))
             },
         )
     }
-    StrengthLogStore.change(this, at) { it.copy(exercises = done) }
+    StrengthLogStore.change(this, at.first()) { it.copy(exercises = done) }
 }

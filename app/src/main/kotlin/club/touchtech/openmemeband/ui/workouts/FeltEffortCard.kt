@@ -38,6 +38,9 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -124,14 +127,10 @@ private fun Bars(each: List<FeltEffort.Rated>, zone: ZoneId, onOpen: (Long) -> U
 /** The scale, to pick a number from; [onPick] with none takes the one it has back. Away from its page it says which workout it is [about]. */
 @Composable
 internal fun FeltEffortSheet(rating: Int?, onDismiss: () -> Unit, about: HealthStore.Workout? = null, onPick: (Int?) -> Unit) = OmbSheet(onDismiss) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.felt_ask), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        if (about != null) Text(named(about), style = Omb.text.rowTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.felt_whole), style = Omb.text.body, color = Omb.colors.textSecondary)
-    }
+    SheetHead(stringResource(R.string.felt_ask), stringResource(R.string.felt_whole), about = about?.let { named(it) })
     val wide = labelWidth(FeltEffort.SCALE.map(::count), Omb.text.figureS)
     RowGroup { FeltEffort.SCALE.forEach { n -> row { Choice(n, wide, chosen = n == rating) { onPick(n) } } } }
-    if (rating != null) PillButton(stringResource(R.string.felt_remove), { onPick(null) }, style = PillStyle.TONAL)
+    if (rating != null) Ways { WayOut(stringResource(R.string.felt_remove), erases = true) { onPick(null) } }
 }
 
 /** Lower than a row of a list, for the whole scale to be seen at once on most phones. */

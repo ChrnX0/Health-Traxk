@@ -427,7 +427,7 @@ Use it to label imported rows with the device and to choose one source per day (
 2. **Wrong password**: zip4j throws on the first member read. Probe with the smallest wanted member first (the sport table, not the 200 MB one).
 3. **Parse**: CSV via header names, BOM stripped, extra-quote unwrapping (§2.3), JSON per row, unknown keys counted and skipped.
 4. **Drop** `Uid`, the device `alias` and anything else personal on read.
-5. **De-duplicate with band data**: the band is the better source for any period it covers. Import only days, sessions and workouts older than the first data synced from the band, or let the user pick a cut-off date. Give every imported record a stable ID: source `mifitness-export` + `Sid` + `Key` + start time. Re-importing a newer export then updates rows instead of duplicating them.
+5. **De-duplicate with band data**: the band is the better source for any period it covers. Import only days, sessions and workouts older than the first data synced from the band, or let the user pick a cut-off date. Give every imported record a stable ID: source `mifitness-export` + `Sid` + `Key` + start time. Re-importing a newer export then updates rows instead of duplicating them. Two records of one night with other edges (they share at least half of the shorter one) are one night: the app keeps the one with stages, then the longer one, whatever the order in the file and however often it is imported. What the user deleted in the app stays deleted.
 6. **Where things go** (see [spec-activity-daily.md](spec-activity-daily.md) and [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md)):
 
 | Export | OpenMemeBand record |

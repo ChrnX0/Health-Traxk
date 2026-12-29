@@ -2,10 +2,8 @@ package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.text.format.DateUtils
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,20 +11,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SyncIntegrations
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SecretField
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -91,14 +89,16 @@ internal fun SyncIntegrationsPage() {
         val currentUrl = url.text.toString()
         val invalid = currentUrl == rejectedUrl || currentUrl.length > 2048
         OmbSheet(onDismiss = { if (!saving) editing = false }) {
-            Text(stringResource(R.string.traxk_integrations_webhook), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            status.host?.let { BodyNote(stringResource(R.string.traxk_integrations_active, it)) }
-            BodyNote(stringResource(R.string.traxk_integrations_privacy))
+            SheetHead(
+                stringResource(R.string.traxk_integrations_webhook),
+                status.host?.let { stringResource(R.string.traxk_integrations_active, it) },
+                stringResource(R.string.traxk_integrations_privacy),
+            )
             SecretField(
                 stringResource(R.string.traxk_integrations_url), url, enabled = !saving, error = if (invalid) stringResource(R.string.traxk_integrations_invalid) else null,
                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             )
-            PillButton(stringResource(R.string.traxk_integrations_enable), {
+            SheetFoot(stringResource(R.string.traxk_integrations_enable), {
                 saving = true
                 scope.launch {
                     try {
@@ -112,7 +112,7 @@ internal fun SyncIntegrationsPage() {
                         saving = false
                     }
                 }
-            }, Modifier.fillMaxWidth(), enabled = !saving && !invalid && currentUrl.isNotBlank(), large = true)
+            }, enabled = !saving && !invalid && currentUrl.isNotBlank()) { Cancel { if (!saving) editing = false } }
         }
     }
 }

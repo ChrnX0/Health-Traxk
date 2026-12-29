@@ -31,15 +31,19 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.features.VitalitySettings
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.FieldName
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.NumberField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -136,14 +140,15 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
             item {
                 BandSettingCard(stringResource(R.string.gaps_goal_shown_title), SettingKind.GOALS_SHOWN, features) { raw ->
                     val shown = GoalsShown.read(raw)
-                    ChoiceLabel(stringResource(R.string.gaps_goal_shown_sub))
-                    ChoicePills(
-                        listOf(
-                            GoalsShown.MOVING to stringResource(R.string.gaps_goal_moving),
-                            GoalsShown.STANDING to stringResource(R.string.gaps_goal_standing),
-                        ),
-                        shown.chosen,
-                    ) { goal -> if (goal != null) features.changeSetting(SettingKind.GOALS_SHOWN) { GoalsShown.read(it).choose(goal, it) } }
+                    Labelled(stringResource(R.string.gaps_goal_shown_sub)) {
+                        ChoicePills(
+                            listOf(
+                                GoalsShown.MOVING to stringResource(R.string.gaps_goal_moving),
+                                GoalsShown.STANDING to stringResource(R.string.gaps_goal_standing),
+                            ),
+                            shown.chosen,
+                        ) { goal -> if (goal != null) features.changeSetting(SettingKind.GOALS_SHOWN) { GoalsShown.read(it).choose(goal, it) } }
+                    }
                 }
             }
         }
@@ -221,14 +226,15 @@ internal fun ProfileEditorSheet(
     }
 
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.prof_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.prof_title))
         TwoFields(R.string.prof_height, R.string.prof_weight, { label, room -> NumberField(label, height, { height = it }, room, max = 7) }) { label, room ->
             NumberField(label, weight, { weight = it }, room, max = 7, decimal = true)
         }
         PickerField(stringResource(R.string.prof_birthday), birthday.format(fullDate(uiLocale())), R.drawable.ic_calendar_today, { pickingDate = true }, Modifier.fillMaxWidth())
-        ChoiceLabel(stringResource(R.string.prof_sex))
-        ChoicePills(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
-        SectionTitle(stringResource(R.string.settings_profile_band_goals), Modifier.padding(start = 0.dp))
+        Labelled(stringResource(R.string.prof_sex)) {
+            ChoicePills(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
+        }
+        SectionTitle(stringResource(R.string.settings_profile_band_goals))
         TwoFields(R.string.prof_steps, R.string.prof_calories, { label, room -> NumberField(label, steps, { steps = it }, room, max = 7) }) { label, room ->
             NumberField(label, calories, { calories = it }, room, max = 7)
         }
@@ -240,10 +246,7 @@ internal fun ProfileEditorSheet(
             val most = listOf(GoalKind.STEPS, GoalKind.CALORIES, GoalKind.STANDING).map { formatInt(it.max) }
             WholeText(stringResource(R.string.prof_invalid, most[0], most[1], most[2]), style = Omb.text.rowSub, color = Omb.colors.error)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.alarms_save), { parsed?.let(onSave) }, Modifier.fillMaxWidth(), large = true, enabled = parsed != null)
-            PillButton(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-        }
+        SheetFoot(stringResource(R.string.alarms_save), { parsed?.let(onSave) }, enabled = parsed != null) { Cancel(onDismiss) }
     }
 
     if (pickingDate) {

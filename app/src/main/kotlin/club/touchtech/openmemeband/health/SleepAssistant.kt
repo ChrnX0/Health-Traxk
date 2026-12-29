@@ -64,7 +64,7 @@ internal object SleepAssistant {
     private val modelId = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}(/[a-zA-Z0-9][a-zA-Z0-9._-]{0,49})?")
     private val keyFormat = Regex("[!-~]{8,512}")
     /** Today's models think before they answer, and that counts here too: with less, the answer comes cut or empty. */
-    private const val MAX_TOKENS = 6_000
+    const val MAX_TOKENS = 6_000
     private const val MAX_SOURCES = 12
 
     fun valid(providerKey: String, model: String): Boolean = keyFormat.matches(providerKey) && modelId.matches(model)

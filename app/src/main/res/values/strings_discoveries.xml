@@ -59,11 +59,12 @@
     <string name="pulse_still_out">Left out are the workouts, the hour after each one and, when the night was not recorded, everything until noon. The band only notices steps: cycling or lifting weights without a recorded workout counts as still.</string>
     <string name="pulse_usual_behind">The grey band is your usual at each hour, without the workouts. About nine in ten points of the line on other days fall in it.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
-    <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
-    <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>
+    <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, comparing each night only with the ones before it. It adds up resting heart rate and breathing above your usual, and HRV and blood oxygen below it, on one night or on two in a row. Sleep is listed only to help you remember the night. With an illness marked, the morning warning doesn\'t come.</string>
+    <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d\u00A0earlier nights.</string>
     <string name="disc_sentinel_none">No warnings in %1$s</string>
     <string name="disc_sentinel_count">%1$s, in %2$s</string>
-    <string name="disc_sentinel_signal">%1$s: %2$s (usual %3$s)</string>
+    <string name="disc_sentinel_signal">%1$s: %2$s (usual\u00A0%3$s)</string>
+    <string name="disc_sentinel_worst">%1$s, the night of most strain:</string>
     <string name="disc_sentinel_yes">Had a reason</string>
     <string name="disc_sentinel_no">No reason</string>
     <string name="disc_sentinel_unsure">Not sure</string>
@@ -71,7 +72,7 @@
     <string name="disc_sentinel_mark">Mark as illness, trip or shifts</string>
     <string name="disc_sentinel_all">Show all %1$d</string>
     <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (%2$s, margin %3$d%%\u00A0to\u00A0%4$d%%).</string>
-    <string name="disc_sentinel_limits" formatted="false">It is tuned to stay quiet and misses moderate changes: in simulated nights with two signals it found 80% of the strong ones and 11% of the moderate ones. No warning doesn\'t mean all is well.</string>
+    <string name="disc_sentinel_limits" formatted="false">This was checked on the real nights of 33\u00A0people who wore another watch (public research data), and it warned 6\u00A0to\u00A08\u00A0times a year. Of illnesses simulated on those nights, it found 59%\u00A0to\u00A076% of the strong ones (resting heart rate 9\u00A0bpm higher, for three nights) and 33%\u00A0to\u00A047% of the moderate ones (6\u00A0bpm higher). No warning doesn\'t mean all is well.</string>
     <string name="disc_change_title">The day the number changed</string>
     <string name="disc_change_loading">Looking for changes…</string>
     <string name="disc_change_missing">It takes %1$d\u00A0nights of one signal.</string>
@@ -127,7 +128,8 @@
     <string name="disc_trial_safety">Don\'t use this for medicines, alcohol or anything a doctor told you to do or avoid.</string>
     <string name="disc_trial_pick_metric">What to measure</string>
     <string name="disc_trial_pick_run">Nights in a row on each side</string>
-    <string name="disc_trial_pick_blocks">Blocks (more blocks, surer answer)</string>
+    <string name="disc_trial_pick_blocks">Blocks</string>
+    <string name="disc_trial_pick_blocks_sub">More blocks give a surer answer</string>
     <string name="disc_trial_length">Total: %1$d\u00A0nights, starting tonight. Small effects need more nights than this to show.</string>
     <string name="disc_trial_start">Draw the nights</string>
 </resources>
