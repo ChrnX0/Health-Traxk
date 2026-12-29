@@ -30,7 +30,7 @@ public object StrengthPlan {
      * the wrist knows what it did itself, and the plan doesn't change with every set.
      */
     public fun of(sessions: List<StrengthLog.Session>, choices: List<RestTimes.Choice>, now: Long): Plan {
-        val past = sessions.filter { now - it.end >= StrengthLog.OVER_S }
+        val past = sessions.filter { it.closed || now - it.end >= StrengthLog.OVER_S }
         val turns = ExerciseNames.turns(past)
         val names = turns.flatten() + ExerciseNames.own(past, StrengthLog.Session(id = "", start = now, exercises = emptyList()))
         val exercises = names.distinctBy(StrengthLog::key).mapNotNull { name ->
