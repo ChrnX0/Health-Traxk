@@ -160,9 +160,9 @@ internal enum class Measure(private val kind: Kind, private val size: Double = 1
     KG(Kind.MASS), POUNDS(Kind.MASS, 0.45359237), GRAMS(Kind.MASS, 0.001),
     MILLILITERS(Kind.VOLUME), LITERS(Kind.VOLUME, 1_000.0), GLASSES(Kind.VOLUME, 250.0), OUNCES(Kind.VOLUME, 29.5735),
     STEPS(Kind.STEPS), KCAL(Kind.ENERGY), BPM(Kind.PULSE), PERCENT(Kind.PERCENT), POINTS(Kind.POINTS), DEGREES(Kind.HEAT), FLOORS(Kind.FLOORS), TIMES(Kind.TIMES),
-    DAYS(Kind.DAYS), NIGHTS(Kind.DAYS), WEEKS(Kind.DAYS), MONTHS(Kind.DAYS), YEARS(Kind.DAYS), WEEKDAYS(Kind.DAYS);
+    DAYS(Kind.DAYS), NIGHTS(Kind.DAYS), WEEKS(Kind.DAYS), MONTHS(Kind.DAYS), YEARS(Kind.DAYS), WEEKDAYS(Kind.DAYS), SPORTS(Kind.SPORTS);
 
-    enum class Kind { TIME, LENGTH, MASS, VOLUME, STEPS, ENERGY, PULSE, PERCENT, POINTS, HEAT, FLOORS, TIMES, DAYS }
+    enum class Kind { TIME, LENGTH, MASS, VOLUME, STEPS, ENERGY, PULSE, PERCENT, POINTS, HEAT, FLOORS, TIMES, DAYS, SPORTS }
 
     /** How many of [own] one of these is. Null where one can't be turned into the other. */
     fun into(own: Measure): Double? = if (kind == own.kind) size / own.size else null
@@ -177,6 +177,7 @@ internal enum class Measure(private val kind: Kind, private val size: Double = 1
         MONTHS -> Grain.MONTH
         YEARS -> Grain.YEAR
         WEEKDAYS -> Grain.WEEKDAY
+        SPORTS -> Grain.SPORT
         else -> null
     }
 }

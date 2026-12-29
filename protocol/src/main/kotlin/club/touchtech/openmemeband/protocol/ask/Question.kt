@@ -26,7 +26,7 @@ public data class Question(
     /** Days like these are held against the others. */
     val beside: Which? = null,
     val limit: Limit? = null,
-    /** What may go along with [about]. */
+    /** What may go along with [about], or is held against it: one sport against another. */
     val other: About? = null,
 )
 
@@ -35,7 +35,7 @@ public sealed interface About {
     /** A number of a day, by its key in [club.touchtech.openmemeband.protocol.overview.HealthNumbers] or in [AskNumbers]. */
     public data class Number(val key: String) : About
 
-    /** The workouts of a [sport], by a name of [Sports] or by "#" and its number, or all of them, and the [figure] that is asked of them. */
+    /** The workouts of a [sport], by a name of [Sports] or by the key it has in [AskNames], or all of them, and the [figure] that is asked of them. */
     public data class Workouts(val sport: String? = null, val figure: Figure? = null) : About
 
     /** What was noted of a day, or of the one before a night, by its key; or that it was noted not to be [there]. */
@@ -52,7 +52,10 @@ public sealed interface About {
 public object Sports {
     public const val RUN: String = "run"
     public const val WALK: String = "walk"
+    public const val TREADMILL: String = "treadmill"
+    public const val TRAIL_RUN: String = "trail_run"
     public const val RIDE: String = "ride"
+    public const val INDOOR_RIDE: String = "indoor_ride"
     public const val SWIM: String = "swim"
     public const val HIKE: String = "hike"
     public const val STRENGTH: String = "strength"
@@ -104,7 +107,7 @@ public enum class Want {
     /** By how much it changed over a time. */
     CHANGE,
 
-    /** One time against another. */
+    /** One time against another, or one sport. */
     AGAINST,
 
     MOST, LEAST,
@@ -134,7 +137,12 @@ public enum class Want {
     CAUSES,
 }
 
-public enum class Grain { DAY, WEEK, MONTH, YEAR, WEEKDAY, WORKOUT }
+public enum class Grain {
+    DAY, WEEK, MONTH, YEAR, WEEKDAY, WORKOUT,
+
+    /** Each kind of workout, all of them together. */
+    SPORT,
+}
 
 /** From [first] to [last], both included. Without a [first] it is all there is up to then. For what is measured asleep a day is the one the night ended on. */
 public data class Span(val first: LocalDate?, val last: LocalDate) {
@@ -194,6 +202,8 @@ public sealed interface Understood {
         override val fixed: List<Pair<String, String>>,
         /** The words it was read from, which the next question can go on from. */
         internal val words: List<Chunk>,
+        /** What it holds against each other. */
+        internal val rivals: Rivals? = null,
     ) : Understood
 
     /** Nothing that this app can answer, and [why]. [about] is what it does have on the subject. */

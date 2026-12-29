@@ -5,12 +5,20 @@ import java.time.LocalDate
 /** A language that questions are asked in. */
 internal class Language(
     val tag: String,
-    val lexicon: Lexicon,
+    val lexicon: Words,
     /** Words that mean nothing here and yet are no slips of the ones that do, though they look like it. */
     val real: Set<String> = emptySet(),
     /** What only this language needs once the words are told apart: which of two words that look the same it was. */
     val settle: (words: List<Token>, chunks: List<Chunk>) -> Unit = { _, _ -> },
-)
+) {
+    /** The same language, which also knows some [names]. */
+    fun knowing(names: AskNames): Language = Named(lexicon, names).let { named ->
+        Language(tag, named, real, settle = { words, chunks ->
+            named.settle(chunks)
+            settle(words, chunks)
+        })
+    }
+}
 
 internal fun units(vararg all: Pair<Measure, String>): Map<String, Measure> = all.flatMap { (unit, words) -> words.split(' ').map { it to unit } }.toMap()
 

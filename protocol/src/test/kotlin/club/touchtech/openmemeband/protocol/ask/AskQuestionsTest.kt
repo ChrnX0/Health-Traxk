@@ -13,7 +13,7 @@ import kotlin.test.fail
  * A meaning is written as `subject want` and what else was said, in any order:
  * `top=3`, `by=day`, `limit>480`, `limit=360..420`, `limit<23:00`, `limit=high`, `@12-16`, `@12-06..12-12`, `@12-01..` (up to today), `@11` (November), `@2025`, `@all`, `than@11`, `only=weekend`,
  * `when=tag:alcohol`, `with=steps`, and `~word` for what wasn't understood. Two questions in one breath are held together by ` & `, and one that goes on from
- * another is told after it: `quanto dormi ontem? > e anteontem?`.
+ * another is told after it: `quanto dormi ontem? > e anteontem?`. The names that only the app knows come from its lines with a `!`, and count for all questions.
  */
 class AskQuestionsTest {
     private val today = LocalDate.of(2026, 12, 16)
@@ -25,13 +25,19 @@ class AskQuestionsTest {
     fun `questions in English mean what they should`() = check("en", AskNow(today, DayOfWeek.SUNDAY, monthFirst = true))
 
     private fun check(language: String, now: AskNow) {
-        val reader = QuestionReader(language)
-        val questions = javaClass.getResource("/ask/$language.txt")!!.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line -> line.split(" | ").also { assertEquals(2, it.size, line) } }
+        val lines = javaClass.getResource("/ask/$language.txt")!!.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
+        val reader = QuestionReader(language).knowing(names(lines))
+        val questions = lines.filterNot { it.startsWith("!") }.map { line -> line.split(" | ").also { assertEquals(2, it.size, line) } }
         val wrong = questions.mapNotNull { (question, meaning) ->
             val read = runCatching { told(reader.after(question, now)) }.getOrElse { "$it at ${it.stackTrace.firstOrNull()}" }
             if (meaning.split(" & ").map(::parts) == read.split(" & ").map(::parts)) null else "$question\n    is    $meaning\n    read  $read"
         }
         if (wrong.isNotEmpty()) fail("${wrong.size} of ${questions.size} questions were read wrong:\n${wrong.joinToString("\n")}")
+    }
+
+    private fun names(lines: List<String>): AskNames {
+        fun all(what: String) = lines.filter { it.startsWith("! $what ") }.associate { line -> line.removePrefix("! $what ").split(" = ").let { (name, key) -> name to key } }
+        return AskNames(all("sport"), all("tag"))
     }
 
     /** What the last of the questions means that were asked one after another. */

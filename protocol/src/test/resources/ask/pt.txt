@@ -803,3 +803,82 @@ qual meu batimento quando durmo? | sleep_hr amount
 meu batimento quando durmo mal | heart_rate groups when=sleep=bad
 calorias que comi vs que gastei ontem | food amount @12-15 & active_kcal amount @12-15
 quantas vezes nadei nesse verão? | workouts/swim amount ~verao
+
+## The many sports of the app, and what the user calls things in the diary
+! sport Tênis = #609
+! sport Muay thai = #504
+! sport Boxe = #500
+! sport Pilates = #305
+! sport Dança = #499
+! sport Jiu-jítsu = #511
+! sport Basquete = #19,601
+! sport HIIT = #16
+! sport Treino funcional = #319
+! sport Balanço = #809
+! sport Futebol = #600
+! tag Café depois das 18h = own:Café depois das 18h
+! tag Dor nas costas = own:Dor nas costas
+! tag Meditação = own:Meditação
+! tag Remédio = own:Remédio
+! tag Energético = own:Energético
+quantas vezes joguei tênis esse mês? | workouts/#609 amount @12-01..
+quanto tempo de muay thai fiz em novembro? | workouts/#504.time amount @11
+qual foi meu último treino de boxe? | workouts/#500 last
+quantas calorias gastei no pilates essa semana? | workouts/#305.energy amount @12-13..
+durmo melhor nos dias de tênis? | sleep groups when=workouts/#609
+quantas aulas de dança fiz esse ano? | workouts/#499 amount @2026-01-01..
+fiz jiu-jitsu quantas vezes esse mês? | workouts/#511 amount @12-01..
+quando foi a última vez que joguei basquete? | workouts/#19,601 last
+minha frequência máxima no HIIT | workouts/#16.peak how
+corrida na esteira esse mês | workouts/treadmill amount @12-01..
+quanto corri na esteira esse mês? | workouts/treadmill amount @12-01..
+quantos km corri na trilha esse ano? | workouts/trail_run.distance amount @2026-01-01..
+quantas aulas de spinning fiz esse mês? | workouts/indoor_ride amount @12-01..
+quanto tempo pedalei na ergométrica em novembro? | workouts/indoor_ride.time amount @11
+quantas vezes joguei futebol esse ano? | workouts/football amount @2026-01-01..
+balanço da semana | all how @12-13..
+durmo pior quando tomo café depois das 18h? | sleep groups when=tag:own:Café depois das 18h
+durmo pior quando tomo energético? | sleep groups when=tag:own:Energético
+quantas vezes tive dor nas costas esse mês? | tag:own:Dor nas costas days @12-01..
+quando foi a última vez que tive dor nas costas? | tag:own:Dor nas costas last
+durmo melhor com meditação? | sleep groups when=tag:own:Meditação
+quanto tempo de meditação fiz essa semana? | mindfulness amount @12-13..
+tomei remédio quantas vezes essa semana? | tag:own:Remédio days @12-13..
+que remédio devo tomar para dormir? | no:advice
+
+## One sport against another, and which of them
+corrida ou musculação, qual queima mais calorias? | workouts/run.energy against with=workouts/strength.energy
+o que queima mais calorias, corrida ou natação? | workouts/run.energy against with=workouts/swim.energy
+qual queima mais calorias: corrida, natação ou musculação? | workouts.energy most by=sport
+gasto mais calorias correndo ou nadando? | workouts/run.energy against with=workouts/swim.energy
+gasto mais calorias quando corro ou quando nado? | workouts/run.energy against with=workouts/swim.energy
+qual corrida teve o batimento mais alto? | workouts/run.peak most by=workout
+gasto mais calorias correndo do que caminhando? | workouts/run.energy against with=workouts/walk.energy
+meu batimento é mais alto na corrida ou no pedal? | workouts/run.heart against with=workouts/ride.heart
+corro mais do que nado? | workouts/run against with=workouts/swim
+compare corrida e natação | workouts/run against with=workouts/swim
+corrida x bike esse mês | workouts/run against with=workouts/ride @12-01..
+fiz mais corrida ou musculação esse ano? | workouts/run against with=workouts/strength @2026-01-01..
+treino funcional ou musculação, qual gasta mais calorias? | workouts/#319.energy against with=workouts/strength.energy
+corrida ou caminhada em novembro, em qual passei mais tempo? | workouts/run.time against with=workouts/walk.time @11
+qual esporte eu mais faço? | workouts most by=sport
+qual meu esporte favorito? | workouts most by=sport
+em qual esporte gasto mais calorias? | workouts.energy most by=sport
+qual treino queima mais calorias? | workouts.energy most by=sport
+qual treino queimou mais calorias esse mês? | workouts.energy most by=workout @12-01..
+que tipo de treino eu mais fiz esse ano? | workouts most by=sport @2026-01-01..
+qual modalidade faço menos? | workouts least by=sport
+quais esportes pratiquei esse mês? | workouts each by=sport @12-01..
+quanto tempo de cada esporte? | workouts.time each by=sport
+quantos esportes diferentes fiz esse ano? | workouts each by=sport @2026-01-01..
+quanto esporte fiz essa semana? | workouts amount @12-13..
+treinos por esporte em novembro | workouts each by=sport @11
+quanto tempo passei em cada modalidade esse mês? | workouts.time each by=sport @12-01..
+durmo melhor depois de correr ou de nadar? | sleep groups when=workouts/run & sleep groups when=workouts/swim
+quantas vezes corri e nadei esse mês? | workouts/run amount @12-01.. & workouts/swim amount @12-01..
+em qual esporte passei mais tempo? | workouts.time most by=sport
+corrida ou natação, qual queima mais calorias? > e no mês passado? | workouts/run.energy against with=workouts/swim.energy @11
+corrida ou natação, qual queima mais calorias? > e musculação? | workouts.energy most by=sport
+qual esporte eu mais faço? > e em novembro? | workouts most by=sport @11
+quantas vezes joguei tênis esse mês? > e boxe? | workouts/#500 amount @12-01..
+quantas vezes joguei tênis esse mês? > e no ano? | workouts/#609 amount @2026-01-01..

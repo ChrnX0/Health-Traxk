@@ -25,7 +25,7 @@ internal class Found(val now: AskNow, val values: List<Any>, val tense: Tense?) 
  * It is filled with patterns, several at once with ";" between them. In one, "[x]" may be there or not, "(a|b)" is one of the two, "{dormir}" is any form of a
  * verb that was told before, and "@month" is a slot: something with a value of its own. All words are written small and without accents.
  */
-internal class Lexicon {
+internal class Lexicon : Words {
     private class Node {
         val words = HashMap<String, Node>()
         val slots = HashMap<String, Node>()
@@ -51,8 +51,7 @@ internal class Lexicon {
     private val verbs = HashSet<String>()
     private val forms = HashMap<String, MutableList<Form>>()
 
-    /** Every word there is, which a mistyped one is held against. */
-    val known = HashSet<String>()
+    override val known = HashSet<String>()
 
     /** The forms of a verb. Those of [other] say nothing of when. */
     fun forms(name: String, present: String = "", past: String = "", other: String = "") {
@@ -110,8 +109,7 @@ internal class Lexicon {
         node.makers += make
     }
 
-    /** All that the words from [at] on can be: where each ends, and what it means. */
-    fun match(words: List<Token>, at: Int, now: AskNow): List<Pair<Int, Any>> = buildList {
+    override fun match(words: List<Token>, at: Int, now: AskNow): List<Pair<Int, Any>> = buildList {
         fun walk(node: Node, place: Int, values: List<Any>, tense: Tense?) {
             if (place > at) for (make in node.makers) Found(now, values, tense).make()?.let { add(place to it) }
             if (place == words.size) return

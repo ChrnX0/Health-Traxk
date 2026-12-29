@@ -451,6 +451,12 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
 
         private fun each(): Question? {
             val free = !has(*SUPERLATIVES)
+            // "Quais esportes fiz", "quantos esportes diferentes", but "quanto esporte fiz" asks how much.
+            val sports = own.firstOrNull { it.unit == Measure.SPORTS && (it.many || own.lastOrNull { before -> before.to <= it.from }?.any(Cue.WHAT) == true) }
+            if (sports != null && free && !has(*COMPARATIVES)) {
+                use(Cue.HOW_MUCH)
+                return ask(Want.EACH, Grain.SPORT)
+            }
             // "Quanto ando em uma semana" is said of every one of them.
             val within = own.firstOrNull { it.the<Sense.Within>() != null && tense == Tense.PRESENT && it.unit?.grain != null && !has(*COMPARATIVES, *CHANGING) }
             val per = own.firstOrNull { it.the<Sense.Per>() != null } ?: within
@@ -459,7 +465,7 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             if (per == null && !history || !history && !each && grain == Grain.DAY || !free) return null
             per?.used = true
             // "Quantas noites por semana durmo menos de 6 horas?"
-            val limit = limit(words = own.any { (it.unit?.ofDays == true || it.unit == Measure.TIMES) && counted(it) })
+            val limit = if (grain == Grain.SPORT) null else limit(words = own.any { (it.unit?.ofDays == true || it.unit == Measure.TIMES) && counted(it) })
             use(Cue.HISTORY, Cue.HOW_MUCH, Cue.AVERAGE, Cue.HOW_OFTEN, Cue.USUALLY, Cue.TOTAL, Cue.REACHES)
             // "Quantas vezes treino por semana" asks for what is usual, "treinos por semana" for each of them.
             val usual = !each && !history && grain != Grain.WEEKDAY && (tense == Tense.PRESENT || grain == Grain.WORKOUT)
@@ -479,13 +485,17 @@ internal class Asking(private val row: Row, private val now: AskNow, /** Whether
             val top = count()
             val named = noun?.unit?.grain ?: top?.the<Sense.Value>()?.unit?.grain
             val sport = about is About.Workouts
+            // "Qual treino queimou mais calorias" asks for the one of them, and "qual treino queima mais" for the kind of it.
+            val which = sport && own.takeWhile { it.the<Sense.Sport>() == null }.has(Cue.WHAT) && own.any { it.the<Sense.Sport>() != null }
+            val sorts = which && (about as About.Workouts).sport == null && tense == Tense.PRESENT
             // "Estou correndo mais rápido?" compares with before, "minha corrida mais rápida" with the other ones.
             val strong = own.firstOrNull { it.any(*SUPERLATIVES) }?.takeUnless { chunk -> chunk.any(Cue.FASTEST, Cue.SLOWEST) && sport && named == null && !has(Cue.WHEN) && !chunk.any(Cue.WHAT, Cue.OF_ALL) && own.none { it.the<Sense.Sport>() != null } }
             // "Estou dormindo mais" compares with before, "em que dia dormi mais" with the other days.
             val word = strong ?: own.firstOrNull { it.any(*COMPARATIVES) }?.takeIf { chunk ->
-                has(Cue.WHEN) || named != null || sport && chunk.any(Cue.BETTER, Cue.WORSE) && (has(Cue.WHAT) || next(chunk)?.let { it.the<Sense.Sport>() != null || it.the<Sense.Fig>() != null || it.unit == Measure.HOURS || it.values.any { value -> value.unit?.into(Measure.METERS) != null } } == true)
+                has(Cue.WHEN) || named != null || which || sport && chunk.any(Cue.BETTER, Cue.WORSE) && (has(Cue.WHAT) || next(chunk)?.let { it.the<Sense.Sport>() != null || it.the<Sense.Fig>() != null || it.unit == Measure.HOURS || it.values.any { value -> value.unit?.into(Measure.METERS) != null } } == true)
             } ?: return pulse()
             val grain = named ?: when {
+                sorts -> Grain.SPORT
                 sport -> Grain.WORKOUT
                 has(Cue.WHEN) && tense != Tense.PAST && tense != null -> Grain.WEEKDAY
                 else -> Grain.DAY

@@ -24,7 +24,11 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
         slashed(said)
         ranked(said)
         versus(said)
-        val words = (before?.let { GoingOn(it.words, said, Calendar(now)).words() } ?: said).mapIndexed { i, chunk -> chunk.at(i) }
+        val new = Rivals.of(said)
+        val more = if (new == null) before?.rivals?.with(said) else null
+        val rivals = new ?: more ?: before?.rivals?.after(said)
+        val spoken = new?.rest ?: said
+        val words = (if (more != null) before!!.words.map { it.at(it.from, old = true) } else before?.let { GoingOn(it.words, spoken, Calendar(now)).words() } ?: spoken).mapIndexed { i, chunk -> chunk.at(i) }
         val parts = Circumstances(words).parts()
         if (Topics.of(parts.main).any { topic -> topic.number?.let { AskNumbers[it].days } == AskNumbers.Days.NIGHT }) words.forEach { it.slept() }
         val rows = Clauses(parts).rows()
@@ -36,7 +40,7 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
             val asking = Asking(row, now, known = cover.unknown.isEmpty())
             val read = asking.questions()
             if (read.isNotEmpty() && asking.byHour(read)) return refused(Why.HOUR, read.first().about, cover.unknown.map { cover.words[it].raw })
-            questions += read.filter { it !in questions }
+            questions += read.map { rivals?.held(it) ?: it }.filter { it !in questions }
             left += asking.left(read).map { it.from }
             seen += (row.parts.all + row.also.flatMap { it.all }).map { it.from }
         }
@@ -44,7 +48,7 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
         if (questions.isEmpty()) return refused(Why.NOTHING, unknown = unknown.map { it.second })
         // What stands in no row did its part when they were cut, or else it was one too many.
         val lost = words.filter { !it.old && !it.used && if (it.from in seen) it.from in left else it.says }
-        return Understood.Asked(questions, (unknown + lost.map { it.place to it.said }).sortedBy { it.first }.map { it.second }, cover.fixed, words)
+        return Understood.Asked(questions, (unknown + lost.map { it.place to it.said }).sortedBy { it.first }.map { it.second }, cover.fixed, words, rivals)
     }
 
     /** 12/8 is a day, but beside the pressure, or where somebody asks how good it is, it is one. */

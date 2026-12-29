@@ -444,3 +444,56 @@ stress in the afternoon | no:hour
 what was my heart rate when I slept | sleep_hr amount
 my heart rate when I sleep badly | heart_rate groups when=sleep=bad
 calories eaten vs burned yesterday | food amount @12-15 & active_kcal amount @12-15
+
+## The many sports of the app, and what the user calls things in the diary
+! sport Tennis = #609
+! sport Boxing = #500
+! sport Pilates = #305
+! sport Dance = #499
+! sport Basketball = #19,601
+! sport Go = #902
+! sport Jump rope = #14
+! sport Treadmill = #3
+! tag Back pain = own:Back pain
+! tag Coffee after 6pm = own:Coffee after 6pm
+! tag Meditation = own:Meditation
+! tag Meds = own:Meds
+how many times did I play tennis this month | workouts/#609 amount @12-01..
+how much time did I spend boxing in November | workouts/#500.time amount @11
+when was my last pilates class | workouts/#305 last
+how many dance classes did I take this year | workouts/#499 amount @2026-01-01..
+do I sleep better on tennis days | sleep groups when=workouts/#609
+when did I go to bed yesterday | bedtime amount @12-16
+how far did I run on the treadmill this month | workouts/treadmill.distance amount @12-01..
+how many trail runs did I do this year | workouts/trail_run amount @2026-01-01..
+how many spin classes did I take in November | workouts/indoor_ride amount @11
+how many days did I have back pain this month | tag:own:Back pain days @12-01..
+do I sleep worse with back pain | sleep groups when=tag:own:Back pain
+do I sleep worse when I drink coffee after 6pm | sleep groups when=tag:own:Coffee after 6pm
+does meditation help me sleep | sleep together with=mindfulness
+do I sleep better with meditation | sleep groups when=tag:own:Meditation
+my stress on back pain days | stress groups when=tag:own:Back pain
+how many times did I take my meds this week | tag:own:Meds days @12-13..
+
+## One sport against another, and which of them
+do I burn more calories running or swimming | workouts/run.energy against with=workouts/swim.energy
+running or lifting: which burns more calories | workouts/run.energy against with=workouts/strength.energy
+which burns more calories, running, swimming or cycling | workouts.energy most by=sport
+do I run more than I swim | workouts/run against with=workouts/swim
+is my heart rate higher when running or cycling | workouts/run.heart against with=workouts/ride.heart
+compare running and cycling this year | workouts/run against with=workouts/ride @2026-01-01..
+running vs cycling | workouts/run against with=workouts/ride
+which sport do I do the most | workouts most by=sport
+what is my favorite sport | workouts most by=sport
+which sport burns the most calories | workouts.energy most by=sport
+which workout burns the most calories | workouts.energy most by=sport
+which workout burned the most calories this month | workouts.energy most by=workout @12-01..
+what kind of workout did I do most this year | workouts most by=sport @2026-01-01..
+which sports did I do this month | workouts each by=sport @12-01..
+time spent on each sport | workouts.time each by=sport
+how many different sports did I do this year | workouts each by=sport @2026-01-01..
+workouts by type in November | workouts each by=sport @11
+which sport did I spend more time on this year | workouts.time most by=sport @2026-01-01..
+do I spend more time running or cycling | workouts/run.time against with=workouts/ride.time
+do I burn more calories running or swimming > and last month? | workouts/run.energy against with=workouts/swim.energy @11
+how many times did I play tennis this month > and boxing? | workouts/#500 amount @12-01..

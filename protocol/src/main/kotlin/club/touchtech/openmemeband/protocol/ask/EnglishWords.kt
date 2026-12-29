@@ -169,7 +169,7 @@ private fun Lexicon.numbers() {
     thing("carbs", "(carb|carbs|carbohydrate|carbohydrates) [intake]; (grams|amount) of (carbs|carbohydrates)")
     thing("energy", "energy [(level|levels)] [(in the morning|when i wake up|this morning|on waking)]; morning energy; how (energized|energetic)")
     say(listOf(Sense.Thing("energy"), Cue.HIGH), "energized; energetic; refreshed; full of energy")
-    say(listOf(Sense.Thing("energy"), Cue.LOW), "tired; exhausted; fatigued; fatigue; tiredness; sleepy; drained; groggy; low energy; low on energy; worn out")
+    say(listOf(Sense.Thing("energy"), Cue.LOW), "tired; exhausted; fatigued; fatigue; tiredness; exhaustion; sleepy; drained; groggy; low energy; low on energy; worn out")
     thing("mood", "mood; moods; my state of mind; emotional state; happiness")
     say(listOf(Sense.Thing("mood"), Cue.HIGH), "happy; happiest; cheerful")
     say(listOf(Sense.Thing("mood"), Cue.LOW), "sad; unhappy; saddest")
@@ -200,16 +200,23 @@ private fun Lexicon.doings() {
 private fun Lexicon.workouts() {
     say(
         Sense.Sport(null),
-        "workout; workouts; training; trainings; exercise; exercises; physical exercise; sport; sports; session; sessions; (training|workout|exercise) (session|sessions|workout|workouts); work outs",
+        "workout; workouts; training; trainings; exercise; exercises; physical exercise; class; classes; session; sessions; (training|workout|exercise) (session|sessions|workout|workouts); work outs",
     )
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS)), "sport; physical activity; [what] (type|kind|sort) of (workout|training|exercise|sport|activity)")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true)), "[different] sports; [different] physical activities; [different] (types|kinds|sorts) of (workout|workouts|training|exercise|exercises|sport|sports|activity|activities)")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS), Cue.OF_ALL), "favorite (sport|workout|exercise|activity); favourite (sport|workout|exercise|activity)")
+    say(listOf(Sense.Sport(null), Sense.Per(Grain.SPORT, each = true)), "[(in|on|for|of|with)] each (sport|activity|(type|kind) of (workout|exercise|sport|activity)); (by|per) (sport|activity|(type|kind) [of (workout|exercise|sport|activity)])")
     act(Verb.TRAIN, "{train}; {work} out; {exercise}; {do} (any|some|a|no|physical|) (exercise|sport|sports|workout); {get} some exercise; {hit} the gym")
     act(Verb.LIFT, "{lift} [(weights|weight|iron)]; {pump} iron; {do} (weights|weight training|strength training)")
     fun sport(name: String, patterns: String) = say(Sense.Sport(name), patterns)
-    sport(Sports.RUN, "run; runs; running (workout|workouts|session|sessions); jog; jogs; treadmill; treadmill (run|runs)")
+    sport(Sports.RUN, "run; runs; running (workout|workouts|session|sessions); jog; jogs")
+    sport(Sports.TREADMILL, "treadmill; treadmill (run|runs|workout|workouts|session|sessions)")
+    sport(Sports.TRAIL_RUN, "trail (run|runs|running)")
     act(Verb.RUN, "{run}; {jog}; {go} (for|on) a (run|jog); {go} (running|jogging)")
     sport(Sports.WALK, "walk; walks; walking (workout|workouts|session|sessions); stroll; strolls")
     act(Verb.WALK, "{go} (for|on) a walk")
-    sport(Sports.RIDE, "ride; rides; (bike|bicycle|cycling|biking) (ride|rides|session|sessions|workout|workouts|trip|trips); bike; bicycle; cycling; biking; spinning; spin class")
+    sport(Sports.RIDE, "ride; rides; (bike|bicycle|cycling|biking) (ride|rides|session|sessions|workout|workouts|trip|trips); bike; bicycle; cycling; biking")
+    sport(Sports.INDOOR_RIDE, "spinning; spin (class|classes|session|sessions); (indoor|stationary) (bike|cycling|biking|ride|rides); exercise bike")
     act(Verb.RIDE, "{ride} [(my|a|the)] [(bike|bicycle)]; {cycle}; {bike}; {go} (for|on) a [bike] ride; {go} (cycling|biking)")
     sport(Sports.SWIM, "swim; swims; swimming; swimming (workout|workouts|session|sessions); pool; laps")
     act(Verb.SWIM, "{swim} [laps]; {go} (for a swim|swimming)")
@@ -255,7 +262,7 @@ private fun Lexicon.workouts() {
 private fun Lexicon.notes() {
     fun tag(key: String, patterns: String) = say(Sense.Tag(key), patterns)
     tag("alcohol", "alcohol; alcoholic (drink|drinks|beverage|beverages); drinks; drink; beer; beers; wine; wines; booze; liquor; whiskey; whisky; cocktail; cocktails; spirits; vodka; gin; hangover; hangovers; hungover; hung over; tipsy; {be} drunk; drinking alcohol")
-    tag("caffeine", "(coffee|coffees|caffeine|espresso|energy drink|energy drinks) [(late|in the (afternoon|evening)|at night|after lunch|before bed|in the afternoon or evening|late in the day)]; late (coffee|coffees|caffeine); tea in the evening")
+    tag("caffeine", "(coffee|coffees|caffeine|espresso|espressos|latte|lattes|cappuccino|cappuccinos|energy drink|energy drinks) [(late|in the (afternoon|evening)|at night|after lunch|before bed|in the afternoon or evening|late in the day)]; late (coffee|coffees|caffeine); tea in the evening")
     tag(
         "late_workout",
         "({train}|{work} out|{exercise}|{run}|{lift}|{do} exercise) (late|at night|in the evening|before bed|late at night|late in the day|right before bed); (late|evening|nighttime|late night|night) (workout|workouts|training|exercise|run|runs|gym); " +
@@ -365,8 +372,10 @@ private fun Lexicon.asking() {
 }
 
 private fun Lexicon.comparing() {
-    say(Cue.MORE, "+; more; (much|a lot|way|far|even|any|slightly|a bit|a little) more; more time; higher; (much|a lot|way|even|any|slightly) higher; greater; bigger; heavier; larger; stronger; extra; additional; deeper")
-    say(Cue.LESS, "less; fewer; (much|a lot|way|far|even|any|slightly|a bit|a little) (less|fewer); less time; (much|a lot|way|even|any|slightly) lower; smaller; lighter; weaker; lower")
+    say(Cue.MORE, "+; more; (much|a lot|way|far|even|any|slightly|a bit|a little) more; higher; (much|a lot|way|even|any|slightly) higher; greater; bigger; heavier; larger; stronger; extra; additional; deeper")
+    say(listOf(Cue.MORE, Sense.Of(Measure.HOURS)), "more time")
+    say(listOf(Cue.LESS, Sense.Of(Measure.HOURS)), "less time")
+    say(Cue.LESS, "less; fewer; (much|a lot|way|far|even|any|slightly|a bit|a little) (less|fewer); (much|a lot|way|even|any|slightly) lower; smaller; lighter; weaker; lower")
     say(Cue.BETTER, "better; (much|a lot|way|even|any|slightly|far|a bit|a little) better; healthier")
     say(Cue.WORSE, "worse; (much|a lot|way|even|any|slightly|far|a bit|a little) worse; unhealthier")
     say(listOf(Cue.OF_ALL, Cue.MORE), "most; the most; the greatest (number|amount) of; more than (ever|any other (day|night|week|month|time))")
@@ -537,6 +546,9 @@ private val ADVERBS = setOf("usually", "normally", "typically", "generally", "of
 private val DOERS = setOf("i", "we", "to", "me", "should", "can", "could", "must", "or", "you", "they")
 private val HOW_LONG = setOf("far", "long", "fast", "much", "many")
 
+/** The days that go by the name of what was done or noted on them. */
+private val Chunk.named: Which? get() = the<Sense.Sport>()?.name?.let { Which.Workouts(it) } ?: the<Sense.Tag>()?.let { Which.Tag(it.key, it.there) }
+
 /** Tells apart the words that are written alike. */
 internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
     fun Chunk.said(): String = words.subList(from, to).joinToString(" ") { it.word }
@@ -565,6 +577,11 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
             said == "lower" -> chunk.means(if (next in setOf("my", "the", "your")) Cue.DOWN else Cue.LESS)
             // "Top 5 nights" are the best of them, "top 3 days with the most steps" those with the most.
             said == "top" -> chunk.means(*if (chunks.any { it != chunk && it.any(Cue.MORE, *Cue.RANKING) }) arrayOf(Sense.Filler()) else if (chunks.any { it.the<Sense.Value>() != null }) arrayOf(Cue.OF_ALL, Cue.BETTER) else arrayOf(Cue.OF_ALL, Cue.GREATEST))
+            // "On tennis days".
+            (next == "day" || next == "days" || next == "night" || next == "nights") && chunks.getOrNull(i + 1)?.unit?.ofDays == true && chunk.named != null -> {
+                chunk.means(Sense.Days(chunk.named!!))
+                chunks[i + 1].means(Sense.Filler())
+            }
             // "My sleep each night" last week is one of each, "do I sleep each night" what is usual.
             chunk.senses.count { it is Sense.Per } > 1 -> chunk.means(Sense.Per(Grain.DAY, each = !present))
             // "Asleep by 11".

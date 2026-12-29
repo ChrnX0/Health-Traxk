@@ -173,14 +173,21 @@ private fun Lexicon.doings() {
 }
 
 private fun Lexicon.workouts() {
-    say(Sense.Sport(null), "treino; treinos; treinamento; treinamentos; exercicio; exercicios; exercicio fisico; exercicios fisicos; malhacao; ginastica; esporte; esportes; sessao; sessoes [de (treino|treinos|exercicio)]")
-    act(Verb.TRAIN, "{treinar}; [me] {exercitar}; {fazer} [um|algum] (exercicio|exercicios|atividade fisica|ginastica|esporte|esportes)")
+    say(Sense.Sport(null), "treino; treinos; treinamento; treinamentos; exercicio; exercicios; exercicio fisico; exercicios fisicos; malhacao; ginastica; aula; aulas; sessao; sessoes [de (treino|treinos|exercicio)]")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS)), "esporte; modalidade; atividade fisica; tipo de (treino|exercicio|esporte|atividade)")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS, many = true)), "(esportes|modalidades|atividades fisicas) [diferentes]; tipos [diferentes] de (treino|treinos|exercicio|exercicios|esporte|esportes|atividade)")
+    say(listOf(Sense.Sport(null), Sense.Of(Measure.SPORTS), Cue.OF_ALL), "(treino|exercicio|esporte|modalidade|atividade) (favorito|favorita|preferido|preferida)")
+    say(listOf(Sense.Sport(null), Sense.Per(Grain.SPORT, each = true)), "(por|cada|em cada|de cada|com cada) (esporte|modalidade|atividade|tipo de (treino|exercicio|esporte|atividade))")
+    act(Verb.TRAIN, "{treinar}; {praticar}; [me] {exercitar}; {fazer} [um|algum] (exercicio|exercicios|atividade fisica|ginastica|esporte|esportes)")
     act(Verb.LIFT, "{malhar}")
     fun sport(name: String, patterns: String) = say(Sense.Sport(name), patterns)
-    sport(Sports.RUN, "corrida; corridas; cooper; jogging; corridinha; esteira; trote")
+    sport(Sports.RUN, "corrida; corridas; cooper; jogging; corridinha; trote")
+    sport(Sports.TREADMILL, "esteira; esteira ergometrica; (corrida|corridas) (na|de|em) esteira")
+    sport(Sports.TRAIL_RUN, "(corrida|corridas) (na|de|em) (trilha|trilhas); trail run; trail running")
     act(Verb.RUN, "{correr}")
     sport(Sports.WALK, "caminhada; caminhadas")
     sport(Sports.RIDE, "pedal; pedais; pedalada; pedaladas; bicicleta; bike; bici; ciclismo; pedalar")
+    sport(Sports.INDOOR_RIDE, "[bicicleta] ergometrica; spinning; (aula|aulas) de (spinning|bike); (bike|bicicleta|ciclismo) indoor")
     act(Verb.RIDE, "{pedalar}; {andar} de (bicicleta|bike|bici)")
     sport(Sports.SWIM, "natacao; piscina")
     act(Verb.SWIM, "{nadar}")
@@ -217,7 +224,7 @@ private fun Lexicon.workouts() {
 private fun Lexicon.notes() {
     fun tag(key: String, patterns: String) = say(Sense.Tag(key), patterns)
     tag("alcohol", "alcool; alcoolica; [(bebida|bebidas)] (alcoolica|alcoolicas); bebida; bebidas; bebedeira; cerveja; cervejas; vinho; vinhos; chope; chopp; drinque; drinques; drink; drinks; cachaca; whisky; uisque; destilado; destilados; ressaca; (cachacinha|cervejinha|birita)")
-    tag("caffeine", "(cafe|cafes|cafezinho|cafeina|energetico|energeticos) [(a|de|da) (tarde|noite)]; cafe tarde; cafe [bem] tarde; cafe depois do almoco; cafe antes de dormir")
+    tag("caffeine", "(cafe|cafes|cafezinho|cafezinhos|cafeina|cappuccino|capuccino|energetico|energeticos) [(a|de|da) (tarde|noite)]; cafe tarde; cafe [bem] tarde; cafe depois do almoco; cafe antes de dormir")
     tag("late_workout", "({treinar}|{malhar}|{correr}|{exercitar}) (a noite|de noite|tarde|tarde da noite|antes de dormir|no fim do dia); (treino|treinos|exercicio|exercicios|corrida|academia) (a noite|de noite|noturno|noturnos|noturna|tarde|tarde da noite|antes de dormir); {fazer} (exercicio|exercicios) (a noite|de noite|tarde)")
     tag("screen", "[({usar}|{mexer}|{ficar})] [(o|a|no|na|com o)] (celular|tela|telas|televisao|tv|telefone|telinha) [(antes de dormir|a noite|na cama|de noite|tarde|ate tarde|antes de deitar)]")
     tag("travel", "viagem; viagens; {viajar}; (estou|estava) viajando; {estar} fora de casa")
@@ -295,8 +302,10 @@ private fun Lexicon.asking() {
 }
 
 private fun Lexicon.comparing() {
-    say(Cue.MORE, "+; mais; a mais; bem mais; muito mais; mais [de] tempo")
-    say(Cue.LESS, "menos; a menos; bem menos; muito menos; menos tempo")
+    say(Cue.MORE, "+; mais; a mais; bem mais; muito mais; mais de tempo")
+    say(listOf(Cue.MORE, Sense.Of(Measure.HOURS)), "mais tempo")
+    say(Cue.LESS, "menos; a menos; bem menos; muito menos")
+    say(listOf(Cue.LESS, Sense.Of(Measure.HOURS)), "menos tempo")
     say(Cue.BETTER, "melhor; melhores; mais bem; melhorzinho; bem melhor; muito melhor")
     say(Cue.WORSE, "pior; piores; mais mal; bem pior; muito pior")
     say(listOf(Cue.GREATEST, Cue.MORE), "maior; maiores; (mais|bem mais|muito mais) (alto|alta|altos|altas|elevado|elevada|elevados|elevadas|forte|fortes)")

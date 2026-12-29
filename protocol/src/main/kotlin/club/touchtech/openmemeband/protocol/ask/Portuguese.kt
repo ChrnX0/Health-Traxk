@@ -48,12 +48,14 @@ internal fun portuguese(): Language = Language("pt", Lexicon().apply {
 
 /** Found by trying the repair of [Typos] on the 60 thousand most used words: these are the ones that it would have taken for something else. */
 private val PORTUGUESE_REAL = (
-    "acordes acusar aderir aderiu alterado andrei andres anula aperta apertou aqueles arteria ativamente atlas avidos baita cacula caminhao canada caos caridade casada casadas casado casados casaco celula centro cerca " +
-        "cercas cereja cerejas comando comica comoda comodo compadre compra comprada comprado comprados comprando comprar compras compro concelho coacao coreia corpos correia cotacao cresci cruzes cumprida decido dentes " +
-        "depressa descaso deserta deserto desses desvia direta disparo ditado ditando divido domino elevadores engodo erram espetado estadio estaca estatua evento exigir ferias ferido feridos fixado focado focando frasco " +
-        "freira freiras gastro historias hordas interior lavado lavando legado leitora macro marcio marque massas medicas medina merito mexico negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros " +
-        "passear passeando passeio passeios pecado pedido pedidos pedidas penico perdiz perdoa pintos pisado pisando planta plantas podre pousos precioso preciosa precisao preco pregar pregou presos pressa pedrao queijo queijos reacao " +
-        "ruinas rumi sari seguidores sereia series serra superficie templo templos tendao topico torca trade trenos trio vagens vapores versos vesperas viabilidade verao inverno primavera outono"
+    "acordes acusar aderir aderiu alterado andrei andres anula aperta apertou aqueles arteria ativamente atlas avidos baita cacula caminhao canada caos cargos caridade casaco casada casado caudas celula " +
+        "centro cercas cereja cerejas cintra coacao comando comica comoda comodo compadre compra comprada comprado comprados comprando comprar compro concelho coreia corpos correia corrija cotacao cresci " +
+        "cruzes cumprida dardos decido dentes depressa descaso deserta desertar deserto desertou desvia direta disparo ditado ditando divide divido divisa domino elevadores engodo erram espetado estaca " +
+        "estadio estatua evento exigir falando falava falavam fale ferias ferido feridos fixado fixando fixaram focado focando focaram folhas frasco freira freiras gastro historias hordas hortas interior " +
+        "lancer lavado lavando legado leitora macro marcio marque massas mediado medina merito mexida negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros passava passeando " +
+        "passear passeio pecado pedidas pedido pedrao penico perdes perdiz perdoa pintos pisada pisadas pisado pisando planta podre pousos preciosa precioso precisao preco pregar pregou presos pressa pulos " +
+        "queijo reacao recorre ruinas rumi sadio sari seguidores sentou serei sereia series serra superficie templo templos tendao tirano topico torca trade trenos trio vagens vapores versos vesperas " +
+        "viabilidade"
 ).split(' ').toSet()
 
 private fun Lexicon.verbs() {
@@ -71,6 +73,7 @@ private fun Lexicon.verbs() {
     forms("nadar", "nado nadando nadado", "nadei nadou nadava", "nadar")
     forms("treinar", "treino treina treinando treinado", "treinei treinou treinava", "treinar treine")
     forms("malhar", "malho malha malhando malhado", "malhei malhou malhava", "malhar")
+    forms("praticar", "pratico pratica praticamos praticando praticado", "pratiquei praticou praticava", "praticar pratique")
     forms("exercitar", "exercito exercita exercitando exercitado", "exercitei exercitou exercitava", "exercitar exercite")
     forms("jogar", "jogo joga jogando jogado", "joguei jogou jogava", "jogar")
     forms("pesar", "peso pesa pesando pesado", "pesei pesou pesava", "pesar pese")

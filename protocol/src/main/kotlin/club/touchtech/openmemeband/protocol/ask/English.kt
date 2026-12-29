@@ -44,7 +44,23 @@ internal fun english(): Language = Language("en", Lexicon().apply {
 }, ENGLISH_REAL, ::settleEnglish)
 
 /** Found by trying the repair of [Typos] on the most used words: these are the ones that it would have taken for something else. */
-private val ENGLISH_REAL = "summer winter spring autumn".split(' ').toSet()
+private val ENGLISH_REAL = (
+    "accent advise alight assent associate associates baldy baring barley batter beast bellow berating beta betas bets bikers bitter bloods boone booster booted booth boots bottle bottled braking broker " +
+        "brooke brunt bugger burner caches caching caller cashed casing catchy changers chanted chanting checker chicks classed clicked coffers comers compete competed competing completion composting computed " +
+        "computer consul consumers contract contras contrition controller county coupled couples coveted crab crabs crashes crusher crushers currant curved curves cushing cusp dairy deceased deprecation " +
+        "depresses deprive derivation derive derived descent dipper disruption divest diving doping dosing doubled drifter driver drivers droop droves drunks earner east entrees expanded extras faction " +
+        "failures fasted father fats felling fester fights filing fitted floods footballer form futures gainer gamers givers grader grades grande grands grater groped grounds hanover header hearing hearty " +
+        "heeded helper herder highlight hikers hither horus hurst infested infraction interferon jogger jumper keeling lacing latte latter leaver leavers lena lengthy lest lifers lifters lighted linger litter " +
+        "litters logger looker loomed looming loose looses losses lovers lugging makers managers manny marches masking massed masses massing matched matted medals meddle mediate mediated meyers mighty moons " +
+        "moore movers mowing muddle neatly nursed nurses oppose oust outsider parkinson parson passer passers pats patter paused paying peeked peoples periods persona pictures pimping pitting placed placer " +
+        "places plated plating player pleaser plying pointy polo potion prat precious presenting preset prevention profession qualify quartet quiet racking rafting raging raided raiding raisin raking ranger " +
+        "rangers raring raving rearing recorder refresher regards relate relatives relayed resets respondent retard retracting reviews ridding riders risers risking sanding sawing saying scaled scales scorer " +
+        "scorers seeping sending sewing shaped shaper shapes shared shedder shifter shifty shirts shorty shouting shredding shreds shrink sifted sifting sing singles sings sinning sipped sipping skimming " +
+        "skipper slimmer slipped slipping slumped smarty solids spewed spices spilt spirit spokes spooner sporty spreads spurts stables staging standards stared staring starred starring starter starts staves " +
+        "steaks steep stooped stoops stopper strand stranding stranger strayed strays stream streams strike stringer strokes summer supper supporters suppose surfer tables tacking takers talking tanker " +
+        "tasking tending tensed tenses theses thingy thirds thongs tide tiered timers tipped tipping topper toppled traced tracer tracing trainer trial trials tried tuning turing turner variable walker walled " +
+        "walling waning warmed warming warp watcher watchers weakly wether winder wine worker worthy writs"
+).split(' ').toSet()
 
 /** What one does goes by the same word as what one is used to doing, so the plain form tells neither: "did I sleep", "do I sleep". */
 private fun Lexicon.verbs() {
@@ -100,10 +116,10 @@ private fun Lexicon.verbs() {
     verb("catch", "caught", "catching", "catches")
     verb("fulfil", "fulfilled", "fulfilling", "fulfils")
     plain(
-        "doze walk cycle bike hike train work exercise lift weigh gain consume climb breathe move toss use measure check meditate rest recover reach achieve complete exceed pass need turn call step pump drift look watch " +
+        "doze walk cycle bike hike train work exercise lift weigh gain consume climb breathe move toss use measure check meditate rest recover reach achieve complete exceed pass need turn call pump drift look watch " +
             "miss fail surpass accomplish cross crush close fulfill attain manage cause allow prevent respond react shift scroll jump",
     )
-    doubled("nap jog slim nod log skip drop dip stop top")
+    doubled("nap jog slim nod log skip drop dip stop top step")
 }
 
 private val MONTHS = listOf("january jan", "february feb", "march mar", "april apr", "may", "june jun", "july jul", "august aug", "september sep sept", "october oct", "november nov", "december dec")

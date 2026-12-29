@@ -176,9 +176,9 @@ internal class Clauses(private val parts: Parts) {
     /** "Café e álcool atrapalham meu sono?" asks after each of them. */
     private fun others(): List<List<Chunk>> {
         val other = parts.other
-        val topics = Topics.of(other)
         val each = parts.cause || other.has(Cue.OR)
-        if (!each || topics.size < 2) return listOf(other)
+        // "Depois de correr ou de nadar" are two, though both are workouts.
+        if (!each || Topics.of(other).size < 2 && other.mapNotNull(Topics::sport).distinct().size < 2) return listOf(other)
         val segments = ArrayList<ArrayList<Chunk>>()
         for (chunk in other) {
             if (segments.isEmpty() || chunk.pause || chunk.any(Cue.AND, Cue.OR)) segments += ArrayList<Chunk>()

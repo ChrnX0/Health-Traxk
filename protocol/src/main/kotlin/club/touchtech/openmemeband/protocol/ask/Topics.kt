@@ -53,6 +53,9 @@ internal object Topics {
     /** Whether [topic] can also be asked of the workouts. */
     fun ofWorkouts(topic: Topic): Boolean = topic.number in FIGURES
 
+    /** The one sport that [chunk] speaks of. */
+    fun sport(chunk: Chunk): String? = if (chunk.filler) null else chunk.the<Sense.Sport>()?.name ?: WORKOUT_VERBS[chunk.verb] ?: Sports.WALK.takeIf { chunk.verb == Verb.WALK }
+
     /** What a number is, where only its unit was said, or not even that: "quantos dias passei de 10 mil passos", "13 por 8 é normal?". */
     fun guess(part: List<Chunk>): About? {
         val units = part.flatMapTo(HashSet()) { it.units }
@@ -87,7 +90,7 @@ internal object Topics {
         fun run(): List<Topic> {
             val workouts = left.filter { it.workout }
             if (workouts.isNotEmpty()) {
-                val sport = workouts.firstNotNullOfOrNull { it.the<Sense.Sport>()?.name ?: WORKOUT_VERBS[it.verb] }
+                val sport = sport(workouts.mapNotNull { it.the<Sense.Sport>()?.name ?: WORKOUT_VERBS[it.verb] })
                 val with = left.filter { it.key in FIGURES || it.the<Sense.Fig>() != null || it.verb == Verb.BURN }
                 topic(About.Workouts(sport, figure(part, with)), workouts + with)
             }
@@ -105,6 +108,12 @@ internal object Topics {
             left.firstOrNull { it.the<Sense.Fig>() != null }?.let { topic(About.Workouts(Sports.RUN, it.the<Sense.Fig>()!!.figure), listOf(it)) }
             for (chunk in beside) found.minByOrNull { (_, chunks) -> chunks.minOf { kotlin.math.abs(it.from - chunk.from) } }?.second?.add(chunk)
             return found.map { (about, chunks) -> Topic(about, chunks) }.sortedBy { it.from }
+        }
+
+        /** "Corri na esteira" and "corri na trilha" say more than that one ran. */
+        private fun sport(said: List<String>): String? = when {
+            Sports.RUN in said && Sports.HIKE in said -> Sports.TRAIL_RUN
+            else -> said.firstOrNull { it != Sports.RUN && it != Sports.RIDE } ?: said.firstOrNull()
         }
 
         private fun topic(about: About, chunks: List<Chunk>) {
@@ -204,7 +213,7 @@ internal object Topics {
     }
 
     /** The units that only say what the number of [about] is counted in. */
-    fun fits(about: About, unit: Measure): Boolean = unit.ofDays || unit == Measure.TIMES || when (about) {
+    fun fits(about: About, unit: Measure): Boolean = unit.ofDays || unit == Measure.TIMES || unit == Measure.SPORTS || when (about) {
         is About.Number -> AskNumbers[about.key].let { kind -> kind.unit?.let { unit.into(it) } != null || kind.clock && unit == Measure.HOURS } || unit == Measure.POINTS
         is About.Workouts -> when (about.figure) {
             Figure.TIME, Figure.PACE -> unit.into(Measure.MINUTES) != null || about.figure == Figure.PACE && unit.into(Measure.METERS) != null
