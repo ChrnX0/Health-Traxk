@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.ask
 
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** A language that questions are asked in. */
 internal class Language(
@@ -24,6 +25,19 @@ internal fun units(vararg all: Pair<Measure, String>): Map<String, Measure> = al
 
 /** Units of more than one word, with ";" between those that say the same. */
 internal fun rows(vararg all: Pair<Measure, String>): List<Pair<List<String>, Measure>> = all.flatMap { (unit, rows) -> rows.split(';').map { it.trim().split(' ') to unit } }
+
+/** "Às 7" is a time of the day, and no seven hours. After "antes das" it is one as well, but nobody means a time near it. */
+internal fun atClock(chunks: List<Chunk>, i: Int) {
+    val clock = chunks[i].the<Sense.Clock>() ?: return
+    if (chunks.getOrNull(i - 1)?.the<Sense.Side>() == null) chunks[i].means(clock, Cue.O_CLOCK)
+}
+
+/** "5 dos últimos 7 dias" are so many of those days. */
+internal fun ofThem(chunks: List<Chunk>, i: Int) {
+    val value = chunks[i].values.firstOrNull { it.unit == null && it.lower == null && it.value % 1 == 0.0 } ?: return
+    val days = chunks.drop(i + 1).firstOrNull { !it.filler }?.period?.let { period -> period.first?.let { ChronoUnit.DAYS.between(it, period.last) + 1 } } ?: return
+    if (days > 1 && value.value <= days) chunks[i].means(*chunks[i].senses.filter { it !is Sense.Clock && it != value }.toTypedArray(), value.copy(unit = Measure.DAYS))
+}
 
 /** The slots that every language has. */
 internal fun Lexicon.common(numbers: Numbers) {

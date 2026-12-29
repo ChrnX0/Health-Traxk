@@ -179,6 +179,14 @@ internal object AskNumbers {
     /** What is known of the number that goes by [key]. One that nobody told this object of is a number of a day. */
     operator fun get(key: String): Kind = KINDS[key] ?: state(null)
 
+    /** What the user measures or notes: a day that has none of it is one on which they didn't. */
+    val MEASURED: Set<String> = PRESSURES + setOf(
+        "weight", "body_fat", "visceral", "muscle", "lean_mass", "bmi", "body_water", "bone_mass", "bmr", "height", "glucose", "body_temp", "basal_temp", "rating", "energy", "mood", "water", "food", "protein", "carbs", "mindfulness",
+    )
+
+    /** By how much a number changed, as [own] tells how much it was. "Caiu 1 ponto" is ten of the pressure, and "caiu 10" is ten too. */
+    fun change(key: String, by: Double, unit: Measure?): Double? = if (key in PRESSURES && unit == null) (if (by < 5) by * 10 else by) else own(key, by, unit)
+
     /** [value] of [unit] in the number's own unit. Null where it can't be one of these: nobody sleeps five kilometres. */
     fun own(key: String, value: Double, unit: Measure?): Double? {
         // 13 is how people here say 130.

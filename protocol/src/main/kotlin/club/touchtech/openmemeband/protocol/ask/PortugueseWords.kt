@@ -352,9 +352,11 @@ private fun Lexicon.comparing() {
     say(Cue.OR_LESS, "ou menos; ou (abaixo|inferior|menor); para baixo; pra baixo; no maximo")
 
     fun than(than: Than, patterns: String) = say(Sense.Compare(than), patterns)
-    than(Than.MORE, "mais (de|que|do que|dos|das|q); (acima|alem) (de|dos|das|do|da); (maior|maiores|superior|superiores) (que|do que|a|ao|aos|de); (mais alto|mais alta|mais altos|mais altas) (que|do que|de); >; passados (de|os); por mais de")
+    say(listOf(Sense.Compare(Than.MORE), Cue.LEVEL), "(acima|alem) (de|dos|das|do|da)")
+    say(listOf(Sense.Compare(Than.LESS), Cue.LEVEL), "abaixo (de|dos|das|do|da)")
+    than(Than.MORE, "mais (de|que|do que|dos|das|q); (maior|maiores|superior|superiores) (que|do que|a|ao|aos|de); (mais alto|mais alta|mais altos|mais altas) (que|do que|de); >; passados (de|os); por mais de")
     than(Than.AT_LEAST, "pelo menos; ao menos; no minimo; a partir de; ≥; >=; (minimo|minima) de; nao menos (de|que); um minimo de")
-    than(Than.LESS, "menos (de|que|do que|dos|das|q); abaixo (de|dos|das|do|da); (menor|menores|inferior|inferiores) (que|do que|a|ao|aos|de); (mais baixo|mais baixa|mais baixos|mais baixas) (que|do que|de); <; por menos de; nem")
+    than(Than.LESS, "menos (de|que|do que|dos|das|q); (menor|menores|inferior|inferiores) (que|do que|a|ao|aos|de); (mais baixo|mais baixa|mais baixos|mais baixas) (que|do que|de); <; por menos de; nem")
     than(Than.AT_MOST, "no maximo; ate; ≤; <=; (maximo|maxima) de; nao mais (de|que)")
     say("({passar}|{ultrapassar}) [(de|dos|das|os|as|do|da|a|o)]; {ficar} (acima|alem) (de|dos|das|do|da)") { listOf(Cue.REACHES, Sense.Compare(Than.MORE), Sense.Told(tense)) }
     say("({bater}|{atingir}|{alcancar}|{cumprir}) [(a|os|as|o)]; {chegar} [(a|aos|as|em|nos|nas|na|no|ao|ate)]") { listOf(Cue.REACHES, Sense.Compare(Than.AT_LEAST), Sense.Told(tense)) }
@@ -364,6 +366,7 @@ private fun Lexicon.comparing() {
     say("(so|apenas|somente) @value") { listOf(Sense.Compare(Than.AT_MOST), at<Sense.Value>(0)) }
     say("entre [(as|os|a|o)] @value e [(as|os|a|o)] @value; de @value (a|ate) @value; @value a @value") { Sense.Between(at(0), at(1)) }
     say("entre [(as|a|o)] @clock e [(as|a|o)] @clock; das @clock as @clock") { Sense.Between(at(0), at(1)) }
+    say("(por volta|perto) (das|da) @clock; [la] pelas @clock") { listOf(at<Sense.Clock>(0), Cue.O_CLOCK) }
     say(Sense.Side(true), "(depois|apos|passado|passada) [(da|das|de|do|as|a|o)]; mais tarde (que|do que) [(as|a|o)]; a partir (da|das|de|do); acima (da|das|de|do)")
     say(Sense.Side(false), "antes [(da|das|de|do)]; ate (as|a|o); mais cedo (que|do que) [(as|a|o)]")
 
@@ -422,7 +425,7 @@ private fun Lexicon.fillers() {
         Sense.Filler(),
         "o; a; os; as; um; uma; uns; umas; de; do; da; dos; das; em; no; na; nos; nas; num; numa; por; para; pra; pro; pros; pras; p; ao; aos; pelo; pela; pelos; pelas; per; me; mim; meu; minha; meus; minhas; eu; se; si; " +
             "seu; sua; seus; suas; voce; vc; ele; ela; que; q; so; apenas; somente; mesmo; mesma; tambem; tb; tbm; ai; la; aqui; entao; mas; pois; ne; tipo; assim; esse; essa; este; esta; esses; essas; aquele; aquela; nesse; nessa; neste; nesta; nesses; nessas; desse; dessa; deste; desta; desses; dessas; naquele; naquela; daquele; daquela; " +
-            "algum; alguma; alguns; algumas; todo; toda; todos; todas; cada; qualquer; cerca; aproximadamente; mais ou menos; exatamente; real; realmente; de fato; ainda; agorinha; ultimo dado; por favor; pf; pfv; pfvr; favor; " +
+            "algum; alguma; alguns; algumas; todo; toda; todos; todas; cada; qualquer; cerca; por volta de; aproximadamente; mais ou menos; exatamente; real; realmente; de fato; ainda; agorinha; ultimo dado; por favor; pf; pfv; pfvr; favor; " +
             "oi; ola; opa; eai; bom dia; boa tarde; boa noite; obrigado; obrigada; valeu; diz; diga; dizer; me diz; me diga; me dizer; me fala; me fale; fala; fale; falar; me conta; conta; conte; contar; me mostra; me mostre; mostra; mostre; mostrar; me da; me de; " +
             "me passa; me informa; informe; informar; exiba; exibir; calcula; calcule; calcular; verifica; verifique; verificar; veja; ver; vejo; quero; queria; gostaria; gostaria de; [(quero|queria|gostaria de|preciso|da pra|da para|pode|poderia|consegue|consigo)] (saber|ver|entender|conhecer|me dizer|me mostrar|dizer|mostrar); " +
             "sabe; sabe me dizer; voce sabe; pode; poderia; sera que; sera; acha que; voce acha que; de forma; foi que; e que; e se; valor; valores; nivel; niveis; numero; numeros; quantidade; taxa; indice; medida; medidas; medicao; medicoes; leitura; leituras; " +
@@ -433,7 +436,7 @@ private fun Lexicon.fillers() {
     say(Sense.Filler(Tense.IS), "e; sao; estao; ta; tao; tem; fica; ficam; anda; andam; vai; vao; vem; vem sendo; continua; continuam; segue; seguem; esta; esta sendo; da; estou; to; tou")
     say(Sense.Filler(Tense.PRESENT), "tenho; temos; dou; faco; fico; venho; vivo; continuo; possuo; consigo")
     say(Sense.Filler(Tense.PAST), "foi; foram; era; eram; houve; rolou; veio; vieram; aconteceu; ocorreu; ocorreram; teve; deu; ja foi; registrei; marquei; marcou; fechei; somei; totalizei")
-    say("{ter}; {dar}; {fazer}; {conseguir}; {ficar}; {ir}; {jogar}; {sentir}; me {sentir}; {estar}; {ser}") { Sense.Filler(tense.takeIf { it == Tense.PAST }) }
+    say("{ter}; {dar}; {fazer}; {conseguir}; {ficar}; {ir}; {jogar}; {sentir}; me {sentir}; {tirar}; {estar}; {ser}") { Sense.Filler(tense.takeIf { it == Tense.PAST }) }
 }
 
 /** What comes before a noun, which tells "o treino" from "eu treino". */
@@ -444,6 +447,7 @@ private val BEFORE_NOUNS = setOf(
 private val JUDGES = arrayOf(Cue.GOOD, Cue.BAD, Cue.HIGH, Cue.LOW, Cue.NORMAL, Cue.ENOUGH, Cue.REGULAR)
 private val BEING = setOf("e", "esta", "ta", "estao", "tao", "anda", "andam", "fica", "ficou", "ficam", "estava", "foi", "era", "muito", "mais", "bem", "meio", "pouco", "sempre", "continua", "segue")
 private val DID = setOf("eu", "fiz", "faco", "fazia", "tive", "tenho", "pratiquei", "pratico")
+private val OF_THEM = setOf("dos", "das")
 private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "proteinas", "carboidrato", "carboidratos", "carbo")
 
 /** Tells apart the words that are written alike. */
@@ -462,6 +466,17 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
             chunk.means(if (if (accents) first.raw != "e" else verb) Sense.Filler(Tense.IS) else Cue.AND)
         }
         if (first.raw == "à" && Cue.AT_NIGHT in chunk) chunk.means(Cue.AT_NIGHT, Sense.At(HomePressure.Part.EVENING))
+        val front = words.getOrNull(chunk.from - 1)
+        // "Acordei às 7", but "as 5 melhores noites".
+        val hour = when (front?.word) {
+            "as" -> front.raw != "as" || chunks.getOrNull(i + 1)?.let { it.unit != null || it.the<Sense.Sport>() != null || it.any(Cue.LAST_ONE, *Cue.RANKING, *Cue.JUDGING) } != true
+            "a", "ao" -> front.raw == "à" || chunk.the<Sense.Clock>()?.sure == true
+            else -> false
+        }
+        if (hour) atClock(chunks, i)
+        if (words.getOrNull(chunk.to)?.word in OF_THEM) ofThem(chunks, i)
+        // "Caiu para 80 quilos".
+        if (chunk.values.isNotEmpty() && front?.word in setOf("para", "pra")) chunk.means(*chunk.senses.toTypedArray(), Cue.LEVEL)
         if (Cue.HARD in chunk && !workouts) {
             // "Estou mais leve" speaks of the weight, "durmo mais pesado" of deep sleep and "o dia mais puxado" of the effort.
             val how = words[chunk.to - 1].word

@@ -1055,3 +1055,78 @@ quantos dias desde meu último pilates? | workouts/#305 last
 meu coração bate mais rápido quando bebo? | heart_rate groups when=tag:alcohol
 quantas vezes dormi depois da uma da manhã em novembro? | bedtime days limit>1:00 @11
 média de passos dos últimos vinte e um dias | steps average @11-26..
+
+## At a time of the day: a quarter of an hour before or after it counts as well
+acordei às 7h ontem? | wake days limit=6:45..7:15 @12-15
+fui dormir às 11 ontem? | bedtime days limit=22:45..23:15 @12-16
+dormi às 22h ontem? | bedtime days limit=21:45..22:15 @12-16
+fui dormir à meia-noite ontem? | bedtime days limit=23:45..0:15 @12-16
+quantos dias acordei às 6h? | wake days limit=5:45..6:15
+durmo às 23h? | bedtime average check=22:45..23:15
+acordo às 6h todo dia? | wake days limit=5:45..6:15 every
+acordo todo dia às 6h? | wake days limit=5:45..6:15 every
+fui dormir às 23h quantas vezes este mês? | bedtime days limit=22:45..23:15 @12-01..
+quando foi a última vez que acordei às 5h? | wake last limit=4:45..5:15
+acordei por volta das 7 ontem? | wake days limit=6:45..7:15 @12-15
+qual era meu batimento às 15h? | no:hour
+quantos passos eu tinha ao meio-dia? | no:hour
+treinei às 7h ontem? | workouts amount @12-15 ~7_h
+quais as 5 noites em que mais dormi? | sleep most top=5 by=day
+
+## So much lost, or gained
+emagreci 3 kg este mês? | weight change check<=-3 @12-01..
+perdi 3 kg este mês? | weight change check<=-3 @12-01..
+engordei 2 quilos em novembro? | weight change check>=2 @11
+perdi mais de 2 kg em 3 meses? | weight change check<-2 @09-17..
+engordei menos de 1 kg este mês? | weight change check<1 @12-01..
+já perdi 5 kg? | weight change check<=-5 @all
+perdi 5 kg? | weight change check<=-5
+perdi 2% de gordura este ano? | body_fat change check<=-2 @2026-01-01..
+
+## So many of the last days
+treinei 5 dos últimos 7 dias? | workouts days check>=5 @12-10..
+treinei em 5 dos últimos 7 dias? | workouts days check>=5 @12-10..
+bati a meta de passos em 5 dos últimos 7 dias? | steps days limit=goal check>=5 @12-10..
+dormi mal em 3 das últimas 5 noites? | sleep days limit=bad check>=3 @12-12..
+dormi mais de 7 horas em mais de 10 dos últimos 14 dias? | sleep days limit>420 check>10 @12-03..
+
+## Whether it was measured
+medi a pressão todos os dias essa semana? | pressure days every @12-13..
+pesei todo dia essa semana? | weight days every @12-13..
+me pesei todos os dias este mês? | weight days every @12-01..
+medi a glicose toda semana? | glucose days by=week every
+quantos dias medi a pressão este mês? | pressure days @12-01..
+quantas vezes me pesei este mês? | weight days @12-01..
+medi a pressão 3 vezes essa semana? | pressure days check>=3 @12-13..
+medi a pressão hoje? | pressure amount @12-16
+
+## So far in so much time
+corri 5 km em menos de 30 minutos? | workouts/run.pace best by=workout limit>=5000m check<30min
+corri 10 km em menos de 1 hora este ano? | workouts/run.pace best by=workout limit>=10000m check<60min @2026-01-01..
+já corri 10 km em menos de 50 minutos? | workouts/run.pace best by=workout limit>=10000m check<50min @all
+corri 5 km em 30 minutos ontem? | workouts/run.pace best by=workout limit>=5000m check<=30min @12-15
+nadei 1 km em menos de 25 minutos? | workouts/swim.pace best by=workout limit>=1000m check<25min
+
+## More yes and no
+treino 3 dias por semana? | workouts average by=week limit>=1 check>=3
+treino 3 vezes toda semana? | workouts days by=week limit>=3 every
+corro 20 km toda semana? | workouts/run days by=week limit>=20000m every
+andei 3 dias essa semana? | workouts/walk days check>=3 @12-13..
+caminhei todos os dias essa semana? | workouts/walk days every @12-13..
+fiz pelo menos um treino por dia essa semana? | workouts days every @12-13..
+dormi só 5 horas ontem? | sleep days limit<=300 @12-16
+fiz só 2 treinos essa semana? | workouts amount check<=2 @12-13..
+dormir 6 horas é pouco? | sleep usual limit>=360
+meu batimento está acima de 100? | heart_rate how check>100
+batimento de 60 é bom? | heart_rate usual limit>=60
+corri a 5:30/km ontem? | workouts/run amount limit<=330pace @12-15
+treinei 3 vezes no mesmo dia? | workouts days limit>=3
+fiquei 3 dias seguidos sem treinar? | workouts run limit<=0 check>=3
+usei o cpap 5 noites essa semana? | cpap_use days check>=5 @12-13..
+usei o cpap mais de 4 horas toda noite? | cpap_use days limit>240 every
+fiz 3 corridas de 5 km essa semana? | workouts/run amount limit>=5000m check>=3 @12-13..
+dormi menos de 6 horas 2 noites essa semana? | sleep days limit<360 check>=2 @12-13..
+estou correndo mais de 20 km por semana? | workouts/run.distance average by=week check>20000m
+tirei mais de um cochilo essa semana? | tag:nap days check>1 @12-13..
+que horas tomei café? | no:hour
+que horas bati a meta? | no:hour

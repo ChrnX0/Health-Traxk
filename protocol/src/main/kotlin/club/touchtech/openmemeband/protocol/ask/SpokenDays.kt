@@ -138,7 +138,7 @@ internal class SpokenDays(private val all: List<Chunk>, private val own: List<Ch
 
     private companion object {
         /** Wants that look through all days there are where somebody says "já" or "alguma vez". */
-        val SEARCHES = setOf(Want.DAYS, Want.LAST, Want.FIRST, Want.RUN, Want.MOST, Want.LEAST, Want.BEST, Want.WORST, Want.AMOUNT)
+        val SEARCHES = setOf(Want.DAYS, Want.LAST, Want.FIRST, Want.RUN, Want.MOST, Want.LEAST, Want.BEST, Want.WORST, Want.AMOUNT, Want.CHANGE)
 
         /** Wants that say how something stood in a time, so that two of those can be held against each other. */
         val STANDS = setOf(Want.AMOUNT, Want.AVERAGE, Want.MEDIAN, Want.HOW, Want.TREND, Want.CHANGE)

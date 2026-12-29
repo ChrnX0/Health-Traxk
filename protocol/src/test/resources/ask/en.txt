@@ -573,3 +573,49 @@ how many times did I play tennis this month > and boxing? | workouts/#500 amount
 which activity burns the most calories | workouts.energy most by=sport
 what activities did I do this week | workouts each by=sport @12-13..
 days since my last pilates | workouts/#305 last
+
+## At a time of the day: a quarter of an hour before or after it counts as well
+did I wake up at 7 yesterday? | wake days limit=6:45..7:15 @12-15
+did I go to bed at 11 last night? | bedtime days limit=22:45..23:15 @12-16
+did I fall asleep at midnight last night? | bedtime days limit=23:45..0:15 @12-16
+how many days did I wake up at 6 am? | wake days limit=5:45..6:15
+do I go to bed at 11? | bedtime average check=22:45..23:15
+do I wake up at 6 every day? | wake days limit=5:45..6:15 every
+when was the last time I woke up at 5? | wake last limit=4:45..5:15
+did I wake up around 7 yesterday? | wake days limit=6:45..7:15 @12-15
+what was my heart rate at 3 pm? | no:hour
+did I work out at 7 yesterday? | workouts amount @12-15 ~7
+
+## So much lost, or gained
+did I lose 3 kg this month? | weight change check<=-3 @12-01..
+did I gain 2 kg in November? | weight change check>=2 @11
+did I lose more than 2 kg in 3 months? | weight change check<-2 @09-17..
+have I lost 5 kg? | weight change check<=-5
+have I lost 5 kg this year? | weight change check<=-5 @2026-01-01..
+
+## So many of the last days
+did I work out 5 of the last 7 days? | workouts days check>=5 @12-10..
+did I work out on 5 of the last 7 days? | workouts days check>=5 @12-10..
+did I hit my step goal 5 out of the last 7 days? | steps days limit=goal check>=5 @12-10..
+did I sleep badly 3 of the last 5 nights? | sleep days limit=bad check>=3 @12-12..
+
+## Whether it was measured
+did I measure my blood pressure every day this week? | pressure days every @12-13..
+did I weigh myself every day this week? | weight days every @12-13..
+how many days did I measure my blood pressure this month? | pressure days @12-01..
+how many times did I weigh myself this month? | weight days @12-01..
+
+## So far in so much time
+have I ever run 5 km in under 30 minutes? | workouts/run.pace best by=workout limit>=5000m check<30min @all
+did I run 10 km in less than an hour this year? | workouts/run.pace best by=workout limit>=10000m check<60min @2026-01-01..
+
+## More yes and no
+do I work out 3 days a week? | workouts average by=week limit>=1 check>=3
+do I run 20 km every week? | workouts/run days by=week limit>=20000m every
+did I sleep only 5 hours last night? | sleep days limit<=300 @12-16
+did I do only 2 workouts this week? | workouts amount check<=2 @12-13..
+did I work out 3 times on the same day? | workouts days limit>=3
+did I go 3 days in a row without working out? | workouts run limit<=0 check>=3
+did I sleep less than 6 hours 2 nights this week? | sleep days limit<360 check>=2 @12-13..
+am I running more than 20 km a week? | workouts/run.distance average by=week check>20000m
+did I do at least one workout a day this week? | workouts days every @12-13..

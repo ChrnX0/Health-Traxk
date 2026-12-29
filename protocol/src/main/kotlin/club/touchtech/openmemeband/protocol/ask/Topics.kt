@@ -201,7 +201,7 @@ internal object Topics {
     }
 
     /** Whether the hour is meant of something that also has a length. */
-    fun byClock(part: List<Chunk>): Boolean = part.has(Cue.WHAT_TIME, Cue.HOUR_OF_DAY, Cue.LATER, Cue.EARLIER, Cue.LATE, Cue.EARLY) || part.any { it.the<Sense.Side>() != null } && part.any { it.the<Sense.Clock>() != null } ||
+    fun byClock(part: List<Chunk>): Boolean = part.has(Cue.O_CLOCK, Cue.WHAT_TIME, Cue.HOUR_OF_DAY, Cue.LATER, Cue.EARLIER, Cue.LATE, Cue.EARLY) || part.any { it.the<Sense.Side>() != null } && part.any { it.the<Sense.Clock>() != null } ||
         part.any { chunk -> chunk.senses.any { it is Sense.Between && it.from is Sense.Clock } && chunk.senses.none { it is Sense.Between && it.from is Sense.Value } }
 
     /** What of a workout [chunk] names by itself: "batimento", "ritmo", "queimei". */

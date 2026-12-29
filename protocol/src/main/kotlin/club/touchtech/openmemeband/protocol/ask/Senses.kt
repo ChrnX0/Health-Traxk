@@ -125,6 +125,12 @@ internal enum class Cue : Sense {
     /** "Que horas do dia", "em que parte do dia". Only what is a time of the day can be told so. */
     HOUR_OF_DAY,
 
+    /** Beside a [Sense.Clock] that the words hold to be one, "às 7": no seven hours, and as near to it as people say such a thing. */
+    O_CLOCK,
+
+    /** Beside an amount, or what it is compared by, where it says how much there was and not by how much it changed: "caiu para 80", "subiu acima de 160". */
+    LEVEL,
+
     /** What was spoken of last: "isso". */
     THIS,
 

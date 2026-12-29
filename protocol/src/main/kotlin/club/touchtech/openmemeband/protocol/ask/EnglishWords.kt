@@ -435,9 +435,11 @@ private fun Lexicon.comparing() {
     say(Cue.OR_LESS, "or (less|fewer|below|under|lower|shorter|earlier); and (below|under); at maximum; max; tops")
 
     fun than(than: Than, patterns: String) = say(Sense.Compare(than), patterns)
-    than(Than.MORE, "(more|higher|greater|bigger|longer|faster|larger|heavier|further) than; (above|over|beyond|exceeding|past|upwards of|in excess of|north of); >")
+    say(listOf(Sense.Compare(Than.MORE), Cue.LEVEL), "above")
+    say(listOf(Sense.Compare(Than.LESS), Cue.LEVEL), "below")
+    than(Than.MORE, "(more|higher|greater|bigger|longer|faster|larger|heavier|further) than; (over|beyond|exceeding|past|upwards of|in excess of|north of); >")
     than(Than.AT_LEAST, "at least; no (less|fewer|lower) than; not (less|fewer) than; a minimum of; minimum of; min; from; ≥; >=; as (much|many) as")
-    than(Than.LESS, "(less|fewer|lower|smaller|shorter|slower|lighter) than; (below|under|beneath|short of|south of); <")
+    than(Than.LESS, "(less|fewer|lower|smaller|shorter|slower|lighter) than; (under|beneath|short of|south of); <")
     than(Than.AT_MOST, "at most; no (more|greater|higher|longer) than; not more than; up to; a maximum of; maximum of; ≤; <=; at the most; within")
     // "Better than last month" is not about a number.
     say(Sense.Value(2.0, Measure.TIMES), "twice")
@@ -534,7 +536,7 @@ private fun Lexicon.refusing() {
 private fun Lexicon.fillers() {
     say(
         Sense.Filler(),
-        "the; a; an; of; in; on; at; to; for; from; by; into; onto; per; my; mine; me; myself; i; we; our; us; you; your; yours; he; she; his; her; their; they; them; its; there; these; those; such; own; " +
+        "the; a; an; of; out of; in; on; at; to; for; from; by; into; onto; per; my; mine; me; myself; i; we; our; us; you; your; yours; he; she; his; her; their; they; them; its; there; these; those; such; own; " +
             "so; just; only; even; actually; really; exactly; approximately; about; around; roughly; almost; nearly; still; too; then; here; now; also; but; though; although; however; else; other; another; any; some; all; every; each; both; either; same; " +
             "please; thanks; thank you; thx; pls; plz; hi; hey; hello; so far; to date; as of now; as of today; until now; up to now; till now; " +
             "be; been; being; have; has; having; would; could; can; might; may; must; shall; " +
@@ -559,6 +561,8 @@ private val ADVERBS = setOf("usually", "normally", "typically", "generally", "of
 
 /** After these a word is what somebody does, and after any other one it is a thing: "I sleep", "to run", "helps me sleep", but "my sleep" and "a run". */
 private val DOERS = setOf("i", "we", "to", "me", "should", "can", "could", "must", "or", "you", "they")
+private val AROUND = setOf("around", "about", "approximately")
+private val BY_CLOCK = setOf(Verb.WAKE, Verb.GO_TO_BED, Verb.FALL_ASLEEP)
 private val HOW_LONG = setOf("far", "long", "fast", "much", "many")
 
 /** The days that go by the name of what was done or noted on them. */
@@ -575,6 +579,12 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
         val last = words.take(chunk.from).lastOrNull { it.word !in ADVERBS }?.word
         val next = words.getOrNull(chunk.to)?.word
         val after = chunks.drop(i + 1).firstOrNull { !it.filler }
+        val front = words.getOrNull(chunk.from - 1)?.word
+        // "At 7", and "around 7" where somebody wakes up or goes to bed.
+        if (front == "at" || front in AROUND && chunks.any { it.the<Sense.Act>()?.verb in BY_CLOCK || it.the<Sense.Thing>()?.key in setOf("bedtime", "wake") }) atClock(chunks, i)
+        if (next == "of" || next == "out") ofThem(chunks, i)
+        // "Dropped to 80 kilos".
+        if (chunk.values.isNotEmpty() && front == "to") chunk.means(*chunk.senses.toTypedArray(), Cue.LEVEL)
         when {
             // "Which activity burns the most", but "my activity" is about minutes.
             said == "activity" && last in setOf("which", "what") -> chunk.means(Sense.Sport(null), Sense.Of(Measure.SPORTS))

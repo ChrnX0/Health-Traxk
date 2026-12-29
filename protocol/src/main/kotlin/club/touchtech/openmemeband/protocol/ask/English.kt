@@ -154,6 +154,12 @@ private fun Lexicon.times() {
         say(Grain.MONTH, "month; months")
         say(Grain.YEAR, "year; years")
     }
+    slot("@many") {
+        say(Grain.DAY, "days; nights")
+        say(Grain.WEEK, "weeks")
+        say(Grain.MONTH, "months")
+        say(Grain.YEAR, "years")
+    }
     slot("@nth") { say("@n (st|nd|rd|th); @n") { at(0) }; ORDINALS.forEachIndexed { i, name -> say(i + 1, name) } }
     // The year a month or a date is of.
     slot("@of") {
@@ -212,7 +218,7 @@ private fun Lexicon.times() {
     say("[(in|for|during|at|to|over)] [the] same (period|time|days|week|day|date|dates|point) [(of|in)] last @unit") { Sense.SameTime(at(0)) }
     say(Sense.SameTime(Grain.YEAR, whole = true), "[(in|for|during|to)] [the] same month [(of|in)] last year")
     one("[(in|for|during|of|from|over)] the (last|past) @unit; [(in|for|during|of|from|over)] past @unit; [(in|for|during|of|from|over)] the last one @unit") { calendar.last(1, at(0)) }
-    one("[(in|for|during|of|from|over|across)] [(the|my|these)] (last|past|previous|recent) @n @units; [(in|for|during|of|from|over)] [the] @n (last|past|previous) @units; [(for|over)] these @n @units") { calendar.last(at(0), at(1)) }
+    one("[(in|for|during|of|from|over|across)] [(the|my|these)] (last|past|previous|recent) @n @units; [(in|for|during|of|from|over)] [the] @n (last|past|previous) @many; [(for|over)] these @n @units") { calendar.last(at(0), at(1)) }
     one("[(in|for|during|of|from|over)] [the] (last|past) couple [of] @units") { calendar.last(2, at(0)) }
     for ((words, count, grain) in listOf(Triple("days|nights", 7, Grain.DAY), Triple("weeks", 4, Grain.WEEK), Triple("months", 3, Grain.MONTH), Triple("years", 3, Grain.YEAR))) {
         one("[(in|for|during|of|from|over)] [(the|these)] (last|past|recent) [few] ($words)") { calendar.last(count, grain) }
