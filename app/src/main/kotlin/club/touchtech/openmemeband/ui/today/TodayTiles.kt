@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.requiredSize
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import androidx.compose.foundation.background
@@ -91,7 +92,11 @@ internal fun tileRows(order: List<String>, hidden: Set<String>, energy: Boolean,
 /** What the tiles have to show of a day: [data] as it is stored, with what the band is [live] sending or [counted] last. */
 internal class TileData(
     val data: DayData, val extras: DayExtras?, val live: RealtimeStats?, val counted: Counted?, val isToday: Boolean, val standingGoal: Int, val light: LightDay?,
+    val above: ToldAbove? = null,
 )
+
+/** The figures that the rings over the tiles already show. A tile leaves out a figure only when the very same one is up there. */
+internal class ToldAbove(val steps: Int?, val sleepMinutes: Int?, val sleepScore: Int?)
 
 /** One of the [tileRows]. */
 @Composable
@@ -103,8 +108,8 @@ internal fun TileRow(tiles: List<String>, day: TileData) {
 private fun DayTile(tile: String, day: TileData, modifier: Modifier) {
     val d = day.data
     when (tile) {
-        "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore, day.extras?.noNight)
-        "activity" -> StepsTile(d, day.live, day.isToday, day.standingGoal)
+        "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore, day.extras?.noNight, day.above)
+        "activity" -> StepsTile(d, day.live, day.isToday, day.standingGoal, day.above)
         "active" -> ActiveTile(d.date, modifier)
         "light" -> day.light?.let { LightTile(it, modifier) }
         "energy" -> remember(d) { BodyEnergy.of(d.energy) }?.let { EnergyTile(d, it, modifier) }
@@ -148,7 +153,7 @@ private fun Tile(color: Color, shape: Shape, modifier: Modifier, onClick: () -> 
 }
 
 @Composable
-private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standingTarget: Int) {
+private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standingTarget: Int, above: ToldAbove?) {
     val c = Omb.colors
     val navigator = nav
     val steps = d.activity.withLive(live).steps
@@ -164,13 +169,18 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text, opens = true)
-        FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), Omb.text.figureXL, c.text) }) {
+        val notes: @Composable () -> Unit = {
             d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
             standing?.let {
                 // Past the goal, "13 of 12 h" reads as a mistake.
                 val stood = if (it > standingTarget) stringResource(R.string.truth_stood, it) else stringResource(R.string.today_stood, it, standingTarget)
                 InfoChip(stood, R.drawable.ic_accessibility, content = c.text)
             }
+        }
+        if (steps != null && steps == above?.steps) {
+            if (d.distanceM != null || standing != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { notes() }
+        } else {
+            FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), Omb.text.figureXL, c.text) }) { notes() }
         }
         val now = if (isToday) LocalTime.now().hour else null
         val bars = hourBars(d.hourlySteps, now, ahead = c.water.copy(alpha = 0.15f), none = c.water.copy(alpha = 0.3f)) { i ->
@@ -317,7 +327,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?, noNight: MissingReadings.Stretch?) {
+private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?, noNight: MissingReadings.Stretch?, above: ToldAbove?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
@@ -340,7 +350,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
                 Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onSleepContainer)
             }
             val minutes = measured ?: ((night.session.end - night.session.start) / 60).toInt().coerceAtLeast(0)
-            Text(formatMinutes(minutes), style = Omb.text.figureHero, color = c.onSleepContainer)
+            if (measured == null || measured != above?.sleepMinutes) Text(formatMinutes(minutes), style = Omb.text.figureHero, color = c.onSleepContainer)
             if (night.stages.isNotEmpty()) {
                 MiniHypnogram(night.stages, night.session.start, night.session.end, slices = 32)
             }
@@ -348,7 +358,8 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
                 stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
                 style = Omb.text.rowSub, color = c.onSleepContainer,
             )
-            score?.let {
+            // An estimate or an imported score still says which it is: the ring shows only its number.
+            score?.takeUnless { !it.estimated && !night.session.imported && it.value == above?.sleepScore }?.let {
                 val label = when {
                     it.estimated -> R.string.traxk_sleep_score_estimated
                     night.session.imported -> R.string.traxk_sleep_score_imported
