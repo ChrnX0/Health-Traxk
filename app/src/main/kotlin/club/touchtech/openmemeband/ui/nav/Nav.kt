@@ -143,6 +143,8 @@ sealed interface Route : Serializable {
     /** What the pulse goes along with: people, events, apps, places, music. */
     data object HeartMovers : Route
 
+    data object Ask : Route
+
     data object HeartMoversAll : Route
 
     /** One of them. */

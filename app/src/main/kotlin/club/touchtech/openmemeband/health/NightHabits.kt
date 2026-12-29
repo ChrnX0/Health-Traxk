@@ -56,6 +56,10 @@ internal object NightHabits {
     fun weeks(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): List<Habits.Night> =
         store.kept(listOf("eight weeks", date, saysMore(context, zone))) { read(context, store, date, 2 * Habits.PERIOD_DAYS, zone) }
 
+    /** The nights of any stretch of time: the [days] up to [date], for who asks about months and years. */
+    fun nights(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> =
+        store.kept(listOf("nights", date, days, saysMore(context, zone))) { read(context, store, date, days, zone) }
+
     /** The month [now], as far as it went, against [before], one of those before it, both without the nights marked as unusual. */
     fun months(context: Context, store: HealthStore, now: YearMonth, before: YearMonth, zone: ZoneId): Habits.Found =
         store.kept(listOf("months", now, before, saysMore(context, zone))) {

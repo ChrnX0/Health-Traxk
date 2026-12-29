@@ -66,7 +66,7 @@ public object DayNumbers {
     }
 
     /** What would be worth a word of a number that nobody looked at closer. Null when there is none, or it is always nothing. */
-    private fun worth(values: List<Double>): Double? {
+    internal fun worth(values: List<Double>): Double? {
         if (values.size < 2) return null
         val sorted = values.toDoubleArray().apply { sort() }
         // Nine in ten of a normal curve lie within 2.56 spreads: from its tenth to its ninetieth in a hundred.
