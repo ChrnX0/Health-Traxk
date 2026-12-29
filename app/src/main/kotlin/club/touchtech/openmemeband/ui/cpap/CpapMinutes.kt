@@ -85,7 +85,7 @@ internal fun ColumnScope.CpapMinutes(both: CpapWithSleep, minutes: List<CpapMinu
     val clock = timeFormat().withZone(zone)
     fun hour(time: Long) = clock.format(Instant.ofEpochSecond(time))
     val limit = leakLimit(settings)
-    Said(both, minutes, settings, limit, ::hour)
+    Said(both, minutes, settings, limit) { hour(it) }
     val lanes = listOf(
         Lane(stringResource(R.string.cpap_lane_pressure), { it.pressure }, R.string.cpap_pressure_value, R.string.cpap_tip_pressure, c.water),
         Lane(stringResource(R.string.cpap_lane_leak), { it.leak }, R.string.cpap_air_value, R.string.cpap_tip_leak, c.heart, limit),
@@ -114,7 +114,7 @@ internal fun ColumnScope.CpapMinutes(both: CpapWithSleep, minutes: List<CpapMinu
             ChartScrub(
                 slots = minutes.size,
                 name = stringResource(R.string.cpap_minutes_chart),
-                tip = { minutes.getOrNull(it)?.let { minute -> lineOf(minute, lanes, ::hour) } },
+                tip = { minutes.getOrNull(it)?.let { minute -> lineOf(minute, lanes) { hour(it) } } },
                 modifier = Modifier.weight(1f),
                 center = { at(minutes[it].time + 30) },
                 slotAt = { f -> minutes.indices.minByOrNull { kotlin.math.abs(at(minutes[it].time + 30) - f) } ?: 0 },
