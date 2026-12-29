@@ -1,8 +1,9 @@
 # The APK that everyone installs, on a real Android: an emulator with made-up days takes it as an update of the version that is published, and
 # everything on its pages is pressed once. Fails when the app closes by itself (tools/phone/README.md). In a check it goes on for some minutes.
-# Once a day it goes through all the pages of the newest version, over one of three days before, and on each page Android closes the app, which
-# has to come back to where it was. Each day the phone is set another way. Another machine does the same with a band connected: the simulated one
-# of the tests, by the Bluetooth of the emulator.
+# Once a day one of three days before updates itself to the newest version, by the app's own button, and the walk goes through all the pages: on
+# each of them Android closes the app, which has to come back to where it was. Each day the phone is set another way. Another machine does the same
+# with a band connected, the simulated one of the tests, by the Bluetooth of the emulator. There the version is the one of the day before, so that
+# one that can't update itself any more doesn't take longer to be noticed.
 name: Phone
 
 on:
@@ -96,7 +97,7 @@ jobs:
             git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
           else
             git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk mapping.txt
-            git rev-list --first-parent --before='${{ inputs.older || '3 days ago' }}' HEAD | tools/phone/published.sh older.apk
+            git rev-list --first-parent --before='${{ inputs.older || matrix.band && '1 day ago' || '3 days ago' }}' HEAD | tools/phone/published.sh older.apk
           fi
       - name: Start Android
         run: |

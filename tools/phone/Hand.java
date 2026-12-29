@@ -20,9 +20,13 @@ import java.io.PrintWriter;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.function.Predicate;
 
 /** What is in front on the phone, read as a screen reader reads it, and a finger on it. Each kind of work on the phone is one of these. */
 abstract class Hand extends Instrumentation {
+    /** How long something may take to come, as a band that the phone looks for or a file from the internet. */
+    private static final int SECONDS = 90;
     /** What walk.py asked for. */
     Bundle given;
     String app;
@@ -156,6 +160,25 @@ abstract class Hand extends Instrumentation {
     void click(AccessibilityNodeInfo node) {
         node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         calm();
+    }
+
+    AccessibilityNodeInfo find(Predicate<AccessibilityNodeInfo> is) {
+        for (AccessibilityNodeInfo node : shown) if (is.test(node)) return node;
+        return null;
+    }
+
+    /** What is waited for, once it is there. */
+    <T> T until(String what, Callable<T> there) throws Exception {
+        for (long end = SystemClock.elapsedRealtime() + SECONDS * 1000; SystemClock.elapsedRealtime() < end; ) {
+            calm();
+            T found = there.call();
+            if (found != null) return found;
+            SystemClock.sleep(200);
+        }
+        StringBuilder seen = new StringBuilder();
+        for (AccessibilityNodeInfo node : shown) if (!words(node).isEmpty()) seen.append(" | ").append(words(node));
+        write(ui.takeScreenshot(), "stopped");
+        throw new IllegalStateException("waited " + SECONDS + " s for " + what + ". On the screen:" + seen);
     }
 
     void calm() {

@@ -13,4 +13,5 @@
     <application android:label="Walk" android:debuggable="true" />
     <instrumentation android:name="com.healthtraxk.walk.Walk" android:targetPackage="com.healthtraxk.walk" />
     <instrumentation android:name="com.healthtraxk.walk.Begin" android:targetPackage="com.healthtraxk.walk" />
+    <instrumentation android:name="com.healthtraxk.walk.Update" android:targetPackage="com.healthtraxk.walk" />
 </manifest>

@@ -9,18 +9,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
  * Begins with a band as a person does: finds it by its name, pairs the phone with it, chooses it on the app's own pages, types its key and waits
  * until the app says that it is connected. The band is the one that radio.py has put on the emulator's Bluetooth.
  */
 public class Begin extends Hand {
-    private static final int SECONDS = 90;
-
     private volatile BluetoothDevice band;
     private volatile String asked = "nothing";
 
@@ -91,24 +86,5 @@ public class Begin extends Hand {
         given.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
         until("a field", () -> find(AccessibilityNodeInfo::isEditable)).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, given);
         calm();
-    }
-
-    private AccessibilityNodeInfo find(Predicate<AccessibilityNodeInfo> is) {
-        for (AccessibilityNodeInfo node : shown) if (is.test(node)) return node;
-        return null;
-    }
-
-    /** What is waited for, once it is there. */
-    private <T> T until(String what, Supplier<T> there) throws Exception {
-        for (long end = SystemClock.elapsedRealtime() + SECONDS * 1000; SystemClock.elapsedRealtime() < end; ) {
-            calm();
-            T found = there.get();
-            if (found != null) return found;
-            SystemClock.sleep(200);
-        }
-        StringBuilder seen = new StringBuilder();
-        for (AccessibilityNodeInfo node : shown) if (!words(node).isEmpty()) seen.append(" | ").append(words(node));
-        write(ui.takeScreenshot(), "stopped");
-        throw new IllegalStateException("waited " + SECONDS + " s for " + what + ". On the screen:" + seen);
     }
 }

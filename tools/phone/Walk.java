@@ -168,7 +168,7 @@ public class Walk extends Hand {
     }
 
     /** Opens the app anew, and in it the page at the end of the path. Gives back whether it is there. */
-    private boolean reach(List<String> path) throws Exception {
+    boolean reach(List<String> path) throws Exception {
         if (!open(path.get(0))) {
             say("TAB not found: " + path.get(0));
             return false;
@@ -200,7 +200,7 @@ public class Walk extends Hand {
         return null;
     }
 
-    private AccessibilityNodeInfo inView(String what) {
+    AccessibilityNodeInfo inView(String what) {
         for (AccessibilityNodeInfo node : pressable()) if (kind(label(node)).equals(kind(what))) return node;
         // What a row says of itself under its name changes as the walk presses things.
         for (AccessibilityNodeInfo node : pressable()) if (row(label(node)).equals(row(what))) return node;

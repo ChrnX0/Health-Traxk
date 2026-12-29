@@ -6,8 +6,8 @@
     python3 walk.py emulator-5554 walk newer.apk --see 'Histórico > Sono · média por noite > Dia'
 
 The first installs a version and gives it made-up days. The second, once band.sh has put a band on the air, pairs the phone with it and goes
-through the app's setup. The third installs another version over the one that is there, as an update does, and goes through it. The last goes
-straight to one page instead, and keeps pictures of it.
+through the app's setup. The third puts another version over the one that is there and goes through it. When both were published, the app fetches
+the newer one by itself, by its own button. The last goes straight to one page instead, and keeps pictures of it.
 """
 import argparse
 import contextlib
@@ -122,6 +122,36 @@ def days(phone, apk, count, every=5):
             tool(sys.executable, (own if own.exists() else TOOLS) / script[0], *script[1:])
         phone.fill(database)
         print("made-up nights:", nights(database), flush=True)
+
+
+def declared(apk, *what):
+    """What an APK says of itself, in its manifest."""
+    return tool(Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/aapt2", "dump", *what, apk)
+
+
+def number(apk):
+    return int(re.search(r"versionCode='(\d+)'", declared(apk, "badging"))[1])
+
+
+def by_itself(phone, apk, out, folder):
+    """
+    The app's own way to a newer version: its button, GitHub, and Android, which closes it and opens it again. Gives back what went wrong. Or None
+    where there is no such way: what a check has built isn't published, and the app has had that button only since PR 305.
+    """
+    there = folder / "there.apk"
+    phone.adb("pull", phone.sh(f"pm path {APP}").strip().removeprefix("package:"), there)
+    before, newest = number(there), number(apk)
+    if before >= newest or "update.InstallerReceiver" not in declared(there, "xmltree", "--file", "AndroidManifest.xml"):
+        return None
+    phone.sh(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow; svc wifi enable; svc data enable; "
+             "for i in $(seq 60); do toybox nc -w 2 github.com 443 </dev/null && break; sleep 1; done")
+    said = hand(phone, "Update", out)
+    phone.sh("svc wifi disable; svc data disable")
+    after = int(re.search(r"versionCode=(\d+)", phone.sh(f"dumpsys package {APP}"))[1])
+    print(f"the app updated itself from {before} to {after}. The newest one is {newest}", flush=True)
+    close(phone)
+    # Another one may have been published meanwhile.
+    return [] if after >= newest and any(line.startswith("END") for line in said) else [f"it had {before}, was offered {newest} and has {after}"]
 
 
 def update(phone, apk):
@@ -373,8 +403,10 @@ def walked(phone, given, look):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         before = nights(stored(phone, folder))
+        alone = by_itself(phone, given.apk, given.out, folder)
         worn = wear() if given.band else ()
-        print("installed", update(phone, given.apk), flush=True)
+        if alone != []:
+            print("installed", update(phone, given.apk), flush=True)
         print("opens:", phone.open(), flush=True)
         see = {"see": given.see} if given.see else {}
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
@@ -393,6 +425,8 @@ def walked(phone, given, look):
     elsewhere = [line for line in said if re.match("CHANGED |MOVED ", line)]
     for line in elsewhere:
         print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
+    for one in alone or []:
+        print("\nTHE APP DID NOT UPDATE ITSELF:", one, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     for one in lost:
@@ -406,7 +440,8 @@ def walked(phone, given, look):
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
     unseen = [line for line in said if line.startswith(("NOT SEEN", "CLOSED"))]
-    return end and after >= before and not forgot and not elsewhere and not broke and not lost and not stuck and not wrong and not stood and not unseen
+    faults = (alone, forgot, elsewhere, broke, lost, stuck, wrong, stood, unseen)
+    return end and after >= before and not any(faults)
 
 
 def main():
