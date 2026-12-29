@@ -37,16 +37,6 @@ class CpapScreenTest : RealCpap() {
         fill(email, password)
     }
 
-    private fun assertOnSheet(text: String) {
-        val there = await { inFront().any { text in words(it) } }
-        assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
-    }
-
-    private fun field(label: String) = inFront().first { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }.config
-
-    /** What the field under [label] holds. */
-    private fun held(label: String): String = field(label).getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
-
     /** What the field under [label] looks like. */
     private fun drawn(label: String): String {
         val laid = mutableListOf<TextLayoutResult>()

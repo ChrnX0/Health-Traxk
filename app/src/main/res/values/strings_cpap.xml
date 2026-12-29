@@ -6,7 +6,9 @@
     <string name="control_words_cpap">ResMed AirSense 11 myAir sleep apnea mask leak machine breathing pauses events</string>
 
     <!-- Before the first sign-in -->
-    <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask. No memory card needed: it all comes from the account you already use in the myAir app.</string>
+    <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask.</string>
+    <string name="cpap_way">Through the myAir account</string>
+    <string name="cpap_way_sub">It brings the summary of each night, the time of each pause and ResMed’s score over the internet.</string>
     <string name="cpap_risk">This isn’t an official route</string>
     <string name="cpap_risk_sub">ResMed’s terms don’t provide for another app reading your account, and ResMed may suspend it. If its site changes, this stops working.</string>
     <string name="cpap_sign_in">Sign in to your myAir account</string>

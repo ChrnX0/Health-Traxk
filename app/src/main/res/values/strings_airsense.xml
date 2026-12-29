@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The person’s own AirSense 11, read straight from it by Bluetooth. -->
+<resources>
+    <!-- Before pairing -->
+    <string name="airsense_way">Straight from the machine</string>
+    <string name="airsense_way_sub">No memory card, no account and no internet: the AirSense 11 keeps the nights in its own memory and hands them over by Bluetooth. They go back up to a year. The newest ones may also bring the pressure, the leak and the breathing of each minute.</string>
+    <string name="airsense_eleven">AirSense\u00A011</string>
+    <string name="airsense_risk">The myAir app stops connecting to the CPAP</string>
+    <string name="airsense_risk_sub">The CPAP opens to one app at a time. Its nights should still get to myAir over the CPAP’s own network, if yours has one. To go back, pair it again there. This route isn’t official, and an update from ResMed may close it.</string>
+
+    <!-- Pairing, by the code that the CPAP shows -->
+    <string name="airsense_pair">Pair the CPAP</string>
+    <string name="airsense_step_near">Take the mask off and leave the CPAP plugged in, near the phone</string>
+    <string name="airsense_step_myair">Close the myAir app on every phone. The CPAP talks to one at a time.</string>
+    <string name="airsense_step_screen">On the CPAP’s screen, tap MORE and myAir App, and go on to the screen that connects a phone</string>
+    <string name="airsense_step_code">Tap Search. When the CPAP shows 4\u00A0numbers, type them here.</string>
+    <string name="airsense_looking">Searching for the CPAP</string>
+    <string name="airsense_looking_sub">Keep its screen on the part that connects a phone</string>
+    <string name="airsense_connecting_sub">Almost there: the CPAP is about to show 4\u00A0numbers</string>
+    <string name="airsense_which">Which of these is your CPAP?</string>
+    <string name="airsense_which_sub">The numbers are the last ones of the serial number, which is on the machine’s label.</string>
+    <string name="airsense_nameless">CPAP without a name</string>
+    <string name="airsense_code_sub">They are the 4\u00A0numbers that the CPAP shows on its screen.</string>
+    <string name="airsense_code_left">%1$d\u00A0s left to type it</string>
+    <string name="airsense_pair_do">Pair</string>
+    <string name="airsense_pairing">Pairing…</string>
+    <string name="airsense_code_another">Ask for another code</string>
+    <string name="airsense_code_coming">Asking for another code…</string>
+
+    <!-- What went wrong, why, and what to do about it -->
+    <string name="airsense_not_found">The CPAP didn’t answer</string>
+    <string name="airsense_not_found_pairing">Check that it is plugged in, near the phone, out of Airplane Mode and with its screen on the part that connects a phone. The myAir app open on any phone also holds it.</string>
+    <string name="airsense_held">Another app on this phone has the CPAP</string>
+    <string name="airsense_held_sub">The CPAP talks to one at a time. Close the app that uses it and try again.</string>
+    <string name="airsense_held_myair">The CPAP talks to one at a time, and it is mostly myAir that holds it. Force stop it in Android’s settings and try again.</string>
+    <string name="airsense_open_myair">Open myAir’s settings</string>
+    <string name="airsense_treating">The CPAP is in use</string>
+    <string name="airsense_treating_sub">The nights come once the therapy stops. The app tries again by itself.</string>
+    <string name="airsense_wrong_code">The CPAP didn’t accept the code</string>
+    <string name="airsense_wrong_code_sub">Each code is good for one try only. Ask for another one and check the 4\u00A0numbers.</string>
+    <string name="airsense_late_code">The code ran out</string>
+    <string name="airsense_late_code_sub">Each code lasts 45\u00A0seconds. Ask for another one when you have the CPAP in sight.</string>
+    <string name="airsense_lost_sub">The phone has to stay near the CPAP. Try again.</string>
+    <string name="airsense_silent">The app didn’t understand the CPAP</string>
+    <string name="airsense_silent_sub">Try again. If it goes on, the diagnostic report tells which step the app stopped at, with nothing of your nights.</string>
+    <string name="airsense_clock">The CPAP’s date is wrong</string>
+    <string name="airsense_clock_sub">The nights would go to the wrong days, so nothing was stored. Whoever looks after your CPAP can set its date.</string>
+    <string name="airsense_other_model">This isn’t an AirSense 11</string>
+    <string name="airsense_other_model_sub">By Bluetooth, the app reads only the AirSense 11. The nights of another ResMed CPAP may come through the myAir account.</string>
+    <string name="airsense_not_kept">The phone couldn’t keep the CPAP’s key</string>
+</resources>

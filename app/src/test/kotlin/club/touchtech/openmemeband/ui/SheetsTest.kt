@@ -205,6 +205,7 @@ class BandSheetsTest : Sheets() {
         sheet(SettingsPage.SENSOR_PROFILES, "Ver mudanças", foot = listOf("Enviar à pulseira", "Cancelar"))
         sheet(SettingsPage.SYNC_INTEGRATIONS, "Webhook HTTPS", foot = listOf("Salvar e ativar", "Cancelar"))
         sheet(Route.Cpap, "Entrar na conta do myAir", foot = listOf("Entrar", "Cancelar"))
+        sheet(Route.Cpap, "Parear com este celular", foot = listOf("Procurar", "Cancelar"))
         assertAlike()
     }
 }

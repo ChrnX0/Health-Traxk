@@ -252,7 +252,7 @@ internal fun OmronVisit(step: OmronStep, model: OmronModel, pairing: Boolean, on
 
 /** The [steps] in the order that they are done. */
 @Composable
-private fun Steps(steps: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun Steps(steps: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     steps.forEachIndexed { i, step ->
         Row(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${i + 1}", Modifier.widthIn(min = 16.dp).alignByBaseline(), style = Omb.text.figureS, color = Omb.colors.primary)

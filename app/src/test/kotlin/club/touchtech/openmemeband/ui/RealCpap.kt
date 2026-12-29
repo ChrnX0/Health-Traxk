@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.airsense.AirSenseTrouble
 import club.touchtech.openmemeband.data.SoftwareKeyStore
@@ -22,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.robolectric.Shadows.shadowOf
 
 /** The real app, a myAir account that nobody has and an AirSense 11 that doesn't exist, each with nights of its own, all made up. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -127,6 +132,25 @@ abstract class RealCpap : RealRecordings() {
     }
 
     protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
+
+    protected fun assertOnSheet(text: String) {
+        val there = await { inFront().any { text in words(it) } }
+        assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
+    }
+
+    /** Android's windows that opened before this don't count. */
+    protected fun forgetWhatWasOpened() {
+        generateSequence { shadowOf(activity).nextStartedActivity }.count()
+        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
+    }
+
+    /** No sheet is over the page any more. */
+    protected fun assertClosed() = assertGone("Alça do painel")
+
+    internal fun field(label: String): SemanticsConfiguration = inFront().first { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }.config
+
+    /** What the field under [label] holds. */
+    protected fun held(label: String): String = field(label).getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
     /** Waits for the end of a reading. */
     internal fun read() {

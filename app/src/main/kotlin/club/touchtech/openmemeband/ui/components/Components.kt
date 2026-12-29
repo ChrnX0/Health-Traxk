@@ -1058,9 +1058,10 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                 }
+                // The title says the same number, with what it is of.
                 if (count != null) Text(
-                    count,
-                    // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
+                    count, Modifier.forTheEye(),
+                    // The ring keeps its size, so three digits have to fit at any text size.
                     style = Omb.text.figureS.copy(fontSize = with(LocalDensity.current) { 13.dp.toSp() }),
                     color = mark,
                 )
