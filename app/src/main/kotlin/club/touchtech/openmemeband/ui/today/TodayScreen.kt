@@ -116,6 +116,8 @@ import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.tight
+import club.touchtech.openmemeband.ui.trends.MetricInfo
+import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -155,6 +157,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     WarmNeighbourDays(health, vm, day)
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
+    val newHrvScale by vm.newHrvScale.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     val mending by HealthStore.get(LocalContext.current).damaged.state.collectAsStateWithLifecycle()
     val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
@@ -179,6 +182,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                 TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
+        if (newHrvScale == true) item(key = "hrvScale") { NewHrvScaleCard(onExplain = { sheet = TodaySheet.HRV }, vm::closeNewHrvScale) }
         item(key = "days") {
             // A fresh pager should the tab stay open past midnight, so its last page is always today.
             key(today) {
@@ -194,7 +198,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
 }
 
 /** What opens over Today, in either of its forms. */
-internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, RECOVERY }
+internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, RECOVERY, HRV }
 
 /** The day as cards: tiles, patterns, recovery, what other apps keep, and the goals. */
 @Composable
@@ -342,6 +346,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
             }, onDismiss = close)
         }
         TodaySheet.SYNC -> SyncSheet(health, vm, setup, onSheet)
+        TodaySheet.HRV -> MetricInfoDialog(MetricInfo.HRV, onDismiss = close)
     }
 }
 
