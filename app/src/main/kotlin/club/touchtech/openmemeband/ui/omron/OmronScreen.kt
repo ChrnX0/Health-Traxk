@@ -117,7 +117,8 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
                 }
             }
             clock(state)
-            if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
+            // The page of the blood pressure has the week of measurements, which is there to begin with.
+            if (readings.isNotEmpty() || model == OmronModel.PRESSURE) overTime(model, unsent, navigator::push)
             card("device") { Device(model, state, onPerson = { pairing.open() }, onForget = { forgetting = true }) }
         } else {
             if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
@@ -230,7 +231,8 @@ private fun LazyListScope.overTime(model: OmronModel, unsent: List<String>, onOp
     card("over-time") {
         Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
             SectionTitle(stringResource(R.string.omron_over_time))
-            RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind)) { onOpen(Route.OtherAppMetric(kind)) } } } }
+            val about = if (model == OmronModel.PRESSURE) stringResource(R.string.bp_week_leads) else null
+            RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind), about) { onOpen(Route.OtherAppMetric(kind)) } } } }
         }
     }
     if (unsent.isNotEmpty()) card("send") {

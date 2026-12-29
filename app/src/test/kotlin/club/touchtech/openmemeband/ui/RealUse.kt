@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothManager
 import android.companion.CompanionDeviceManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Handler
@@ -40,6 +43,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.SimpleTimeZone
 import java.util.TimeZone
+import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -110,6 +114,23 @@ abstract class RealUse : RealApp() {
         @Suppress("UNCHECKED_CAST")
         val weather = WeatherFeed::class.java.getDeclaredField("_snapshots").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<Map<WeatherPlace, WeatherSnapshot>>
         weather.update { all -> all.mapValues { (_, it) -> it.copy(fetchedAt = it.fetchedAt.minusMillis(back)) } }
+    }
+
+    /**
+     * An alarm goes off with its [ring]. How often had the wrist been told to buzz when its receiver was done? Up to then, and no longer,
+     * Android keeps the phone awake.
+     */
+    protected fun buzzesOnceDone(ring: Intent): Int {
+        val buzzes = CompletableFuture<Int>()
+        val done = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                // The band hears one thing after the other, on a thread of its own: this comes after all that had left the phone by now.
+                band.onItsThread { buzzes.complete(band.commands.count { it == "7/0" }) }
+            }
+        }
+        app.sendOrderedBroadcast(ring, null, done, null, 0, null, null)
+        assertTrue("its receiver never ended", await { buzzes.isDone })
+        return buzzes.get()
     }
 
     /** The GPS finds the phone, [metres] north of the first place, a moment after the last time. */

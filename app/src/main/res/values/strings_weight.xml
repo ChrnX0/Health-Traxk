@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The pages of the weight and of the body fat: the trend, how much it changed, what the weight is made of and how to weigh oneself. Where the numbers come from is in ScaleTrend. -->
 <resources>
+    <!-- The page without any weighing: where they come from -->
+    <string name="wt_none_from">They come from the Omron scale paired in Control, or from another app through Health Connect.</string>
+
     <!-- The trend and how much it changed -->
     <string name="wt_trend">Trend</string>
     <string name="wt_down">Down</string>

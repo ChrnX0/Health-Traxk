@@ -97,7 +97,7 @@ internal fun ScaleScreen(kind: String, health: HealthViewModel = viewModel()) {
     PushedScreen(externalName(kind), onBack = { navigator.back() }, gap = 0.dp) {
         if (scales == null) return@PushedScreen
         if (app == null || mine == null) {
-            card("none") { SettingsCard(stringResource(R.string.omron_user_none)) {} }
+            card("none") { EmptyCard(stringResource(R.string.omron_user_none), stringResource(R.string.wt_none_from)) }
             card("how") { HowToWeigh() }
             return@PushedScreen
         }
