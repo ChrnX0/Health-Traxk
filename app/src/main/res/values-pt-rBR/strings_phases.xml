@@ -211,7 +211,7 @@
     <string name="traxk_delete_range_30d">Últimos 30\u00A0dias</string>
     <string name="traxk_delete_range_older90">Mais de 90\u00A0dias</string>
     <string name="traxk_delete_range_all">Tudo</string>
-    <string name="traxk_delete_action">Apagar dados selecionados</string>
+    <string name="traxk_delete_action">Apagar os dados escolhidos</string>
     <plurals name="traxk_delete_question">
         <item quantity="one">Apagar %,d\u00A0registro?</item>
         <item quantity="other">Apagar %,d\u00A0registros?</item>
@@ -271,7 +271,7 @@
     <string name="traxk_import_cat_manual">Medições manuais</string>
     <string name="traxk_import_cat_vo2">Estimativas de VO₂ máximo</string>
     <string name="phase9_rest_title">Medir em repouso</string>
-    <string name="phase9_rest_explain">Descanse por um minuto com esta tela aberta. A pulseira manda os batimentos cerca de uma vez por segundo e pode repetir a mesma leitura. Não é um exame médico.</string>
+    <string name="phase9_rest_explain">Descanse por um minuto com esta tela aberta. A pulseira envia os batimentos cerca de uma vez por segundo e pode repetir a mesma leitura. Não é um exame médico.</string>
     <string name="phase9_rest_posture">Postura</string>
     <string name="phase9_rest_sitting">Sentado(a)</string>
     <string name="phase9_rest_lying">Deitado(a)</string>
@@ -324,7 +324,7 @@
     <string name="phase9_rest_delete">Excluir a medição salva</string>
     <string name="phase9_report_loading">Lendo seus registros…</string>
     <string name="phase9_report_choose_nights">Escolher noites individuais</string>
-    <string name="phase9_report_hide_nights">Ocultar seleção de noites</string>
+    <string name="phase9_report_hide_nights">Ocultar a lista de noites</string>
     <string name="phase9_report_no_nights">Não há noites registradas neste período.</string>
     <string name="phase9_report_omitted">Fora do relatório, por escolha</string>
 
@@ -897,7 +897,7 @@
     <string name="traxk_tracks_sub">GPX, TCX e FIT de outros apps</string>
     <string name="traxk_tracks_body">Escolha os arquivos que você exportou do Strava, Garmin Connect, Samsung Health ou outro app. Você vê o que há em cada um antes de salvar.</string>
     <string name="traxk_tracks_choose">Escolher arquivos</string>
-    <string name="traxk_tracks_import">Importar selecionados (%1$d)</string>
+    <string name="traxk_tracks_import">Importar os escolhidos (%1$d)</string>
     <string name="traxk_tracks_done">Treinos importados: %1$,d</string>
     <string name="traxk_tracks_note">Um treino que divide horário com outro já registrado não é importado, então nada é substituído. Os treinos importados não vão para a Conexão Saúde.</string>
     <string name="traxk_tracks_unknown">Arquivos em outro formato: %1$d</string>
@@ -905,7 +905,7 @@
     <string name="traxk_tracks_large">Arquivos com mais de 64\u00A0MB: %1$d</string>
     <string name="traxk_tracks_untimed">Rotas sem horários, que não são treinos: %1$d</string>
     <string name="traxk_tracks_empty">Arquivos sem nenhum treino: %1$d</string>
-    <string name="traxk_tracks_more">E mais %1$d, também selecionados quando são novos.</string>
+    <string name="traxk_tracks_more">E mais %1$d, também escolhidos quando são novos.</string>
     <string name="traxk_tracks_with_route">com rota</string>
     <string name="traxk_tracks_same">já está aqui</string>
     <string name="traxk_tracks_overlaps">divide horário com outro treino</string>

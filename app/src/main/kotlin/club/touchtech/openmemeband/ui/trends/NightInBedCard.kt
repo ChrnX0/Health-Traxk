@@ -37,7 +37,6 @@ import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -55,7 +54,7 @@ internal fun NightInBedCard(found: NightInBed, night: SleepNight, zone: ZoneId) 
         SealedTitle(R.drawable.ic_schedule, title, c.sleep, found.quality)
         Column(Modifier.saidAsOne()) {
             Text(took, Modifier.semantics { contentDescription = "$title, $took" }, style = Omb.text.figureL, color = c.text)
-            found.usualUntilAsleep?.let { Text(stringResource(R.string.bed_usual, lengthOf(it)), style = noteStyle(), color = c.textSecondary) }
+            found.usualUntilAsleep?.let { Text(stringResource(R.string.bed_usual, lengthOf(it)), style = Omb.text.note, color = c.textSecondary) }
         }
         Text(stringResource(R.string.bed_times, clock(inBed.lay, zone), clock(inBed.asleep, zone)), style = Omb.text.body, color = c.text)
         InBedStrip(inBed, parts, zone)
@@ -65,7 +64,7 @@ internal fun NightInBedCard(found: NightInBed, night: SleepNight, zone: ZoneId) 
             Column(Modifier.saidAsOne()) {
                 Text(stringResource(R.string.bed_slept, efficiency), style = Omb.text.cardTitle, color = c.text)
                 Text(stringResource(R.string.bed_slept_of, hm(slept), hm(inBed.minutes)), style = Omb.text.body, color = c.text)
-                found.usualEfficiency?.let { Text(stringResource(R.string.bed_slept_usual, it), style = noteStyle(), color = c.textSecondary) }
+                found.usualEfficiency?.let { Text(stringResource(R.string.bed_slept_usual, it), style = Omb.text.note, color = c.textSecondary) }
             }
         } else {
             Text(stringResource(R.string.bed_slept_unknown), style = Omb.text.rowSub, color = c.textSecondary)
@@ -102,7 +101,7 @@ internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, 
             SealedTitle(R.drawable.ic_schedule, stringResource(R.string.bed_title), c.sleep, quality)
             Column(Modifier.saidAsOne()) {
                 Text(lengthOf(average), style = Omb.text.figureL, color = c.text)
-                Text(stringResource(R.string.sleep_avg_per_night), style = noteStyle(), color = c.textSecondary)
+                Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.note, color = c.textSecondary)
             }
             NightBars(
                 data, { it.inBed?.untilAsleep }, { c.energy }, line = GOOD_MINUTES, height = 96.dp,

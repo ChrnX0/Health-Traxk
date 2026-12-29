@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.PageCards
@@ -80,7 +81,6 @@ import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -184,9 +184,9 @@ private fun Unknown(exercises: List<MuscleSets.Part>, onOpen: (String) -> Unit) 
 private fun Muscles(week: MuscleSets.Week, muscles: List<Muscle>, onOpen: (Muscle) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val top = maxOf(week.got.maxOfOrNull { it.halves } ?: 0, MARK)
     RowGroup { muscles.forEach { m -> row { MuscleRow(m, week.of(m), top) { onOpen(m) } } } }
-    Row(Modifier.onPage(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.width(2.dp).height(14.dp).background(Omb.colors.text))
-        Text(stringResource(R.string.muscle_mark, sets(MARK)), style = noteStyle(), color = Omb.colors.textSecondary)
+    Row(Modifier.onPage(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OnFirstLine(Omb.text.note) { Box(Modifier.width(2.dp).height(14.dp).background(Omb.colors.text)) }
+        Text(stringResource(R.string.muscle_mark, sets(MARK)), style = Omb.text.note, color = Omb.colors.textSecondary)
     }
 }
 

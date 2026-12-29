@@ -66,7 +66,7 @@ internal fun TextWithIcon(
 /** What becomes of what the app is allowed to see. */
 @Composable
 internal fun PrivacyNote(text: String, modifier: Modifier = Modifier) =
-    TextWithIcon(R.drawable.ic_shield, Omb.colors.textSecondary, text, Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), Omb.colors.textSecondary, modifier, size = 14.dp)
+    TextWithIcon(R.drawable.ic_shield, Omb.colors.textSecondary, text, Omb.text.footnote, Omb.colors.textSecondary, modifier, size = 14.dp)
 
 /** The width of the longest word of [texts], which may go on in the next line but not in the middle of a word. */
 @Composable

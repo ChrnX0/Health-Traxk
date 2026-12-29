@@ -323,7 +323,7 @@
     <string name="phase9_rest_delete">Delete the saved measurement</string>
     <string name="phase9_report_loading">Reading your records…</string>
     <string name="phase9_report_choose_nights">Choose individual nights</string>
-    <string name="phase9_report_hide_nights">Hide night selection</string>
+    <string name="phase9_report_hide_nights">Hide the list of nights</string>
     <string name="phase9_report_no_nights">There are no recorded nights in this period.</string>
     <string name="phase9_report_omitted">Left out of the report, by choice</string>
 

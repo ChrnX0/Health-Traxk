@@ -44,8 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -97,7 +95,6 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.HeroStats
 import club.touchtech.openmemeband.ui.today.TileChevron
@@ -283,9 +280,6 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
 
 // ---------------------------------------------------------------- Hero
 
-private val heroFigure = TextStyle(fontFamily = Bricolage, fontSize = 64.sp, fontWeight = Omb.text.figureXL.fontWeight, lineHeight = 64.sp, letterSpacing = (-0.025).em)
-private val heroStatFigure = TextStyle(fontFamily = Bricolage, fontSize = 18.sp, fontWeight = Omb.text.figureS.fontWeight, lineHeight = 20.sp)
-
 @Composable
 private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
     val c = Omb.colors
@@ -304,11 +298,11 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // The time of ten hours or more is wider than the narrowest screens leave it.
-                FitText(if (distance != null) km(distance) else clock(w.seconds()), heroFigure, fg, Modifier.weight(1f, fill = false).alignByBaseline())
+                FitText(if (distance != null) km(distance) else clock(w.seconds()), Omb.text.figureXXL, fg, Modifier.weight(1f, fill = false).alignByBaseline())
                 if (distance != null) {
                     Text(
                         stringResource(R.string.workouts_unit_km),
-                        style = Omb.text.cardTitle.copy(fontSize = 17.sp, fontWeight = Omb.text.meta.fontWeight),
+                        style = Omb.text.cardTitle,
                         color = fg,
                         modifier = Modifier.alignByBaseline(),
                     )
@@ -326,14 +320,14 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
         ).take(3)
         if (cells.isNotEmpty()) BoxWithConstraints {
             // A long workout has figures wider than a third of a phone: "1.234 kcal", "12:15 /km".
-            if (largeText || !fitSideBySide(cells.map { it.second }, heroStatFigure, maxWidth, gap = 8.dp, inset = 24.dp, labels = cells.map { it.first })) {
+            if (largeText || !fitSideBySide(cells.map { it.second }, Omb.text.figureS, maxWidth, gap = 8.dp, inset = 24.dp, labels = cells.map { it.first })) {
                 HeroStats(fg, *cells.toTypedArray())
             } else {
                 EvenColumns(maxOf(cells.size, 2), gap = 8.dp) {
                     cells.forEach { (label, value) ->
                         Column(Modifier.clip(OmbShapes.inner).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
                             Text(label, Modifier.nameOfCell(), style = Omb.text.meta, color = fg)
-                            Text(value, style = heroStatFigure, color = fg, maxLines = 1)
+                            Text(value, style = Omb.text.figureS, color = fg, maxLines = 1)
                         }
                     }
                 }
@@ -358,7 +352,7 @@ internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint:
         if (icon != null) FirstLineIcon(icon, iconTint, Omb.text.rowTitle)
         TextWithSide(
             Modifier.weight(1f), below = 0.dp, oneLine = largeText, under = Alignment.Start,
-            side = { if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary) },
+            side = { if (note != null) Text(note, style = Omb.text.note, color = Omb.colors.textSecondary) },
         ) {
             Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
         }
@@ -486,7 +480,7 @@ private fun ZoneName(method: ZoneMethod, zone: HeartZone, modifier: Modifier) {
     Column(modifier) {
         // The points of the effort, and the weeks of training, go by its number.
         val name = zoneName(method, zone.index).let { if (method == ZoneMethod.CUSTOM) it else stringResource(R.string.today_sub, "${zone.index + 1}", it) }
-        Text(name, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
+        Text(name, style = Omb.text.note, color = Omb.colors.text)
         if (range != null) WholeText(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
@@ -501,7 +495,7 @@ private fun ZoneBar(share: Float, color: Color, modifier: Modifier) {
 @Composable
 private fun ZoneTime(seconds: Int, percent: Int) {
     Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.End) {
-        Text(clock(seconds), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text, textAlign = TextAlign.End)
+        Text(clock(seconds), style = Omb.text.note, color = Omb.colors.text, textAlign = TextAlign.End)
         Text(stringResource(R.string.workouts_zone_percent, percent), style = Omb.text.meta, color = Omb.colors.textSecondary, textAlign = TextAlign.End)
     }
 }
@@ -537,7 +531,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
         val note = fastest?.let { stringResource(R.string.workouts_fastest_km, splits.indexOf(it) + 1, speed(it)) }
         CardHead(stringResource(R.string.workouts_splits), note)
         val names = splits.mapIndexed { i, split -> if (split.full) "${i + 1}" else oneDecimal(split.km) }
-        val nameStyle = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight)
+        val nameStyle = Omb.text.note
         val nameWidth = labelWidth(names, nameStyle).coerceAtLeast(28.dp)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             splits.forEachIndexed { i, split ->
@@ -555,7 +549,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
                         }
                         Text(
                             speed(split),
-                            style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight),
+                            style = Omb.text.note,
                             color = c.text,
                             textAlign = TextAlign.End,
                             modifier = Modifier.widthIn(min = 40.dp),
@@ -723,7 +717,7 @@ private fun ExportCard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (saved) TextWithIcon(
-            R.drawable.ic_check_circle, c.onMintContainer, stringResource(R.string.workouts_saved_hc), Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), c.text,
+            R.drawable.ic_check_circle, c.onMintContainer, stringResource(R.string.workouts_saved_hc), Omb.text.chip, c.text,
         )
         if (hasRoute) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

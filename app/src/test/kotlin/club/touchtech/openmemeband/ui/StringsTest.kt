@@ -277,6 +277,13 @@ class StringsTest {
     fun `a goal that was met is said in one word`() =
         assertEquals("say \"meta atingida\" in", "", found(mapOf("values-pt-rBR" to "\\bmetas?\\b.*\\bconclu")).joinToString("\n"))
 
+    /** "Enviar" on one page and "mandar" on the next, "escolher" here and "selecionar" there: a second verb looks like a second thing to do. */
+    @Test
+    fun `what a person does has one verb`() {
+        val other = mapOf("values-pt-rBR" to "\\bmand(?:a|e|ar|ou|am|aram|em|ando|ad[oa]s?)\\b|\\bselecion\\p{L}*")
+        assertEquals("say \"enviar\" and \"escolher\" in", "", found(other).joinToString("\n"))
+    }
+
     /**
      * The lines of each folder's texts that hold one of its [words]. Left out: what people type in the search, what the assistant is told, and
      * the names of the band's own menu, which stay as the wrist shows them ("Compartilhar FC").

@@ -35,7 +35,6 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Vital
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.oneDecimal
 import java.time.Instant
@@ -65,7 +64,7 @@ internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<Br
                 usual != null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
                 else -> null
             }
-            beside?.let { WholeText(it, style = noteStyle(), color = c.textSecondary) }
+            beside?.let { WholeText(it, style = Omb.text.note, color = c.textSecondary) }
         }
         if (night.low < night.high) WholeText(stringResource(R.string.truth_breathing_range, night.low, night.high), style = Omb.text.body, color = c.text)
         if (stretches.isNotEmpty()) StretchPlot(night, stretches, session, zone)

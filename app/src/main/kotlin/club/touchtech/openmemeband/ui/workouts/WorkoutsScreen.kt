@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -350,13 +349,13 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onSets: () -> Unit, onP
                 ) {
                     Text(
                         stringResource(if (lostAt == null) R.string.workouts_live else R.string.workouts_live_lost),
-                        style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
+                        style = Omb.text.tag,
                         color = if (c.isDark) c.primary else c.onSunContainer,
                     )
                 }
                 Text(
                     if (gps.byPhone) sport else stringResource(R.string.workouts_live_on_band, sport),
-                    style = Omb.text.cardTitle.copy(fontSize = 17.sp),
+                    style = Omb.text.cardTitle,
                     color = c.onPrimary,
                 )
             }
