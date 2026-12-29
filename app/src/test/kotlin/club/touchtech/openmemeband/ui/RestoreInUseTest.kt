@@ -79,7 +79,11 @@ class RestoreInUseTest : RealUse() {
             Files.createSymbolicLink(waiting("$folder/.ready").toPath(), Path.of("/dev/full"))
             assertTrue(row, startsOver { tap("Restaurar e reiniciar") })
             assertTrue(row, waiting("$folder/.ready").isFile)
+            // Pressed once more, there is nothing left to confirm.
+            assertFalse(row, startsOver { tap("Restaurar e reiniciar") })
+            assertSees("Não deu para restaurar. Nada mudou aqui.")
             tap(back)
+            assertGone("Não deu para restaurar. Nada mudou aqui.")
         }
     }
 
@@ -99,5 +103,9 @@ class RestoreInUseTest : RealUse() {
         AppBackup.undone.value = IOException("write failed", IOException("No space left on device"))
         assertSees("Sem espaço no celular para restaurar. Nada mudou aqui.")
         assertSees("Liberar espaço")
+        assertGone("Sem espaço no celular para restaurar. Nada mudou aqui.")
+        rotate()
+        settle(3_000)
+        assertFalse("it was told", sees("Sem espaço no celular para restaurar. Nada mudou aqui."))
     }
 }

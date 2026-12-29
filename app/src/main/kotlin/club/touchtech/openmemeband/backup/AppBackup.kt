@@ -207,7 +207,7 @@ object AppBackup {
 
     /** Checks the backup at [uri] and unpacks it to the staging folder; nothing changes until [confirmAndRestart]. */
     @Synchronized
-    fun stageRestore(context: Context, uri: Uri): RestoreResult = readBackup(context) {
+    fun stageRestore(context: Context, uri: Uri, free: (File) -> Long = File::getUsableSpace): RestoreResult = readBackup(context, free) {
         context.contentResolver.openInputStream(uri)
     }
 
@@ -247,7 +247,7 @@ object AppBackup {
         return total
     }
 
-    private fun readBackup(context: Context, openInput: () -> InputStream?): RestoreResult {
+    private fun readBackup(context: Context, free: (File) -> Long = File::getUsableSpace, openInput: () -> InputStream?): RestoreResult {
         val staging = staging(context)
         if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
         var manifest: JSONObject? = null
@@ -297,7 +297,7 @@ object AppBackup {
                 }
             }
             val history = File(staging, "databases/health.db")
-            val found = if (history.isFile) DamagedHistory(context).rescue(history, dbVersion) else DamagedHistory.Copy.NONE
+            val found = if (history.isFile) DamagedHistory(context, free).rescue(history, dbVersion) else DamagedHistory.Copy.NONE
             // Made by looking at it, and not of the backup.
             File(history.path + "-shm").delete()
             if (found == DamagedHistory.Copy.NO_ROOM) return RestoreResult.NoRoom

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.backup
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.JsonFile
@@ -52,6 +53,20 @@ class BackupFileTest : RealApp() {
 
         assertEquals("one of its files is missing", RestoreResult.NotABackup, read(entries - "files/sport_zones.json"))
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
+    }
+
+    /** To be brought back it needs a second file, for all that can still be read. */
+    @Test
+    fun `a damaged one is no less a backup where there is no room to mend it`() {
+        app.features.health.store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, steps = 7) })
+        backUp()
+        BackupEntries.damage(copy)
+        val uri = Uri.fromFile(copy)
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { copy.inputStream() }
+        assertEquals(RestoreResult.NoRoom, AppBackup.stageRestore(app, uri) { 0L })
+        assertFalse("nothing of it stays", staging.exists())
+        assertTrue(AppBackup.stageRestore(app, uri) is RestoreResult.Staged)
+        AppBackup.cancelStaged(app)
     }
 
     @Test

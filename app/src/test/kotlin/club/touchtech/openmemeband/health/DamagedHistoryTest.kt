@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.DamagedHistory.Copy
 import club.touchtech.openmemeband.health.DamagedHistory.State
@@ -194,6 +195,45 @@ class DamagedHistoryTest {
         assertEquals("no history at all", Copy.NONE, rescue())
         copy.writeBytes(ByteArray(0))
         assertEquals("nothing", Copy.NONE, rescue())
+    }
+
+    /** As backups have it that were made while the history still had a log. */
+    @Test
+    fun `what is in the log beside the history of a backup is of it too`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val page = someOf("minutes").first
+        store.close()
+        file.copyTo(copy)
+        val log = File(copy.path + "-wal")
+        val (whole, late) = SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING).use { db ->
+            db.execSQL("UPDATE minutes SET steps = 4321 WHERE ts = (SELECT max(ts) FROM minutes)")
+            copy.readBytes() to log.readBytes()
+        }
+        assertTrue(late.isNotEmpty())
+        // The first page holds no row, and SQLite brings the log into the file also when it can't read that page.
+        for ((damaged, found) in listOf(null to Copy.WHOLE, page to Copy.PARTLY, 1 to Copy.WHOLE)) {
+            copy.writeBytes(whole)
+            damaged?.let(LaidOut(copy)::damage)
+            log.writeBytes(late)
+            assertEquals("page $damaged", found, rescue())
+            assertEquals("page $damaged: what was looked at stays alone", listOf("health.db"), copy.parentFile!!.list()!!.toList())
+            assertTrue("page $damaged", DamagedHistory.sound(copy))
+            val there = SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { DatabaseUtils.longForQuery(it, "SELECT count(*) FROM minutes WHERE steps = 4321", null) }
+            assertEquals("page $damaged", 1, there)
+        }
+    }
+
+    /** Put in the place of the one here, it would be an empty history. */
+    @Test
+    fun `a backup of which nothing can be read is none`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val tables = everything().keys
+        store.close()
+        file.copyTo(copy)
+        val laid = LaidOut(file)
+        tables.flatMap { laid.rows(it).keys }.forEach(LaidOut(copy)::damage)
+        assertEquals(Copy.NONE, rescue())
+        assertEquals(listOf("health.db"), copy.parentFile!!.list()!!.toList())
     }
 
     @Test

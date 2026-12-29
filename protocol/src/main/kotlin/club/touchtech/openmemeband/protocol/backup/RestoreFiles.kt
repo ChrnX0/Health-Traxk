@@ -70,8 +70,7 @@ public class RestoreFiles internal constructor(
     }
 
     private fun finish(installed: () -> Unit): Result {
-        // This one is the first to go as all is put away: without it the rest was done, and what is left in the folder isn't whole.
-        if (File(staging, READY).isFile) installed()
+        installed()
         cleanup()
         return Result.INSTALLED
     }
