@@ -39,10 +39,22 @@ class LiveStreamTest : RealUse() {
         band.counters = Counters(steps = 4_200, kcal = 180, heartRate = 88, standingHours = 5)
     }
 
-    /** The two requests of a login: at once for the open screen, and again when the first sync begins. */
+    /** The open screen has asked for the number. */
     private fun loggedIn() {
         use()
-        assertTrue("$asked", await { asked == 2 })
+        assertTrue("never asked", await { asked > 0 })
+    }
+
+    private fun assertFirstSync() =
+        assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
+
+    /** The sync that follows a login looks after the number too. */
+    @Test
+    fun `a page that finds the band asks for the number once`() {
+        loggedIn()
+        assertTrue("${texts()}", await { live() })
+        assertFirstSync()
+        assertEquals(1, asked)
     }
 
     @Test
@@ -103,7 +115,7 @@ class LiveStreamTest : RealUse() {
     @Test
     fun `the live number come back to brings what was measured meanwhile`() {
         loggedIn()
-        assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
+        assertFirstSync()
         val before = ended
         go(Route.Alarms)
         assertTrue("the band goes on counting aloud", await { ended > before })
@@ -135,7 +147,7 @@ class LiveStreamTest : RealUse() {
             loggedIn()
             assertTrue("${texts()}", await { live() })
             assertEquals("the page and its ribbon go by other names", rest, madeAgain())
-            assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
+            assertFirstSync()
             waitForReaders()
             // What the band brought may still be read once more, and that may come with one of them.
             val times = (91..93).map { pulse ->

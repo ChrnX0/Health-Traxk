@@ -53,8 +53,8 @@ class WholeWorkoutTest : RealUse() {
         connected()
     }
 
-    /** The workout's notification; the connection's own isn't there at the same time. */
-    private fun shown(): String = shade().single { "Treino de força" in it }
+    /** The workout's notification, empty until it is there; the connection's own isn't there at the same time. */
+    private fun shown(): String = shade().singleOrNull { "Treino de força" in it }.orEmpty()
 
     /** The time on the card: "0:07". */
     private fun time(): String = written().first { Regex("\\d+:\\d\\d").matches(it) }
@@ -187,14 +187,14 @@ class WholeWorkoutTest : RealUse() {
         assertTrue("${shade()}", await { "112 bpm" in shown() })
     }
 
-    @Test
-    fun `finished out of reach after a pause, it is over`() {
+    private fun finishedAway(filesAfterMs: Long) {
         use()
         begin()
         firstNumbers()
         band.pauseWorkout()
         assertTrue("${shade()}", await { "Pausado" in shown() })
         walkAway()
+        band.training.filesAfterMs = filesAfterMs
         band.finishWorkout()
         walkBack()
         assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
@@ -202,6 +202,31 @@ class WholeWorkoutTest : RealUse() {
         tap("Treinos")
         assertSees("Treino de força")
         assertFalse("${texts()}", sees("Em pausa") || sees("AO VIVO") || sees("SEM CONTATO"))
+    }
+
+    @Test
+    fun `finished out of reach after a pause, it is over`() = finishedAway(filesAfterMs = 7_000)
+
+    /** A real band had none 5 s after the end. Until it has, the workout looks like one that is still paused. */
+    @Test
+    fun `and it is over all the same when the band takes longer to write it down`() = finishedAway(filesAfterMs = 20_000)
+
+    /** Its numbers tell that it goes on, a moment after the files of the day were asked for. While it runs its own are in no list. */
+    @Test
+    fun `back in reach during one that goes on, the band is asked for its files only once`() {
+        fun lists() = band.commands.count { it == "8/1" }
+        band.deafTo += "8/29"
+        use()
+        synced()
+        begin()
+        firstNumbers()
+        walkAway()
+        val before = lists()
+        walkBack()
+        assertTrue("no sync after the login", await { lists() > before })
+        assertTrue("${shade()}", await { "112 bpm" in shown() })
+        pass(Duration.ofSeconds(35))
+        assertEquals("${band.commands.takeLast(30)}", before + 1, lists())
     }
 
     /** It goes on for longer than the minute under which the band keeps none. */

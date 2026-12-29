@@ -17,6 +17,8 @@ O passo `photos:<arquivo>;<arquivo>` começa um mostrador com as imagens desses 
 
 O passo `used` põe no celular o que uma pulseira inventada anotou do próprio uso: a tela de cada dia, a hora em que foi tirada e posta, as cargas e os desligamentos.
 
+O passo `tvs` põe na rede do celular três TVs de mentira, com duas já pareadas: a "Sala de estar", que está em uso, e a "Quarto". A terceira, "Escritório", serve para parear. Com `tvs:off` a que está em uso está desligada, com `tvs:away` está fora da tomada, com `tvs:refuses` esqueceu este celular, e com `tvs:nowifi` o celular está fora do Wi-Fi. Com `tvs:none` não há nenhuma pareada. O passo `tvapp` põe o app TV na pulseira inventada.
+
 O passo `history:5` deixa o envio de todo o histórico à Conexão Saúde pela metade, com cinco pedaços enviados; em `history:5!`, o seguinte foi recusado. Com `history:steps=5`, é só o dos passos (os nomes dos tipos estão em `METRIC_SPECS`).
 
 ## Notificação do treino

@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    // Pretend devices that the app's tests use too (src/testFixtures). Nothing of them goes into the app.
+    `java-test-fixtures`
 }
 
 kotlin {

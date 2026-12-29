@@ -111,6 +111,15 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees(app.getString(R.string.omron_forget))
     }
 
+    /** No health data, and still something that the app keeps, and something at home that gets a word from it. */
+    @Test
+    fun `it tells of the paired TVs, of what they get, and where they are removed`() {
+        ask()
+        assertSees("As TVs que você pareou")
+        assertSees("Cada TV recebe só o nome do app e as teclas que você toca na pulseira")
+        assertSees("na página ${app.getString(R.string.tv_title)}")
+    }
+
     @Test
     fun `lying down, nothing is under the camera or under the buttons`() {
         ask(size = Size(1f, width = 832), height = 384)

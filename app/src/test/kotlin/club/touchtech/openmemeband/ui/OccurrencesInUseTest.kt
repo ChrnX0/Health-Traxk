@@ -179,6 +179,8 @@ class OccurrencesInUseTest : RealUse() {
         turnOn()
         val now = System.currentTimeMillis() / 1000
         spare.memory.kept.add(BandOccurrence(kind = 5, start = now + 1, end = now + 600))
+        // Nothing is told of before it begins, and the phone reads it as soon as the band is there.
+        assertTrue(await { System.currentTimeMillis() / 1000 > now })
         spare.takesOver(band)
         assertTrue("not told: ${shade()}", await { told().size == 1 })
         band.takesOver(spare)
