@@ -318,7 +318,7 @@ class HabitsTest {
     /** First each habit as a whole, and then the numbers of those that stand out. */
     @Test
     fun `how sure a number has to be, worked out by hand`() {
-        fun limits(vararg byLuck: List<Double>) = Habits.limits(byLuck.toList())
+        fun limits(vararg byLuck: List<Double>) = TwoGroups.limits(byLuck.toList())
         val none = 0.0
         // Of four numbers the surest needs 0.0125, two of them 0.025, and so on.
         assertEquals(listOf(0.024), limits(listOf(0.9, 0.024, 0.012, 0.4)))
