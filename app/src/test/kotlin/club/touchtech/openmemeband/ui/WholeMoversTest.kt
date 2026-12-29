@@ -83,7 +83,11 @@ class WholeMoversTest : WholeTexts() {
             page + question + folds + look("the lists", R.string.movers_latest)
         }
         // What each test ends on is looked at once more, with TORN_ONLY_HERE too.
+        // Hoje has the hour of going to bed, which only tests tear for the same reason. It follows the phone's clock seconds later, so it was torn only now and then.
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
         back()
+        settle(40_000)
+        assertSees("23:00")
     }
 
     @Test
