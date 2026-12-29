@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -113,6 +114,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
 }
 
 @Composable
+@NonSkippableComposable
 private fun Told(@StringRes title: Int, @StringRes vararg notes: Int) = SettingsCard(stringResource(title)) { notes.forEach { BodyNote(stringResource(it)) } }
 
 /** One way out of the app, and what goes by it. */
