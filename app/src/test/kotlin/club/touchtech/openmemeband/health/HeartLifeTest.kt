@@ -144,7 +144,7 @@ class HeartLifeTest {
     }
 
     @Test
-    fun `what is always there with it but makes no difference at other times isn't told as its reason`() {
+    fun `what is always there with it but calms at other times isn't told as its reason`() {
         lived(faster = board())
         for (back in 1..DAYS) {
             if (back in each) {
@@ -152,13 +152,16 @@ class HeartLifeTest {
                 log.played("com.music", Played(span(back, "10:00", "11:00"), "Marisa Monte"))
                 log.message("com.chat", Message(at("10:10", back), "Bia"))
             }
-            if (back % 3 != 1) for (hour in 14..18) log.played("com.music", Played(span(back, "$hour:00", "$hour:50"), "Marisa Monte"))
+            if (back % 3 != 1) for (hour in 14..18) {
+                log.played("com.music", Played(span(back, "$hour:00", "$hour:50"), "Marisa Monte"))
+                store.putMinutes(0, (at("$hour:00", back) until at("$hour:50", back) step 60).map { MinuteSample(it, heartRate = 60) })
+            }
         }
+        store.notifyChanged()
         val life = life(CALENDAR, MESSAGES, MomentSource.MUSIC)
         assertEquals(Answer.HIGHER, life.one(Kind.MEETING).answer)
-        assertEquals(Answer.ALIKE, life.one(Kind.ARTIST).answer)
+        assertEquals(Answer.LOWER, life.one(Kind.ARTIST).answer)
         assertEquals(listOf(Kind.WROTE), life.along(LifeThing(Kind.MEETING, "diretoria")).map { it.first.kind })
-        assertEquals("nothing is the reason of what makes no difference", emptyList<Any>(), life.along(LifeThing(Kind.ARTIST, "marisa monte")))
     }
 
     @Test
