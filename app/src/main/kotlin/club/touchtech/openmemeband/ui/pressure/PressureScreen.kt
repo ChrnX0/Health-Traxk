@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,18 +13,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.PressureReminder
+import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.source
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure.LeftOut
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EmptyCard
@@ -40,9 +50,11 @@ import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.omron.inShort
 import club.touchtech.openmemeband.ui.settings.AppChoice
@@ -68,8 +80,12 @@ import club.touchtech.openmemeband.ui.today.rangeText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.Measure
 import club.touchtech.openmemeband.ui.workouts.MeasureGrid
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** As [ExternalKinds][club.touchtech.openmemeband.health.ExternalKinds] calls it. */
 internal const val PRESSURE = "pressure"
@@ -89,27 +105,64 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
     var reporting by rememberSaveable { mutableStateOf<PressureAsked?>(null) }
+    var choosing by rememberSaveable { mutableStateOf<Choosing?>(null) }
     val pressures by produceState<Pressures?>(null, others.version, stored, today, zone) { value = health.pressures(today, zone) }
     LaunchedEffect(Unit) { health.readOthers() }
+    val features = LocalContext.current.features
+    val begun by features.pressureWeek.week.collectAsStateWithLifecycle()
+    val now = LocalDateTime.ofInstant(Instant.ofEpochMilli(rememberMillis(60_000)), zone)
+    val looked = rememberWeek(features.pressureWeek, begun, others.version, stored, now)
+    val notices = rememberNoticeAccess { PressureReminder.allowed(it) }
+    val monitor by features.health.omron.getValue(OmronModel.PRESSURE).state.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
     val apps = pressures?.sources.orEmpty()
     val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
     val mine = app?.let { pressures?.of(it) }
-    PushedScreen(externalName(PRESSURE), onBack = { navigator.back() }, gap = 0.dp) {
-        if (pressures == null) return@PushedScreen
+    val week = looked?.week
+    var toTop by remember { mutableStateOf(false) }
+    LaunchedEffect(toTop, week != null) {
+        if (!toTop || week == null) return@LaunchedEffect
+        list.animateScrollToItem(0)
+        toTop = false
+    }
+    fun keep(chosen: Week?) {
+        // It is the first card of the page, and what begins it may be the last.
+        toTop = chosen != null
+        choosing = null
+        features.pressureWeek.keep(chosen)
+        if (chosen?.reminds == true && !notices.given) notices.ask(false)
+    }
+    val weekCard: LazyListScope.() -> Unit = {
+        if (week != null) card("week") {
+            val steps = WeekSteps(
+                change = { choosing = Choosing.CHANGE }, another = { choosing = Choosing.NEW }, monitor = { navigator.push(Route.Omron(OmronModel.PRESSURE)) }, keep = { keep(it) },
+            )
+            val how = if (monitor.paired) Monitor.READ else if (apps.all { it == OmronModel.PRESSURE.source }) Monitor.PAIR else Monitor.NOT_NEEDED
+            WeekCard(week, now, how, notices, steps)
+        }
+    }
+    val offer: LazyListScope.() -> Unit = { if (week == null) card("offer") { WeekOffer { choosing = Choosing.NEW } } }
+    PushedScreen(externalName(PRESSURE), onBack = { navigator.back() }, state = list, gap = 0.dp) {
+        if (pressures == null || looked == null) return@PushedScreen
         if (app == null || mine == null) {
-            card("none") { SettingsCard(stringResource(R.string.omron_user_none)) {} }
+            weekCard()
+            if (week == null) card("none") { EmptyCard(stringResource(R.string.omron_user_none), stringResource(R.string.bp_none_from)) }
+            offer()
             card("how") { HowToMeasure() }
             return@PushedScreen
         }
         val seen = mine.seen(reach)
+        if (!mine.alarming) weekCard()
         if (apps.size > 1) card("who") { AppChoice(apps, app) { chosen = it } }
         card("last") { LastCard(mine, zone) }
         if (mine.alarming) {
             card("alarm") {
                 StatusBanner(Tone.ERROR, Indicator.ATTENTION, stringResource(R.string.bp_alarm), stringResource(R.string.bp_alarm_sub), null, {}, Modifier.saidAsOne())
             }
+            weekCard()
         }
         card("average") { AverageCard(mine.week) { reporting = PressureAsked(app, mine.week.to) } }
+        if (!mine.week.enough) offer()
         card("reach") { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         card("chart") { ChartCard(seen, reach) }
         if (seen.places.isNotEmpty()) {
@@ -120,6 +173,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
             }
             if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         }
+        if (mine.week.enough) offer()
         card("how") { HowToMeasure() }
         card("why") {
             val clock = timeFormat()
@@ -130,6 +184,26 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
         }
     }
     reporting?.let { HealthReportSheet(health, it) { reporting = null } }
+    // Once the page has looked: before that a week under way would be chosen as a new one.
+    choosing?.takeIf { looked != null }?.let { which ->
+        WeekSheet(week.takeIf { which == Choosing.CHANGE }, begun, now, notices, onKeep = { keep(it) }, onDismiss = { choosing = null })
+    }
+}
+
+/** Whether the sheet of the week changes the one under way or begins another. */
+private enum class Choosing { NEW, CHANGE }
+
+/** What the page found when it looked for a [week] of measurements: there may be none. */
+private class Looked(val week: WeekSoFar?)
+
+/** The week that was [begun], by [now] and with all that was measured in it, or null before the page has looked. One of long ago is none. */
+@Composable
+private fun rememberWeek(reminder: PressureReminder, begun: Week?, others: Long, stored: Long, now: LocalDateTime): Looked? {
+    val looked by produceState<Looked?>(null, begun, others, stored, now) {
+        val progress = begun?.let { withContext(Dispatchers.IO) { reminder.progress(it.plan, now) } }
+        value = Looked(if (begun == null || progress == null || progress.gone) null else WeekSoFar(begun, progress))
+    }
+    return looked
 }
 
 /** The last number of all, whoever measured it. */
