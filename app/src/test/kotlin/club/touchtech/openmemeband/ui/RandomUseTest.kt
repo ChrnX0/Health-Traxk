@@ -364,8 +364,10 @@ class RandomUseTest : RealUse() {
         }
         band.exercise?.let { e ->
             assertTrue(await { e.pulse.isNotEmpty() }) // a workout of no time at all has nothing to write down
-            band.finishWorkout()
+            val last = band.finishWorkout()
             finished++
+            // The band has its files some seconds after the end. Of a workout that began away from the phone the app isn't told that it ended, so the one pass below would come too early.
+            assertTrue("the last workout has no file", await { listOf(true, false).flatMap(band.memory::listed).any { it.id.timestamp == last.start } })
         }
         val before = health.syncer.status.value.lastSyncMillis
         // Asked once: with a pass under way, as when the band has just come back, one more follows it. Asking until it says yes would ask for one more each time, without end.
