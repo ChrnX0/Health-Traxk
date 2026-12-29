@@ -259,7 +259,7 @@ class LightElsewhereTest : LitDays() {
     @Test
     fun `the Explorer has light and movement to choose from once the band measured any`() {
         val ofDay = listOf("Do dia", "Passos", "Minutos ativos", "Horas em pé", "Esforço do dia", "Estresse")
-        val ofNight = listOf("Da noite", "Sono", "Tempo para adormecer", "Movimento no sono", "Repouso", "Menor frequência da noite", "VFC", "Respiração", "SpO₂")
+        val ofNight = listOf("Da noite", "Sono", "Tempo para adormecer", "Movimento no sono", "Frequência em repouso", "Menor frequência da noite", "VFC noturna", "Respiração no sono", "Oxigênio no sangue")
         val store = app.features.health.store
         worn(at(8), at(20), light = { 0 }, movement = { 0 })
         explorer()

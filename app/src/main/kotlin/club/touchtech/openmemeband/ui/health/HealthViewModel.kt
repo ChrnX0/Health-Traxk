@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
@@ -159,6 +160,9 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
     internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
+
+    /** The CPAP itself: whether it is paired with this phone, and how the readings go. */
+    internal val airSense: StateFlow<AirSenseReader.State> = hub.airSense.state
 
     /** The person's own scale and blood pressure monitor. */
     internal val omron: Map<OmronModel, StateFlow<OmronReader.State>> = hub.omron.mapValues { it.value.state }

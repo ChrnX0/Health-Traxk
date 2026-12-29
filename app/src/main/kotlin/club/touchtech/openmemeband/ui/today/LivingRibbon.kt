@@ -347,7 +347,7 @@ private fun labelsOf(
                 }
                 MomentKind.WORKOUT -> add(Label(DayItem.Past(m), sportName(sports[m.start] ?: 0), lasted, 1, sportIcon(sports[m.start]), c.move))
                 MomentKind.WALK -> add(Label(DayItem.Past(m), stringResource(R.string.day_steps, formatInt(m.steps)), lasted, 6, R.drawable.ic_directions_walk, c.water))
-                MomentKind.PULSE_HIGH -> add(Label(DayItem.Past(m), stringResource(R.string.day_label_pulse), lasted, 4, R.drawable.ic_favorite, c.heart))
+                MomentKind.PULSE_HIGH -> add(Label(DayItem.Past(m), stringResource(R.string.occ_high_hr), lasted, 4, R.drawable.ic_favorite, c.heart))
                 // The ribbon breaking says it already, and the list spells it out. Only what is known of it has a name here.
                 MomentKind.NO_READING -> m.missing?.why?.let { add(Label(DayItem.Past(m), stringResource(it.title), lasted, 7, it.icon, c.textSecondary)) }
             }

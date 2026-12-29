@@ -332,7 +332,7 @@ class BandAnswersTest : RealApp() {
         go(Tab.BAND)
         band.disconnect(LinkState.Failed(LinkError.REJECTED))
         tap("Por quê?")
-        tap("Compartilhar registros")
+        tap("Compartilhar relatório")
         assertSees("Não foi possível exportar o arquivo.")
     }
 

@@ -75,8 +75,8 @@
     <string name="ov_line_pressure_open">Average at home; too few measurements to conclude</string>
     <string name="ov_line_pressure_one">Only one measurement at home; more are needed to conclude</string>
     <string name="ov_line_cpap">Nights with 4\u00A0hours of CPAP; regular use: 7\u00A0in\u00A010</string>
-    <string name="ov_line_resting">Resting heart; up to 99\u00A0bpm is normal</string>
-    <string name="ov_line_oxygen" formatted="false">Oxygen while asleep; healthy people have about 96%</string>
+    <string name="ov_line_resting">Resting heart rate; up to 99\u00A0bpm is normal</string>
+    <string name="ov_line_oxygen" formatted="false">Blood oxygen; healthy people have about 96% asleep</string>
     <string name="ov_line_night">Last night was far from your usual</string>
     <string name="ov_line_average">%1$s: average of %2$s</string>
     <string name="ov_line_days">%1$s: days in 4\u00A0weeks</string>
@@ -126,8 +126,8 @@
     <string name="ov_a_strength">Days of strength training a week</string>
     <string name="ov_a_pressure">Blood pressure at home</string>
     <string name="ov_a_cpap">Nights with 4\u00A0hours or more of CPAP</string>
-    <string name="ov_a_resting">Resting heart</string>
-    <string name="ov_a_oxygen">Oxygen while asleep</string>
+    <string name="ov_a_resting">Resting heart rate</string>
+    <string name="ov_a_oxygen">Blood oxygen</string>
     <string name="ov_goal_sleep">7\u00A0hours or more</string>
     <string name="ov_goal_active">150\u00A0minutes or more</string>
     <string name="ov_goal_strength">2\u00A0days or more</string>

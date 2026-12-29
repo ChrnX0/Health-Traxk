@@ -548,11 +548,11 @@ internal fun externalName(key: String): String = stringResource(
         "bmr" -> R.string.hcx_k_bmr
         "height" -> R.string.hcx_k_height
         "pressure" -> R.string.hcx_k_pressure
-        "heart_rate" -> R.string.hcx_k_heart_rate
-        "resting_hr" -> R.string.hcx_k_resting_hr
+        "heart_rate" -> R.string.h_heart_rate
+        "resting_hr" -> R.string.trends_resting_hr
         "hrv" -> R.string.hcx_k_hrv
         "vo2" -> R.string.hcx_k_vo2
-        "spo2" -> R.string.hcx_k_spo2
+        "spo2" -> R.string.today_blood_oxygen
         "breathing" -> R.string.hcx_k_breathing
         "glucose" -> R.string.hcx_k_glucose
         "body_temp" -> R.string.hcx_k_body_temp
@@ -563,7 +563,7 @@ internal fun externalName(key: String): String = stringResource(
         "active_kcal" -> R.string.hcx_k_active_kcal
         "total_kcal" -> R.string.hcx_k_total_kcal
         "floors" -> R.string.hcx_k_floors
-        "climb" -> R.string.hcx_k_climb
+        "climb" -> R.string.h_ascent
         "intensity" -> R.string.hcx_k_intensity
         "wheelchair" -> R.string.hcx_k_wheelchair
         "exercise" -> R.string.hcx_k_exercise

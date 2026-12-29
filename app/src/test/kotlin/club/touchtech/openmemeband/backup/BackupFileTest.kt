@@ -1,7 +1,10 @@
 package club.touchtech.openmemeband.backup
 
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import androidx.core.content.edit
+import club.touchtech.openmemeband.airsense.AirSenseMemory
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
 import club.touchtech.openmemeband.health.DamagedHistory
@@ -140,5 +143,27 @@ class BackupFileTest : RealApp() {
         AppBackup.applyPending(app)
         assertEquals(false, aside.exists())
         assertEquals(null, HealthStore(app).damaged.state.value)
+    }
+
+    /** What the CPAP or myAir told since that backup is no longer here, and neither of them tells the same thing twice by itself. */
+    @Test
+    fun `the nights of the CPAP that a restored backup lacks are asked for again`() {
+        val whole = backUp()
+        val myAir = app.getSharedPreferences("myair", Context.MODE_PRIVATE)
+        myAir.edit { putLong("read_day", 20_000); putLong("tried_at", 1_790_000_000) }
+        AirSenseMemory(product = "AirSense 11 AutoSet", from = 1_790_000_000, readAt = 1_790_000_000, first = 20_000).keep(app)
+        // At a start nobody has opened the history yet.
+        app.features.health.store.close()
+        try {
+            BackupEntries.write(copy, whole)
+            assertTrue(AppBackup.stageRestore(app, Uri.fromFile(copy)) is RestoreResult.Staged)
+            File(app.noBackupFilesDir, "restore/.ready").writeText("1")
+            AppBackup.applyPending(app)
+            assertEquals(emptySet<String>(), myAir.all.keys)
+            assertEquals(AirSenseMemory(product = "AirSense 11 AutoSet", first = 20_000), AirSenseMemory.of(app))
+        } finally {
+            myAir.edit { clear() }
+            AirSenseMemory.clear(app)
+        }
     }
 }

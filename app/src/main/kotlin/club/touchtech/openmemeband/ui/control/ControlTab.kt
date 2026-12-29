@@ -138,6 +138,7 @@ fun ControlTab(
     val support by features.bandSupport.collectAsStateWithLifecycle()
     val capabilities by features.capabilities.collectAsStateWithLifecycle()
     val cpap by health.cpap.collectAsStateWithLifecycle()
+    val airSense by health.airSense.collectAsStateWithLifecycle()
     val omron = health.omron.mapValues { it.value.collectAsStateWithLifecycle().value }
     val updatesOn = LocalContext.current.updater.enabled
     val now = rememberNow()
@@ -166,7 +167,8 @@ fun ControlTab(
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
     val facts = ControlFacts(
-        s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED, rememberDenied(), cpap, omron,
+        s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED, rememberDenied(), cpap,
+        airSense, omron,
     )
     val onOpen: (Opens) -> Unit = { opens ->
         when (opens) {

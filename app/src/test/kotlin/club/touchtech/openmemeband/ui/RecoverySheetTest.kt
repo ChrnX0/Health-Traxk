@@ -41,7 +41,7 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         assertSees("Nada baixou muito a sua pontuação.")
-        assertUnder("VFC da noite", "75 de 100 · 50% da pontuação")
+        assertUnder("VFC noturna", "75 de 100 · 50% da pontuação")
         assertSees("48 ms · seu normal 44 a 52 ms")
         assertUnder("Horas de sono", "75 de 100 · 31% da pontuação")
         assertSees("8h 00m · seu normal 7h 43m a 8h 17m")
@@ -91,7 +91,7 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         assertSees("Nada baixou muito a sua pontuação.")
-        assertUnder("VFC da noite", "75 de 100 · 73% da pontuação")
+        assertUnder("VFC noturna", "75 de 100 · 73% da pontuação")
         assertGone("6h 30m · seu normal")
     }
 

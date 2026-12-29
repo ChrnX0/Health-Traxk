@@ -70,8 +70,9 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
     var eachOpen by rememberSaveable { mutableStateOf(false) }
 
     val both = read?.both
+    val untried = both != null && both.proof !in proven
     PushedScreen(
-        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (!proven) TestingSeal() }, gap = 0.dp,
+        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (untried) TestingSeal() }, gap = 0.dp,
     ) {
         if (read != null && both == null) card("gone") { Footnote(stringResource(R.string.cpap_gone)) }
         if (both == null) return@PushedScreen
@@ -103,7 +104,7 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
         if (night.events.isNotEmpty()) each(both, zone, eachOpen) { eachOpen = !eachOpen }
         card("notes") {
             Explain(
-                *listOfNotNull(R.string.cpap_note_doctor, R.string.cpap_note_unseen.takeIf { !proven }).map { stringResource(it) }.toTypedArray(),
+                *listOfNotNull(R.string.cpap_note_doctor, unseenNote(both.proof).takeIf { untried }).map { stringResource(it) }.toTypedArray(),
                 modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }
@@ -118,7 +119,7 @@ private fun Heading(text: String) = Text(text, Modifier.semantics { heading() },
 private fun Hero(both: CpapWithSleep, zone: ZoneId) {
     val on = Omb.colors.onSleepContainer
     val index = both.night.ahi?.let { stringResource(R.string.cpap_events_hour) to oneDecimal(it) }
-    val use = both.night.usageMinutes?.let { stringResource(R.string.cpap_use) to hm(it) }
+    val use = both.useText()
     val mask = both.mask.text(zone)?.let { stringResource(R.string.cpap_mask) to it }
     val lead = index ?: use
     Column(
@@ -133,6 +134,7 @@ private fun Hero(both: CpapWithSleep, zone: ZoneId) {
         if (index == null) Text(stringResource(R.string.cpap_no_index), style = Omb.text.body, color = on)
         val rest = listOfNotNull(use, mask).filter { it != lead }
         if (rest.isNotEmpty()) HeroStats(on, *rest.toTypedArray())
+        Elsewhere(both, on)
     }
 }
 
@@ -157,7 +159,7 @@ private fun Kinds(events: List<BreathingEvent>) = DetailCard {
 private fun LazyListScope.numbers(both: CpapWithSleep, zone: ZoneId) {
     val night = both.night
     // Without myAir's own count, that of the times listed right under it.
-    val times = night.maskTimes ?: both.mask.size.takeIf { it > 0 }
+    val times = night.maskTimes ?: night.mask.size.takeIf { it > 0 }
     if (night.apneas == null && night.hypopneas == null && night.apneaSeconds == null && night.leak == null && times == null) return
     card("numbers") {
         DetailCard {
@@ -168,7 +170,7 @@ private fun LazyListScope.numbers(both: CpapWithSleep, zone: ZoneId) {
             night.leak?.let { Figure(stringResource(R.string.cpap_leak), stringResource(R.string.cpap_leak_rate, oneDecimal(it))) }
             if (times != null) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Figure(stringResource(R.string.cpap_mask_times), counted(R.plurals.alerts_rules_times, times))
-                both.mask.forEach { Text(it.text(zone), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
+                night.mask.forEach { Text(it.text(zone), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
             }
         }
     }
@@ -203,7 +205,7 @@ private fun Score(night: CpapNight, score: Int) = DetailCard {
 
 /** Every event in order, under a row that opens them; those that nobody knows the hour of come last. */
 private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, open: Boolean, onToggle: () -> Unit) {
-    val events = both.events + both.night.events.filter { it.time == null }
+    val events = both.night.events.sortedWith(compareBy(nullsLast()) { it.time })
     card("each") {
         FoldGroup(stringResource(R.string.cpap_each), counted(R.plurals.cpap_events, events.size), R.drawable.ic_schedule, open, onToggle) {}
     }

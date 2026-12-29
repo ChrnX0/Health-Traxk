@@ -33,7 +33,7 @@ public object RestTimes {
 
     /** The set that the rest under way in [session] comes after: the last one written down, of whichever exercise. Null with none, or once it was over. */
     public fun last(session: StrengthLog.Session): ExerciseSet? =
-        session.exercises.flatMap { e -> e.sets.map { ExerciseSet(e.name, it) } }.asReversed().maxByOrNull { it.set.at }?.takeIf { !it.set.later }
+        session.exercises.flatMap { e -> e.sets.map { ExerciseSet(e.name, it) } }.asReversed().maxByOrNull { it.set.at }?.takeIf { !session.closed }
 
     /**
      * What comes once the rest after the set logged at [at] is over, in the session that goes by [start]: the next set of the last time, or one more like

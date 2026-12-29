@@ -72,9 +72,9 @@ class WholeWorkoutTest : RealUse() {
         WorkoutGps.users.value = emptySet()
         for ((what, tap) in mapOf("the notification" to notification.contentIntent, "its button" to notification.actions.single().actionIntent)) {
             go(Tab.TODAY)
-            assertGone("Zonas de batimentos")
+            assertGone("Zonas")
             openFrom(shadowOf(tap).savedIntent)
-            val there = await { texts().any { it == "Zonas de batimentos" } }
+            val there = await { texts().any { it == "Zonas" } }
             assertTrue("$what opens ${texts().take(20)}", there)
         }
     }

@@ -8,11 +8,6 @@
     <string name="disc_dont_know">I don\'t know yet</string>
     <string name="disc_dated">%1$s: %2$s</string>
     <string name="disc_amount_span">%1$s\u00A0to\u00A0%2$s</string>
-    <string name="disc_metric_resting">Resting heart rate</string>
-    <string name="disc_metric_hrv">HRV</string>
-    <string name="disc_metric_spo2">Blood oxygen</string>
-    <string name="disc_metric_breathing">Breathing</string>
-    <string name="disc_metric_sleep">Sleep</string>
     <string name="disc_unit_bpm">%1$s\u00A0bpm</string>
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>

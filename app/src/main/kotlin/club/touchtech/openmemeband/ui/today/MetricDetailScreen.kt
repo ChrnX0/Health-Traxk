@@ -117,6 +117,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.theme.tight
@@ -758,7 +759,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
             }
         }
         x.signal(NightMetric.RESTING_HR)?.let { (resting, history) ->
-            item(key = "usual") { SignalCard(stringResource(R.string.ux_vital_resting), NightMetric.RESTING_HR, resting, history) }
+            item(key = "usual") { SignalCard(metricName(NightMetric.RESTING_HR), NightMetric.RESTING_HR, resting, history) }
         }
         occurrences(Occurrences.PULSE, d.alerts)
         if (manual.isNotEmpty()) {
@@ -773,7 +774,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
     item(key = "settings") {
         val navigator = nav
         val hr = x.bandSettings[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it) }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_hr_settings), heartSettingsLine(hr)) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), heartSettingsLine(hr)) {
             navigator.push(Route.SettingsSub(SettingsPage.HEART_RATE))
         }
     }
@@ -1003,7 +1004,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                 stringResource(if (s.relaxReminder) R.string.today_relax_on else R.string.today_relax_off),
             )
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_stress_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.STRESS))
         }
     }
@@ -1315,7 +1316,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
             stringResource(R.string.today_sub, mode, alert)
         }
-        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_spo2_settings), line) {
+        SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_measuring), line) {
             navigator.push(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
         }
     }
@@ -1337,7 +1338,7 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?,
         ChartWithAxis(c.textSecondary) {
             Box {
                 if (sleepSpan != null) SpanBehind(sleepSpan.first, sleepSpan.second, c.waterContainer.copy(alpha = 0.6f), 124.dp)
-                Bars(bars, 124.dp, stringResource(R.string.today_spo2)) { h ->
+                Bars(bars, 124.dp, stringResource(R.string.today_blood_oxygen)) { h ->
                     hourly[h]?.takeIf { nowHour == null || h <= nowHour }?.let { hourTip(clock, h, stringResource(R.string.today_percent, it)) }
                 }
             }

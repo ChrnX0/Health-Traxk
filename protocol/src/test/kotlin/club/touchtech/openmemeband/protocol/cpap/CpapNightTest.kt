@@ -242,4 +242,17 @@ class CpapNightTest {
         assertFalse(CpapNight(evening, machine = mask("maskOn" to "23:00")).fits(at("23:20"), at("06:10")), "it never came off")
         assertFalse(CpapNight(evening, usageMinutes = 400).fits(at("23:20"), at("06:10")))
     }
+
+    @Test
+    fun `what is more than an hour away from a sleep is no part of its night`() {
+        val night = 100_000L to 125_000L
+        val nap = MaskSpan(60_000, 65_000)
+        val before = MaskSpan(93_000, 95_000)
+        val joined = MaskSpan(96_500, 97_000)
+        val slept = MaskSpan(101_000, 124_000)
+        val open = MaskSpan(200_000, null)
+        assertEquals(listOf(nap), listOf(nap, before, joined, slept, open).awayFrom(night.first, night.second), "one leads to the next")
+        assertEquals(listOf(nap, before), listOf(nap, before, slept).awayFrom(night.first, night.second))
+        assertEquals(emptyList(), listOf(nap).awayFrom(night.first, night.second), "with none near, it isn't known which is the night's")
+    }
 }
