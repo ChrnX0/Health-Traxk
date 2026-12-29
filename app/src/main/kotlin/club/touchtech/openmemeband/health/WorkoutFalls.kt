@@ -34,7 +34,7 @@ private fun HealthStore.ownHeartRates(workout: Long): HeartRates = readableDatab
 ).use { it.heartRates() }
 
 /** What the phone went on hearing once a workout ended at [end], see [AfterWorkout]. The workout has no row yet by then, so it is kept under workout 0. */
-private fun HealthStore.heartRatesAfter(end: Long): HeartRates = readableDatabase.rawQuery(
+internal fun HealthStore.heartRatesAfter(end: Long): HeartRates = readableDatabase.rawQuery(
     "SELECT ts, hr FROM workout_samples WHERE workout = 0 AND ts > ? AND ts <= ? AND hr > 0 ORDER BY ts",
     arrayOf(end.toString(), (end + AfterWorkout.FOLLOW_S).toString()),
 ).use { it.heartRates() }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,8 +40,18 @@ import java.text.NumberFormat
 import java.time.ZoneId
 import kotlin.math.abs
 
-/** One exercise of the strength log done during the workout, how it went the time [before] without its warm-ups, and the records that it [took] from other sessions. */
-internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?, val took: List<StrengthRecords.Kind>)
+/**
+ * One exercise of the strength log done during the workout, how it went the time [before] without its warm-ups, the records that it [took] from other
+ * sessions, when its own [session] began, and how high the [heart] rate went in its sets.
+ */
+internal data class LiftedExercise(
+    val name: String,
+    val sets: List<StrengthLog.Entry>,
+    val before: List<StrengthLog.Entry>?,
+    val took: List<StrengthRecords.Kind>,
+    val session: Long,
+    val heart: Int?,
+)
 
 /** What opens a workout: how it compares with the user's own, its ribbon, and what it asks of the next one. */
 internal data class WorkoutStoryPage(
@@ -157,28 +168,38 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, second
     }
 }
 
-/** What was lifted in the workout. An exercise opens its own page. */
+/** What was lifted in the workout, by the clock of [zone]. An exercise opens its own page, and so does the session that they were noted in. */
 @Composable
-internal fun WorkoutLifts(lifts: List<LiftedExercise>, onOpen: (String) -> Unit) {
+internal fun WorkoutLifts(lifts: List<LiftedExercise>, zone: ZoneId, onSession: (Long) -> Unit, onOpen: (String) -> Unit) {
     val c = Omb.colors
     Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(vertical = 10.dp)) {
         Text(stringResource(R.string.wstory_lifts), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Omb.text.cardTitle, color = c.text)
         lifts.forEach { lift ->
-            TextWithSide(
-                Modifier.fillMaxWidth().clickable { onOpen(lift.name) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                side = { Chevron() },
-            ) {
+            LiftRow({ onOpen(lift.name) }) {
                 val (warmUps, sets) = lift.sets.partition { it.warmUp }
-                Column {
-                    WholeText(lift.name, style = Omb.text.rowTitle, color = c.text)
-                    if (sets.isNotEmpty()) Text(setsText(sets), style = Omb.text.body, color = c.text)
-                    if (warmUps.isNotEmpty()) Text(counted(R.plurals.oneset_warm_ups, warmUps.size), style = Omb.text.rowSub, color = c.textSecondary)
-                    if (lift.took.isNotEmpty()) Text(stringResource(R.string.lift_to_beat, names(lift.took)), style = Omb.text.rowSub, color = c.text)
-                    lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
-                }
+                WholeText(lift.name, style = Omb.text.rowTitle, color = c.text)
+                if (sets.isNotEmpty()) Text(setsText(sets), style = Omb.text.body, color = c.text)
+                if (warmUps.isNotEmpty()) Text(counted(R.plurals.oneset_warm_ups, warmUps.size), style = Omb.text.rowSub, color = c.textSecondary)
+                lift.heart?.let { Text(stringResource(R.string.seth_exercise, stringResource(R.string.seth_up_to, it)), style = Omb.text.rowSub, color = c.textSecondary) }
+                if (lift.took.isNotEmpty()) Text(stringResource(R.string.lift_to_beat, names(lift.took)), style = Omb.text.rowSub, color = c.text)
+                lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
+            }
+        }
+        lifts.map { it.session }.distinct().forEach { start ->
+            LiftRow({ onSession(start) }) {
+                Text(stringResource(R.string.seth_session, timeOfDay(start, zone)), style = Omb.text.rowTitle, color = c.text)
+                Text(stringResource(R.string.seth_session_sub), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }
+}
+
+@Composable
+private fun LiftRow(onClick: () -> Unit, texts: @Composable ColumnScope.() -> Unit) {
+    TextWithSide(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+        side = { Chevron() },
+    ) { Column(content = texts) }
 }
 
 /** "8 × 40 kg · 8 × 40 kg · 6", in the order they were done. */

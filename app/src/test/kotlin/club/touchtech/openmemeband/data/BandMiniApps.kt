@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.data
 
+import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -37,6 +38,34 @@ class BandMiniApps(private val band: SimulatedBand) {
     internal fun phoneIs(id: String?, there: Boolean) = running[id]?.linkIs(there)
 
     internal fun hears(id: String?, text: String) = running[id]?.hears(JSONObject(text))
+
+    /** The app that the phone wants to send, as it described it. */
+    @Volatile private var coming: Message? = null
+
+    /** What it answers to that: with 0 the file may come. What the other numbers mean isn't known. */
+    @Volatile var against = 0
+
+    /** From the last piece of a file until the app is in its list. Nobody has timed a real one. */
+    @Volatile var installMs = 1_000L
+
+    /** Whether it keeps an app that arrived whole. */
+    @Volatile var keeps = true
+
+    /** Takes a 20/1 and gives the number of its answer. */
+    internal fun prepare(app: Message?): Int = against.also { coming = app }
+
+    /** The file of an app, which has to be the one that the phone spoke of. Nothing says that the app is in: only the list tells. */
+    internal fun install(data: ByteArray) {
+        val app = checkNotNull(BandFilesFormat.app(data)) { "what arrived is no app" }
+        check(coming?.text(1) == app.packageName && coming?.int(2) == app.versionCode && coming?.int(3) == data.size) { "${app.packageName} arrived, and the phone had spoken of something else" }
+        if (!keeps) return
+        clock.launch {
+            delay(installMs)
+            close(app.packageName)
+            band.apps.removeAll { it.id == app.packageName }
+            band.apps += SimulatedBand.QuickApp(app.packageName, app.name, version = app.versionCode)
+        }
+    }
 
     /** The phone is out of reach, or back but hasn't said yet that it is there. */
     internal fun phoneGone() = running.values.forEach { it.linkIs(false) }
