@@ -75,7 +75,11 @@ internal fun linksOf(area: HealthArea, opened: Set<Route>): List<Link> = when (a
         DISCOVERIES,
         Link(Route.SettingsSub(SettingsPage.DIARY_REMINDER), R.string.diary_ask_title, R.drawable.ic_event_note),
     )
-    HealthArea.HEART -> listOf(Link(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH), R.string.h_heart_rate, R.drawable.ic_monitor_heart), DISCOVERIES)
+    HealthArea.HEART -> listOf(
+        Link(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH), R.string.h_heart_rate, R.drawable.ic_monitor_heart),
+        Link(Route.HeartMovers, R.string.movers_title, R.drawable.ic_favorite),
+        DISCOVERIES,
+    )
     HealthArea.PRESSURE -> listOf(
         Link(Route.OtherAppMetric(PRESSURE), R.string.hcx_k_pressure, R.drawable.ic_monitor_heart),
         Link(Route.Omron(OmronModel.PRESSURE), R.string.omron_monitor, R.drawable.ic_monitor_heart),

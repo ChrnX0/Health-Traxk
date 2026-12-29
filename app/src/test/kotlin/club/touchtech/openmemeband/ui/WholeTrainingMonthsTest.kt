@@ -37,14 +37,14 @@ class WholeTrainingMonthsTest : WholeTexts() {
             assertSees(told(R.string.months_sports).substringBefore("%"))
             explain(told(R.string.weeks_all), told(R.string.ux_explain))
             assertSees(told(R.string.months_how_same))
-            val all = still().map { "all: $it" }
+            val all = (still() + heldCharts()).map { "all: $it" }
             tap(told(R.string.h_workouts))
             val count = still().map { "all by number: $it" }
             go(Route.TrainingMonths("Outdoor cycling"))
             assertSees(told(R.string.h_distance))
             explain(told(R.string.sport_6), told(R.string.ux_explain))
             assertSees(told(R.string.months_how_running))
-            val ride = still().map { "ride: $it" }
+            val ride = (still() + heldCharts()).map { "ride: $it" }
             go(Route.TrainingMonths("Badminton"))
             assertSees(told(R.string.months_empty).substringBefore("%"))
             tab + all + count + ride + still().map { "none: $it" }
@@ -72,7 +72,7 @@ class WholeTrainingMonthsTest : WholeTexts() {
                     explain(told(R.string.mheart_title), told(R.string.ux_explain))
                     assertSees(told(R.string.hpace_how_treadmill))
                 }
-                still().map { "$back back: $it" }
+                (still() + heldCharts()).map { "$back back: $it" }
             }
         }
     }

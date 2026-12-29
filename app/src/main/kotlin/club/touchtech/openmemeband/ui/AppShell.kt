@@ -143,6 +143,9 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversAllScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -208,7 +211,7 @@ private data class PushedEntry(val depth: Int, val route: Route) {
     val place get() = "route:$depth:$route"
 
     /** Whether it can begin again with nothing of the person's lost: no exercise under way, nothing half written. */
-    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries
+    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries || route == Route.HeartMovers
 }
 
 private val Tab.place get() = "tab:$name"
@@ -616,6 +619,9 @@ private fun RouteScreen(route: Route) {
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
+        Route.HeartMovers -> HeartMoversScreen()
+        Route.HeartMoversAll -> HeartMoversAllScreen()
+        is Route.HeartMover -> HeartMoverScreen(route)
         Route.RibbonField -> RibbonFieldScreen()
         Route.Explorer -> ExplorerScreen()
         Route.Breathing -> BreathingScreen()
