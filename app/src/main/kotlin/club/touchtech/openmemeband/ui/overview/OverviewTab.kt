@@ -289,11 +289,9 @@ private fun AreaDisc(view: AreaView, ground: Color, onOpen: () -> Unit) {
 
 /** The title of the areas in one state, with the mark that they have in the strip. */
 @Composable
-private fun StateTitle(state: AreaView.State) = Row(
-    Modifier.onPage().padding(top = 8.dp).semantics { heading() }, horizontalArrangement = Arrangement.spacedBy(8.dp),
-) {
+private fun StateTitle(state: AreaView.State) = Row(Modifier.onPage().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     OnFirstLine(Omb.text.cardTitle) { StateMark(state, size = 20.dp) }
-    WholeText(stringResource(state.word), Omb.text.cardTitle, Omb.colors.text)
+    WholeText(stringResource(state.word), Omb.text.cardTitle, Omb.colors.text, Modifier.semantics { heading() })
 }
 
 /** Whether a state has a mark on a disc: one of which there is nothing to say has none. */

@@ -61,8 +61,8 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.asNote
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
-import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.tileFigure
 import java.time.LocalDate
@@ -107,9 +107,9 @@ private fun Answer(view: AreaView, reasons: List<Reason>) {
     SettingsCard(null) {
         // The word would be that of the banner over it.
         if (reasons.size == view.reasons.size) {
-            Row(Modifier.semantics { heading() }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OnFirstLine(Omb.text.cardTitle) { StateMark(view.state) }
-                WholeText(stringResource(view.state.word), Omb.text.cardTitle, c.text)
+                WholeText(stringResource(view.state.word), Omb.text.cardTitle, c.text, Modifier.semantics { heading() })
             }
         }
         reasons.forEachIndexed { i, reason ->
@@ -168,7 +168,11 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
         if (plot.days.size > 1) {
             DayStrip(
                 plot, kind, ink, numberName(kind),
-                tip = { day, value -> stringResource(R.string.today_sub, shortDate(LocalDate.ofEpochDay(day)), ofDay(kind, value, number.source)) },
+                tip = { day, value ->
+                    val says = stringResource(R.string.today_sub, dayName(LocalDate.ofEpochDay(day)), ofDay(kind, value, number.source))
+                    // The arrow says that a tap on it opens the day.
+                    if (page == null) says else "$says ›"
+                },
                 onOpen = if (page == null) null else ({ day -> onOpen(number.page(LocalDate.ofEpochDay(day)) ?: page) }),
             )
             plot.limit?.let { WholeLines(limitText(kind, it), Omb.text.rowSub, c.textSecondary) }

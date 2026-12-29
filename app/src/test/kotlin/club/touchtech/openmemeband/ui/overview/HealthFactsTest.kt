@@ -9,17 +9,14 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.measuredUntil
-import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.once
 import club.touchtech.openmemeband.health.pressure
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putCpap
-import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.health.putMinutes
-import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
@@ -46,10 +43,6 @@ import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
-import club.touchtech.openmemeband.protocol.omron.BodyReading
-import club.touchtech.openmemeband.protocol.omron.OmronReading
-import club.touchtech.openmemeband.protocol.omron.OmronRecord
-import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.overview.AreaView.State
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
@@ -67,8 +60,6 @@ import club.touchtech.openmemeband.ui.weight.ScaleReadings
 import club.touchtech.openmemeband.ui.weight.WEIGHT
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TimeZone
@@ -95,8 +86,9 @@ class HealthFactsTest {
     private val home = TimeZone.getDefault()
     private val zone get() = ZoneId.systemDefault()
     private val today get() = LocalDate.now(zone)
-    private val watch = "com.watch"
+    private val watch = WATCH
     private lateinit var store: HealthStore
+    private val life get() = MadeLife(store)
 
     @Before
     fun open() {
@@ -127,10 +119,10 @@ class HealthFactsTest {
         TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(ahead)))
     }
 
-    private fun day(back: Long) = today.minusDays(back).toEpochDay()
-    private fun time(back: Long, time: String): LocalDateTime = today.minusDays(back).atTime(LocalTime.parse(time))
-    private fun at(back: Long, time: String) = time(back, time).atZone(zone).toEpochSecond()
-    private fun offset(at: Long) = zone.rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds
+    private fun day(back: Long) = life.day(back)
+    private fun time(back: Long, time: String) = life.time(back, time)
+    private fun at(back: Long, time: String) = life.at(back, time)
+    private fun offset(at: Long) = life.offset(at)
 
     private fun facts(weight: Weighing? = null): HealthFacts {
         store.notifyChanged()
@@ -142,50 +134,6 @@ class HealthFactsTest {
     private fun Overview.area(area: HealthArea) = areas.single { it.area == area }
     private fun Known?.byDay() = this!!.days.associate { today.toEpochDay() - it.day to it.value }
 
-    private fun other(kind: String, back: Long, value: Double, second: Double? = null, third: Double? = null, app: String = watch, time: String = "12:00") = at(back, time).let {
-        ExternalRow("$app$kind$it", kind, it, if (kind == "sleep") it + 25_200 else it, null, value, second, third, app = app)
-    }
-
-    private fun others(rows: List<ExternalRow>) = store.putExternal(rows, 1)
-
-    private fun kept(vararg readings: OmronReading) =
-        store.putOmron(readings.mapIndexed { i, it -> OmronRecord(i, byteArrayOf(i.toByte()), it) }, OmronOwner("5f1c09aa", 0), zone)
-
-    private fun weighed(back: Long, kg: Double, fat: Double? = null) =
-        BodyReading(time(back, "07:10"), kg, fat, muscle = null, visceral = null, bmr = 1_700 + back.toInt(), bmi = null, number = 1_000 - back.toInt())
-
-    private fun taken(back: Long, time: String, systolic: Int, diastolic: Int) =
-        PressureReading(time(back, time), systolic, diastolic, 62, moved = false, irregular = false, cuffWell = true, wristWell = true)
-
-    /** The night that ended [back] days ago at seven, and all that the band tells of it. */
-    private fun night(back: Long, asleep: Int = 440, resting: Int = 55, hrv: Double = 45.0, breaths: Double = 14.5, spo2: Int = 96) {
-        val end = at(back, "07:00")
-        val awake = 12
-        val start = end - (asleep + awake) * 60
-        var next = start
-        val stages = listOf(SleepStage.DEEP to 80, SleepStage.LIGHT to asleep - 180, SleepStage.AWAKE to awake, SleepStage.REM to 100)
-            .map { (stage, minutes) -> HealthStore.Stage(next, next + minutes * 60, stage).also { next = it.end } }
-        store.putSleep(HealthStore.Sleep(start, end, offset(end), 80, asleep - 180, 100, awake, null, 56, spo2, false, inBed = start - 60 * (5 + back % 9)), stages, "night$back")
-        store.putHrv(HealthStore.Hrv(start, end, offset(end), hrv, 60, 50), "night$back")
-        store.putBreaths(start, end, offset(end), breaths, "night$back")
-        store.putMinutes(offset(end), (start until end step 600).map { MinuteSample(it, heartRate = if (it in start + 7_200 until start + 10_800) 48 + (back % 5).toInt() else 60) })
-        at(back, "00:00").let { store.putSummary(DailySummary(it, offset(it), restingHr = resting), it + 80_000) }
-    }
-
-    /** The band on from eight to ten in the evening, with some of everything it counts in a day. */
-    private fun worn(back: Long) {
-        val from = at(back, "08:00")
-        store.putMinutes(offset(from), List(14 * 6) { i ->
-            val busy = i in 12 until 14 + (back % 4).toInt()
-            MinuteSample(from + i * 600, steps = if (busy) 900 else 20 + (back % 7).toInt(), distanceM = 60, activeKcal = 4, heartRate = if (busy) 118 else 70, stress = 20 + (back % 6).toInt(), intensity = if (busy) 3 else 7)
-        })
-        val midnight = at(back, "00:00")
-        store.putSummary(
-            DailySummary(midnight, offset(midnight), restingHr = 55, avgHr = if (back % 2 == 0L) 72 + (back % 3).toInt() else null, avgStress = if (back % 3 == 0L) 28 else null, standingMask = (1 shl (6 + back % 5).toInt()) - 1),
-            midnight + 80_000,
-        )
-    }
-
     @Test
     fun `with nothing stored every area is missing`() {
         val nothing = facts()
@@ -196,7 +144,7 @@ class HealthFactsTest {
     @Test
     fun `every kind that another app can bring has its place, and a name of its own`() {
         val here = HealthNumbers.ALL.map { it.key }.toSet()
-        others(ExternalKinds.ALL.map { if (it.key == "pressure") other(it.key, 1, 121.0, 79.0) else other(it.key, 1, 70.0, 20.0, 10.0) })
+        life.others(ExternalKinds.ALL.map { if (it.key == "pressure") life.other(it.key, 1, 121.0, 79.0) else life.other(it.key, 1, 70.0, 20.0, 10.0) })
         val found = facts().now().areas.flatMap { it.numbers }.map { it.kind.key }
         ExternalKinds.ALL.forEach { kind ->
             val keys = kind.numbers.map { (number, _) -> number.key }
@@ -207,8 +155,8 @@ class HealthFactsTest {
 
     @Test
     fun `the numbers of the band are those that the explorer has`() {
-        for (back in 0L..70) night(back, asleep = 400 + (back * 7 % 60).toInt(), resting = 53 + (back % 4).toInt(), hrv = 40.0 + back % 9, breaths = 14.0 + back % 3 * 0.5, spo2 = 95 + (back % 3).toInt())
-        for (back in 1L..70) worn(back)
+        for (back in 0L..70) life.night(back, asleep = 400 + (back * 7 % 60).toInt(), resting = 53 + (back % 4).toInt(), hrv = 40.0 + back % 9, breaths = 14.0 + back % 3 * 0.5, spo2 = 95 + (back % 3).toInt())
+        for (back in 1L..70) life.worn(back)
         val facts = facts()
         val year = MeasureReader(context, store, 190, today, zone)
         PAGES.forEach { (key, measure) ->
@@ -232,7 +180,7 @@ class HealthFactsTest {
 
     @Test
     fun `the time of going to sleep is told by the clock, and how far it was from the usual one`() {
-        for (back in 0L..40) night(back, asleep = if (back == 5L) 320 else 440)
+        for (back in 0L..40) life.night(back, asleep = if (back == 5L) 320 else 440)
         val facts = facts()
         assertEquals("07:00 less what the night took", 23 * 60.0 + 28 to 60.0 + 28, facts.of("bedtime").byDay()[4] to facts.of("bedtime").byDay()[5])
         val off = facts.of("bedtime_off").byDay()
@@ -243,7 +191,7 @@ class HealthFactsTest {
 
     @Test
     fun `the weeks that are over say how the activity stands, and the strength of whoever trains it`() {
-        for (back in 1L..56) worn(back)
+        for (back in 1L..56) life.worn(back)
         fun standings() = facts().now().area(HealthArea.MOVEMENT).reasons.filterIsInstance<Reason.Limit>().map { it.standing }
         val active = standings().single() as Standing.Activity
         assertEquals("from 14 to 35 minutes a week", Place.MISSED to 4, active.place to active.weeks)
@@ -274,8 +222,8 @@ class HealthFactsTest {
 
     @Test
     fun `without an own monitor each app's pressure stays by itself`() {
-        others((1L..9).flatMap { listOf(other("pressure", it, 122.0, 76.0, time = "07:00"), other("pressure", it, 124.0, 78.0, time = "19:00")) })
-        others((1L..3).map { other("pressure", it, 150.0, 95.0, app = "com.clinic", time = "10:00") })
+        life.others((1L..9).flatMap { listOf(life.other("pressure", it, 122.0, 76.0, time = "07:00"), life.other("pressure", it, 124.0, 78.0, time = "19:00")) })
+        life.others((1L..3).map { life.other("pressure", it, 150.0, 95.0, app = "com.clinic", time = "10:00") })
         val facts = facts()
         assertEquals(setOf(123.0) to setOf(150.0), facts.of("systolic", watch).byDay().values.toSet() to facts.of("systolic", "com.clinic").byDay().values.toSet())
         val pressure = facts.now().area(HealthArea.PRESSURE)
@@ -393,7 +341,7 @@ class HealthFactsTest {
 
     @Test
     fun `workouts are minutes a day, with none on a day that had none, and unknown to somebody who records none`() {
-        for (back in 0L..20) night(back)
+        for (back in 0L..20) life.night(back)
         assertNull(facts().of("exercise"))
         val start = at(3, "18:00")
         store.putWorkout(HealthStore.Workout(start, start + 2_400, offset(start), 1, 1, 2_400, null, null, null, null, null, null, null, null, null, null, null, null), "w")
@@ -404,8 +352,8 @@ class HealthFactsTest {
 
     @Test
     fun `what two apps counted of the same day is never added up`() {
-        others((1L..30).flatMap { listOf(other("steps", it, 4_000.0), other("steps", it, 1_000.0, time = "18:00"), other("steps", it, 5_200.0, app = "com.ring")) })
-        for (back in 1L..12) worn(back)
+        life.others((1L..30).flatMap { listOf(life.other("steps", it, 4_000.0), life.other("steps", it, 1_000.0, time = "18:00"), life.other("steps", it, 5_200.0, app = "com.ring")) })
+        for (back in 1L..12) life.worn(back)
         val facts = facts()
         assertEquals(setOf(5_000.0), facts.of("steps", watch).byDay().values.toSet())
         assertEquals(setOf(5_200.0), facts.of("steps", "com.ring").byDay().values.toSet())
@@ -417,7 +365,7 @@ class HealthFactsTest {
 
     @Test
     fun `sleep and meals tell more than one number, and what is not there is no zero`() {
-        others(listOf(other("sleep", 3, 430.0, 80.0, null, time = "23:30"), other("food", 2, 0.0, 30.0), other("food", 1, 1_800.0, 90.0, 210.0), other("intensity", 1, 40.0, 10.0)))
+        life.others(listOf(life.other("sleep", 3, 430.0, 80.0, null, time = "23:30"), life.other("food", 2, 0.0, 30.0), life.other("food", 1, 1_800.0, 90.0, 210.0), life.other("intensity", 1, 40.0, 10.0)))
         val facts = facts()
         assertEquals("on the day that it ended", mapOf(2L to 430.0), facts.of("sleep", watch).byDay())
         assertEquals(mapOf(2L to 80.0), facts.of("deep", watch).byDay())
@@ -430,8 +378,8 @@ class HealthFactsTest {
     @Test
     fun `the weight is the one that counts everywhere, and its change that of its page`() {
         // It went down fast until the eight weeks began, so whoever looks at them alone takes the trend for another.
-        kept(*(0L..85).map { weighed(it, 80 + it / 10.0 + maxOf(0L, it - 57) * 0.4, fat = 24.0) }.toTypedArray())
-        others(listOf(other("weight", 2, 65.0, app = "com.gym")))
+        life.kept(*(0L..85).map { life.weighed(it, 80 + it / 10.0 + maxOf(0L, it - 57) * 0.4, fat = 24.0) }.toTypedArray())
+        life.others(listOf(life.other("weight", 2, 65.0, app = "com.gym")))
         val scale = facts(Weighing(80f, at(0, "07:10"), "omron:scale"))
         val weight = scale.of("weight")!!
         val rows = store.recorded(WEIGHT, 0, measuredUntil())
@@ -459,9 +407,9 @@ class HealthFactsTest {
 
     @Test
     fun `the pressure is that of its own page`() {
-        kept(*(1L..9).flatMap { listOf(taken(it, "07:10", 134, 84), taken(it, "07:12", 136, 86), taken(it, "19:10", 130, 80), taken(it, "19:12", 132, 82)) }.toTypedArray())
-        kept(taken(3, "10:00", 170, 100).copy(moved = true))
-        others(listOf(other("pressure", 3, 136.0, 86.0, app = "com.omron.connect", time = "07:12"), other("pressure", 4, 128.0, 78.0, app = "com.clinic", time = "10:00")))
+        life.kept(*(1L..9).flatMap { listOf(life.taken(it, "07:10", 134, 84), life.taken(it, "07:12", 136, 86), life.taken(it, "19:10", 130, 80), life.taken(it, "19:12", 132, 82)) }.toTypedArray())
+        life.kept(life.taken(3, "10:00", 170, 100).copy(moved = true))
+        life.others(listOf(life.other("pressure", 3, 136.0, 86.0, app = "com.omron.connect", time = "07:12"), life.other("pressure", 4, 128.0, 78.0, app = "com.clinic", time = "10:00")))
         val facts = facts()
         val pressure = facts.now().area(HealthArea.PRESSURE)
         val standing = (pressure.reasons.single() as Reason.Limit).standing as Standing.Pressure
@@ -477,23 +425,23 @@ class HealthFactsTest {
     @Test
     fun `a pressure far too high is told, whoever's monitor it was, until somebody measured again and found less`() {
         fun alarm() = facts().now().area(HealthArea.PRESSURE).reasons.filterIsInstance<Reason.Now>().map { (it.urgent as Urgent.Pressure).let { of -> of.systolic to of.source } }
-        others(listOf(other("pressure", 1, 184.0, 96.0, app = "com.clinic", time = "10:00")))
+        life.others(listOf(life.other("pressure", 1, 184.0, 96.0, app = "com.clinic", time = "10:00")))
         assertEquals(listOf(184.0 to "com.clinic"), alarm())
-        kept(taken(1, "10:20", 142, 88))
+        life.kept(life.taken(1, "10:20", 142, 88))
         assertEquals("the own one is of after it", emptyList<Any>(), alarm())
-        kept(taken(0, "08:00", 178, 112))
+        life.kept(life.taken(0, "08:00", 178, 112))
         assertEquals("the lower number alone is enough", listOf(178.0 to null), alarm())
-        others(listOf(other("pressure", 0, 138.0, 86.0, app = "com.clinic", time = "08:30")))
+        life.others(listOf(life.other("pressure", 0, 138.0, 86.0, app = "com.clinic", time = "08:30")))
         assertEquals(emptyList<Any>(), alarm())
     }
 
     @Test
     fun `readings that no average counts are there all the same`() {
-        kept(taken(1, "10:00", 240, 90))
+        life.kept(life.taken(1, "10:00", 240, 90))
         val pressure = facts().now().area(HealthArea.PRESSURE)
         assertEquals(State.ATTENTION, pressure.state)
         assertEquals(listOf(240.0, 90.0), pressure.old.map { it.newest!!.value })
-        kept(taken(1, "10:10", 200, 60).copy(moved = true), taken(1, "10:20", 120, 80).copy(moved = true))
+        life.kept(life.taken(1, "10:10", 200, 60).copy(moved = true), life.taken(1, "10:20", 120, 80).copy(moved = true))
         assertEquals(State.LEARNING, facts().now().area(HealthArea.PRESSURE).state)
     }
 
@@ -501,11 +449,11 @@ class HealthFactsTest {
     fun `a fever and a glucose far too low are told while they are of now`() {
         val now = System.currentTimeMillis() / 1000
         fun row(kind: String, ago: Long, value: Double) = ExternalRow("$kind$ago", kind, now - ago, now - ago, null, value, app = watch)
-        others(listOf(row("body_temp", 3_600, 38.6), row("glucose", 7_200, 51.0)))
+        life.others(listOf(row("body_temp", 3_600, 38.6), row("glucose", 7_200, 51.0)))
         val metabolism = facts().now().area(HealthArea.METABOLISM)
         assertEquals(State.ATTENTION, metabolism.state)
         assertEquals(setOf(Urgent.Fever(now - 3_600, 38.6, watch), Urgent.Glucose(now - 7_200, 51.0, true, watch)), metabolism.reasons.map { (it as Reason.Now).urgent }.toSet())
-        others(listOf(row("body_temp", 600, 36.8), row("glucose", 600, 88.0)))
+        life.others(listOf(row("body_temp", 600, 36.8), row("glucose", 600, 88.0)))
         assertTrue(facts().now().area(HealthArea.METABOLISM).reasons.none { it is Reason.Now })
         assertTrue("two days later", facts().overview(now + 2 * 86_400).area(HealthArea.METABOLISM).reasons.none { it is Reason.Now })
     }
@@ -551,10 +499,10 @@ class HealthFactsTest {
 
     @Test
     fun `what is older than eight weeks only tells of when it was`() {
-        night(70, asleep = 433)
-        worn(71)
-        kept(weighed(80, 81.0, 25.0), taken(82, "07:10", 121, 79))
-        others(listOf(other("water", 75, 700.0), other("sleep", 90, 400.0, 70.0, 90.0, time = "23:30"), other("weight", 85, 82.0)))
+        life.night(70, asleep = 433)
+        life.worn(71)
+        life.kept(life.weighed(80, 81.0, 25.0), life.taken(82, "07:10", 121, 79))
+        life.others(listOf(life.other("water", 75, 700.0), life.other("sleep", 90, 400.0, 70.0, 90.0, time = "23:30"), life.other("weight", 85, 82.0)))
         val now = facts(Weighing(81f, at(80, "07:10"), "omron:scale")).now()
         assertEquals(Overview.Headline.NOTHING, now.headline)
         val old = now.areas.flatMap { it.old }.associate { it.kind.key to (today.toEpochDay() - it.newest!!.day to it.newest!!.value) }
@@ -572,10 +520,10 @@ class HealthFactsTest {
     @Test
     fun `at two in the morning the evening goes on`() {
         atHour(2)
-        night(1, asleep = 420)
-        worn(1)
-        kept(weighed(2, 80.0), weighed(0, 80.4).copy(at = time(0, "01:10")), taken(1, "22:00", 131, 82), taken(0, "01:15", 127, 78))
-        others(listOf(other("steps", 1, 6_000.0), other("steps", 0, 90.0, time = "00:30")))
+        life.night(1, asleep = 420)
+        life.worn(1)
+        life.kept(life.weighed(2, 80.0), life.weighed(0, 80.4).copy(at = time(0, "01:10")), life.taken(1, "22:00", 131, 82), life.taken(0, "01:15", 127, 78))
+        life.others(listOf(life.other("steps", 1, 6_000.0), life.other("steps", 0, 90.0, time = "00:30")))
         val facts = facts(Weighing(80.4f, at(0, "01:10"), "omron:scale"))
         assertEquals("the last one is yesterday's", mapOf(2L to 80.0, 1L to 80.4), facts.of("weight").byDay())
         assertEquals("both are", mapOf(1L to 129.0), facts.of("systolic").byDay())
@@ -597,10 +545,10 @@ class HealthFactsTest {
 
     @Test
     fun `a night far from usual is told until it is over or explained`() {
-        for (back in 40L downTo 2) night(back, resting = 54 + (back % 3).toInt(), hrv = 48.0 + back % 4, breaths = 14.4 + back % 2 * 0.2)
+        for (back in 40L downTo 2) life.night(back, resting = 54 + (back % 3).toInt(), hrv = 48.0 + back % 4, breaths = 14.4 + back % 2 * 0.2)
         fun told() = facts().now().area(HealthArea.RECOVERY).reasons.filterIsInstance<Reason.Now>().map { it.urgent }
-        night(1, resting = 68, hrv = 21.0, breaths = 18.5)
-        night(0, resting = 70, hrv = 19.0, breaths = 19.0)
+        life.night(1, resting = 68, hrv = 21.0, breaths = 18.5)
+        life.night(0, resting = 70, hrv = 19.0, breaths = 19.0)
         assertEquals("it may still be going on", emptyList<Urgent>(), told())
         store.putMinutes(offset(at(0, "07:00")), List(90) { MinuteSample(at(0, "07:00") + 60L * (it + 1), heartRate = 72, steps = 3) })
         val alert = (told().single() as Urgent.Night).alert
@@ -609,13 +557,13 @@ class HealthFactsTest {
         assertEquals("who said to be ill knows it", emptyList<Urgent>(), told())
         SleepDiaryStore.save(context, day(1), SleepDiaryStore.Entry())
         assertEquals(1, told().size)
-        night(0, resting = 55, hrv = 49.0, breaths = 14.5)
+        life.night(0, resting = 55, hrv = 49.0, breaths = 14.5)
         assertEquals("last night was as always", emptyList<Urgent>(), told())
     }
 
     @Test
     fun `what was worked out is kept until something changes it`() {
-        for (back in 0L..10) night(back)
+        for (back in 0L..10) life.night(back)
         val first = facts()
         assertSame(first, HealthFacts.read(context, store, null, 190, today, zone))
         WellbeingStore.save(context, Wellbeing.Mood("a", at(1, "09:00"), 2))
@@ -626,7 +574,7 @@ class HealthFactsTest {
         LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day(9), day(3)))
         assertEquals("days out of the usual", (day(9)..day(3)).toSet(), HealthFacts.read(context, store, null, 190, today, zone).history.unusual)
         assertNotNull(HealthFacts.read(context, store, Weighing(80f, at(0, "07:10")), 190, today, zone).of("weight"))
-        others(listOf(other("water", 1, 1_500.0)))
+        life.others(listOf(life.other("water", 1, 1_500.0)))
         store.notifyCopied()
         assertNotNull("another app's record came", HealthFacts.read(context, store, null, 190, today, zone).of("water", watch))
     }
