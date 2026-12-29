@@ -29,3 +29,12 @@ Para isso há uma prova separada, com perguntas escritas por outros e lidas só 
 
 - **errada sem aviso** (responde outra coisa e não diz que faltou entender algo): no máximo 2 em cada 100;
 - **entendida por inteiro**: pelo menos 80 em cada 100 das que falam de algo que o app tem.
+
+## Resultado da prova (29/12/2026)
+
+100 perguntas (60 em português, 40 em inglês) escritas por outro modelo, que só recebeu a lista do que o app guarda e nunca viu o leitor. A primeira leitura, antes de qualquer conserto:
+
+- **errada sem aviso:** 2 em 100 ("swimming sessions 2026" lido como 2026 metros ou mais; "cochilos da semana, quanto tempo" respondido em dias);
+- **entendida por inteiro:** cerca de 86 em 100 das que falam de algo que o app tem. Nas outras a página diz que palavra ou pergunta ficou de fora.
+
+A correção foi feita por quem escreveu o leitor, não por um usuário, e as perguntas vêm de um modelo, não de gente: é um indício, não uma medida do uso real. Depois da prova foram consertados o ano lido como quantidade e "spo2" em português. A de "quanto tempo" nos cochilos continua.

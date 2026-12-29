@@ -20,11 +20,14 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         fun take(): Limit.Value? = if (!free) null else limit.also { chunks.forEach { chunk -> chunk.used = true } }
     }
 
+    /** "swimming 2026" is a year, and nobody counts that many workouts. */
+    private val YEARS = 1990.0..2099.0
+
     /** "3 vezes", "mais de 10 treinos". What is told by how often it was has that for its amount: "acordei 3 vezes". */
     private val often: Count? = if (kind?.unit == Measure.TIMES) null else part.firstNotNullOfOrNull { chunk ->
         when {
             chunk.values.any { it.unit == Measure.TIMES } -> count(chunk)
-            (about is About.Workouts || about is About.Tag) && chunk.values.isNotEmpty() && chunk.values.all { it.unit == null && it.lower == null && it.value % 1 == 0.0 } ->
+            (about is About.Workouts || about is About.Tag) && chunk.values.isNotEmpty() && chunk.values.all { it.unit == null && it.lower == null && it.value % 1 == 0.0 && it.value !in YEARS } ->
                 behind(chunk)?.takeIf { it.the<Sense.Sport>() != null || it.the<Sense.Tag>() != null }?.let { count(chunk, it) }
             else -> null
         }
@@ -80,7 +83,7 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         val said = free.lastOrNull { it.from <= chunk.from && (it == chunk || !it.used) && (it.the<Sense.Side>() != null || it.the<Sense.Compare>() != null) }
         val than = said?.the<Sense.Side>()?.takeIf { clock }?.let { if (it.after) Than.MORE else Than.LESS } ?: said?.the<Sense.Compare>()?.than
         // "10 mil passos" among days that are counted: those that had them, or more.
-        val limit = (if (clock) Limit.Value(than ?: Than.AT_LEAST, hour(chunk.the<Sense.Clock>()!!)) else chunk.values.sortedByDescending { it.unit != null }.firstNotNullOfOrNull { amount(it, than) }) ?: return null
+        val limit = (if (clock) Limit.Value(than ?: Than.AT_LEAST, hour(chunk.the<Sense.Clock>()!!)) else chunk.values.filterNot { about is About.Workouts && it.unit == null && it.value in YEARS }.sortedByDescending { it.unit != null }.firstNotNullOfOrNull { amount(it, than) }) ?: return null
         at = chunk
         chunk.used = true
         said?.used = true

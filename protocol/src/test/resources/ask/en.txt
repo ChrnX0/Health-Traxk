@@ -678,3 +678,4 @@ my worst blood pressure this year | pressure worst by=day @2026-01-01..
 did I have better sleep this week? | sleep trend @12-13..
 is my HRV better? | hrv trend
 my worst blood pressure and my best night | pressure worst by=day & sleep best by=day
+swimming sessions 2026 | workouts/swim amount @2026-01-01..2026-12-16

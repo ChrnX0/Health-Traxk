@@ -89,7 +89,7 @@ private fun Lexicon.numbers() {
     thing("diastolic", "[pressao] [arterial] diastolica; pressao minima; minima da pressao")
 
     // Breathing
-    thing("spo2", "spo2; sp o2; o2; [(nivel|niveis) de] oxigenio [(no|do) sangue]; oxigenio sanguineo; saturacao [(de|do) oxigenio] [no sangue]; [(nivel|niveis) de] oxigenacao [(do|no) sangue]; sat")
+    thing("spo2", "spo2; sp o2; spo 2; spo; o 2; o2; [(nivel|niveis) de] oxigenio [(no|do) sangue]; oxigenio sanguineo; saturacao [(de|do) oxigenio] [no sangue]; [(nivel|niveis) de] oxigenacao [(do|no) sangue]; sat")
     say(Sense.Thing("spo2_alerts"), "(alerta|alertas|aviso|avisos) (de|do) oxigenio [baixo]")
     thing("breathing", "respiracao; respiracoes; (respiracoes|respiracao) por minuto; [(frequencia|taxa)] (respiratoria|respiratorio|de respiracao); frequencia da respiracao; ritmo respiratorio")
     act(Verb.BREATHE, "{respirar} [por minuto]")

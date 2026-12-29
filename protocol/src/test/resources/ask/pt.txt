@@ -1245,3 +1245,4 @@ qual esporte me dá mais sono profundo? | deep groups when=workouts
 como dormir melhor? | sleep causes
 como ter mais energia? | energy causes
 como dormi? | sleep how
+spo2 mais baixo do ano | spo2 least by=day @2026-01-01..2026-12-16
