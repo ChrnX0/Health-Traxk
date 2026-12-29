@@ -162,6 +162,11 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             history,
         )
     }
+    // Read before the list: a card with nothing to say would still leave a gap in it.
+    val fields = extras?.fields.orEmpty()
+    val training = trainingFigures(w)
+    val measured = measures(w, fields)
+    val races = RacePrediction.of(fields)
     val baseSubtitle = stringResource(R.string.workouts_detail_when, dayName(w.start, displayZone), timeOfDay(w.start, displayZone), timeOfDay(w.end, displayZone))
     PushedScreen(
         title = stringResource(sport.nameRes),
@@ -234,15 +239,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         extras?.times?.takeIf { it.isNotEmpty() }?.let { item(key = "times") { BestTimesCard(it) } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
-        val fields = extras?.fields.orEmpty()
-        // One item for the three: a card with nothing to say would still leave a gap in the list.
-        item(key = "numbers") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TrainingCard(w)
-                WorkoutMeasuresCard(w, fields)
-                RaceForecastCard(RacePrediction.of(fields))
-            }
-        }
+        if (training.isNotEmpty()) item(key = "training") { TrainingCard(training) }
+        if (measured.isNotEmpty()) item(key = "measures") { WorkoutMeasuresCard(measured, fields) }
+        if (races.isNotEmpty()) item(key = "races") { RaceForecastCard(races) }
         // The same route is the closer match, so the "similar workout" only stands in when there is none.
         if (sameRoute.isNotEmpty()) {
             item(key = "compare") {
@@ -627,10 +626,10 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
 
 /** What the band worked out about the effort: training effect, load, recovery, Vitality and VO₂ max. */
 @Composable
-private fun TrainingCard(w: HealthStore.Workout) {
+private fun trainingFigures(w: HealthStore.Workout): List<Pair<String, String>> {
     @Composable
     fun withLevel(value: String, label: Int?) = if (label != null) stringResource(R.string.workouts_value_level, value, stringResource(label)) else value
-    val cells = listOfNotNull(
+    return listOfNotNull(
         w.effect?.takeIf { it > 0 }?.let {
             stringResource(R.string.workouts_aerobic) to withLevel(oneDecimal(it), effectLevelLabel(Training.effectLevel(it, w.aerobicLevel)))
         },
@@ -642,11 +641,12 @@ private fun TrainingCard(w: HealthStore.Workout) {
         w.vitalityGain?.let { stringResource(R.string.workouts_vitality) to counted(R.plurals.workouts_value_points, it) },
         w.vo2max?.let { stringResource(R.string.trends_vo2) to stringResource(R.string.workouts_value_vo2, it) },
     )
-    if (cells.isEmpty()) return
-    Card {
-        CardHead(stringResource(R.string.trends_training), null, R.drawable.ic_fitness_center, Omb.colors.primary)
-        StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
-    }
+}
+
+@Composable
+private fun TrainingCard(cells: List<Pair<String, String>>) = Card {
+    CardHead(stringResource(R.string.trends_training), null, R.drawable.ic_fitness_center, Omb.colors.primary)
+    StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
 }
 
 /** Idea 058: Compares this workout against the most recent similar earlier workout of the same sport. */
