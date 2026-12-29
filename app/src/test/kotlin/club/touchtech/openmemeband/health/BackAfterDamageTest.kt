@@ -66,6 +66,25 @@ class BackAfterDamageTest {
     }
 
     @Test
+    fun `when two fall at once it is still open again before it ends`() {
+        val order = CopyOnWriteArrayList<String>()
+        Thread.setDefaultUncaughtExceptionHandler { _, error -> order += "ends: ${error.message}" }
+        lateinit var second: Thread
+        BackAfterDamage.install(context, inFront = { true }, startOver = {
+            second = Thread { error("the second") }.apply { start() }
+            while (second.isAlive && second.state != Thread.State.BLOCKED) Thread.sleep(1)
+            order += "opens again"
+        })
+        damage()
+        inTheApp {
+            runCatching { store.readableDatabase.rawQuery("SELECT sum(steps) FROM minutes", null).use { it.moveToFirst() } }
+            error("the first")
+        }
+        second.join()
+        assertEquals(listOf("opens again", "ends: the first", "ends: the second"), order)
+    }
+
+    @Test
     fun `with nobody in front of it, it ends as any other app`() {
         inFront = false
         damage()
