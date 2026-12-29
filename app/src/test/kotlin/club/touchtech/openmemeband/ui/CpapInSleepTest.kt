@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.ui.nav.Route
@@ -48,6 +49,30 @@ class CpapInSleepTest : RealCpap() {
             tips(chart),
         )
         assertEquals(listOf("Profundo 1 evento em 1h 30m", "Leve 2 eventos em 5h 00m", "REM 1 evento em 50 min"), under("Em cada estágio do sono", 3))
+    }
+
+    @Test
+    fun `an afternoon with the mask on is told apart from the night, and the night's chart leaves it out`() {
+        sleptInStages(ago = 1)
+        // As at the end of the night before, which is when the CPAP's day still was this one.
+        val nap = at("14:54", 1, "07:30")
+        val times = listOf(nap to nap + 30 * 60, nap + 7_200 to nap + 7_200 + 47 * 60, at("23:50", 1, "07:30") to at("03:10", 1, "07:30"), at("03:20", 1, "07:30") to at("07:20", 1, "07:30"))
+        val machine = times.flatMap { (on, off) -> listOf(MachineEvent("maskOn", on), MachineEvent("maskOff", off)) }
+        val pause = BreathingEvent("hypopnea", nap + 600, nap + 614, 14)
+        app.features.health.store.putCpap(listOf(CpapNight(evening(1), usageMinutes = 440 + 77, ahi = 0.1, breathing = listOf(pause), machine = machine)))
+        val told = "Em outras horas do dia, mais 1h 17m. A ResMed soma tudo, 8h 37m, e os eventos por hora são dessa soma."
+        page(ago = 1)
+        assertSees(told)
+        assertEquals(listOf("em teste", "Eventos por hora 0,1", "Uso nesta noite 7h 20m"), under("CPAP", 3))
+        assertSees("O CPAP não anotou nenhum evento nesta noite.")
+        assertEquals(listOf("Máscara · 23:50 – 03:10", "Máscara · 03:20 – 07:20"), tips(chart))
+        go(Route.CpapNight(evening(1)))
+        assertSees(told)
+        assertSees("Uso nesta noite")
+        assertSees("23:50 – 07:20")
+        // All that the CPAP noted is still on its own page.
+        assertSees("14:54 – 15:24")
+        assertSees("1 evento")
     }
 
     @Test

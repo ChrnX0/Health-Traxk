@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapDetail
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MaskSpan
+import club.touchtech.openmemeband.protocol.cpap.awayFrom
 import club.touchtech.openmemeband.protocol.cpap.byStage
 import club.touchtech.openmemeband.protocol.cpap.of
 import club.touchtech.openmemeband.protocol.cpap.worn
@@ -25,17 +26,27 @@ class CpapWithSleep(val night: CpapNight, val day: LocalDate? = null, val sleep:
     /** What shows that nights that came the way this one did are read right. Among [club.touchtech.openmemeband.features.SettingRecords.proven] once one has. */
     val proof: String get() = if (detail != null) AirSenseReader.PROOF else MyAirSyncer.PROOF
 
-    /** What the CPAP noted that has an hour, in order. */
-    val events: List<BreathingEvent> = night.events.filter { it.time != null }.sortedBy { it.time }
-
-    /** When the mask was on. */
-    val mask: List<MaskSpan> = night.mask
-
-    private val began = night.began
-    private val ended = night.ended
-
     /** The sleep, when it was in the hours of the CPAP. A nap of the day after, with the band off at night, says nothing of them. */
-    private val together = sleep?.session?.takeIf { began != null && ended != null && began < it.end && ended > it.start }
+    private val together = sleep?.session?.takeIf { slept -> night.began?.let { it < slept.end } == true && night.ended?.let { it > slept.start } == true }
+
+    /** The CPAP's day goes from noon to noon. What it noted far from this sleep, such as a nap of the afternoon, is no part of the night. */
+    private val apart: List<MaskSpan> = together?.let { night.mask.awayFrom(it.start, it.end) }.orEmpty()
+
+    /** When the mask was on in this night. */
+    val mask: List<MaskSpan> = night.mask - apart.toSet()
+
+    /** For how many minutes it was on at other hours of the CPAP's day. */
+    val elsewhere: Int = (apart.sumOf { it.end!! - it.start } / 60).toInt()
+
+    /** For how many minutes it was on in this night: all that the CPAP counted but for [elsewhere]. */
+    val use: Int? = night.usageMinutes?.let { (it - elsewhere).coerceAtLeast(0) }
+
+    /** What the CPAP noted in this night that has an hour, in order. */
+    val events: List<BreathingEvent> =
+        night.events.filter { event -> event.time?.let { at -> apart.none { at >= it.start && at <= it.end!! } } == true }.sortedBy { it.time }
+
+    private val began = if (apart.isEmpty()) night.began else (mask.map { it.start } + events.map { it.time!! }).min()
+    private val ended = if (apart.isEmpty()) night.ended else (mask.map { it.end ?: it.start } + events.map { it.end ?: it.time!! }).max()
 
     /** The stages of that sleep, in order. Empty when nobody knows them for these hours. */
     val stages: List<SleepSegment> =
