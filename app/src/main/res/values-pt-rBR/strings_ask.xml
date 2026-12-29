@@ -19,7 +19,7 @@
     <string name="ask_fixed">Li “%1$s” como “%2$s”</string>
     <string name="ask_no_diagnosis">Não digo o que uma coisa é: quem diz é o médico. Posso mostrar os números.</string>
     <string name="ask_no_advice">Não digo o que fazer. Posso mostrar o que acompanhou os seus números.</string>
-    <string name="ask_no_future">Só sei o que já aconteceu.</string>
+    <string name="ask_no_future">Só sei o que já aconteceu</string>
     <string name="ask_no_hour">Ainda não respondo por hora do dia. A página de cada dia mostra.</string>
     <string name="ask_no_idea">Não entendi a pergunta. Tente dizer um número e um período, como “sono na semana passada”.</string>
     <string name="ask_never">Não há nada disso guardado.</string>

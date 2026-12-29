@@ -19,7 +19,7 @@
     <string name="ask_fixed">I read “%1$s” as “%2$s”</string>
     <string name="ask_no_diagnosis">I don\'t say what something is: a doctor does. I can show you the numbers.</string>
     <string name="ask_no_advice">I don\'t tell what to do. I can show what went along with your numbers.</string>
-    <string name="ask_no_future">I only know what already happened.</string>
+    <string name="ask_no_future">I only know what already happened</string>
     <string name="ask_no_hour">I can\'t answer by the hour of the day yet. Each day\'s page shows it.</string>
     <string name="ask_no_idea">I didn\'t understand the question. Try naming a number and a time, such as “sleep last week”.</string>
     <string name="ask_never">There is nothing of this stored.</string>
