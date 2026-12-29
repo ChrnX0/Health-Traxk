@@ -18,15 +18,10 @@ android {
         applicationId = "com.healthtraxk.app"
         minSdk = 29
         targetSdk = 37
-        // CI numbers nightly and stable builds alike by commit count, so either channel updates the other.
+        // What is published has a number over 100000 (publish-apk.yml), and only that looks for newer versions of itself (AppUpdater).
         versionCode = System.getenv("OMB_VERSION_CODE")?.toIntOrNull() ?: 75
-        // Stable version in source. Nightly CI auto-bumps past the latest v* tag and appends "-alpha<n>".
         val baseVersionName = "0.12.0"
         versionName = System.getenv("OMB_VERSION_NAME")?.ifBlank { null } ?: baseVersionName
-        // The channel a CI build is published on, "stable" or "nightly" (see .github/workflows). It is
-        // the updater's starting channel; empty (local and pull-request builds) turns the updater off.
-        val channel = ""
-        buildConfigField("String", "UPDATE_CHANNEL", "\"$channel\"")
     }
 
     signingConfigs {

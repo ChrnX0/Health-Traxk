@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.BackAfterDamage
 import club.touchtech.openmemeband.health.HistoryCheck
 import club.touchtech.openmemeband.update.AppUpdater
+import club.touchtech.openmemeband.update.UpdateCheck
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlin.concurrent.thread
 
@@ -37,6 +38,7 @@ class OpenMemeBandApp : Application() {
         thread(name = "retention", isDaemon = true) {
             RetentionPrefs.apply(this)
             HistoryCheck.schedule(this)
+            UpdateCheck.schedule(this, updater.enabled && updater.daily.value)
         }
     }
 }

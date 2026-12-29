@@ -119,6 +119,8 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.update.UpdateCard
+import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -157,6 +159,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
+    val tellsOfUpdate by LocalContext.current.updater.showsCard.collectAsStateWithLifecycle()
 
     TabScreen {
         item(key = "header") {
@@ -176,6 +179,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                 TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
+        if (tellsOfUpdate) item(key = "update") { UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) } }
         item(key = "days") {
             // A fresh pager should the tab stay open past midnight, so its last page is always today.
             key(today) {

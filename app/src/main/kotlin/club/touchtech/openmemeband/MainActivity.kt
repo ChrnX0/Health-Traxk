@@ -35,11 +35,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         SensitiveLock.onStart(this)
+        updater.cameToFront()
     }
 
     override fun onStop() {
         super.onStop()
         SensitiveLock.onStop()
+        updater.leftFront()
         bandManager.onAppLeft()
     }
 
