@@ -70,6 +70,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -232,6 +233,7 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
 
 /** What stands where there is nothing to show: what is missing and, in [notes] under it, what brings it or why it isn't there. */
 @Composable
+@NonSkippableComposable
 fun EmptyCard(title: String, vararg notes: String?) {
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
@@ -1241,6 +1243,7 @@ fun FoldGroup(
 
 /** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. Outside a card it takes [onPage]. */
 @Composable
+@NonSkippableComposable
 fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
