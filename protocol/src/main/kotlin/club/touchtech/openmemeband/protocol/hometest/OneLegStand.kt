@@ -67,9 +67,9 @@ public object OneLegStand {
 
     /**
      * Whether two times of the same person are further apart than chance alone puts them: 24.1 seconds, as measured in 25 people from 60 to 89 years (Goldberg
-     * and others, 2011, https://doi.org/10.1016/j.gaitpost.2011.02.020). Nobody measured it in younger people.
+     * and others, 2011, https://doi.org/10.1016/j.gaitpost.2011.02.020). Nobody measured it in younger people. In tenths, as the times are kept.
      */
-    public fun differ(before: Double, now: Double): Boolean = abs(now - before) > BY_CHANCE_S
+    public fun differ(before: Double, now: Double): Boolean = (abs(now - before) * 10).roundToInt() >= (BY_CHANCE_S * 10).roundToInt()
 
     public const val BY_CHANCE_S: Double = 24.1
 

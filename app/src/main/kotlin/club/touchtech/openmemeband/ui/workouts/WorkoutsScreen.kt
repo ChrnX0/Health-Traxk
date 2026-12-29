@@ -218,7 +218,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     }
     rating?.let { (start, end) ->
         val workout = Span(start, end)
-        FeltEffortSheet(null, onDismiss = { rating = null }, about = all?.find { FeltEffort.same(it.span, workout) }) { given ->
+        FeltEffortSheet(null, onDismiss = { rating = null }, about = all?.find { FeltEffort.same(it.span, workout) }?.let { named(it) }) { given ->
             rating = null
             vm.rate(workout, given)
             if (given != null) health.tell(resources.getString(R.string.felt_kept, resources.getString(R.string.felt_of_ten, given)))

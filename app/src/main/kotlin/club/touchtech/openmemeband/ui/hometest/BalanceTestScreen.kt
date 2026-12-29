@@ -85,7 +85,7 @@ internal fun BalanceTestScreen(vm: HomeTestsViewModel = viewModel()) {
         val p = page ?: return@PushedScreen
         val latest = p.sessions.firstOrNull()
         item(key = "latest") {
-            if (latest == null) EmptyCard(stringResource(R.string.balance_none), stringResource(R.string.balance_none_about)) else LatestBalance(p, latest)
+            if (latest == null) EmptyCard(stringResource(R.string.home_tests_none), stringResource(R.string.balance_none_about)) else LatestBalance(p, latest)
         }
         item(key = "next") {
             when (val next = p.next(now)) {

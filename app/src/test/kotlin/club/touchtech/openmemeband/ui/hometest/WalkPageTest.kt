@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -33,14 +34,20 @@ class WalkPageTest {
 
     private fun page(vararg walks: WalkDone, profile: UserProfile? = man, weighed: Map<Long, Double> = emptyMap()) = WalkPage(walks.toList(), profile, weighed, zone)
 
-    private fun WalkPage.latest() = result(sessions.first())
+    private fun WalkPage.latest() = result(sessions.first().best)
 
     @Test
     fun `the longest walk of a session is its result`() {
         val best = walk(at(day, 10), 602.0)
         val page = page(best, walk(at(day, 11), 588.0), walk(at(day.minusDays(1)), 640.0))
-        assertEquals(best, page.latest().best)
-        assertEquals(2, page.sessions.first().walks.size)
+        assertEquals(best, page.latest().walk)
+        assertEquals("of two, it is the one that counts", 2 to true, page.latest().let { it.walks to it.counts })
+        val other = page.result(page.walks[1])
+        assertEquals(2 to false, other.walks to other.counts)
+        assertEquals("640 metres the day before", -38.0, page.latest().change?.by)
+        assertNull("only what counts is held against the last time", other.change)
+        assertNotNull(other.expected)
+        assertEquals("alone on its day", 1 to true, page.result(page.walks[2]).let { it.walks to it.counts })
     }
 
     @Test
@@ -49,7 +56,7 @@ class WalkPageTest {
         val then = at(day)
         val page = page(walk(before, 600.0), walk(then, 600.0), weighed = mapOf(before to 90.0))
         assertEquals("the birthday changes the age, and the profile tells the weight", SixMinuteWalk.expected(1, 40, 178.0, 78.0), page.latest().expected)
-        assertEquals(SixMinuteWalk.expected(1, 39, 178.0, 90.0), page.result(page.sessions.last()).expected)
+        assertEquals(SixMinuteWalk.expected(1, 39, 178.0, 90.0), page.result(page.walks.first()).expected)
         assertNull(page(walk(then, 600.0), profile = null).latest().expected)
     }
 
@@ -70,10 +77,12 @@ class WalkPageTest {
             walk(at(day.minusDays(60)), 590.6), walk(at(day.minusDays(30)), 480.0, Course(30.0, 16)), walk(at(day), 612.4),
         )
         assertEquals("612 and 591", Change(21.0, day.minusDays(60), sure = false), page.latest().change)
-        assertNull("the first on a course", page.result(page.sessions[1]).change)
-        assertNull(page.result(page.sessions.last()).change)
+        assertNull("the first on a course", page.result(page.walks[1]).change)
+        assertNull(page.result(page.walks.first()).change)
         assertEquals(true, page(walk(at(day.minusDays(1)), 500.0), walk(at(day), 598.0)).latest().change?.sure)
         assertEquals(false, page(walk(at(day.minusDays(1)), 500.0), walk(at(day), 597.0)).latest().change?.sure)
+        // Nobody reads that 98 metres are fewer than 97.
+        assertEquals("590 and 688", Change(98.0, day.minusDays(1), sure = true), page(walk(at(day.minusDays(1)), 590.4), walk(at(day), 687.6)).latest().change)
     }
 
     @Test
@@ -95,8 +104,10 @@ class WalkPageTest {
         val outdoors = Array(15) { walk(at(day.minusDays(2L * it)), 600.0 - it) }
         val page = page(*outdoors, walk(at(day.minusDays(1)), 480.0, Course(30.0, 16)))
         assertEquals((589..600).map { it.toDouble() }, page.charted.map { it.best.walked.metres })
+        assertEquals("the one on a course", true, page.otherwise)
         val course = page(*outdoors, walk(at(day.plusDays(1)), 480.0, Course(30.0, 16)))
         assertEquals(listOf(480.0), course.charted.map { it.best.walked.metres })
+        assertEquals("older ones have no room, and that needs no word", false, page(*outdoors).otherwise)
     }
 
     @Test
@@ -110,11 +121,12 @@ class WalkPageTest {
     }
 
     @Test
-    fun `steps tell the cadence and the length of a step`() {
+    fun `the distance tells the speed, and steps the cadence and the length of each`() {
+        assertEquals(6.12, walk(at(day), 612.0).kmh, 1e-9)
         assertEquals(120, walk(at(day), 612.0, steps = 720).cadence)
-        assertEquals(85, walk(at(day), 612.0, steps = 720).stepCm)
+        assertEquals(0.85, walk(at(day), 612.0, steps = 720).stepM!!, 1e-9)
         assertNull(walk(at(day), 612.0).cadence)
-        assertNull(walk(at(day), 612.0).stepCm)
-        assertNull("no step taken", walk(at(day), 612.0, steps = 0).stepCm)
+        assertNull(walk(at(day), 612.0).stepM)
+        assertNull("no step taken", walk(at(day), 612.0, steps = 0).stepM)
     }
 }

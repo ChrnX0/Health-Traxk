@@ -73,11 +73,11 @@ internal class WalkNotification(private val context: Context) {
             when (shown.stage) {
                 Stage.COUNTDOWN -> listOf(R.string.home_walk_notice_ready)
                 Stage.RECOVERY -> listOf(R.string.home_walk_notice_still, R.string.home_walk_notice_still_short)
-                else -> listOf(R.string.home_walk_notice, R.string.home_walk_notice_short)
+                else -> listOf(R.string.walk6_title, R.string.home_walk_notice_short)
             },
         )
         val title = room.title(titles, if (numbers) Beside.APP_NAME else Beside.TIME)
-        val metres = shown.metres?.let { context.getString(R.string.home_walk_notice_metres_value, it) } ?: context.getString(R.string.home_walk_notice_metres_none)
+        val metres = shown.metres?.let { context.getString(R.string.walk6_metres, it) } ?: context.getString(R.string.home_walk_notice_metres_none)
         val pulse = shown.pulse?.let { context.getString(R.string.workouts_value_bpm, it) }
         // Closed, there is one line for it: as much as is whole there.
         val lines = if (shown.stage == Stage.COUNTDOWN) {

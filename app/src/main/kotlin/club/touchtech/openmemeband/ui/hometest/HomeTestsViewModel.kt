@@ -5,9 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HomeTestStore
+import club.touchtech.openmemeband.health.HomeWalk
+import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.service.HomeWalkService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -18,6 +22,7 @@ import java.time.ZoneId
 /** What the pages of the tests done at home are told by. */
 class HomeTestsViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
+    private val health = hub.health
     private val profile = hub.store.state.map { it.profile }.distinctUntilChanged()
 
     /** What the page of the balance on one leg is told by, and again as any of it changes. */
@@ -38,5 +43,38 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
     /** Deletes the tries on one leg that were begun at one of these seconds. */
     internal fun deleteTries(begun: Set<Long>) {
         viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteTries(getApplication(), begun) }
+    }
+
+    /** The walk of six minutes that somebody prepares, that is under way, or whose result nobody has seen yet. */
+    internal val walking: StateFlow<HomeWalk.State?> get() = health.walk.state
+
+    /** What the page of the walk of six minutes is told by, and again as any of it changes. */
+    internal fun walk(zone: ZoneId): Flow<WalkPage> {
+        val person = hub.store.state.map { it.profile to it.weights }.distinctUntilChanged()
+        val others = health.others.state.map { it.version }.distinctUntilChanged()
+        return combine(person, others, health.store.changes, HomeTestStore.changes) { (profile, weights), _, _, _ ->
+            val walks = HomeTestStore.walks(getApplication())
+            val measured = if (walks.isEmpty()) emptyList() else health.store.weighings()
+            val weighed = walks.mapNotNull { walk ->
+                val dayAfter = zone.dayOf(walk.at).plusDays(1).atStartOfDay(zone).toEpochSecond()
+                weights.by(dayAfter, measured)?.let { walk.at to it.kg.toDouble() }
+            }
+            WalkPage(walks, profile, weighed.toMap(), zone)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }
+
+    /** What came of the walk is in sight: it is over for good, and its notification says nothing new. */
+    internal fun walkSeen() {
+        health.walk.close()
+        if (walking.value == null) HomeWalkService.clear(getApplication())
+    }
+
+    /** How hard the walk begun [at] this second was to the user. Null takes the number back. */
+    internal fun rateWalk(at: Long, effort: Int?) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.change(getApplication(), at) { it.copy(effort = effort) } }
+    }
+
+    internal fun deleteWalk(at: Long) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteWalk(getApplication(), at) }
     }
 }

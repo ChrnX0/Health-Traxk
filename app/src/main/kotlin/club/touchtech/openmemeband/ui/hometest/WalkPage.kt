@@ -20,39 +20,54 @@ internal data class WalkPage(
     /** Among nine in ten healthy people alike in sex, age and body, or outside them. */
     enum class Stands { BELOW, WITHIN, ABOVE }
 
-    /** The longest walk of a session, held against what the person's own numbers of that day let expect. */
+    /** A [walk], held against what the person's own numbers of that day let expect. */
     data class Result(
-        val best: WalkDone,
+        val walk: WalkDone,
+        /** So many [walks] are of the same session. Of those the longest [counts]. */
+        val walks: Int,
+        val counts: Boolean,
         /** Null for whoever is unlike the people who were measured, or has no profile. */
         val expected: Expected?,
-        /** Since the last session measured alike. */
+        /** Since the last session measured alike. Null for a walk that doesn't count. */
         val change: Change?,
     ) {
         /** Of 100 metres that are expected. */
-        val percent: Int? = expected?.let { (100.0 * best.metres / it.metres.roundToInt()).roundToInt() }
+        val percent: Int? = expected?.let { (100.0 * walk.metres / it.metres.roundToInt()).roundToInt() }
 
         val stands: Stands? = expected?.let {
             when {
-                best.metres < it.least.roundToInt() -> Stands.BELOW
-                best.metres > it.most.roundToInt() -> Stands.ABOVE
+                walk.metres < it.least.roundToInt() -> Stands.BELOW
+                walk.metres > it.most.roundToInt() -> Stands.ABOVE
                 else -> Stands.WITHIN
             }
         }
     }
 
-    /** The newest first. */
+    /** The newest first, like the [sessions]. */
+    val all: List<WalkDone> = walks.sortedByDescending { it.at }
     val sessions: List<WalkSession> = WalkSession.of(walks)
 
-    /** Those measured as the latest was, for another course makes another walk of it. The oldest first. */
-    val charted: List<WalkSession> get() = sessions.filter { it.best.course?.lengthM == sessions.first().best.course?.lengthM }.take(CHARTED).asReversed()
+    private val alike: List<WalkSession> = sessions.filter { it.best.course?.lengthM == sessions.first().best.course?.lengthM }
 
-    fun result(session: WalkSession): Result {
-        val best = session.best
-        val before = WalkSession.before(session, sessions)?.best
+    /** Those measured as the latest was, for another course makes another walk of it. The oldest first. */
+    val charted: List<WalkSession> get() = alike.take(CHARTED).asReversed()
+
+    /** Whether others were measured otherwise. */
+    val otherwise: Boolean get() = alike.size < sessions.size
+
+    fun result(walk: WalkDone): Result {
+        val session = sessions.first { walk in it.walks }
+        val counts = walk == session.best
+        val before = if (counts) WalkSession.before(session, sessions)?.best else null
         return Result(
-            best = best,
-            expected = profile?.let { SixMinuteWalk.expected(it.sex, it.ageOn(zone.dayOf(best.at)), it.heightCm.toDouble(), weighed[best.at] ?: it.weightKg.toDouble()) },
-            change = before?.let { Change((best.metres - it.metres).toDouble(), zone.dayOf(it.at), SixMinuteWalk.differ(it.walked.metres, best.walked.metres)) },
+            walk = walk,
+            walks = session.walks.size,
+            counts = counts,
+            expected = profile?.let { SixMinuteWalk.expected(it.sex, it.ageOn(zone.dayOf(walk.at)), it.heightCm.toDouble(), weighed[walk.at] ?: it.weightKg.toDouble()) },
+            change = before?.let {
+                val (then, now) = it.metres.toDouble() to walk.metres.toDouble()
+                Change(now - then, zone.dayOf(it.at), SixMinuteWalk.differ(then, now))
+            },
         )
     }
 
@@ -63,7 +78,7 @@ internal data class WalkPage(
     }
 
     /** The newest walk, while nobody said how hard it was and it can still be remembered. */
-    fun unrated(now: Long): WalkDone? = walks.maxByOrNull { it.at }?.takeIf { it.effort == null && FeltEffort.canAsk(it.at + SixMinuteWalk.DURATION_MS / 1000, now) }
+    fun unrated(now: Long): WalkDone? = all.firstOrNull()?.takeIf { it.canBeAsked(now) }
 
     private companion object {
         /** Between two walks, by the standard. */
@@ -71,10 +86,17 @@ internal data class WalkPage(
     }
 }
 
+/** Whether how hard it was can still be asked: nobody said it, and it isn't long ago. */
+internal fun WalkDone.canBeAsked(now: Long): Boolean = effort == null && FeltEffort.canAsk(at + SixMinuteWalk.DURATION_MS / 1000, now)
+
 /** Whole, as they are read. */
 internal val WalkDone.metres: Int get() = walked.metres.roundToInt()
 
 /** Steps a minute. */
 internal val WalkDone.cadence: Int? get() = body.steps?.let { (it * 60_000.0 / SixMinuteWalk.DURATION_MS).roundToInt() }
 
-internal val WalkDone.stepCm: Int? get() = body.steps?.takeIf { it > 0 }?.let { (100 * walked.metres / it).roundToInt() }
+/** How long each of the steps was, in metres. */
+internal val WalkDone.stepM: Double? get() = body.steps?.takeIf { it > 0 }?.let { walked.metres / it }
+
+/** On average, with the rests. */
+internal val WalkDone.kmh: Double get() = walked.metres / SixMinuteWalk.DURATION_MS * 3_600

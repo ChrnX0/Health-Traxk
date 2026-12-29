@@ -94,7 +94,7 @@ class OneLegStandTest {
     @Test
     fun `two times of the same person differ by chance up to what was measured`() {
         assertEquals(false, OneLegStand.differ(20.0, 44.0))
-        assertEquals(true, OneLegStand.differ(20.0, 44.2))
+        assertEquals(listOf(true, true), listOf(OneLegStand.differ(20.0, 44.1), OneLegStand.differ(3.2, 27.3)), "24.1 is what was measured, and is over 24")
         assertEquals(true, OneLegStand.differ(50.0, 20.0))
     }
 

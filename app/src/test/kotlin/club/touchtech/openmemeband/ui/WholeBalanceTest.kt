@@ -63,7 +63,7 @@ class WholeBalanceTest : WholeTexts() {
             none()
             app.features.update { it.copy(profile = null) }
             go(Route.BalanceTest)
-            assertSees(told(R.string.balance_none))
+            assertSees(told(R.string.home_tests_none))
             assertSees(told(R.string.balance_profile))
             val nothing = still().map { "nothing: $it" }
             person(age = 74, sex = WOMAN)

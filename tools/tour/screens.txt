@@ -161,3 +161,8 @@ equilibrio-nada|tall|route:BalanceTest>Como é calculado
 equilibrio|tall|stood>route:BalanceTest
 equilibrio-escuro|tall night|age:58>stood>route:BalanceTest>Como é calculado
 equilibrio-grande|tall big narrow|age:58>stood>route:BalanceTest
+caminhada-nada|tall|route:WalkTest>Como é calculado
+caminhada|tall|age:56>walked>route:WalkTest
+caminhada-escuro|tall night|age:56>walked>route:WalkTest>Como é calculado
+caminhada-grande|tall big narrow|age:56>walked>route:WalkTest
+caminhada-uma|tall|age:56>walked>route:WalkTest>Ontem, 09:03

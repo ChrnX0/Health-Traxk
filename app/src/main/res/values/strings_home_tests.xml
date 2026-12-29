@@ -2,6 +2,7 @@
 <resources>
     <!-- The name of the page with all of the tests, and of the channel of their notifications. -->
     <string name="home_tests">Home tests</string>
+    <string name="home_tests_none">No test yet</string>
     <string name="home_tests_latest">Latest test</string>
     <string name="home_tests_do">Take the test</string>
     <string name="home_tests_go_on">Go on with the test</string>
@@ -16,7 +17,6 @@
     <!-- Balance on one leg. -->
     <string name="balance_title">One-leg balance</string>
     <string name="balance_try">Balance test</string>
-    <string name="balance_none">No test yet</string>
     <string name="balance_none_about">There are 3\u00A0tries with your eyes open and 3 with them closed, of up to 1\u00A0minute each. The phone keeps the time.</string>
     <string name="balance_profile">With your profile, the app tells how your time compares with people your age.</string>
     <string name="balance_open">Eyes open</string>
@@ -101,6 +101,71 @@
     <string name="balance_see">See the result</string>
     <string name="balance_try_delete_this">Delete this try</string>
 
+    <!-- Walk of 6 minutes: the results. -->
+    <string name="walk6_title">6-minute walk</string>
+    <string name="walk6_none_about">You walk for 6\u00A0minutes, as far as you can without running. The phone measures the distance by GPS, or you count the lengths of a measured course.</string>
+    <string name="walk6_back">Back to the walk</string>
+    <string name="walk6_profile">With your profile, the app compares your distance with that of people of your sex, age, height and weight.</string>
+    <!-- A distance in metres, already rounded. -->
+    <string name="walk6_metres">%1$,d\u00A0m</string>
+    <string name="walk6_metres_unit">m</string>
+    <!-- Always 2 or more. -->
+    <string name="walk6_longest">The longest of %1$d\u00A0walks</string>
+    <string name="walk6_shorter">In this test another walk counts, a longer one</string>
+    <string name="walk6_percent">%1$d%% of the average of healthy people of your sex, age, height and weight</string>
+    <string name="walk6_percent_short">%1$d%% of the average</string>
+    <!-- "458 to 712" -->
+    <string name="walk6_within">9 in 10 of them walk %1$s\u00A0m</string>
+    <string name="walk6_below">9 in 10 of them walk %1$s\u00A0m. If you walked as fast as you could, it is worth telling a doctor.</string>
+    <string name="walk6_above">9 in 10 of them walk %1$s\u00A0m. The test is for walking only: if you ran part of the way, take another one.</string>
+    <!-- "19 to 79" and "18 to 40" -->
+    <string name="walk6_unlike">There is nobody to compare with: the study measured people of %1$s\u00A0years, with a BMI of %2$s</string>
+    <string name="walk6_by_chance">A difference of up to 97\u00A0m may come from chance alone</string>
+    <string name="walk6_by_gps">Measured by the phone\'s GPS</string>
+    <!-- "30" or "12.5" metres -->
+    <plurals name="walk6_by_course">
+        <item quantity="one">Course of %2$s\u00A0m, walked %1$d\u00A0time</item>
+        <item quantity="other">Course of %2$s\u00A0m, walked %1$d\u00A0times</item>
+    </plurals>
+    <string name="walk6_weak">The signal was weak: take the distance as approximate</string>
+    <string name="walk6_hilly">The way went up or down by more than 20\u00A0m, and that changes the distance. The test asks for flat ground.</string>
+    <string name="walk6_felt_ask">How hard was this walk for you?</string>
+    <string name="walk6_felt_whole">Think of the whole walk, not only of its end.</string>
+    <!-- A time of day. -->
+    <string name="walk6_again_from">It is common to get further the second time. Rest and, from %1$s, take another walk: the longer one counts.</string>
+    <string name="walk6_again_now">It is common to get further the second time. If you can, take another walk now: the longer one counts.</string>
+    <string name="walk6_chart">Distance in each test</string>
+    <string name="walk6_distance">Distance</string>
+    <string name="walk6_usual">9 in 10 people like you</string>
+    <string name="walk6_only_gps">Only the tests measured by the phone\'s GPS</string>
+    <string name="walk6_only_course">Only the tests on the course of %1$s\u00A0m</string>
+    <string name="walk6_went">How the latest test went</string>
+    <!-- The heart rate before and at the end of the walk, and the highest of it. -->
+    <string name="walk6_pulse_before">Before</string>
+    <string name="walk6_pulse_end">At the end</string>
+    <string name="walk6_pulse_highest">Highest</string>
+    <string name="walk6_pulse_drop">Drop in 1\u00A0min</string>
+    <!-- "25 to 59" -->
+    <string name="walk6_rise">It rose by %1$d\u00A0bpm. In half of the healthy people of a study, the rise was of %2$s\u00A0bpm.</string>
+    <string name="walk6_rise_small">It rose by %1$d\u00A0bpm. That is a small rise: in 3 of 4 healthy people of a study, it was of %2$d\u00A0bpm or more. You may have been able to walk faster. Medicines for blood pressure or the heart also hold the heart rate down.</string>
+    <string name="walk6_rise_none">It didn\'t rise. In 3 of 4 healthy people of a study, the rise was of %1$d\u00A0bpm or more. You may have been able to walk faster. Medicines for blood pressure or the heart also hold the heart rate down.</string>
+    <string name="walk6_minutes">Metres in each minute</string>
+    <string name="walk6_minute">Minute %1$d</string>
+    <string name="walk6_rests">Rests</string>
+    <string name="walk6_rests_none">None</string>
+    <!-- "1 min 35 s in all" -->
+    <string name="walk6_rests_long">%1$s in all</string>
+    <string name="walk6_all">All walks</string>
+    <string name="walk6_delete">Delete the walk</string>
+    <string name="walk6_delete_q">Delete this walk?</string>
+    <string name="walk6_how_what">It is how far you get in 6\u00A0minutes, walking as fast as you can without running. Doctors use this test with people who have a chronic lung disease, and studies have done it with healthy people. The rules are those of the European and American societies of lung medicine (Holland and others, 2014).</string>
+    <string name="walk6_how_compare">The comparison comes from 617\u00A0healthy Brazilians from 19\u00A0to\u00A079\u00A0years, in a corridor of 30\u00A0m (Britto and others, 2013), and goes by your weight on the day of the walk. In another study, of 36\u00A0people with chronic pain, the distance measured by phone outdoors was on average 13\u00A0m above that of the corridor (Simmich and others, 2024).</string>
+    <string name="walk6_how_second">People tend to get further when they take the test for the second time. So the rule is to walk twice, with 30\u00A0minutes of rest in between, and to keep the longer walk. The app joins those that begin less than 3\u00A0hours apart.</string>
+    <string name="walk6_how_chance">Chance changes the distance from one test to the next. In 53\u00A0healthy adults who measured themselves by phone, only a difference of more than 97\u00A0m went beyond it (Mazéas and others, 2023). In people with a chronic lung disease, 30\u00A0m already matter to doctors (Holland and others, 2014).</string>
+    <string name="walk6_how_measured">Every second the satellites tell your speed, and the sum is the distance. In a study, 9 in 10 of such readings were within 0.1\u00A0m/s of the true speed (Townshend and others, 2008). Buildings, trees and tight curves get in the way: walk the same open, flat path each time. No place is stored. On a measured course, what counts are the whole lengths and the part of the last one that fitted into the time.</string>
+    <string name="walk6_how_pulse">The heart rate comes from the band, every few seconds. “About” means that there was no reading right at that moment. For the drop, stand without walking for the minute after the end.</string>
+    <string name="walk6_how_limits">It isn\'t a medical exam. With chest pain, breathlessness that won\'t pass, dizziness or cold sweat, stop and call the emergency services.</string>
+
     <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
     <!-- The language that a voice has to read these in. -->
     <string name="home_walk_voice_language">en-US</string>
@@ -120,7 +185,6 @@
     <string name="home_walk_say_untapped">Done. No tap was counted, so the distance could not be measured.</string>
 
     <!-- The walk in Android's notifications, for whoever takes the phone out of the pocket. -->
-    <string name="home_walk_notice">6-minute walk</string>
     <string name="home_walk_notice_short">Walk</string>
     <string name="home_walk_notice_ready">Get ready</string>
     <string name="home_walk_notice_ready_text">Wait for the signal to start walking</string>
@@ -131,7 +195,6 @@
     <!-- Under the time that is left, beside other numbers: at most 10 letters. -->
     <string name="home_walk_notice_left">left</string>
     <string name="home_walk_notice_metres">metres</string>
-    <string name="home_walk_notice_metres_value">%1$,d\u00A0m</string>
     <string name="home_walk_notice_metres_none">—\u00A0m</string>
     <string name="home_walk_notice_done">You walked %1$,d\u00A0metres</string>
     <string name="home_walk_notice_done_short">%1$,d\u00A0metres</string>
