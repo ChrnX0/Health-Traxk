@@ -10,6 +10,7 @@ through the app's setup. The third installs another version over the one that is
 straight to one page instead, and keeps pictures of it.
 """
 import argparse
+import contextlib
 import datetime
 import json
 import os
@@ -28,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent
 sys.path.insert(0, str(TOOLS / "speed"))
-from emulator import APP, HOME, SCREEN, TABS, TEMPORARY, Emulator  # noqa: E402
+from emulator import APP, HOME, SCREEN, TABS, Emulator  # noqa: E402
 
 WALK = "com.healthtraxk.walk"
 # How the names of the app's own classes begin.
@@ -42,6 +43,14 @@ RECORDED = 595
 FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
 # What Hoje says once a damaged history was brought back.
 MENDED = "O seu histórico foi recuperado"
+# What it says while the phone has no room for what was changed, the pile that fills the phone, and where something always fits: in its memory.
+FULL, PILE, SHELF = "O celular está sem espaço", "/data/local/tmp/pile", "/mnt/walk"
+# What people choose is kept in files of three kinds. On a full phone one choice of each kind is made, by these ways, and lands in these files.
+CHOICES = {
+    "Treinos > Planejar > Planejar treino > Salvar": "files/training_plan.json",
+    "Controle > Clima e música > Mostrar °F na pulseira": "files/datastore/features.preferences_pb",
+    "Controle > Conexão > Economizar bateria ao sincronizar": "shared_prefs/activity_sync.xml",
+}
 # Where what was typed is a secret: Android would write it down.
 SECRETS = {"Conectar à pulseira", "Webhook HTTPS"}
 
@@ -78,9 +87,15 @@ def build(into):
     return into / "walk.apk"
 
 
+def close(phone):
+    """Closes the app and sees that it stays closed: a work that Android was about to run opens it again at once, and only that once."""
+    if phone.sh(f"for i in 1 2 3 4 5 6 7 8 9; do am force-stop {APP}; sleep 0.7; pidof {APP} || break; done").split()[8:]:
+        raise SystemExit("Android goes on opening the app that was closed")
+
+
 def stored(phone, folder):
     """The app's database as it is now, with the app closed."""
-    phone.sh(f"am force-stop {APP}")
+    close(phone)
     database = folder / "health.db"
     phone.adb("pull", f"{HOME}/databases/health.db", database)
     phone.adb("pull", f"{HOME}/databases/health.db-journal", f"{database}-journal")
@@ -127,7 +142,10 @@ def closings(phone, out):
     (out / "log.txt").write_text(phone.adb("logcat", "-b", "main,system,crash,events", "-d"), encoding="utf-8")
     crashes = re.split(r"(?m)^(?=.*FATAL EXCEPTION)", phone.adb("logcat", "-b", "crash", "-d"))[1:]
     found = [crash for crash in crashes if f"Process: {APP}" in crash]
-    return found + [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if "am_anr" in line and APP in line]
+    events = [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if APP in line]
+    # Where something else than Java's code ended the app there is no exception, only Android's line about it.
+    ended = [line for line in events if "am_crash" in line]
+    return found + (ended if len(ended) > len(found) else []) + [line for line in events if "am_anr" in line]
 
 
 def readable(crash, mapping):
@@ -171,6 +189,22 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
+def waited(phone, seconds, done):
+    """Looks at the page in front until it is as it has to be. Gives back whether it came to that, and after how many seconds."""
+    since = time.monotonic()
+    while True:
+        there = done(phone.sh(f"rm -f {SHELF}.xml; uiautomator dump {SHELF}.xml >/dev/null; cat {SHELF}.xml"))
+        took = time.monotonic() - since
+        if there or took > seconds:
+            return there, took
+        time.sleep(1)
+
+
+def pictured(phone, to):
+    phone.sh(f"screencap -p {SHELF}.png")
+    phone.adb("pull", f"{SHELF}.png", to)
+
+
 def damaged(phone, out, folder):
     """
     Writes other bytes over one page of the app's minutes, as a bad spot in the memory of a phone does, and opens the app. It has to be there again
@@ -188,29 +222,82 @@ def damaged(phone, out, folder):
     phone.sh(f"rm -f {HOME}/databases/health.db-journal")
     phone.adb("push", database, f"{HOME}/databases/health.db")
     phone.own()
-    since = time.monotonic()
     phone.sh(f"am start -W -n {SCREEN}")
-    said = ""
-    while MENDED not in said and time.monotonic() - since < 120:
-        time.sleep(1)
-        said = phone.sh(f"rm -f {TEMPORARY}.xml; uiautomator dump {TEMPORARY}.xml >/dev/null; cat {TEMPORARY}.xml")
-    took = time.monotonic() - since
-    phone.sh(f"screencap -p {TEMPORARY}.png")
-    phone.adb("pull", f"{TEMPORARY}.png", out / "damaged.png")
+    mended, took = waited(phone, 120, lambda said: MENDED in said)
+    pictured(phone, out / "damaged.png")
     with sqlite3.connect(stored(phone, folder)) as days:
         after = days.execute(count).fetchone()[0]
     print(f"a damaged page: {before} minutes before, {after} after, {took:.0f} s", flush=True)
     print(phone.sh(f"grep -hE 'history|CRASH|recovered' {HOME}/files/logs/app.log | tail -n 8"), flush=True)
-    return [*([] if MENDED in said else ["Hoje doesn't say that it was brought back"]), *([] if after >= before else [f"{before - after} minutes are gone"])]
+    return [*([] if mended else ["Hoje doesn't say that it was brought back"]), *([] if after >= before else [f"{before - after} minutes are gone"])]
+
+
+@contextlib.contextmanager
+def filled(phone):
+    """
+    The phone as full as pictures and films make it: only what Android keeps for itself is left. What the app or Android gives back meanwhile is
+    taken at once.
+    """
+    def left():
+        # By someone who has no right to what Android keeps.
+        return int(phone.sh("su shell df -k /data | tail -n 1").split()[3])
+
+    phone.sh(f"rm -rf {PILE}; su shell mkdir -p {PILE}/on")
+    said = phone.sh(f"su shell fallocate -l {(left() - 4096) * 1024} {PILE}/most")
+    more = f"while [ -d {PILE}/on ]; do head -c 1048576 /dev/zero; sleep 0.1; done >> {PILE}/more 2>/dev/null"
+    filling = subprocess.Popen([os.environ.get("ADB", "adb"), "-s", phone.serial, "shell", f"su shell sh -c {shlex.quote(more)}"])
+    try:
+        for _ in range(60):
+            if left() < 16:
+                break
+            time.sleep(0.5)
+        else:
+            raise SystemExit(f"the phone did not get full: {left()} KB are left. {said}")
+        yield
+    finally:
+        # First the one that fills, or it would begin again.
+        phone.sh(f"rm -rf {PILE}/on; sleep 1; rm -rf {PILE}")
+        filling.wait(60)
+
+
+def full(phone, out, seconds):
+    """
+    Changes something and goes through the app on a phone that has no room left. It has to open and to stay open, to say so on its first page,
+    and to write what was changed meanwhile as soon as there is room. Gives back what went wrong.
+    """
+    def kept():
+        return set(phone.sh(f"cd {HOME} && md5sum files/*.json files/datastore/* shared_prefs/*").splitlines())
+
+    with filled(phone):
+        print("opens on a full phone:", phone.open(), flush=True)
+        said = hand(phone, "Walk", None, tabs=",".join(TABS), seconds=seconds, choices=";".join(CHOICES))
+        phone.sh(f"am start -W --activity-clear-task -n {SCREEN}")
+        told, _ = waited(phone, 20, lambda page: FULL in page)
+        pictured(phone, out / "full.png")
+        before = kept()
+    phone.sh(f"input keyevent KEYCODE_HOME; sleep 1; am start -W -n {SCREEN}")
+    gone, took = waited(phone, 90, lambda page: TABS[0] in page and FULL not in page)
+    written = sorted({line.split()[-1] for line in kept() - before})
+    print(f"a full phone: {len(written)} files written within {took:.0f} s of having room again: {', '.join(written)}", flush=True)
+    return [wrong for wrong, right in {
+        "nobody came to the end of the walk": any(line.startswith("END") for line in said),
+        "Hoje doesn't say that there is no room": told,
+        "Hoje still says it with room again": gone,
+        **{f"what was changed by {way} wasn't written afterwards": file in written for way, file in CHOICES.items()},
+    }.items() if not right] + [line for line in said if line.startswith(("NOT PRESSED", "CLOSED"))]
 
 
 def hand(phone, does, out, **asked):
-    """Has the app that walks do one of the things it does (the classes of this folder). Gives back what it said, line by line."""
-    with tempfile.TemporaryDirectory() as folder:
-        # Each one has a key of its own, and Android doesn't put one over another.
-        phone.adb("uninstall", WALK)
-        print(phone.adb("install", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
-    asked = " ".join(f"-e {name} {shlex.quote(str(what))}" for name, what in {"app": APP, **asked}.items())
+    """
+    Has the app that walks do one of the things it does (the classes of this folder). Gives back what it said, line by line. Without
+    out the phone is full: it goes with the one that is installed already, and only says what it sees.
+    """
+    if out:
+        with tempfile.TemporaryDirectory() as folder:
+            # Each one has a key of its own, and Android doesn't put one over another.
+            phone.adb("uninstall", WALK)
+            print(phone.adb("install", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
+    asked = " ".join(f"-e {name} {shlex.quote(str(what))}" for name, what in {"app": APP, "keep": str(bool(out)).lower(), **asked}.items())
     said = []
     with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", phone.serial, "shell", f"am instrument -w {asked} {WALK}/.{does}"],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as doing:
@@ -220,7 +307,8 @@ def hand(phone, does, out, **asked):
                 continue
             said.append(heard.rstrip())
             print(said[-1], flush=True)
-    phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", out)
+    if out:
+        phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", out)
     return said
 
 
@@ -292,6 +380,7 @@ def walked(phone, given, look):
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
         wrong = strained(given.out) if given.band else []
         lost = [] if given.see else damaged(phone, given.out, folder)
+        stuck = [] if given.see else full(phone, given.out, given.seconds // 3)
         broke = [] if given.see else works(phone, given.out)
         database = stored(phone, folder)
         after = nights(database)
@@ -308,14 +397,16 @@ def walked(phone, given, look):
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     for one in lost:
         print("\nAFTER A DAMAGED PAGE IN THE HISTORY:", one, flush=True)
+    for one in stuck:
+        print("\nON A FULL PHONE:", one, flush=True)
     for one in wrong:
         print("\nTHE BAND:", one, flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
-    unseen = [line for line in said if line.startswith("NOT SEEN")]
-    return end and after >= before and not forgot and not elsewhere and not broke and not lost and not wrong and not stood and not unseen
+    unseen = [line for line in said if line.startswith(("NOT SEEN", "CLOSED"))]
+    return end and after >= before and not forgot and not elsewhere and not broke and not lost and not stuck and not wrong and not stood and not unseen
 
 
 def main():
