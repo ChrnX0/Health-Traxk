@@ -166,10 +166,8 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     /** One day's extras for a pager page, reloaded when the store changes. */
     fun extras(date: LocalDate): Flow<DayExtras> = extrasByDay.flow(date)
 
-    /** Begins to read [date] before a page asks for it. */
-    fun warm(date: LocalDate) {
-        viewModelScope.launch { extrasByDay.warm(date) }
-    }
+    /** Reads [date] for a page that is about to show it, unless it is known already. */
+    suspend fun know(date: LocalDate) = extrasByDay.know(date)
 
     /** Reads the days next to [date] ahead of time, so stepping to one shows it without a wait. */
     fun warmAround(date: LocalDate) {

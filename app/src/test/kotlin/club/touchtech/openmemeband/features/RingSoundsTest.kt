@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.features
 
+import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioManager
 import android.media.RingtoneManager
 import android.provider.Settings
 import club.touchtech.openmemeband.data.FakeBandLink
@@ -12,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
@@ -42,5 +45,41 @@ class RingSoundsTest {
         find.onBand(Incoming.FindPhone(start = true))
         find.stopRinging(tellBand = false)
         assertEquals(listOf(true), known)
+    }
+
+    private val audio get() = context.getSystemService(AudioManager::class.java)
+    private val alarm get() = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+
+    /** The app as Android starts it: nothing of the one before is in its memory. */
+    private fun started() = FindAndSilent(context, FakeBandLink(), CoroutineScope(Dispatchers.Unconfined)) { FeatureState() }.apply { start() }
+
+    /** Raised to its loudest so that the phone is found, the alarm would wake its owner like that from then on. */
+    @Test
+    fun `an app closed while the phone rang puts the alarm back to how loud it was`() {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+        started().onBand(Incoming.FindPhone(start = true))
+        assertEquals(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), alarm)
+        val find = started()
+        assertEquals(2, alarm)
+        assertEquals("a notice whose button does nothing", 0, shadowOf(context.getSystemService(NotificationManager::class.java)).size())
+
+        // It was only for that time: an alarm at its loudest because someone wants it so stays there.
+        val loudest = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, loudest, 0)
+        started()
+        assertEquals(loudest, alarm)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 4, 0)
+        find.onBand(Incoming.FindPhone(start = true))
+        find.onBand(Incoming.FindPhone(start = false))
+        assertEquals(4, alarm)
+    }
+
+    @Test
+    fun `an alarm that someone turned down since then stays as it is`() {
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 2, 0)
+        started().onBand(Incoming.FindPhone(start = true))
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 5, 0)
+        started()
+        assertEquals(5, alarm)
     }
 }

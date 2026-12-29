@@ -10,10 +10,7 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.today.TodayViewModel
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,19 +22,9 @@ class OpensOnTheDayTest : LitDays() {
 
     private val frames = mutableListOf<Frame>()
 
-    /** Free once the other one, who has the database for itself, is told to go. */
-    private val goes = CountDownLatch(1)
-    private var other: Thread? = null
-
     /** In the morning Today tells of the night. */
     @Before
     fun inTheAfternoon() = atHour(15)
-
-    @After
-    fun freeTheDatabase() {
-        goes.countDown()
-        other?.join()
-    }
 
     @Test
     fun `the app opens with the day on the page, read while its window was being put up`() {
@@ -69,7 +56,7 @@ class OpensOnTheDayTest : LitDays() {
             watch()
             activity.window.decorView.postDelayed({
                 assertSees(READING)
-                goes.countDown()
+                freeDatabase()
                 untilRead()
             }, 120)
         })
@@ -83,7 +70,7 @@ class OpensOnTheDayTest : LitDays() {
         open(meanwhile = ::watch)
         assertTrue("the first frame: ${frames.first().texts}", frames.first().texts.any { READING in it })
         assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at in FirstFrame.LONGEST_MS..FirstFrame.LONGEST_MS + 100)
-        goes.countDown()
+        freeDatabase()
         assertTrue("the day never came: ${texts()}", await { !sees(READING) })
     }
 
@@ -121,7 +108,7 @@ class OpensOnTheDayTest : LitDays() {
         openAgainFrom(RouteRequest.intent(app))
         val says = inFront().map(::words)
         assertTrue("$says", "Recuperação" in says && says.none { NO_NIGHT in it })
-        goes.countDown()
+        freeDatabase()
         assertTrue("${texts()}", await { sees(NO_NIGHT) })
     }
 
@@ -169,19 +156,6 @@ class OpensOnTheDayTest : LitDays() {
             }
             true
         }
-    }
-
-    /** Someone else has the database for so long that nothing can be read, as after an update that changes it. */
-    private fun busyDatabase() {
-        val database = app.features.health.store.writableDatabase
-        val has = CountDownLatch(1)
-        other = thread {
-            database.beginTransaction()
-            has.countDown()
-            goes.await()
-            database.endTransaction()
-        }
-        has.await()
     }
 
     private companion object {

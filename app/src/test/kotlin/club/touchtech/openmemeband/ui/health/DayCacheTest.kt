@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.health
 
 import java.time.LocalDate
+import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -91,6 +92,26 @@ class DayCacheTest {
         mayEnd.release(10)
         sees("the newest") { shown.lastOrNull() == 1L }
         assertEquals(listOf(day to 0L, day to 1L), read)
+    }
+
+    /** It was read with what was still to come of it, and the clock doesn't make it old for a minute. */
+    @Test
+    fun `a day that has ended meanwhile is read again`() {
+        val home = TimeZone.getDefault()
+        fun at(zone: String) = TimeZone.setDefault(TimeZone.getTimeZone(zone))
+        mayEnd.release(10)
+        try {
+            // The same time in both, a day apart.
+            at("Etc/GMT+11")
+            val today = LocalDate.now()
+            page(today)
+            sees("today") { read.size == 1 }
+            at("Etc/GMT-13")
+            page(today)
+            sees("the day that ended") { read.size == 2 }
+        } finally {
+            TimeZone.setDefault(home)
+        }
     }
 
     private fun begins() = assertTrue("no reading began", began.tryAcquire(10, TimeUnit.SECONDS))

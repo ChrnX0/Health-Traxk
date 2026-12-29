@@ -273,11 +273,9 @@ fun MetricDetailScreen(
                 val start = period.startAt(page, today, firstDay)
                 // Its numbers as a list. Only that it is open is written down: they are read again.
                 var table by rememberSaveable { mutableStateOf(false) }
-                val stress by remember(metric, period, start) { if (metric == Metric.STRESS) periods.stress(period, start) else flowOf(emptyMap()) }
-                    .collectAsStateWithLifecycle(emptyMap())
+                val stress by stateOf(period to start, { emptyMap() }) { if (metric == Metric.STRESS) periods.stress(period, start) else flowOf(emptyMap()) }
                 if (period == Period.DAY) {
-                    val pulse by remember(metric, start) { if (metric == Metric.HEART_RATE) periods.pulse(period, start) else flowOf(emptyMap()) }
-                        .collectAsStateWithLifecycle(emptyMap())
+                    val pulse by stateOf(start, { emptyMap() }) { if (metric == Metric.HEART_RATE) periods.pulse(period, start) else flowOf(emptyMap()) }
                     val d = dayDataOf(health, start)
                     val ex = dayExtrasOf(vm, start)
                     val readings = when (metric) {
@@ -309,11 +307,8 @@ fun MetricDetailScreen(
                     }
                     if (table && d != null) DataTableSheet(title, hourRows(metric, d, readings)) { table = false }
                 } else {
-                    val flow = remember(period, start) { periods.data(period, start) }
-                    val initial = remember(period, start) { periods.cached(period, start) }
-                    val pd by flow.collectAsStateWithLifecycle(initial)
-                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
-                        .collectAsStateWithLifecycle(null)
+                    val pd by stateOf(period to start, { periods.cached(period, start) }) { periods.data(period, start) }
+                    val vitals by stateOf(period to start, { null }) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
                     PageCards {
                         val p = pd ?: return@PageCards
                         val x = PeriodContext(p, today, day, live, counted, vm, openDay, vitals, stress)
@@ -1412,7 +1407,7 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
         val settings by x.vm.settings.collectAsStateWithLifecycle()
-        val weight by remember(x.vm, x.day) { x.vm.weightOn(x.day) }.collectAsStateWithLifecycle(null)
+        val weight by stateOf(x.day, { null }) { x.vm.weightOn(x.day) }
         settings.profile?.let { profile -> weight?.let { profile.copy(weightKg = it) } }?.let { body ->
             val now = rememberMillis(60_000L)
             val gone = if (x.isToday) ((now / 1000 - x.dayStart) / 86_400.0).coerceIn(0.0, 1.0) else 1.0

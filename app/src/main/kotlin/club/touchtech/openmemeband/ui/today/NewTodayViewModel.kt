@@ -124,15 +124,15 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     fun cached(date: LocalDate): TodayPage? = pages.cached(date)
 
-    /** Begins to read [date] before a page asks for it. */
-    fun warm(date: LocalDate) {
-        viewModelScope.launch { pages.warm(date) }
-    }
+    /** Reads [date] for a page that is about to show it, unless it is known already. */
+    suspend fun know(date: LocalDate) = pages.know(date)
 
     /** Read apart from [page]: it goes through a month of heart rates, and the page shouldn't wait for that. */
     fun effort(date: LocalDate): Flow<EffortDay> = efforts.flow(date)
 
     fun cachedEffort(date: LocalDate): EffortDay? = efforts.cached(date)
+
+    suspend fun knowEffort(date: LocalDate) = efforts.know(date)
 
     /** What today's effort is held against; it only changes with the store, while today is read again every minute. */
     private class EffortPast(val date: LocalDate, val version: Long, val limits: List<Int>?, val days: List<DayEffort?>, val level: Readiness.Level?)
