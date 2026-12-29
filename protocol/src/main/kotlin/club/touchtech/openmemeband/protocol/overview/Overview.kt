@@ -27,7 +27,15 @@ public data class Known(
 public data class Newest(val at: Long, val day: Long, val value: Double, val app: String? = null)
 
 /** How the days of the last four weeks lie above (or, negative, below) those of the four before: [by], with its margin. */
-public data class Change(val kind: NumberKind, val source: String?, val answer: Habits.Answer, val by: Estimate, val noticeable: Double) {
+public data class Change(
+    val kind: NumberKind,
+    val source: String?,
+    val answer: Habits.Answer,
+    val by: Estimate,
+    val noticeable: Double,
+    /** Whether it is the difference between nights as long, and not the one between the averages: shorter nights have less of every stage. */
+    val forLength: Boolean = false,
+) {
     /** How large it is beside the smallest one worth a word. */
     val weight: Double get() = abs(by.value) / noticeable
 
@@ -37,7 +45,7 @@ public data class Change(val kind: NumberKind, val source: String?, val answer: 
     public companion object {
         /** As the account of the nights has it, which the page of the sleep shows. */
         public fun of(difference: Habits.Difference): Change =
-            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.measure.noticeable)
+            Change(HealthNumbers.of(difference.measure), null, difference.answer, difference.by, difference.measure.noticeable, difference.measure.byLength)
 
         /** As the page of the scale has it: within what water alone can change, or an error of the scale, nobody can tell. */
         public fun ofWeight(change: ScaleTrend.Change, source: String?): Change = ofScale(HealthNumbers.WEIGHT, source, change, ScaleTrend.weightMargin(change), ScaleTrend.weightChanged(change))
@@ -212,7 +220,7 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
         /** Nothing was measured in four weeks. */
         NOTHING,
 
-        /** Something was, but too little to say anything of it. */
+        /** Something was, but of most of it too little to say anything. */
         LEARNING,
 
         /** Nothing needs attention. */
@@ -226,13 +234,19 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
     val headline: Headline get() = when {
         known.isEmpty() -> Headline.NOTHING
         known.any { it.state == AreaView.State.ATTENTION } -> Headline.ATTENTION
-        known.all { it.state == AreaView.State.LEARNING } -> Headline.LEARNING
+        2 * known.count { it.state == AreaView.State.LEARNING } > known.size -> Headline.LEARNING
         else -> Headline.CALM
     }
 
-    /** Every number that could be held against the four weeks before, those that changed first and the furthest of them before all others. */
-    val changes: List<Change> get() = areas.flatMap { it.numbers }.mapNotNull { it.change }
-        .sortedWith(compareByDescending<Change> { it.told }.thenByDescending { it.weight })
+    /**
+     * Every number that could be held against the four weeks before. Those that changed come first, area by area: that of the furthest change before the others
+     * and, in it, the number that speaks for it before those that say nearly the same. The others stay as the areas have them.
+     */
+    val changes: List<Change> get() {
+        val compared = areas.map { area -> area.numbers.mapNotNull { it.change } }
+        val told = compared.map { of -> of.filter { it.told } }.filter { it.isNotEmpty() }
+        return told.sortedByDescending { of -> of.maxOf { it.weight } }.flatten() + compared.flatten().filterNot { it.told }
+    }
 
     /** Every number held against something published. */
     val standings: List<Standing> get() = areas.flatMap { it.reasons }.mapNotNull { (it as? Reason.Limit)?.standing }
@@ -324,7 +338,8 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
         }
 
         private fun area(today: Long, area: HealthArea, numbers: List<NumberView>, limits: List<Standing>, urgent: List<Urgent>, old: List<Known>): AreaView {
-            val changed = numbers.mapNotNull { it.change }.filter { it.told }.sortedByDescending { it.weight }
+            // As the numbers are, the one that speaks for the area first: a distance goes as the steps go, and which of them went further is only chance.
+            val changed = numbers.mapNotNull { it.change }.filter { it.told }
             fun of(vararg places: Place) = limits.filter { !it.asks && it.place in places }.map(Reason::Limit)
             val reasons = urgent.map(Reason::Now) + limits.filter { it.asks }.map(Reason::Limit) + changed.map(Reason::Changed) +
                 of(Place.MET) + of(Place.CLOSE) + of(Place.MISSED) + of(Place.UNKNOWN)

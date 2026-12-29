@@ -57,6 +57,9 @@ public object Habits {
         constructor(metric: NightMetric, carry: Double) : this(Scale(metric.step, metric.noticeable, carry, metric))
 
         public val noticeable: Double get() = scale.noticeable
+
+        /** Whether only nights as long are held against each other: there is more of it in a long one. */
+        public val byLength: Boolean get() = scale.byLength
     }
 
     /** A night by the [day] it ended on, as days since 1970. */
