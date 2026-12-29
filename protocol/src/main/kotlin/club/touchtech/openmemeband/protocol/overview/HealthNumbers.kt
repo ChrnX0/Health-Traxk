@@ -129,6 +129,7 @@ public object HealthNumbers {
         NumberKind("breathing", HealthArea.BREATHING, 0.5, 0.25),
         NumberKind("cpap_use", HealthArea.BREATHING, 30.0),
         NumberKind("cpap_events", HealthArea.BREATHING, 1.0),
+        count("spo2_alerts", HealthArea.BREATHING),
 
         day("steps", HealthArea.MOVEMENT, 1_000.0, 0.15),
         day("active", HealthArea.MOVEMENT, 10.0, 0.1),
@@ -148,7 +149,8 @@ public object HealthNumbers {
         day("cadence", HealthArea.FITNESS, 3.0),
         day("pedaling", HealthArea.FITNESS, 3.0),
         day("power", HealthArea.FITNESS, 10.0),
-        day("planned", HealthArea.FITNESS, 10.0),
+        // What somebody means to do says nothing of how they are.
+        count("planned", HealthArea.FITNESS),
 
         WEIGHT,
         BODY_FAT,
@@ -160,6 +162,7 @@ public object HealthNumbers {
 
         NumberKind("readiness", HealthArea.RECOVERY, 3.0),
         day("stress", HealthArea.RECOVERY, 3.0, 0.35),
+        count("stress_alerts", HealthArea.RECOVERY),
 
         day("glucose", HealthArea.METABOLISM, 5.0),
         NumberKind("body_temp", HealthArea.METABOLISM, 0.2),
@@ -179,6 +182,9 @@ public object HealthNumbers {
 
     private val byKey = ALL.associateBy { it.key }
     private val places = ALL.withIndex().associate { (i, kind) -> kind.key to i }
+
+    /** The one of [ALL] that goes by [key]. */
+    public operator fun get(key: String): NumberKind = byKey.getValue(key)
 
     /** The number that goes by [key]. One that nobody told this object of belongs to [area], after all others: a new kind of Health Connect has its place on the page from the first day. */
     public fun of(key: String, area: HealthArea): NumberKind = byKey[key] ?: day(key, area, null)

@@ -45,18 +45,43 @@ class OverviewTest {
     fun `without a number every area is there, and all are missing`() {
         val nothing = of()
         assertEquals(HealthArea.entries, nothing.areas.map { it.area })
-        assertTrue(nothing.areas.all { it.state == State.MISSING && it.lead == null && it.newest == null })
+        assertTrue(nothing.areas.all { it.state == State.MISSING && it.lead == null && it.old.isEmpty() })
         assertEquals(Headline.NOTHING, nothing.headline)
         assertTrue(nothing.known.isEmpty() && nothing.changes.isEmpty() && nothing.standings.isEmpty())
     }
 
     @Test
     fun `a number older than four weeks says nothing of now, but the page knows of when it was`() {
-        val old = of(known("glucose", 40..50) { 90 }, Known(kind("weight"), null, emptyList(), Newest(0, today - 400, 80.0)))
-        assertEquals(State.MISSING to today - 40, old.area(HealthArea.METABOLISM).let { it.state to it.newest })
-        assertEquals(State.MISSING to today - 400, old.area(HealthArea.BODY).let { it.state to it.newest })
+        val old = of(known("glucose", 40..50) { 90 + it }, Known(kind("weight"), null, emptyList(), Newest(0, today - 400, 80.0)))
+        fun Overview.last(area: HealthArea) = area(area).let { of -> of.state to of.old.map { Triple(it.kind.key, it.newest?.day, it.newest?.value) } }
+        assertEquals(State.MISSING to listOf(Triple("glucose", today - 40, 130.0)), old.last(HealthArea.METABOLISM))
+        assertEquals(State.MISSING to listOf(Triple("weight", today - 400, 80.0)), old.last(HealthArea.BODY))
         assertEquals(Headline.NOTHING, old.headline)
-        assertTrue(of(known("glucose", 27..50) { 90 }).area(HealthArea.METABOLISM).numbers.single().known == 1)
+        val recent = of(known("glucose", 27..50) { 90 }).area(HealthArea.METABOLISM)
+        assertEquals(1 to 0, recent.numbers.single().known to recent.old.size)
+    }
+
+    @Test
+    fun `of what nobody told lately the last one counts, whoever told it, beside what there is`() {
+        fun old(key: String, back: Int, source: String?) = Known(kind(key), source, emptyList(), Newest((today - back) * 86_400, today - back, back.toDouble()))
+        val body = of(
+            old("bone_mass", 90, watch), old("body_fat", 60, watch), old("body_fat", 50, null), old("body_fat", 70, "com.ring"), Known(kind("bmr"), null, emptyList(), null),
+            known("weight", 3..3) { 80 }, old("weight", 45, watch),
+        ).area(HealthArea.BODY)
+        assertEquals(listOf("weight"), body.numbers.map { it.kind.key })
+        assertEquals(listOf(Triple("body_fat", null, 50.0), Triple("bone_mass", watch, 90.0)), body.old.map { Triple(it.kind.key, it.source, it.newest?.value) }, "in the order of the page")
+        assertTrue(of(known("symptoms", 40..41) { 1 }).area(HealthArea.MIND).old.isEmpty(), "none lately is nothing that lacks")
+    }
+
+    @Test
+    fun `what began today is a beginning, and nothing that is missing`() {
+        val begun = of(known("steps", 0..0) { 3_000 })
+        val movement = begun.area(HealthArea.MOVEMENT)
+        assertEquals(State.LEARNING to emptyList(), movement.state to movement.numbers, "the day isn't over, so it has no steps to tell of yet")
+        assertEquals(listOf("steps" to 3_000.0), movement.old.map { it.kind.key to it.newest?.value })
+        assertEquals(Headline.LEARNING to 1, begun.headline to begun.known.size)
+        fun last(back: Int) = of(Known(kind("weight"), null, emptyList(), Newest(0, today - back, 80.0))).area(HealthArea.BODY).state
+        assertEquals(State.LEARNING to State.MISSING, last(27) to last(28))
     }
 
     @Test
@@ -202,6 +227,24 @@ class OverviewTest {
         val worse = Overview.of(today, listOf(known("systolic") { 150 }), standings = listOf(high), urgent = listOf(pressure)).area(HealthArea.PRESSURE)
         assertEquals(listOf(Reason.Now(pressure), Reason.Limit(high)), worse.reasons)
         assertEquals(State.MISSING, now.area(HealthArea.BODY).state)
+    }
+
+    @Test
+    fun `where the page of a number has its own average, that one is told`() {
+        val number = of(known("cpap_events") { if (it % 2 == 0) 2 else 4 }.copy(told = 2.6)).area(HealthArea.BREATHING).numbers.single()
+        assertEquals(2.6 to 3.0, number.value to number.average?.value)
+        assertEquals(80.0, of(known("weight") { 80 }.copy(told = 70.0)).area(HealthArea.BODY).lead?.value, "it is no average")
+    }
+
+    @Test
+    fun `the pressure held against the limit is of whoever's numbers are shown`() {
+        fun standing(source: String?) = Standing.Pressure(HomePressure.period(emptyList(), LocalDate.ofEpochDay(today)), source, Place.MISSED)
+        val both = listOf(known("systolic", 0..20, "com.wife") { 118 }, known("systolic", 0..25, "com.mine") { 141 })
+        fun pressure(known: List<Known>, vararg standings: Standing) = Overview.of(today, known, standings = standings.toList()).area(HealthArea.PRESSURE)
+        assertEquals(listOf(Reason.Limit(standing("com.mine"))), pressure(both, standing("com.wife"), standing("com.mine")).reasons)
+        assertEquals("com.mine", pressure(both).lead?.source)
+        assertEquals(State.STEADY, pressure(both, standing("com.wife")).state)
+        assertEquals(State.ATTENTION, pressure(emptyList(), standing("com.wife")).state, "with none that counts there is no other")
     }
 
     @Test

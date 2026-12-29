@@ -19,10 +19,12 @@ public data class Known(
     val days: List<Reading>,
     /** The last one there is, however old. */
     val newest: Newest?,
+    /** What its own page tells of these weeks where that isn't the plain average of the days: the events of a CPAP weigh by the hours of each night. */
+    val told: Double? = null,
 )
 
-/** A number and when it was measured, Unix seconds. */
-public data class Newest(val at: Long, val day: Long, val value: Double)
+/** A number and when it was measured, Unix seconds. [app] is who told it, where several may stand behind the same [Known]: a weight is typed (null), of a scale or of an app. */
+public data class Newest(val at: Long, val day: Long, val value: Double, val app: String? = null)
 
 /** How the days of the last four weeks lie above (or, negative, below) those of the four before: [by], with its margin. */
 public data class Change(val kind: NumberKind, val source: String?, val answer: Habits.Answer, val by: Estimate, val noticeable: Double) {
@@ -113,6 +115,8 @@ public data class NumberView(
     val source: String?,
     /** What its days of the four weeks are on average. Null without any. */
     val average: Estimate?,
+    /** As [Known.told]. */
+    val told: Double?,
     /** The days of the last eight weeks, oldest first. */
     val days: List<Reading>,
     val newest: Newest?,
@@ -126,7 +130,7 @@ public data class NumberView(
 ) {
     /** What is told of it: the average or, of what nobody measures every day, the last one. */
     val value: Double? get() = when (kind.told) {
-        NumberKind.Told.AVERAGE -> average?.value
+        NumberKind.Told.AVERAGE -> told ?: average?.value
         NumberKind.Told.LATEST -> newest?.value
         NumberKind.Told.DAYS -> known.toDouble()
     }
@@ -140,8 +144,11 @@ public data class AreaView(
     val numbers: List<NumberView>,
     /** What there is to say of it, the first thing first. */
     val reasons: List<Reason>,
-    /** The day of the last number there is of it, however old, as days since 1970. */
-    val newest: Long?,
+    /**
+     * Those that are known and have no day in the four weeks that counts, each by whoever told the last one: from before them or, where somebody has only
+     * begun, of a day that isn't over yet.
+     */
+    val old: List<Known>,
 ) {
     public enum class State {
         /** Something of it is surely short of what is recommended to everybody, or needs a look right now. */
@@ -159,7 +166,7 @@ public data class AreaView(
         /** Too few days for anything. */
         LEARNING,
 
-        /** Nothing in the four weeks. */
+        /** Nothing since the four weeks began. */
         MISSING,
     }
 
@@ -199,7 +206,7 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
         ATTENTION,
     }
 
-    /** The areas with a number in the four weeks. */
+    /** The areas with something measured since the four weeks began. */
     val known: List<AreaView> get() = areas.filter { it.state != AreaView.State.MISSING }
 
     val headline: Headline get() = when {
@@ -246,25 +253,33 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
                 val views = of.map { view(it, today, changes[it.kind.key to it.source]) }.filter { it.known > 0 }
                 views.firstOrNull()?.copy(others = views.drop(1).map { it.copy(change = null) })
             }
+            val shown = numbers.mapTo(HashSet()) { it.kind.key }
+            // Where only the days are counted that had one, such as a symptom, none is good news and nothing that lacks.
+            val old = byKind.filter { of -> of.first().kind.let { it.key !in shown && it.told != NumberKind.Told.DAYS } }
+                .mapNotNull { of -> of.filter { it.newest != null }.maxByOrNull { it.newest!!.at } }
             val average = numbers.associate { it.kind.key to it.average }
+            // The one of whoever's numbers are gone by, for another app may have those of somebody else.
+            val pressure = numbers.firstOrNull { it.kind == HealthNumbers.SYSTOLIC }
             val limits = listOfNotNull(
                 average[HealthNumbers.SLEEP.key]?.let(HealthLimits::sleep),
                 average[HealthNumbers.RESTING_HR.key]?.let(HealthLimits::restingHr),
                 average[HealthNumbers.SPO2.key]?.let(HealthLimits::oxygen),
-            ) + standings
+            ) + standings.filter { it !is Standing.Pressure || pressure == null || it.source == pressure.source }
             return Overview(
                 today,
                 HealthArea.entries.map { area ->
                     area(
-                        area, numbers.filter { it.kind.area == area }.sortedBy { HealthNumbers.place(it.kind) },
+                        today, area, numbers.filter { it.kind.area == area }.sortedBy { HealthNumbers.place(it.kind) },
                         limits.filter { it.area == area }, urgent.filter { it.area == area },
-                        known.filter { it.kind.area == area }.mapNotNull { it.newest?.day }.maxOrNull(),
+                        old.filter { it.kind.area == area }.sortedBy { HealthNumbers.place(it.kind) },
                     )
                 },
             )
         }
 
-        /** Whose number of a kind to go by: this app's own with enough days, else the one with the most, and of two alike the own one or the newest. */
+        /** Whose number to go by, of several that [know] the same one: this app's own with enough days, else the one with the most, and of two alike the own one or the newest. */
+        public fun lead(know: List<Known>, today: Long): Known? = know.minWithOrNull(order(today))
+
         private fun order(today: Long): Comparator<Known> {
             fun days(known: Known) = FourWeeks.of(known.kind, today).let { weeks -> known.days.count { it.day in weeks } }
             return compareByDescending<Known> { it.source == null && days(it) >= OWN_DAYS }
@@ -275,7 +290,7 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
             val weeks = FourWeeks.of(known.kind, today)
             val days = known.days.filter { it.day in weeks.last - FourWeeks.BOTH + 1..weeks.last }.sortedBy { it.day }
             return NumberView(
-                known.kind, known.source, FourWeeks.average(known.kind, days, today), days, known.newest,
+                known.kind, known.source, FourWeeks.average(known.kind, days, today), known.told, days, known.newest,
                 known = days.count { it.day in weeks }, wanted = weeks.count(), FourWeeks.weeks(known.kind, days, today), change,
             )
         }
@@ -294,20 +309,21 @@ public data class Overview(val today: Long, val areas: List<AreaView>) {
             }.toMap()
         }
 
-        private fun area(area: HealthArea, numbers: List<NumberView>, limits: List<Standing>, urgent: List<Urgent>, newest: Long?): AreaView {
+        private fun area(today: Long, area: HealthArea, numbers: List<NumberView>, limits: List<Standing>, urgent: List<Urgent>, old: List<Known>): AreaView {
             val changed = numbers.mapNotNull { it.change }.filter { it.told }.sortedByDescending { it.weight }
             fun of(vararg places: Place) = limits.filter { !it.asks && it.place in places }.map(Reason::Limit)
             val reasons = urgent.map(Reason::Now) + limits.filter { it.asks }.map(Reason::Limit) + changed.map(Reason::Changed) +
                 of(Place.MET) + of(Place.CLOSE) + of(Place.MISSED) + of(Place.UNKNOWN)
+            val begun = old.any { it.newest!!.day > today - FourWeeks.DAYS }
             val state = when {
                 urgent.isNotEmpty() || limits.any { it.asks } -> AreaView.State.ATTENTION
                 changed.isNotEmpty() -> AreaView.State.CHANGED
                 limits.any { it.place == Place.MET && it.decides } -> AreaView.State.RECOMMENDED
-                numbers.isEmpty() && limits.isEmpty() -> AreaView.State.MISSING
+                numbers.isEmpty() && limits.isEmpty() && !begun -> AreaView.State.MISSING
                 limits.any { it.place == Place.CLOSE } || numbers.any(::enough) -> AreaView.State.STEADY
                 else -> AreaView.State.LEARNING
             }
-            return AreaView(area, state, numbers, reasons, newest)
+            return AreaView(area, state, numbers, reasons, old)
         }
 
         /** Whether what is known of [number] is enough to say that nothing stands out of it. */

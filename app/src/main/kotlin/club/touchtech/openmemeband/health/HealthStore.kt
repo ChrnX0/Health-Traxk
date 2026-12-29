@@ -39,7 +39,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     private val worked = object : LinkedHashMap<Any, Lazy<Any>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 8
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 12
     }
     private var workedAt = 0L
 
