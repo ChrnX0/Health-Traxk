@@ -29,7 +29,7 @@ public class WalkRun(lengthM: Double? = null) {
         /** How far off the phone's place may be, by its own word. Null while it has none. */
         public val accuracyM: Double? = null,
         public val mayBegin: Boolean = false,
-        /** So far, never fewer than were told before. Null while nothing is known, which on a measured course is until its first end. */
+        /** So far, and never fewer than were told before, unless a tap was taken back. Null while nothing is known, which on a measured course is until its first end. */
         public val metres: Double? = null,
         public val lengths: Int? = null,
         public val resting: Boolean = false,
@@ -89,6 +89,8 @@ public class WalkRun(lengthM: Double? = null) {
 
     public fun takeBack() {
         course?.takeBack()
+        // Its metres were never walked.
+        shown = 0.0
     }
 
     /** An end was left out by whoever tapped them, see [CourseWalk.putIn]. */
@@ -155,17 +157,17 @@ public class WalkRun(lengthM: Double? = null) {
 
     private fun restingSince(start: Long): Long? = latest.lastOrNull()?.takeIf { lengthM == null }?.let { meter.restingSince(start, it.ms) }
 
-    private companion object {
+    public companion object {
         /** Time to put the phone away and stand at the start. */
-        const val COUNTDOWN_MS = 10_000L
+        public const val COUNTDOWN_MS: Long = 10_000
 
         /** A minute, and what may pass until the band says its next word. */
-        const val RECOVERY_MS = 66_000L
+        public const val RECOVERY_MS: Long = 66_000
 
         /** The phone knows its place when for five seconds it was never more than fifteen metres off, as in the walks that proved the satellites' measure. */
-        const val KNOWN_MS = 5_000L
-        const val KNOWN = 4
-        const val SURE_M = 15f
-        const val STILL_SURE_M = 25f
+        public const val SURE_M: Float = 15f
+        private const val STILL_SURE_M = 25f
+        private const val KNOWN_MS = 5_000L
+        private const val KNOWN = 4
     }
 }

@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.hometest
 
-import android.content.pm.ActivityInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -8,11 +7,9 @@ import android.hardware.SensorManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.view.accessibility.AccessibilityManager
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,9 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,15 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToDown
@@ -58,8 +46,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -365,12 +351,7 @@ private fun BalanceCover(eyes: Eyes, leg: Leg, tapped: Boolean, onBack: () -> Un
         body?.open()
         onDispose { body?.close() }
     }
-    val activity = LocalActivity.current
-    DisposableEffect(activity) {
-        // Leaning over would turn the screen, and with it the touch would be gone.
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    }
+    ScreenDoesNotTurn()
     LifecycleStartEffect(stand) { onStopOrDispose { stand.lost() } }
     val running = stand.since != null
     LaunchedEffect(running) {
@@ -402,28 +383,23 @@ private fun BalanceCover(eyes: Eyes, leg: Leg, tapped: Boolean, onBack: () -> Un
             }
             .safeDrawingPadding(),
     ) {
-        val ring = minOf(240.dp, maxWidth * 0.7f, maxHeight * 0.45f).coerceAtLeast(120.dp)
+        val ring = ringIn(maxWidth, maxHeight)
         Column(Modifier.fillMaxSize()) {
             // Far from the thumb. While somebody stands it keeps its place, and does nothing.
             PillButton(
                 stringResource(R.string.cancel), onBack, Modifier.padding(8.dp).then(if (running) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier),
                 PillStyle.TEXT, enabled = !running,
             )
-            val scroll = rememberScrollState()
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 32.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            CoverMiddle {
                 Text(
                     stringResource(R.string.today_sub, stringResource(eyes.label()), stringResource(leg.label()).insideText()),
                     style = Omb.text.rowTitle, color = c.textSecondary, textAlign = TextAlign.Center,
                 )
-                Box(Modifier.size(ring).filling(c.surfaceContainer, hue) { stand.goneMs / (OneLegStand.LONGEST_S * 1000f) }, contentAlignment = Alignment.Center) {
+                TimeRing(ring, hue, { stand.goneMs / (OneLegStand.LONGEST_S * 1000f) }) {
                     if (running) Text("$seconds", Modifier.forTheEye(), style = Omb.text.figureHero, color = c.text)
                     else Icon(painterResource(R.drawable.ic_one_leg), null, Modifier.size(72.dp), tint = hue)
                 }
-                Text(
+                CoverHeadline(
                     stringResource(
                         when {
                             tapped && running -> R.string.balance_cover_tap_again
@@ -432,23 +408,12 @@ private fun BalanceCover(eyes: Eyes, leg: Leg, tapped: Boolean, onBack: () -> Un
                             else -> R.string.balance_cover_touch
                         },
                     ),
-                    // Lines of about the same length, with a hyphen in none of them.
-                    Modifier.saidWhenChanged(), style = Omb.text.sheetTitle.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.None), color = c.text, textAlign = TextAlign.Center,
+                    Modifier.saidWhenChanged(),
                 )
-                stand.why?.let { Text(stringResource(it), Modifier.saidWhenChanged(), style = Omb.text.body, color = c.text, textAlign = TextAlign.Center) }
+                stand.why?.let { CoverNote(stringResource(it), Modifier.saidWhenChanged()) }
             }
         }
     }
-}
-
-/** A ring that fills with [hue] by the [share] of it that is over, as a clock goes. */
-private fun Modifier.filling(track: Color, hue: Color, share: () -> Float) = drawBehind {
-    val wide = 12.dp.toPx()
-    val from = Offset(wide / 2, wide / 2)
-    val round = Size(size.width - wide, size.height - wide)
-    drawArc(track, 0f, 360f, useCenter = false, from, round, style = Stroke(wide))
-    val over = share().coerceIn(0f, 1f)
-    if (over > 0) drawArc(hue, -90f, 360f * over, useCenter = false, from, round, style = Stroke(wide, cap = StrokeCap.Round))
 }
 
 /**

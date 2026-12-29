@@ -13,17 +13,17 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * All of the screen for one thing, which stays on meanwhile: without the bars of Android, and as bright as [brightness] says where it says anything. Back goes
- * to [onBack]. What stands in it keeps clear of the camera by `safeDrawingPadding()`.
+ * All of the screen for one thing, which [stays on][staysOn] meanwhile: without the bars of Android, and as bright as [brightness] says where it says anything.
+ * Back goes to [onBack]. What stands in it keeps clear of the camera by `safeDrawingPadding()`.
  */
 @Composable
-internal fun WholeScreen(onBack: () -> Unit, brightness: Float? = null, content: @Composable () -> Unit) = OwnWindow(onBack) {
+internal fun WholeScreen(onBack: () -> Unit, brightness: Float? = null, staysOn: Boolean = true, content: @Composable () -> Unit) = OwnWindow(onBack) {
     Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             window?.let { w ->
                 if (brightness != null) w.attributes = w.attributes.apply { screenBrightness = brightness }
-                w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                if (staysOn) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 WindowCompat.getInsetsController(w, w.decorView).run {
                     // By default an old Android would take the first touch for itself, to bring its bars back.
                     systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

@@ -166,6 +166,81 @@
     <string name="walk6_how_pulse">O batimento vem da pulseira, de poucos em poucos segundos. “Cerca de” quer dizer que faltou uma leitura bem naquele momento. Para a queda, fique em pé e sem andar no minuto depois do fim.</string>
     <string name="walk6_how_limits">Não é um exame. Com dor no peito, falta de ar que não passa, tontura ou suor frio, pare e ligue 192 (SAMU).</string>
 
+    <!-- Caminhada de 6 minutos: a tela em que ela é preparada e acompanhada. -->
+    <string name="walk6_try">Teste de caminhada</string>
+    <string name="walk6_measure">Como medir a distância</string>
+    <string name="walk6_measure_course">Percurso medido</string>
+    <string name="walk6_signal">Sinal do GPS</string>
+    <string name="walk6_signal_weak">Precisão de %1$d\u00A0m. Precisa chegar a 15\u00A0m: espere em lugar aberto.</string>
+    <string name="walk6_turn_on">Ligar</string>
+    <string name="walk6_alone">Sem a pulseira, o app mede só a distância</string>
+    <string name="walk6_course_length">Comprimento do percurso, em metros</string>
+    <string name="walk6_course_hint">O teste pede 30\u00A0m ou mais: com menos, as meias-voltas encurtam a distância</string>
+    <string name="walk6_course_bad">O percurso precisa ter de 10\u00A0a\u00A0400\u00A0m.</string>
+    <string name="walk6_pressure">Pressão alta para este teste</string>
+    <!-- "152/104 mmHg" e "hoje, 08:12" -->
+    <string name="walk6_pressure_sub">%1$s, medida %2$s. O teste pede até 180/100\u00A0mmHg em repouso. Descanse e meça de novo.</string>
+    <string name="walk6_workout">Termine o treino antes</string>
+    <string name="walk6_workout_sub">Este teste pede 15\u00A0minutos de descanso.</string>
+    <string name="walk6_unmeasured_gps">O sinal de satélite falhou na caminhada. Tente num lugar mais aberto, ou conte as idas num percurso medido.</string>
+    <string name="walk6_unmeasured_course">Nenhum toque foi contado. Toque na tela cada vez que chegar em uma das pontas.</string>
+    <!-- Por que ainda não dá para começar, embaixo do botão. -->
+    <string name="walk6_first_pressure">Meça a pressão de novo antes de começar.</string>
+    <string name="walk6_first_workout">Termine o treino e descanse antes de começar.</string>
+    <string name="walk6_first_pulse">Seu coração está a %1$d\u00A0bpm. Descanse até ficar em 120 ou menos.</string>
+    <string name="walk6_first_allow">Permita a localização para o celular medir a distância.</string>
+    <string name="walk6_first_turn_on">Ligue a localização para o celular medir a distância.</string>
+    <string name="walk6_first_again">Tente de novo, ou conte as idas num percurso medido.</string>
+    <string name="walk6_first_signal">Espere o GPS chegar a 15\u00A0m de precisão.</string>
+    <string name="walk6_first_length">Digite o comprimento do percurso.</string>
+    <!-- Avisos com o seu botão. -->
+    <string name="walk6_hint_volume">O volume de mídia está no zero, e você não ouviria os avisos.</string>
+    <string name="walk6_hint_volume_do">Ajustar o volume</string>
+    <string name="walk6_hint_voice">O celular não tem voz em português. Um bipe longo é para começar, os curtos dizem quantos minutos faltam e três longos são para parar.</string>
+    <string name="walk6_hint_voice_do">Baixar a voz</string>
+    <string name="walk6_hint_saver">A economia de bateria desliga o GPS quando a tela se apaga.</string>
+    <string name="walk6_hint_course">Sem sinal bom aqui? Você também pode contar as idas num percurso medido.</string>
+    <string name="walk6_hint_course_do">Medir assim</string>
+    <!-- O que fazer, passo a passo. -->
+    <string name="walk6_step_rest">Descanse 15\u00A0minutos antes, e não faça exercício forte nas 2\u00A0horas anteriores.</string>
+    <string name="walk6_step_path">Escolha um caminho plano, reto e aberto, sem ruas para atravessar.</string>
+    <string name="walk6_step_pocket">Toque em “Começar” e guarde o celular no bolso. A tela se apaga sozinha.</string>
+    <string name="walk6_step_pocket_dark">Toque em “Começar”, apague a tela e guarde o celular no bolso.</string>
+    <!-- "Comece a andar" -->
+    <string name="walk6_step_go">Ao ouvir “%1$s”, ande o mais longe que conseguir em 6\u00A0minutos, sem correr.</string>
+    <string name="walk6_step_go_beep">Ao ouvir o bipe longo, ande o mais longe que conseguir em 6\u00A0minutos, sem correr.</string>
+    <string name="walk6_step_tired">Se cansar, vá mais devagar ou pare. O relógio não para: volte a andar assim que conseguir.</string>
+    <string name="walk6_step_stand">No fim, fique em pé, sem andar, por 1\u00A0minuto. É quando o app mede quanto o seu coração desacelera.</string>
+    <string name="walk6_step_ends">Marque as duas pontas do percurso, num chão plano e reto. Esteira não serve.</string>
+    <string name="walk6_step_start">Fique numa das pontas, com o celular na mão, e toque em “Começar”.</string>
+    <string name="walk6_step_tap">Vá e volte entre as pontas. Toque na tela cada vez que chegar em uma delas. Outra pessoa também pode tocar.</string>
+    <string name="walk6_safe_body">Não faça o teste com febre, dor no peito ou falta de ar em repouso. Depois de um infarto, desmaio ou trombose, na gravidez ou com doença do coração ou do pulmão, só com a liberação de um médico. Dor no peito, tontura, suor frio ou falta de ar que não passa: pare e ligue 192 (SAMU).</string>
+    <!-- O que se vê enquanto a caminhada acontece. -->
+    <string name="walk6_cover_pocket">Guarde o celular no bolso</string>
+    <string name="walk6_cover_start">Fique no começo do percurso</string>
+    <string name="walk6_cover_walk">Ande o mais longe que conseguir, sem correr</string>
+    <string name="walk6_cover_tap">Toque na tela ao chegar em cada ponta</string>
+    <!-- O que o toque faz, dito por um leitor de tela: "toque duas vezes para contar uma ida". -->
+    <string name="walk6_cover_tap_does">contar uma ida</string>
+    <string name="walk6_cover_go_on">Volte a andar assim que conseguir</string>
+    <string name="walk6_cover_clock">O relógio não para</string>
+    <string name="walk6_cover_stop">Pare onde está</string>
+    <string name="walk6_cover_heart">O app está medindo quanto o seu coração desacelera em 1\u00A0minuto</string>
+    <string name="walk6_cover_skip">Pular</string>
+    <string name="walk6_cover_too_soon">Cedo demais para outra ida: esse toque não contou</string>
+    <!-- Embaixo dos números vai só a palavra. -->
+    <plurals name="walk6_lengths">
+        <item quantity="one">%1$d\u00A0ida</item>
+        <item quantity="other">%1$d\u00A0idas</item>
+    </plurals>
+    <string name="walk6_stop_q">Parar a caminhada? O que foi medido até aqui não fica guardado.</string>
+    <string name="walk6_stop_not">Continuar andando</string>
+    <!-- O número de uma ida: "A ida 6". -->
+    <string name="walk6_doubt">A ida\u00A0%1$d demorou bem mais que as outras</string>
+    <string name="walk6_doubt_ask">Faltou um toque, ou você parou para descansar?</string>
+    <string name="walk6_doubt_missed">Faltou um toque</string>
+    <string name="walk6_doubt_rested">Parei para descansar</string>
+
     <!-- Dito em voz alta a quem caminha por seis minutos. As frases dos minutos são as do próprio teste (Holland e outros, 2014). -->
     <!-- A língua em que uma voz tem de ler estas frases. -->
     <string name="home_walk_voice_language">pt-BR</string>

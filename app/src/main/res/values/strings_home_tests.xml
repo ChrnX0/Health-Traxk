@@ -166,6 +166,81 @@
     <string name="walk6_how_pulse">The heart rate comes from the band, every few seconds. “About” means that there was no reading right at that moment. For the drop, stand without walking for the minute after the end.</string>
     <string name="walk6_how_limits">It isn\'t a medical exam. With chest pain, breathlessness that won\'t pass, dizziness or cold sweat, stop and call the emergency services.</string>
 
+    <!-- Walk of 6 minutes: the screen on which it is prepared and followed. -->
+    <string name="walk6_try">Walking test</string>
+    <string name="walk6_measure">How to measure the distance</string>
+    <string name="walk6_measure_course">Measured course</string>
+    <string name="walk6_signal">GPS signal</string>
+    <string name="walk6_signal_weak">Accurate to %1$d\u00A0m. It has to get to 15\u00A0m: wait in an open place.</string>
+    <string name="walk6_turn_on">Turn on</string>
+    <string name="walk6_alone">Without the band, the app measures only the distance</string>
+    <string name="walk6_course_length">Length of the course, in metres</string>
+    <string name="walk6_course_hint">The test asks for 30\u00A0m or more: on a shorter one, the turns cut the distance</string>
+    <string name="walk6_course_bad">The course has to be 10\u00A0to\u00A0400\u00A0m long.</string>
+    <string name="walk6_pressure">Blood pressure too high for this test</string>
+    <!-- "152/104 mmHg" and "today, 08:12" -->
+    <string name="walk6_pressure_sub">%1$s, measured %2$s. The test asks for up to 180/100\u00A0mmHg at rest. Rest and measure again.</string>
+    <string name="walk6_workout">End the workout first</string>
+    <string name="walk6_workout_sub">This test asks for 15\u00A0minutes of rest.</string>
+    <string name="walk6_unmeasured_gps">The satellite signal failed during the walk. Try a more open place, or count the lengths of a measured course.</string>
+    <string name="walk6_unmeasured_course">No tap was counted. Tap the screen each time you reach one of the ends.</string>
+    <!-- Why it can't begin yet, under the button. -->
+    <string name="walk6_first_pressure">Measure your blood pressure again before you start.</string>
+    <string name="walk6_first_workout">End the workout and rest before you start.</string>
+    <string name="walk6_first_pulse">Your heart is at %1$d\u00A0bpm. Rest until it is at 120 or less.</string>
+    <string name="walk6_first_allow">Allow the location for the phone to measure the distance.</string>
+    <string name="walk6_first_turn_on">Turn the location on for the phone to measure the distance.</string>
+    <string name="walk6_first_again">Try again, or count the lengths of a measured course.</string>
+    <string name="walk6_first_signal">Wait until the GPS is accurate to 15\u00A0m.</string>
+    <string name="walk6_first_length">Type the length of the course.</string>
+    <!-- Notes with a button of their own. -->
+    <string name="walk6_hint_volume">The media volume is at zero, and you wouldn\'t hear the signals.</string>
+    <string name="walk6_hint_volume_do">Set the volume</string>
+    <string name="walk6_hint_voice">This phone has no English voice. A long beep means start, the short ones tell how many minutes are left, and three long ones mean stop.</string>
+    <string name="walk6_hint_voice_do">Download the voice</string>
+    <string name="walk6_hint_saver">Battery saver turns the GPS off when the screen goes dark.</string>
+    <string name="walk6_hint_course">No good signal here? You can also count the lengths of a measured course.</string>
+    <string name="walk6_hint_course_do">Measure this way</string>
+    <!-- What to do, step by step. -->
+    <string name="walk6_step_rest">Rest for 15\u00A0minutes first, and do no hard exercise in the 2\u00A0hours before.</string>
+    <string name="walk6_step_path">Choose a flat, straight and open path, with no streets to cross.</string>
+    <string name="walk6_step_pocket">Tap “Start” and put the phone in your pocket. The screen turns itself off.</string>
+    <string name="walk6_step_pocket_dark">Tap “Start”, turn the screen off and put the phone in your pocket.</string>
+    <!-- "Start walking" -->
+    <string name="walk6_step_go">When you hear “%1$s”, walk as far as you can in 6\u00A0minutes, without running.</string>
+    <string name="walk6_step_go_beep">When you hear the long beep, walk as far as you can in 6\u00A0minutes, without running.</string>
+    <string name="walk6_step_tired">If you get tired, slow down or stop. The clock goes on: walk again as soon as you can.</string>
+    <string name="walk6_step_stand">At the end, stand still for 1\u00A0minute. That is when the app measures how much your heart slows down.</string>
+    <string name="walk6_step_ends">Mark both ends of the course, on flat and straight ground. A treadmill won\'t do.</string>
+    <string name="walk6_step_start">Stand at one of the ends, with the phone in your hand, and tap “Start”.</string>
+    <string name="walk6_step_tap">Walk back and forth between the ends. Tap the screen each time you reach one of them. Someone else can tap too.</string>
+    <string name="walk6_safe_body">Don\'t take the test with a fever, chest pain or breathlessness at rest. After a heart attack, fainting or thrombosis, during pregnancy or with a heart or lung disease, only with a doctor\'s clearance. Chest pain, dizziness, cold sweat or breathlessness that won\'t pass: stop and call the emergency services.</string>
+    <!-- What is seen while the walk goes on. -->
+    <string name="walk6_cover_pocket">Put the phone in your pocket</string>
+    <string name="walk6_cover_start">Stand at the start of the course</string>
+    <string name="walk6_cover_walk">Walk as far as you can, without running</string>
+    <string name="walk6_cover_tap">Tap the screen at each end</string>
+    <!-- What the tap does, as a screen reader says it: "double-tap to count one length". -->
+    <string name="walk6_cover_tap_does">count one length</string>
+    <string name="walk6_cover_go_on">Walk again as soon as you can</string>
+    <string name="walk6_cover_clock">The clock goes on</string>
+    <string name="walk6_cover_stop">Stop where you are</string>
+    <string name="walk6_cover_heart">The app is measuring how much your heart slows down in 1\u00A0minute</string>
+    <string name="walk6_cover_skip">Skip</string>
+    <string name="walk6_cover_too_soon">Too soon for another length: that tap didn\'t count</string>
+    <!-- Only the word goes under the numbers. -->
+    <plurals name="walk6_lengths">
+        <item quantity="one">%1$d\u00A0length</item>
+        <item quantity="other">%1$d\u00A0lengths</item>
+    </plurals>
+    <string name="walk6_stop_q">Stop the walk? What was measured so far isn\'t kept.</string>
+    <string name="walk6_stop_not">Keep walking</string>
+    <!-- The number of a length: "Length 6". -->
+    <string name="walk6_doubt">Length\u00A0%1$d took much longer than the others</string>
+    <string name="walk6_doubt_ask">Was a tap missed, or did you stop to rest?</string>
+    <string name="walk6_doubt_missed">A tap was missed</string>
+    <string name="walk6_doubt_rested">I stopped to rest</string>
+
     <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
     <!-- The language that a voice has to read these in. -->
     <string name="home_walk_voice_language">en-US</string>

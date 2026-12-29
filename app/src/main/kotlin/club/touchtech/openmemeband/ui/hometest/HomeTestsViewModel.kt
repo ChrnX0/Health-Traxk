@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HomeTestStore
 import club.touchtech.openmemeband.health.HomeWalk
+import club.touchtech.openmemeband.health.PhoneGps
+import club.touchtech.openmemeband.health.measured
+import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
 import club.touchtech.openmemeband.service.HomeWalkService
@@ -47,6 +50,18 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** The walk of six minutes that somebody prepares, that is under way, or whose result nobody has seen yet. */
     internal val walking: StateFlow<HomeWalk.State?> get() = health.walk.state
+
+    /** The walk itself, which goes on without the page on which it is taken. */
+    internal val homeWalk: HomeWalk get() = health.walk
+
+    /** Of a workout, whoever began it: nobody rests in the middle of one. */
+    internal val workout: StateFlow<PhoneGps.State> get() = health.workout
+
+    /** What is known before a walk, and again as any of it changes. */
+    internal fun before(): Flow<BeforeWalk> =
+        combine(HomeTestStore.changes, health.store.changes, health.others.state.map { it.version }.distinctUntilChanged()) { _, _, _ ->
+            BeforeWalk(HomeTestStore.walks(getApplication()), health.store.measured("pressure", 0, measuredUntil(), limit = 1).firstOrNull())
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     /** What the page of the walk of six minutes is told by, and again as any of it changes. */
     internal fun walk(zone: ZoneId): Flow<WalkPage> {

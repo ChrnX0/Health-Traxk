@@ -11,9 +11,3 @@ internal fun HomeTestsScreen() {
     val n = nav
     PushedScreen(stringResource(R.string.home_tests), onBack = { n.back() }) {}
 }
-
-@Composable
-internal fun WalkRunScreen() {
-    val n = nav
-    PushedScreen(stringResource(R.string.walk6_title), onBack = { n.back() }) {}
-}

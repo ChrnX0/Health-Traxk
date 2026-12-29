@@ -153,6 +153,17 @@ class WalkRunTest {
     }
 
     @Test
+    fun `a tap taken back takes its metres along`() {
+        val run = WalkRun(lengthM = 30.0)
+        run.begin(0)
+        assertTrue(run.turn(30_000))
+        assertTrue(run.turn(37_000))
+        assertEquals(60.0, assertNotNull(run.at(37_000).metres), 0.1)
+        run.takeBack()
+        assertEquals(42.0, assertNotNull(run.at(38_000).metres), 0.1, "eight seconds into the second length, at the pace of the first")
+    }
+
+    @Test
     fun `an end nobody tapped can still be put in after the walk`() {
         val run = WalkRun(lengthM = 30.0)
         run.begin(5_000)

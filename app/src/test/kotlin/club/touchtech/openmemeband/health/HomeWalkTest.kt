@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -259,6 +260,8 @@ class HomeWalkTest {
         begun()
         pass(370, 1.5)
         assertEquals(370 to "STOP", guide.words.last())
+        assertEquals(Stage.RECOVERY, state?.stage)
+        assertNull("no minute is counted down that nobody has to wait for", state?.until)
         pass(3, 0.0)
         assertEquals("DONE", guide.words.last().second.substringBefore(' '))
         assertEquals(Stage.OVER, state?.stage)
@@ -271,13 +274,29 @@ class HomeWalkTest {
     fun `nobody has to stand still to the end of that minute`() = runTest {
         begun(bpm = 70)
         pass(371, 1.5, 120)
+        assertNotNull(state?.until)
         walk.skip()
         assertEquals("the last places come first", Stage.RECOVERY, state?.stage)
+        assertNull("told at once", state?.until)
         pass(2, 0.0, 120)
         assertEquals(Stage.OVER, state?.stage)
         assertEquals(End.Kept(kept.single().at), state?.end)
         assertNull(kept.single().body.drop)
         assertEquals(120, kept.single().body.end)
+    }
+
+    @Test
+    fun `once the last places are in, whoever doesn't want to stand still has the result at once`() = runTest {
+        begun(bpm = 70)
+        pass(380, 1.5, 120)
+        assertEquals(Stage.RECOVERY, state?.stage)
+        walk.skip()
+        assertEquals(Stage.OVER, state?.stage)
+        assertEquals(End.Kept(kept.single().at), state?.end)
+        assertEquals("DONE", guide.words.last().second.substringBefore(' '))
+        assertFalse("the band is no longer asked", pulseWanted.last())
+        pass(3, 0.0, 120)
+        assertEquals("it is said once", 1, guide.words.count { it.second.startsWith("DONE") })
     }
 
     @Test

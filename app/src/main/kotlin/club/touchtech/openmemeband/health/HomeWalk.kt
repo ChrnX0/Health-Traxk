@@ -44,7 +44,10 @@ internal class HomeWalk(
         /** Of the measured course, or null when the satellites measure. */
         val lengthM: Double?,
         val stage: Stage = Stage.LOOKING,
-        /** When the next stage comes by itself, on the clock of [SystemClock.elapsedRealtime]. */
+        /**
+         * When the next stage comes by itself, on the clock of [SystemClock.elapsedRealtime]. Null too in a [recovery][Stage.RECOVERY] for which nobody stands
+         * still: only the last places are waited for, a few seconds.
+         */
         val until: Long? = null,
         val mayBegin: Boolean = false,
         /** How far off the phone's place may be. Null while it has none. */
@@ -207,8 +210,14 @@ internal class HomeWalk(
     /** Doesn't stand still for the pulse of a minute after. */
     @Synchronized
     fun skip() {
-        val going = going ?: return
-        if (going.passed(SystemClock.elapsedRealtime())) going.skipped = true
+        val going = going?.takeIf { !it.over } ?: return
+        val start = going.start ?: return
+        val ms = SystemClock.elapsedRealtime()
+        if (!going.passed(ms)) return
+        going.skipped = true
+        // Once the last places are in there is nothing more to wait for.
+        follow(going, start, ms)
+        publish(going, ms)
     }
 
     /** Gives the walk up. One that is past its six minutes has a result already, and only its end is brought forward. */
@@ -377,7 +386,7 @@ internal class HomeWalk(
         _state.value = State(
             lengthM = going.lengthM,
             stage = if (going.over) Stage.OVER else now.stage,
-            until = now.leftMs?.plus(ms).takeIf { !going.over },
+            until = now.leftMs?.plus(ms).takeIf { !going.over && !(going.skipped && now.stage == Stage.RECOVERY) },
             mayBegin = now.mayBegin,
             accuracyM = now.accuracyM?.let { ceil(it).toInt() },
             failed = going.failed,
