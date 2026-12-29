@@ -25,4 +25,20 @@ class AirSenseNameTest {
         assertFalse(AirSenseName.isOf("ResMed 41", "23221535441"))
         assertFalse(AirSenseName.isOf("ResMed 535441", ""))
     }
+
+    @Test
+    fun `whoever knows its number knows its name`() {
+        assertEquals("ResMed 535441", AirSenseName.of("23221535441"))
+        assertTrue(AirSenseName.isOf(AirSenseName.of("23221535441"), "23221535441"))
+    }
+
+    @Test
+    fun `what it is reads as a person would write it, however the machine does`() {
+        assertEquals("AirSense 11 AutoSet", AirSenseName.readable("AirSense11AutoSet"))
+        assertEquals("AirSense 11 AutoSet", AirSenseName.readable(" AirSense 11 AutoSet "))
+        assertEquals("AirCurve 11 VAuto", AirSenseName.readable("AirCurve11VAuto"))
+        assertEquals("Something new", AirSenseName.readable("Something new"))
+        assertNull(AirSenseName.readable(" "))
+        assertNull(AirSenseName.readable(null))
+    }
 }

@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.airsense
 
 import android.Manifest
 import android.app.Application
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.location.LocationManager
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
@@ -15,7 +17,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +49,8 @@ class PhoneAirSenseAirTest {
         AirSenseInReach.near.clear()
         assertEquals("searches that nobody stopped", 0, searches().size)
     }
+
+    private var others = 0
 
     private fun searches() = shadowOf(adapter.bluetoothLeScanner).activeScans
 
@@ -134,6 +140,26 @@ class PhoneAirSenseAirTest {
     }
 
     // --- what stands in the way ---
+
+    /** The machine calls nobody while the app of ResMed has it, so without this it would only seem to be away. */
+    @Test
+    fun `a machine that another app of the phone has is known to be held`() {
+        val manager = shadowOf(application.getSystemService(BluetoothManager::class.java))
+        fun has(name: String, state: Int) {
+            val device = adapter.getRemoteDevice("C0:DE:52:00:00:%02X".format(++others))
+            shadowOf(device).setName(name)
+            shadowOf(device).setShouldThrowSecurityExceptions(true)
+            manager.addDevice(BluetoothProfile.GATT, state, device)
+        }
+        assertFalse(air.isHeld())
+        has("Xiaomi Smart Band 10 5441", BluetoothProfile.STATE_CONNECTED)
+        has("ResMed 535441", BluetoothProfile.STATE_DISCONNECTED)
+        assertFalse(air.isHeld())
+        has("ResMed 535441", BluetoothProfile.STATE_CONNECTED)
+        assertTrue(air.isHeld())
+        shadowOf(application).denyPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+        assertFalse("nobody knows", air.isHeld())
+    }
 
     @Test
     fun `whatever keeps the phone from searching is told`() = runTest {

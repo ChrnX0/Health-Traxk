@@ -76,6 +76,17 @@ class AirSenseMinutesTest {
     }
 
     @Test
+    fun `the finer logs are wanted only for what isn't there or is doubtful`() {
+        assertEquals(emptyList(), day.wants(log(leak, pressure)))
+        assertEquals(listOf(AirSenseSignal.LEAK), day.wants(log(Triple(1, 4, counts(20, 44)), pressure)))
+        assertEquals(listOf(AirSenseSignal.LEAK, AirSenseSignal.INSPIRATORY_PRESSURE), day.wants(emptyList()))
+        // There is nothing to hold the log of each minute against, and the finer ones have been proven.
+        assertEquals(listOf(AirSenseSignal.LEAK, AirSenseSignal.INSPIRATORY_PRESSURE), day.copy(detail = null).wants(log(leak, pressure)))
+        // No finer log has the others.
+        assertEquals(emptyList(), day.wants(log(leak, pressure, Triple(4, 4, counts(1, 2)))))
+    }
+
+    @Test
     fun `the minutes of other nights are left out`() {
         val before = log(pressure, start = on - 24 * 60 * MINUTE)
         assertEquals(LENGTH, day.byMinute(before + log(pressure)).size)

@@ -82,6 +82,10 @@ public fun AirSenseDay.byMinute(log: List<SignalRun<MinuteSignal>>, finer: List<
 public fun AirSenseDay.doubtful(log: List<SignalRun<MinuteSignal>>): List<MinuteSignal> =
     log.filter { run -> isOf(run.start) }.groupBy { it.signal }.filterValues { !fits(it) }.keys.sorted()
 
+/** The finer logs that stand in for what the [log] of each minute doesn't have of this day, or has in a [doubtful] way. */
+public fun AirSenseDay.wants(log: List<SignalRun<MinuteSignal>>): List<AirSenseSignal> =
+    MinuteSignal.entries.mapNotNull { signal -> signal.finer?.takeUnless { fits(log.filter { it.signal == signal }) } }
+
 private fun AirSenseDay.isOf(time: Long) = time in start until start + DAY_MS
 
 /** Whether these [runs], all of one signal, go as the day says that it went, for half of the time and for 95 % of it. */

@@ -13,6 +13,9 @@ internal interface AirSenseAir {
      */
     fun calls(name: String? = null): Flow<AirSenseNear>
 
+    /** Whether another app of this phone has a machine now, which then doesn't call. */
+    fun isHeld(): Boolean
+
     /** Only one that was heard. Throws an [AirSenseError] when it can't be reached. */
     suspend fun connect(address: String): AirSenseLink
 }

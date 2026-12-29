@@ -18,6 +18,9 @@ internal enum class AirSenseTrouble(val unpaired: Boolean = false) {
     /** It didn't call: it is unplugged, too far, or another phone is holding it. */
     NOT_FOUND,
 
+    /** It didn't call, as another app of this phone has it now. It is one at a time. */
+    HELD,
+
     /** It is treating somebody now, and is left alone. */
     TREATING,
     WRONG_CODE,
@@ -33,6 +36,9 @@ internal enum class AirSenseTrouble(val unpaired: Boolean = false) {
 
     /** It is there, and doesn't answer or answers what can't be understood. */
     SILENT,
+
+    /** Its clock is a day or more off. */
+    CLOCK,
     OTHER_MODEL,
 
     /** The phone couldn't seal the key. */

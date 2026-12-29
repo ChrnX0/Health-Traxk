@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.airsense
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.content.Context
@@ -30,6 +33,14 @@ internal class PhoneAirSenseAir(private val context: Context) : AirSenseAir {
         if (OFFERS !in record.serviceUuids.orEmpty() && AirSenseName.numbers(name) == null) return null
         heard[result.device.address] = result.device
         return AirSenseNear(result.device.address, name)
+    }
+
+    @SuppressLint("MissingPermission") // A refusal is caught.
+    override fun isHeld(): Boolean = try {
+        // Of all the apps: this one has none open while it looks for one.
+        context.getSystemService(BluetoothManager::class.java)?.getConnectedDevices(BluetoothProfile.GATT).orEmpty().any { AirSenseName.numbers(it.name) != null }
+    } catch (_: SecurityException) {
+        false
     }
 
     override suspend fun connect(address: String): AirSenseLink =
