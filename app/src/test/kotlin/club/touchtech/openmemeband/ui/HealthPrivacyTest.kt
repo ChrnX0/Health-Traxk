@@ -101,6 +101,18 @@ class HealthPrivacyTest : WholeTexts() {
         for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
     }
 
+    /** Read with no account and no internet, so none of it leaves. What opens the machine is a key of its own, which isn't the account's password and has a button of its own. */
+    @Test
+    fun `it tells of the CPAP that is read by Bluetooth, of its key, and where both are deleted`() {
+        ask()
+        val kept = texts().single { "CPAP AirSense 11 por Bluetooth" in it }
+        for (part in listOf("as pausas na respiração", "a pressão", "o vazamento", "os ajustes da terapia", "A chave que abre o aparelho", "fora dos backups")) {
+            assertTrue("no '$part' in: $kept", part in kept)
+        }
+        val erased = texts().single { it.startsWith("As noites do CPAP") }
+        for (button in listOf(R.string.omron_forget, R.string.cpap_sign_out, R.string.cpap_erase)) assertTrue("no '${app.getString(button)}' in: $erased", app.getString(button) in erased)
+    }
+
     /** They hold the measurements of everybody at home, and what opens them is a key that only this phone has. */
     @Test
     fun `it tells of the scale and the blood pressure monitor, of the others who use them, and where their key is deleted`() {
