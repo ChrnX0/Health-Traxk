@@ -139,6 +139,7 @@ internal fun stepText(offer: UpdateOffer): String? = when (val step = offer.step
         when (step.by) {
             UpdateHold.WORKOUT -> R.string.upd_held_workout
             UpdateHold.WALK -> R.string.upd_held_walk
+            UpdateHold.LISTENING -> R.string.upd_held_listening
             UpdateHold.SENDING -> R.string.upd_held_sending
         },
     )
