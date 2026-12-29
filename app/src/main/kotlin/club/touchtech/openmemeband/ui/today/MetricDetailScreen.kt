@@ -1424,8 +1424,8 @@ private fun CaloriesHoursCard(ex: DayExtras, x: DetailContext) {
     }
     val peak = ex.hourlyKcal.withIndex().maxByOrNull { it.value ?: 0 }?.takeIf { (it.value ?: 0) > 0 }
     val note = peak?.let { p ->
-        val w = workoutHours[p.index]
-        if (w != null) stringResource(R.string.today_sub, clock.hour(p.index), stringResource(Sports.of(w).nameRes)) else stringResource(R.string.today_peak_hour, clock.hour(p.index))
+        val at = stringResource(R.string.today_peak_hour, clock.hour(p.index))
+        workoutHours[p.index]?.let { stringResource(R.string.today_sub, at, stringResource(Sports.of(it).nameRes)) } ?: at
     }
     DetailCard {
         CardHeader(stringResource(R.string.today_through_day), note)
