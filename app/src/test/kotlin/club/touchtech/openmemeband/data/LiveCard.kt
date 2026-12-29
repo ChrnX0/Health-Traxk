@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.data
 
 /**
- * What makes a notice a live one, as the program of firmware 3.2.7 reads it (docs/protocol/spec-notifications-calls-find.md §1.7). It
+ * What makes a notice a live one, as the program of firmware 3.2.7 reads it (docs/protocol/spec-notifications-calls-find.md §1.9). It
  * takes some parts without looking whether they came: a message without them breaks the simulated band, and so the test that sent it.
  */
 class LiveCard private constructor(val title: String, val text: String, val note: String?, val percent: Int?, val quiet: Boolean) {

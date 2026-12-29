@@ -212,6 +212,27 @@ How to implement:
 
 Related misc settings are in §5.
 
+### 1.9 Live notices (7/0 with `Notification3` field 14)
+
+A notice that changes in place on the phone (a delivery, a download, a score) goes as one card that is renewed quietly. Everything about the band here was read in the program of firmware 3.2.7 and **has not been seen on a wrist**.
+
+Field 14 is a message (version 1, the one used; field 15 is a version 2 that the app does not send):
+
+| Field | Meaning |
+|---|---|
+| 1 | layout: 1 to 4. 3 and 4 have a line over a bar, the others two lines of text |
+| 2, 3 | title and text, each a message with the string in field 1. The band reads both without looking whether they came |
+| 4 | the line over the bar: string (1) and colour (2, ARGB with A = FF, or it is black on black) |
+| 5 | the bar: kind (1), percent (2), colour (3) |
+| 6 | "update": renewed with no pop-up and no vibration |
+| 7 | order number. **Never send it**: what comes later with a smaller one is ignored |
+
+- Layouts 3 and 4 without the line, its colour and the bar make the firmware use a null pointer.
+- A card takes the place of the one with the same id and package.
+- Each renewal closes the card's open page, so the app renews rarely: 5 s in navigation, 30 s for words, 60 s for numbers. At most 5 cards at once.
+- A card dismissed on the wrist is the proof that the band shows them: it takes the "being tested" seal off the switch.
+- In the app: `Alerts.live`, `LiveReading`, `LiveNotices`, and the switch **Live notifications** (off by default).
+
 ## 2. Calls
 
 Status: incoming call, reject and mute are confirmed on a Band 10.
