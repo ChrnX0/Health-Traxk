@@ -486,8 +486,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     loaded?.cpap?.let { both ->
                         item(key = "cpap") {
-                            val proven by sleepVm.cpapProven.collectAsStateWithLifecycle()
-                            CpapSleepCard(both, proven, displayZone) { navigator.turnTo(Route.CpapNight(both.night.evening)) { it is Route.CpapNight } }
+                            val proven by sleepVm.proven.collectAsStateWithLifecycle()
+                            CpapSleepCard(both, both.proof in proven, displayZone) { navigator.turnTo(Route.CpapNight(both.night.evening)) { it is Route.CpapNight } }
                         }
                     }
                     if (!mainNight.session.nap) {

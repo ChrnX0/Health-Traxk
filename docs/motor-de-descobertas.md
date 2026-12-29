@@ -181,7 +181,7 @@ Tudo fica num lugar só, o `SleepDiaryStore` (`sleep_diary.json`, vai no backup)
 | Dia com mais passos | o terço com mais passos | o terço com menos | o terço do meio e os dias com menos de 10 horas de pulseira fora do sono |
 | Dia com mais estresse medido | o terço com mais, contra o comum das mesmas horas | o terço com menos | o terço do meio e os dias com menos de 6 horas medidas |
 | Foi dormir mais tarde | o terço que começou mais tarde | o terço que começou mais cedo | o terço do meio |
-| CPAP por 4 horas ou mais | 4 horas ou mais de uso | menos de 4 horas; sem uso nenhum, só entre duas noites com uso e depois de lido o myAir inteiro | as noites antes da primeira com uso, as depois da última e as que a pessoa excluiu |
+| CPAP por 4 horas ou mais | 4 horas ou mais de uso | menos de 4 horas; sem uso nenhum, só entre duas noites com uso e onde tudo foi lido: a conta inteira do myAir, ou os dias de que a própria máquina falou | as noites antes da primeira com uso, as depois da última e as que a pessoa excluiu |
 
 - **Passos, estresse e hora de dormir sempre existem, e por isso os dias são divididos em três (`Habits.thirds`).** São os dias do mesmo tipo, a até 42 dias, e pelo menos 9 deles. O terço de cima é comparado com o de baixo. O do meio se parece demais com os outros dois, e deixá-lo de fora diz mais do que cortar os dias ao meio ([Gelman, 2015](https://statmodeling.stat.columbia.edu/2015/11/24/beyond-the-median-split-splitting-a-predictor-into-3-parts/)).
 - **Por que 4 horas depois do treino.** Em 4.084.354 noites de 14.689 pessoas, treinos que acabaram 4 horas ou mais antes do sono não vieram com mudança nenhuma nele ([Leota e outros, 2025](https://doi.org/10.1038/s41467-025-58271-x), pelo PubMed). A conta vai até a hora em que a pessoa costuma dormir, e não até a hora em que dormiu naquele dia: um treino que atrasa a noite não pode deixar de ser tarde por causa disso.
@@ -197,7 +197,7 @@ Medido nas mesmas 3.081 noites reais, com os treinos, os cochilos, os passos e a
 | Os dias de outra pessoa, ao lado da hora de dormir da própria | algo falso em 4,4% de 2.042 |
 
 - **O que apareceu nos dias da própria pessoa.** Quem foi dormir mais tarde dormiu menos (25 das 46 pessoas), ficou menos tempo acordado durante a noite (11) e teve a VFC menor (4). Depois de um dia com mais passos, apareceu repouso mais alto em 3 pessoas, VFC menor em 2, sono profundo maior em 2 e hora de dormir mais tarde em 2. Do treino tarde não apareceu nada: só 11 pessoas tinham noites para comparar.
-- **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o myAir os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
+- **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o aparelho da ResMed os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
 
 ## O aviso de esforço, conferido em noites reais
 

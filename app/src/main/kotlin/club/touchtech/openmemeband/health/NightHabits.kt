@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.discovery.Habits
@@ -64,7 +65,8 @@ internal object NightHabits {
         }
 
     /** What can change the answer with nothing new in the store. A mode that is on reaches as far as today. */
-    private fun saysMore(context: Context, zone: ZoneId): List<Any> = listOf(zone, LocalDate.now(zone), UsualChanges.now, MyAirSyncer.readWhole(context))
+    private fun saysMore(context: Context, zone: ZoneId): List<Any?> =
+        listOf(zone, LocalDate.now(zone), UsualChanges.now, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
 
     /** The nights that ended on [date] and the days before it, [days] in all. */
     private fun read(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> {
