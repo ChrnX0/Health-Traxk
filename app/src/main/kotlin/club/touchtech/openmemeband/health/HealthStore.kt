@@ -65,17 +65,26 @@ class HealthStore internal constructor(internal val context: Context, internal v
         _changes.update { it + 1 }
     }
 
+    private val _copied = MutableStateFlow(0L)
+
+    /** Bumps when a copy of what other apps measured is done and brought something, or took it away. Not among the [changes]: it comes every few minutes, and most screens show none of it. */
+    val copied: StateFlow<Long> = _copied.asStateFlow()
+
+    fun notifyCopied() {
+        _copied.update { it + 1 }
+    }
+
     private val worked = object : LinkedHashMap<Any, Lazy<Any>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 8
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 12
     }
     private var workedAt = 0L
 
     /**
-     * What [work] makes of the data, kept under [key] until something new is stored. For the weeks that say what is usual: more than one
-     * screen goes by them, and two that ask at the same time have them read once.
+     * What [work] makes of the data, kept under [key] until something new is stored, by the band or from another app. For the weeks that say what is
+     * usual: more than one screen goes by them, and two that ask at the same time have them read once.
      */
     internal fun <T : Any> kept(key: Any, work: () -> T): T {
-        val now = changes.value
+        val now = changes.value + copied.value
         val found = synchronized(worked) {
             if (now > workedAt) {
                 worked.clear()

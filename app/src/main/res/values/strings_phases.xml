@@ -1165,6 +1165,10 @@
         <item quantity="one">%1$,d\u00A0day</item>
         <item quantity="other">%1$,d\u00A0days</item>
     </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%1$,d\u00A0week</item>
+        <item quantity="other">%1$,d\u00A0weeks</item>
+    </plurals>
     <plurals name="count_files">
         <item quantity="one">%1$,d\u00A0file</item>
         <item quantity="other">%1$,d\u00A0files</item>

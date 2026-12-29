@@ -91,6 +91,27 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 
 A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira: ficam sem marca.
 
+## A aba Saúde: os limites e o que não pode esperar
+
+A aba **Saúde** e as 11 páginas dela juntam o que as outras telas já sabem, sem uma segunda conta: `HealthFacts` lê, e `protocol/overview` conclui. Ela só conclui três coisas: o que está com certeza abaixo do que se recomenda a todo adulto (`HealthLimits`), o que com certeza mudou nas últimas 4 semanas ([a conta](motor-de-descobertas.md#as-4-semanas-de-qualquer-número-de-um-dia)) e o que foi medido agora e não pode esperar (`Urgent`). Um limite só é dado como cumprido ou não quando os dias que ninguém mediu não podem mudar isso. "Perto" é faltar até 15 minutos, e é escolha do app.
+
+| Limite | Como o app compara | Mínimo | Base |
+| --- | --- | --- | --- |
+| 7 horas ou mais de sono | a média das noites das 4 semanas, com a margem | 7 noites | [Watson et al. 2015](https://doi.org/10.5665/sleep.4716), no PubMed |
+| 150 minutos ativos por semana, um intenso valendo dois | a média das 4 últimas semanas que terminaram, como em **Minutos ativos**. O que a pulseira não viu pode ter sido atividade: só conta como abaixo se nem o dobro do que ela viu bastaria | o de `ActiveWeek.usual` | [OMS 2020](https://doi.org/10.1136/bjsports-2020-102955), no PubMed |
+| Força em 2 dias por semana | as mesmas semanas. Não pede atenção, porque o treino que ninguém registrou não está ali | uma sessão registrada | OMS 2020 |
+| Pressão em casa abaixo de 130 por 80 | os 7 dias mais novos com leituras bastantes, pela conta de `HomePressure` | o de `HomePressure` | o da página da pressão |
+| CPAP por 4 horas ou mais em 7 de cada 10 noites | as últimas 30 noites. A que ninguém contou fica como desconhecida | 14 noites desde a primeira | [ATS 2013](https://doi.org/10.1164/rccm.201307-1282ST), no PubMed, que cita a regra do sistema de saúde dos Estados Unidos |
+| Repouso de 100 bpm ou mais | só aparece quando a média, com a margem, está ali | 7 noites | [Sociedade Brasileira de Cardiologia 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9563889/): acordado, o normal vai de 50 a 99 bpm |
+| Oxigênio dormindo abaixo de 90% | só aparece quando a média, com a margem, está ali | 7 noites | [Gries e Brooks 1996](https://doi.org/10.1378/chest.110.6.1489), no PubMed: em 350 pessoas saudáveis, 96,5% no meio, e 95,1% acima dos 60 anos |
+
+O que não pode esperar aparece no alto, com o que fazer:
+
+- **Uma noite fora do normal:** só a que acabou hoje, pela conta de `NightSentinel` e com as mesmas palavras de **Descobertas**.
+- **Pressão muito alta na última leitura das 4 semanas** (`HomePressure.alarming`), como na página da pressão. Uma leitura nova e mais baixa tira o aviso.
+- **Febre nas últimas 24 horas, 37,8 °C ou mais:** o limite da axila ([UFRJ](https://ippmg.ufrj.br/wp-content/uploads/2023/02/POP_56_-_Verificacao_da_temperatura_corporea.pdf)). Quando procurar um médico vem do [Manual MSD](https://www.msdmanuals.com/pt/casa/fatos-r%C3%A1pidos-infec%C3%A7%C3%B5es/biologia-das-doen%C3%A7as-infecciosas/febre-em-adultos).
+- **Glicose abaixo de 54 ou acima de 250 mg/dL nas últimas 24 horas:** os níveis 2 da [American Diabetes Association 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/). Os 15 g de açúcar e os 15 minutos são [dela também](https://diabetes.org/living-with-diabetes/hypoglycemia-low-blood-glucose). Os sinais de que a glicose alta precisa de um pronto-socorro (vômito, dor na barriga, respiração rápida, sonolência ou confusão) são os da [Sociedade Brasileira de Diabetes](https://diretriz.diabetes.org.br/manejo-dos-dias-de-doenca-no-dm1/).
+
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
 Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.
@@ -193,6 +214,9 @@ Os limites de `SetHearts` foram escolhidos com treinos de verdade de outras pess
 
 ## O que não dizer
 
+- **Na aba Saúde não há uma nota única,** porque uma parte boa esconderia outra que pede atenção. A nota publicada que mais se parece com isso é a [Life's Essential 8](https://doi.org/10.1161/CIR.0000000000001078) (no PubMed), da American Heart Association, só para o coração: a média simples de oito medidas. Três delas o app não tem: a alimentação do jeito que ela pede, a nicotina e o colesterol.
+- Nela, uma mudança é dita sem "melhor" nem "pior": o repouso mais baixo de quem treina e o de quem toma remédio são o mesmo número. Os eventos por hora do CPAP, a glicose média, a VFC em ms, os passos por dia e a hora de dormir aparecem sem limite: não achei para eles um valor publicado que sirva a qualquer adulto, ou o que há é só uma associação. Nos passos, [7.000 por dia acompanharam 47% menos mortes que 2.000](https://doi.org/10.1016/S2468-2667(25)00164-1) (no PubMed), e isso não é uma meta.
+- O que falta aparece como falta: uma área sem dado nas 4 semanas diz o que traz o dado, e nunca é preenchida.
 - O hábito não é a necessidade: em laboratório, jovens dormiram cerca de 1 h além do hábito ([Kitamura et al. 2016](https://doi.org/10.1038/srep35812)). A tela chama o número de estimativa e avisa quando o hábito foi elevado para 7 h (`Basis.RAISED`) ou quando o sono dos dias livres é bem maior (`freeDayExtraMinutes`).
 - O alvo de esforço não promete evitar lesão. A razão aguda:crônica ficou de fora porque [não há evidência para guiar treino por ela](https://doi.org/10.1123/ijspp.2019-0864).
 - Minuto intenso no treino de força não é o mesmo que na corrida: na musculação o batimento sobe mais que o consumo de oxigênio ([Collins et al. 1991](https://pubmed.ncbi.nlm.nih.gov/2072844/)). A tela conta os dois e diz isso.
