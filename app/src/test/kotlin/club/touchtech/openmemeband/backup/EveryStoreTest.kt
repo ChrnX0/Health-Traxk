@@ -49,6 +49,7 @@ class EveryStoreTest {
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",
         "shared_prefs/favourite_contacts.xml" to "which bands have them, to send them again",
         "files/shared_access.json" to "keys that apps of this phone hold",
+        "files/tvs.json" to "the TVs that let this phone in, and the secret they know it by, sealed by this phone",
         "files/permission_history.json" to "about this phone",
         "files/connection_history.json" to "about this phone",
         "files/phone_alarm.json" to "about this phone",
