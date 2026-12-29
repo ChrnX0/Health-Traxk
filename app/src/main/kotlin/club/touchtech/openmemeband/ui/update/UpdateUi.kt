@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.settings.openSafely
+import club.touchtech.openmemeband.ui.today.openStorage
 import club.touchtech.openmemeband.update.UpdateFailure
 import club.touchtech.openmemeband.update.UpdateHold
 import club.touchtech.openmemeband.update.UpdateOffer
@@ -90,7 +91,15 @@ internal fun UpdateCard(onOpen: () -> Unit) {
     val update = rememberUpdate()
     val known = offer ?: return
     val step = known.step
-    val byBrowser = step == UpdateStep.Failed(UpdateFailure.UNVERIFIED)
+    val action: Pair<Int, () -> Unit>? = when (step) {
+        UpdateStep.Offered -> R.string.upd_update to update
+        is UpdateStep.Failed -> when (step.why) {
+            UpdateFailure.NO_ROOM -> R.string.unsaved_free to context::openStorage
+            UpdateFailure.UNVERIFIED -> R.string.upd_browser to { context.openSafely(known.inBrowser()) }
+            else -> R.string.upd_retry to update
+        }
+        else -> null
+    }
     NudgeCard(
         icon = R.drawable.ic_download,
         title = stringResource(
@@ -102,12 +111,8 @@ internal fun UpdateCard(onOpen: () -> Unit) {
             },
         ),
         subtitle = if (step == UpdateStep.Offered) known.inShort() else stepText(known),
-        action = when (step) {
-            UpdateStep.Offered -> stringResource(R.string.upd_update)
-            is UpdateStep.Failed -> stringResource(if (byBrowser) R.string.upd_browser else R.string.upd_retry)
-            else -> null
-        },
-        onAction = { if (byBrowser) context.openSafely(known.inBrowser()) else update() },
+        action = action?.let { stringResource(it.first) },
+        onAction = { action?.second?.invoke() },
         closeLabel = when (step) {
             is UpdateStep.Downloading -> stringResource(R.string.upd_cancel)
             UpdateStep.Installing -> null

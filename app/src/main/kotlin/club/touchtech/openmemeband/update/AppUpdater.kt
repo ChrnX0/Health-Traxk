@@ -129,8 +129,9 @@ class AppUpdater(private val context: Context, private val held: () -> UpdateHol
         inFront = true
         noteWhoLooks()
         AfterUpdate.takeBack(context)
-        // That was the internet of another moment.
-        if (_offer.value?.step == UpdateStep.Failed(UpdateFailure.NO_ANSWER)) step(UpdateStep.Offered)
+        // That was the internet of another moment, and whoever saw that there is no room may have made some.
+        val why = (_offer.value?.step as? UpdateStep.Failed)?.why
+        if (why == UpdateFailure.NO_ANSWER || why == UpdateFailure.NO_ROOM) step(UpdateStep.Offered)
         _showsCard.value = isWorthTelling()
     }
 
@@ -236,7 +237,7 @@ class AppUpdater(private val context: Context, private val held: () -> UpdateHol
         step(UpdateStep.Downloading(0))
         // On a busy day ten versions come out: the one that was offered may be an old one by now, or was even taken back.
         val answer = withTimeoutOrNull(ASK_MS) { newest() }
-        val info = (if (answer == null) wanted else answer.info)
+        val info = if (answer == null) wanted else answer.info
         if (info != wanted) offer(info)
         if (info == null) return UpdateStep.Offered
         step(UpdateStep.Downloading(0))

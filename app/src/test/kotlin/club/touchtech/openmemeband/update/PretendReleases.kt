@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.update
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
 import android.content.pm.SigningInfo
+import android.os.Looper
+import club.touchtech.openmemeband.OpenMemeBandApp
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -21,6 +23,7 @@ import okio.ForwardingSource
 import okio.buffer
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -71,6 +74,8 @@ class PretendReleases : ExternalResource() {
             versionName = "build.$code+${commit(code)}-debug"
             signingInfo = signedBy("us")
         }
+        // The app of a test begins before the test does, as a version that was never published.
+        if (app is OpenMemeBandApp) OpenMemeBandApp::class.java.getDeclaredField("updater\$delegate").apply { isAccessible = true }.set(app, lazy { AppUpdater(app) })
     }
 
     /** Version [code] comes out, with [changes] that the one installed lacks. Its file holds [bytes], and [within] is what Android finds in it. */
@@ -140,4 +145,15 @@ class PretendReleases : ExternalResource() {
 
         fun ByteArray.sum() = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
     }
+}
+
+/** Asks which version is the newest and hears the answer, whether the app is open or not. */
+internal fun AppUpdater.looksNow() {
+    val answer = look()
+    val limit = System.nanoTime() + 20_000_000_000
+    while (!answer.isCompleted && System.nanoTime() < limit) {
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(2)
+    }
+    assertTrue("no answer: ${look.value}", answer.isCompleted)
 }

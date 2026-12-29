@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.openStorage
 import club.touchtech.openmemeband.ui.update.inBrowser
 import club.touchtech.openmemeband.ui.update.rememberUpdate
 import club.touchtech.openmemeband.ui.update.stepText
@@ -100,7 +101,10 @@ private fun NewerVersion(offer: UpdateOffer) {
             is UpdateStep.Downloading -> LinearProgressIndicator(
                 { step.percent / 100f }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface,
             )
-            UpdateStep.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
+            UpdateStep.Installing -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
+                BodyNote(stringResource(R.string.upd_installing))
+            }
             else -> Unit
         }
         // A percent read out at each step would drown all the rest.
@@ -111,8 +115,10 @@ private fun NewerVersion(offer: UpdateOffer) {
             UpdateStep.Installing -> Unit
             is UpdateStep.Failed -> {
                 PillButton(stringResource(R.string.upd_retry), update)
-                if (step.why == UpdateFailure.REFUSED || step.why == UpdateFailure.UNVERIFIED) {
-                    LineButton(stringResource(R.string.upd_browser), { context.openSafely(offer.inBrowser()) })
+                when (step.why) {
+                    UpdateFailure.NO_ROOM -> LineButton(stringResource(R.string.unsaved_free), context::openStorage)
+                    UpdateFailure.REFUSED, UpdateFailure.UNVERIFIED -> LineButton(stringResource(R.string.upd_browser), { context.openSafely(offer.inBrowser()) })
+                    UpdateFailure.NO_ANSWER, UpdateFailure.WRONG_FILE -> Unit
                 }
             }
         }

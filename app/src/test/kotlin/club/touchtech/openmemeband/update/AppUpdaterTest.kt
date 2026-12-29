@@ -535,13 +535,16 @@ class AppUpdaterTest {
     }
 
     @Test
-    fun `without room it says so`() {
+    fun `without room it says so, and offers it again to who made some`() {
         installer.full = true
         look()
         updater.update()
         until { step is Failed }
+        updater.leftFront()
         assertEquals(Failed(NO_ROOM), step)
         installer.full = false
+        updater.cameToFront()
+        assertEquals(Offered, step)
         downloads()
         handOver()
         assertEquals(emptyList<String>(), downloads())
