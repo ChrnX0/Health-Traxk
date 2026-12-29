@@ -31,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowLog
 
 /** An update from the look for a newer version to what Android's installer says of it. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
@@ -100,14 +99,11 @@ class AppUpdaterTest {
         assertEquals(Installing, step)
     }
 
-    /** How often the updater handed a file over, and went on to wait for what Android says of it. */
-    private val waits get() = ShadowLog.getLogs().count { it.msg.startsWith("Update: Android has it") }
-
     /** After [what], Android gets the file in a session of its own. */
     private fun handsOver(what: () -> Unit) {
-        val before = waits
+        val before = ShadowAppInstaller.waits
         what()
-        until { waits > before }
+        until { ShadowAppInstaller.waits > before }
         assertNotNull(installer.handed.lastEntry()!!.value.answer)
     }
 

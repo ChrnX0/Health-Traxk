@@ -66,10 +66,14 @@ class UpdateScreensTest : RealUse() {
     /** What was asked of GitHub since the last time, but for what the newest version is. */
     private fun downloads() = github.asked.filter { it != "update.json" }.also { github.asked.clear() }
 
-    /** The file is with Android, which hasn't said a word yet. */
+    /** The times that the file was with Android already. */
+    private var before = 0
+
+    /** The file is with Android, which hasn't said a word yet, and the app waits for one. */
     private fun assertHandedOver() {
         assertSees("Instalando a nova versão")
-        assertTrue("${installer.handed.keys}", await { installer.handed.values.any { it.answer != null } })
+        assertTrue("${installer.handed.keys}", await { ShadowAppInstaller.waits > before })
+        before = ShadowAppInstaller.waits
         assertArrayEquals(github.files.entries.single { "%07x".format(NEWEST) in it.key }.value, installer.handed.values.single().file)
     }
 
