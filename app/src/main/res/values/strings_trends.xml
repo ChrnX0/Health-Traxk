@@ -173,9 +173,9 @@
     <string name="sleep_no_hrv_settings">Settings</string>
     <string name="sleep_no_hrv_close">Hide</string>
     <!-- Today: card shown once after an update that works out the HRV of all nights in another way -->
-    <string name="hrv_scale_title">Your HRV has a new scale</string>
+    <string name="hrv_scale_title">Your overnight HRV has a new scale</string>
     <string name="hrv_scale_text">The app now takes off the band’s own error, and worked out your past nights again. The numbers are smaller, but nothing changed in you.</string>
-    <string name="hrv_scale_close">Close the note about HRV</string>
+    <string name="hrv_scale_close">Close the note about overnight HRV</string>
 
     <!-- Durations -->
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>

@@ -14,7 +14,7 @@ import java.time.ZoneId
 /** From one day to the next an updated app tells smaller numbers of the nights of before, which has nothing to do with the heart. JUnit 4, for Robolectric. */
 class NewHrvScaleTest : RealUse() {
     private val store get() = app.features.health.store
-    private val title = "Sua VFC mudou de escala"
+    private val title = "Sua VFC noturna mudou de escala"
 
     private fun nights(): List<HealthStore.Hrv> = store.hrv(0, Long.MAX_VALUE)
 
@@ -52,7 +52,7 @@ class NewHrvScaleTest : RealUse() {
         openAgain()
         assertSees(title)
 
-        tap("Fechar o aviso sobre a VFC")
+        tap("Fechar o aviso sobre a VFC noturna")
         assertGone(title)
         openAgain()
         settle(2_000)

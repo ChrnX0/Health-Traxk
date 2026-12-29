@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -270,7 +269,7 @@ private fun DayColumns(week: ActiveWeek) {
                     Text(
                         weekdayLetter(day.date),
                         Modifier.forTheEye(),
-                        style = Omb.text.meta.copy(fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Bold),
+                        style = if (isToday) Omb.text.tag else Omb.text.meta,
                         color = if (isToday) c.primary else c.textSecondary,
                     )
                     if (day.strength && !day.date.isAfter(week.today)) Icon(painterResource(R.drawable.ic_fitness_center), null, Modifier.size(14.dp), tint = c.move)
@@ -315,7 +314,7 @@ private fun Source(@DrawableRes icon: Int, name: String, whenText: String?, minu
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextWithSide(
                 Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, beside = Alignment.Top,
-                side = { Text(minutesText(minutes.points), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text) },
+                side = { Text(minutesText(minutes.points), style = Omb.text.rowTitle, color = c.text) },
             ) {
                 WholeText(name, style = Omb.text.rowTitle, color = c.text)
             }

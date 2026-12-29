@@ -9,7 +9,7 @@
     <string name="history_not_yet_text">O arquivo estava danificado. Ele está guardado, mas a recuperação foi interrompida.</string>
     <string name="history_try_again">Tentar de novo</string>
     <string name="history_some_lost">O seu histórico foi recuperado</string>
-    <string name="history_some_lost_text">Uma parte do arquivo estava danificada. O que dava para ler foi salvo, e o que a pulseira já tinha mandado foi lido de novo. Alguma medida pode faltar.</string>
+    <string name="history_some_lost_text">Uma parte do arquivo estava danificada. O que dava para ler foi salvo, e o que a pulseira já tinha enviado foi lido de novo. Alguma medida pode faltar.</string>
     <string name="history_all_lost">O seu histórico se perdeu</string>
     <string name="history_all_lost_text">O arquivo estava danificado, e nada nele pôde ser lido. Um backup traz de volta o que havia no dia em que foi feito.</string>
     <string name="history_backups">Ver backups</string>

@@ -188,7 +188,7 @@ class OpensOnTheDayTest : LitDays() {
     private companion object {
         const val READING = "Lendo seu dia"
 
-        const val NOTICE = "Sua VFC mudou de escala"
+        const val NOTICE = "Sua VFC noturna mudou de escala"
 
         /** What Today says in the afternoon of a day with nothing in it. */
         const val DAY = "Nada lido hoje ainda"

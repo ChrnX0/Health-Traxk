@@ -45,7 +45,7 @@ class NoHrvTest : RealApp() {
     }
 
     private val title = "Sem VFC nesta noite"
-    private val noBeats = "A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC"
+    private val noBeats = "A pulseira não enviou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC"
     private val tooSteady = "O coração variou menos do que a pulseira consegue medir"
     private val fewBeats = "Houve menos de uma hora de batidas limpas, e a VFC pede pelo menos isso"
 

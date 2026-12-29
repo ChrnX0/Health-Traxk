@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -233,7 +232,7 @@ private fun TodayCard(f: CycleForecast, d: CycleData, today: LocalDate) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.cycle_today).uppercase(), style = Omb.text.eyebrow, color = c.onRoseContainer)
-        Text(title, style = Omb.text.cardTitle.copy(fontSize = 24.sp), color = c.onRoseContainer)
-        if (sub != null) Text(sub, style = Omb.text.rowTitle.copy(fontSize = 15.sp), color = c.onRoseContainer)
+        Text(title, style = Omb.text.hero, color = c.onRoseContainer)
+        if (sub != null) Text(sub, style = Omb.text.rowTitle, color = c.onRoseContainer)
     }
 }

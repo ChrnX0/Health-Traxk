@@ -62,14 +62,14 @@ class TurnedWindowsTest : WholeTexts() {
     fun `what is being read or chosen`() = assertStay(
         Window(Route.MetricDetail(Metric.HEART_RATE), "Ver em texto", says = "Fechar painel"),
         Window(Route.Explorer, "Comparar", says = "Escolha um número"),
-        Window(Route.LifeModes, "Último dia", says = "Selecionar data"),
-        Window(Route.SettingsSub(SettingsPage.COMPARE_SOURCES), "Dia", says = "Selecionar data"),
+        Window(Route.LifeModes, "Último dia", says = "Escolha a data"),
+        Window(Route.SettingsSub(SettingsPage.COMPARE_SOURCES), "Dia", says = "Escolha a data"),
         Window(Route.SettingsSub(SettingsPage.CONNECTION), "Conexões recentes", says = "Conexões recentes"),
         Window(Route.SettingsSub(SettingsPage.CONNECTION), "Agenda uma sincronização extra", says = "Escolha um horário"),
         Window(Route.SettingsSub(SettingsPage.CONNECTION), "Dias para tentar sincronizar ao acordar", says = "Escolha os dias"),
         Window(Route.SettingsSub(SettingsPage.SLEEP_TRACKING), "Dias do resumo matinal", says = "Escolha os dias"),
         Window(Route.SettingsSub(SettingsPage.SENSOR_PROFILES), "Ver mudanças", says = "Isto muda na pulseira"),
-        Window(Route.Tasks, "Pagar a conta de luz", "Início", says = "Selecionar data"),
+        Window(Route.Tasks, "Pagar a conta de luz", "Início", says = "Escolha a data"),
     )
 
     @Test

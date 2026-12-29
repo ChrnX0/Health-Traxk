@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
-import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
@@ -23,7 +22,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowSystemClock
 
 /** On the pages of the strength log a workout is one session: the one under way is gone on with, and two that were one can be joined. */
 class OneSessionScreenTest : RealUse() {
@@ -58,8 +56,7 @@ class OneSessionScreenTest : RealUse() {
         fun alarm() = alarms.scheduledAlarms.singleOrNull { shadowOf(it.operation).savedIntent.component?.className == RestAlert.Receiver::class.java.name }
         assertTrue("nobody rests", await { alarm() != null })
         leave()
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm()!!.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm()!!)
+        ring(::alarm)
         fun notice() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
             .firstOrNull { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "Fim do descanso" }
         assertTrue("${shade()}", await { notice() != null })

@@ -208,10 +208,10 @@ private fun HoursOfDays(days: List<LightRhythm.Day>) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.light_less), Modifier.forTheEye(), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(R.string.light_less), Modifier.forTheEye(), style = Omb.text.note, color = c.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { listOf(0f, 0.1f, 0.4f, 1f).forEach { Swatch(c.move.copy(alpha = strength(it))) } }
-            Text(stringResource(R.string.light_more), Modifier.forTheEye(), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(R.string.light_more), Modifier.forTheEye(), style = Omb.text.note, color = c.textSecondary)
         }
-        Text(stringResource(R.string.light_blank), style = noteStyle(), color = c.textSecondary)
+        Text(stringResource(R.string.light_blank), style = Omb.text.note, color = c.textSecondary)
     }
 }

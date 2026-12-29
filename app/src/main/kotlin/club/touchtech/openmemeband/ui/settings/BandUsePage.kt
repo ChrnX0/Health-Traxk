@@ -57,7 +57,6 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
-import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.rememberClock
 import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
@@ -158,9 +157,9 @@ private fun ScreenCard(use: BandUse.Summary, today: LocalDate, clock: Clock) {
     DetailCard {
         CardHeader(stringResource(R.string.band_use_screen), if (whole.isEmpty()) null else pluralStringResource(R.plurals.band_use_mean, whole.size, whole.size))
         if (whole.isNotEmpty()) {
-            FigureOf(lasted(whole.map { it.seconds }.average().roundToLong()), stringResource(R.string.band_use_a_day), c.text, size = 40)
+            FigureOf(lasted(whole.map { it.seconds }.average().roundToLong()), stringResource(R.string.band_use_a_day), c.text, Omb.text.figureXL)
             val often = whole.map { it.times }.average().roundToInt()
-            if (often > 0) Text(times(often, R.plurals.band_use_times_a_day), style = noteStyle(), color = c.textSecondary)
+            if (often > 0) Text(times(often, R.plurals.band_use_times_a_day), style = Omb.text.note, color = c.textSecondary)
             val bars = use.days.mapIndexed { i, day -> WeekBar(today.minusDays(DAYS - i), day?.seconds?.toInt(), c.primary) }
             WeekBars(bars, selected = today, height = 96.dp, description = stringResource(R.string.band_use_days)) { bar ->
                 val day = use.days[bars.indexOf(bar)]
@@ -171,8 +170,8 @@ private fun ScreenCard(use: BandUse.Summary, today: LocalDate, clock: Clock) {
                 }
             }
         } else if (heardToday) {
-            FigureOf(lasted(use.today.seconds), stringResource(R.string.band_use_until, clock.at(until)), c.text, size = 40)
-            Text(times(use.today.times), style = noteStyle(), color = c.textSecondary)
+            FigureOf(lasted(use.today.seconds), stringResource(R.string.band_use_until, clock.at(until)), c.text, Omb.text.figureXL)
+            Text(times(use.today.times), style = Omb.text.note, color = c.textSecondary)
         }
         when {
             !heardToday -> BodyNote(stringResource(R.string.band_use_last, whenText(until, inside = true)))
@@ -199,7 +198,7 @@ private fun WhyCard(use: BandUse.Summary) {
                 BothEnds(
                     start = { WholeText(stringResource(causeName(share.cause)), style = Omb.text.rowTitle, color = c.text) },
                     // Lit for less than a second, it was lit all the same.
-                    end = { Text(stringResource(R.string.today_sub, lasted(share.seconds.coerceAtLeast(1L)), times(share.times)), style = noteStyle(), color = c.textSecondary) },
+                    end = { Text(stringResource(R.string.today_sub, lasted(share.seconds.coerceAtLeast(1L)), times(share.times)), style = Omb.text.note, color = c.textSecondary) },
                 )
                 Track(share.seconds / longest, c.surface, c.primary, 8.dp)
             }
@@ -216,7 +215,7 @@ private fun WornCard(use: BandUse.Summary) {
         if (known.isEmpty()) {
             BodyNote(stringResource(R.string.band_use_worn_unknown))
         } else {
-            FigureOf(lasted(known.average().roundToLong()), stringResource(R.string.band_use_a_day), Omb.colors.text, size = 40)
+            FigureOf(lasted(known.average().roundToLong()), stringResource(R.string.band_use_a_day), Omb.colors.text, Omb.text.figureXL)
             if (use.off.isEmpty()) BodyNote(stringResource(R.string.band_use_never_off))
         }
     }

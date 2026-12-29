@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ReadinessDay
@@ -33,7 +32,6 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.LEVEL_HEIGHT
 import club.touchtech.openmemeband.ui.trends.MetricInfo
 import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
@@ -57,7 +55,7 @@ fun ReadinessCard(r: ReadinessDay) {
     ) {
         TopWithLevel(title, { showInfo = true }, { score?.let { ReadinessLevelChip(it.level) } }) {
             TileTitle(R.drawable.ic_self_improvement, title, c.primary, c.text)
-            if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
+            if (score != null) Text(score.value.toString(), style = Omb.text.figureXL, color = c.text)
         }
         if (score == null) {
             val text = if (r.hrvUsual == null) {
@@ -144,6 +142,6 @@ internal fun ReadinessLevelChip(level: Readiness.Level) {
         Readiness.Level.TAKE_IT_EASY -> Triple(R.string.readiness_take_it_easy, c.sunContainer, c.onSunContainer)
     }
     Box(Modifier.heightIn(min = LEVEL_HEIGHT).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(stringResource(label), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content)
+        Text(stringResource(label), style = Omb.text.tag, color = content)
     }
 }

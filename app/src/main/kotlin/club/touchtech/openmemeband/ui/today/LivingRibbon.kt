@@ -72,6 +72,7 @@ import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.workouts.sportIcon
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
@@ -344,7 +345,7 @@ private fun labelsOf(
                         add(Label(DayItem.Past(m, m.end), stringResource(R.string.day_label_awake), slept, 1, R.drawable.ic_sunny, c.sleep))
                     }
                 }
-                MomentKind.WORKOUT -> add(Label(DayItem.Past(m), sportName(sports[m.start] ?: 0), lasted, 1, R.drawable.ic_directions_run, c.move))
+                MomentKind.WORKOUT -> add(Label(DayItem.Past(m), sportName(sports[m.start] ?: 0), lasted, 1, sportIcon(sports[m.start]), c.move))
                 MomentKind.WALK -> add(Label(DayItem.Past(m), stringResource(R.string.day_steps, formatInt(m.steps)), lasted, 6, R.drawable.ic_directions_walk, c.water))
                 MomentKind.PULSE_HIGH -> add(Label(DayItem.Past(m), stringResource(R.string.day_label_pulse), lasted, 4, R.drawable.ic_favorite, c.heart))
                 // The ribbon breaking says it already, and the list spells it out. Only what is known of it has a name here.
@@ -360,7 +361,7 @@ private fun labelsOf(
             val moved = alarmNote.takeIf { _ -> it.kind == DayAhead.Kind.ALARM }
             // Every name of ours is told whole; one written in the calendar can be of any length.
             val lines = if (it.kind == DayAhead.Kind.MEETING) 2 else Int.MAX_VALUE
-            add(Label(DayItem.Next(it), if (moved != null) "$name $at" else name, moved ?: at, if (it.kind == DayAhead.Kind.ALARM) 1 else 3, it.kind.icon, tint, lines))
+            add(Label(DayItem.Next(it), if (moved != null) "$name $at" else name, moved ?: at, if (it.kind == DayAhead.Kind.ALARM) 1 else 3, it.icon, tint, lines))
         }
     }.sortedBy { it.item.at }
 }
@@ -368,11 +369,11 @@ private fun labelsOf(
 private fun String.capital() = replaceFirstChar { it.titlecase() }
 
 @get:DrawableRes
-internal val DayAhead.Kind.icon: Int
-    get() = when (this) {
+internal val DayAhead.Item.icon: Int
+    get() = when (kind) {
         DayAhead.Kind.ALARM -> R.drawable.ic_alarm
         DayAhead.Kind.BEDTIME -> R.drawable.ic_bedtime
-        DayAhead.Kind.WORKOUT -> R.drawable.ic_directions_run
+        DayAhead.Kind.WORKOUT -> sportIcon(sport)
         DayAhead.Kind.MEETING -> R.drawable.ic_calendar_today
     }
 

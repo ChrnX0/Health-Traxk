@@ -30,14 +30,13 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
-import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
-import club.touchtech.openmemeband.ui.today.PartName
-import club.touchtech.openmemeband.ui.today.noteStyle
+import club.touchtech.openmemeband.ui.today.OfPart
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.trends.StageLook
 import club.touchtech.openmemeband.ui.trends.TimeAxis
@@ -169,11 +168,14 @@ private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(vertic
 
 /** What the CPAP counted in one part of a night. [color] is the one that part has in the chart above, where it may be a [line]. */
 @Composable
-internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = BothEnds(
-    Modifier.saidAsOne(),
-    start = { PartName(name, color, line) },
-    end = { Text(value, style = noteStyle(), color = Omb.colors.textSecondary) },
-)
+internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = OfPart(color, line) {
+    // With large text the events go under the name, and begin where it does.
+    BothEnds(
+        Modifier.weight(1f),
+        start = { WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text) },
+        end = { Text(value, style = Omb.text.note, color = Omb.colors.textSecondary) },
+    )
+}
 
 /** "2 events in 1h 30m": [count] of them, and for how many [seconds] the mask was on there, null when nobody knows. */
 @Composable
