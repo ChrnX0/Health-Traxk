@@ -49,7 +49,7 @@ internal fun DriveBackupPage() {
     val drive = remember(context) { DriveBackup.get(context) }
     val status by drive.status.collectAsStateWithLifecycle()
     val progress by drive.progress.collectAsStateWithLifecycle()
-    val waiting by remember(drive) { drive.waiting() }.collectAsStateWithLifecycle(false)
+    val waiting by remember { drive.waiting() }.collectAsStateWithLifecycle(false)
     // A copy takes a while to come from Google Drive, and the phone may be turned meanwhile.
     val scope = retainScope()
     var working by retain { mutableStateOf(false) }

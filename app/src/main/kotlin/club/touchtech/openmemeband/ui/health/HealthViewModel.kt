@@ -253,10 +253,8 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** One day's data for a pager page, reloaded when the store changes. */
     fun dayData(date: LocalDate): Flow<DayData> = combine(days.flow(date), counted) { day, counted -> day.heard(counted) }.distinctUntilChanged()
 
-    /** Begins to read [date] before a page asks for it. */
-    fun warm(date: LocalDate) {
-        viewModelScope.launch { days.warm(date) }
-    }
+    /** Reads [date] for a page that is about to show it, unless it is known already. */
+    suspend fun know(date: LocalDate) = days.know(date)
 
     /** Reads the days next to [date] ahead of time, so stepping to one shows it without a wait. */
     fun warmAround(date: LocalDate) {
