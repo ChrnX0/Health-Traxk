@@ -77,7 +77,8 @@ internal fun WalkRunScreen(vm: HomeTestsViewModel = viewModel()) {
     val n = nav
     val walk = vm.homeWalk
     val going by vm.walking.collectAsStateWithLifecycle()
-    val read by remember(vm) { vm.before() }.collectAsStateWithLifecycle(null)
+    val befores = remember(vm) { vm.before() }
+    val read by befores.collectAsStateWithLifecycle(null)
     val workout by vm.workout.collectAsStateWithLifecycle()
     val voiceless by walk.voiceless.collectAsStateWithLifecycle()
     val access = rememberPlaceAccess()
