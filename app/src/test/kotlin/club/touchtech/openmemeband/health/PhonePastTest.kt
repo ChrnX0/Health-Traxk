@@ -86,7 +86,9 @@ class PhonePastTest {
     fun `what begins from the first second asked for until right before the last`() {
         calendar.events += listOf(DAY - 1, DAY, 2 * DAY - 1, 2 * DAY).map { Event("$it", it) }
         assertEquals(listOf("$DAY", "${2 * DAY - 1}"), titles())
+        calendar.asked.clear()
         assertEquals(emptyList<Any>(), meetings(DAY, DAY))
+        assertEquals("nothing begins in no time", emptyList<Any>(), calendar.asked)
     }
 
     @Test
@@ -99,32 +101,33 @@ class PhonePastTest {
                 Calendar("me@example.com", "boss@example.com", access = Calendars.CAL_ACCESS_EDITOR),
                 Calendar("me@example.com", "en.brazilian#holiday@group.v.calendar.google.com", access = Calendars.CAL_ACCESS_READ),
                 // Whose an account of Exchange or of the phone itself is, Android tells in other ways.
-                Calendar("me@work.example", "Paulo", type = "com.android.exchange"),
+                Calendar("Work", "me@work.example", type = "com.android.exchange"),
                 Calendar("My calendar", "My calendar", type = "LOCAL"),
+                Calendar("me@example.com", ""),
             ),
         )
         calendar.events += calendar.calendars.indices.map { Event("$it", DAY + HOUR, calendar = it) } + Event("of a calendar that is gone", DAY + HOUR, calendar = 99)
-        assertEquals(listOf("0", "1", "4", "5"), titles())
+        assertEquals(listOf("0", "1", "4", "5", "6"), titles())
     }
 
     @Test
     fun `who it was with goes by the name among the contacts`() {
         contacts.addresses += "Ana Lima" to "Ana.Lima@Example.com "
-        calendar.calendars += Calendar("me@work.example")
+        calendar.calendars += listOf(Calendar("Work", "me@work.example", type = "com.android.exchange"), Calendar(PhoneCalendar.ME, "boss@example.com", access = Calendars.CAL_ACCESS_EDITOR))
         val meeting = Event(
             "Reunião", DAY + HOUR,
             guests = listOf(
                 Guest("ana.lima@example.com", "Ana L."), Guest("bia@example.com", " Bia "), Guest("caio@example.com"), Guest(null, "Davi"), Guest(null, " "),
-                Guest(PhoneCalendar.ME, "Me"), Guest("ME@work.example", "Me at work"),
+                Guest(PhoneCalendar.ME, "Me"), Guest("ME@work.example", "Me at work"), Guest("boss@example.com", "Gil"),
                 Guest("eva@example.com", "Eva", answer = Attendees.ATTENDEE_STATUS_DECLINED), Guest("fabio@example.com", "Fábio", answer = Attendees.ATTENDEE_STATUS_INVITED),
                 Guest("room@example.com", "Sala 3", type = Attendees.TYPE_RESOURCE), Guest("r1@resource.calendar.google.com", "Sala 4"),
                 // Invited by both addresses.
                 Guest("ANA.LIMA@example.com"),
             ),
         )
-        assertEquals(listOf("Ana Lima", "Bia", "caio@example.com", "Davi", "Fábio"), people(meeting))
+        assertEquals(listOf("Ana Lima", "Bia", "caio@example.com", "Davi", "Gil", "Fábio"), people(meeting))
         shadowOf(app).denyPermissions(READ_CONTACTS)
-        assertEquals("as the calendar calls them", listOf("Ana L.", "Bia", "caio@example.com", "Davi", "Fábio", "ana.lima@example.com"), people(meeting))
+        assertEquals("as the calendar calls them", listOf("Ana L.", "Bia", "caio@example.com", "Davi", "Gil", "Fábio", "ana.lima@example.com"), people(meeting))
     }
 
     /** SQLite takes a statement of a million letters at most, and a year has some thousand events. */
@@ -184,6 +187,7 @@ class PhonePastTest {
         contacts.starred += "Ana Lima" to "+5511987654321"
         assertEquals(null, whoOf(Call(DAY, 60, "+5511987654321", shown = Calls.PRESENTATION_RESTRICTED)))
         assertEquals(null, whoOf(Call(DAY, 60, "", shown = Calls.PRESENTATION_UNKNOWN)))
+        assertEquals(null, whoOf(Call(DAY, 60, "")))
         assertEquals(null, whoOf(Call(DAY, 60, null)))
     }
 

@@ -230,6 +230,39 @@ class HeartLifeTest {
     }
 
     @Test
+    fun `what the steps do to the pulse isn't put down to anything else`() {
+        lived()
+        for (back in each) {
+            val walk = at("12:00", back) until at("12:40", back) step 60
+            store.putMinutes(0, walk.map { MinuteSample(it, steps = 15, heartRate = 75) })
+            log.message("com.chat", Message(at("12:10", back), "Ana"))
+            log.message("com.chat", Message(at("12:10", back - 1), "Bia"))
+        }
+        store.notifyChanged()
+        val life = life(MESSAGES)
+        for (who in listOf("ana", "bia")) assertEquals(0.0, life.found.getValue(LifeThing(Kind.WROTE, who)).by!!.value, 1.0)
+    }
+
+    @Test
+    fun `each kind of thing is looked at by itself, so that many of one hide none of another`() {
+        lived()
+        // On most days faster, and on some not. Luck brings that once in some fifty people: too often among 15 things, and not among two.
+        val more = listOf(5, 14, -3, 8, 3, 14, -2, 7, 12, 2, 6, 4)
+        for ((i, back) in each.withIndex()) {
+            val from = at("12:00", back)
+            store.putMinutes(0, (from until from + 1_200 step 60).map { MinuteSample(it, heartRate = 70 + more[i]) })
+            log.message("com.chat", Message(from, "Ana"))
+        }
+        store.notifyChanged()
+        val ana = LifeThing(Kind.WROTE, "ana")
+        assertEquals(Answer.HIGHER, life(MESSAGES).found.getValue(ana).answer)
+        log.used((8..21).filter { it != 12 }.flatMap { hour -> each.map { Used(span(it, "%02d:00".format(hour), "%02d:30".format(hour)), "app$hour") } }, again = 0)
+        val all = life(MESSAGES, MomentSource.APPS).found
+        assertEquals(13, all.keys.count { it.kind == Kind.APP })
+        assertEquals(Answer.HIGHER, all.getValue(ana).answer)
+    }
+
+    @Test
     fun `a year back, and nothing older`() {
         val oldest = HeartMovers.WINDOW_DAYS
         for (back in listOf(oldest + 1, oldest, 1)) {
