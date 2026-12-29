@@ -127,9 +127,8 @@ internal class PlannedWork(private val pause: Duration = 500.milliseconds, works
         } catch (_: SQLiteException) {
             // There is no room yet.
         }
-        if (!done()) return
         Unsaved.written(this)
-        // Something may have failed just now.
+        // Also when something failed just now.
         if (!done()) Unsaved.owes(this)
     }
 
