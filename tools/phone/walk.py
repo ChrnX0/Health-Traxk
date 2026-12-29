@@ -28,7 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent
 sys.path.insert(0, str(TOOLS / "speed"))
-from emulator import APP, HOME, TABS, Emulator  # noqa: E402
+from emulator import APP, HOME, SCREEN, TABS, TEMPORARY, Emulator  # noqa: E402
 
 WALK = "com.healthtraxk.walk"
 # How the names of the app's own classes begin.
@@ -40,6 +40,8 @@ RECORDED = 595
 # What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
 # app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
 FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
+# What Hoje says once a damaged history was brought back.
+MENDED = "O seu histórico foi recuperado"
 # Where what was typed is a secret: Android would write it down.
 SECRETS = {"Conectar à pulseira", "Webhook HTTPS"}
 
@@ -169,6 +171,39 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
+def damaged(phone, out, folder):
+    """
+    Writes other bytes over one page of the app's minutes, as a bad spot in the memory of a phone does, and opens the app. It has to be there again
+    without anyone's help, say so on its first page, and have every minute: what was on that page is still in the files that the band sent.
+    Gives back what went wrong.
+    """
+    count = "select count(*) from minutes"
+    database = stored(phone, folder)
+    with sqlite3.connect(database) as days:
+        before, size = days.execute(count).fetchone()[0], days.execute("pragma page_size").fetchone()[0]
+        page = [number for number, in days.execute("select pageno from dbstat where name = 'minutes' and pagetype = 'leaf' order by path")][-2]
+    with open(database, "r+b") as file:
+        file.seek((page - 1) * size)
+        file.write(b"\xA5" * size)
+    phone.sh(f"rm -f {HOME}/databases/health.db-journal")
+    phone.adb("push", database, f"{HOME}/databases/health.db")
+    phone.own()
+    since = time.monotonic()
+    phone.sh(f"am start -W -n {SCREEN}")
+    said = ""
+    while MENDED not in said and time.monotonic() - since < 120:
+        time.sleep(1)
+        said = phone.sh(f"rm -f {TEMPORARY}.xml; uiautomator dump {TEMPORARY}.xml >/dev/null; cat {TEMPORARY}.xml")
+    took = time.monotonic() - since
+    phone.sh(f"screencap -p {TEMPORARY}.png")
+    phone.adb("pull", f"{TEMPORARY}.png", out / "damaged.png")
+    with sqlite3.connect(stored(phone, folder)) as days:
+        after = days.execute(count).fetchone()[0]
+    print(f"a damaged page: {before} minutes before, {after} after, {took:.0f} s", flush=True)
+    print(phone.sh(f"grep -hE 'history|CRASH|recovered' {HOME}/files/logs/app.log | tail -n 8"), flush=True)
+    return [*([] if MENDED in said else ["Hoje doesn't say that it was brought back"]), *([] if after >= before else [f"{before - after} minutes are gone"])]
+
+
 def hand(phone, does, out, **asked):
     """Has the app that walks do one of the things it does (the classes of this folder). Gives back what it said, line by line."""
     with tempfile.TemporaryDirectory() as folder:
@@ -256,6 +291,7 @@ def walked(phone, given, look):
         see = {"see": given.see} if given.see else {}
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
         wrong = strained(given.out) if given.band else []
+        lost = [] if given.see else damaged(phone, given.out, folder)
         broke = [] if given.see else works(phone, given.out)
         database = stored(phone, folder)
         after = nights(database)
@@ -270,6 +306,8 @@ def walked(phone, given, look):
         print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
+    for one in lost:
+        print("\nAFTER A DAMAGED PAGE IN THE HISTORY:", one, flush=True)
     for one in wrong:
         print("\nTHE BAND:", one, flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
@@ -277,7 +315,7 @@ def walked(phone, given, look):
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
     unseen = [line for line in said if line.startswith("NOT SEEN")]
-    return end and after >= before and not forgot and not elsewhere and not broke and not wrong and not stood and not unseen
+    return end and after >= before and not forgot and not elsewhere and not broke and not lost and not wrong and not stood and not unseen
 
 
 def main():

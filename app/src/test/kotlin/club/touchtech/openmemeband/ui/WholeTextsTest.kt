@@ -333,7 +333,7 @@ class WholeTextsTest : WholeTexts() {
             vo2 = Vo2Snapshot(46, at(8), Training.Vo2Rating.entries[i]),
             recovery = RecoverySnapshot(72, at(8)),
             readiness = Readiness.Level.entries[i % 3].let { level ->
-                ReadinessSnapshot(ReadinessDay(today, Readiness.Score(72, level, emptyList(), Readiness.Factor.entries[i % 4]), 45.0, null, 20, 80, 55, null, null, null), 70, shares)
+                ReadinessSnapshot(ReadinessDay(today, Readiness.Score(72, level, emptyList(), Readiness.Factor.entries[i % 4]), 45.0, null, 20, 410, null, 55, null, null, null), 70, shares)
             },
         )
         atEverySize {

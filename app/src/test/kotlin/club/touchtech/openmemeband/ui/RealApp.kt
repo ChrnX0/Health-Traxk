@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -18,6 +19,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.State
 import androidx.compose.ui.geometry.Offset
@@ -59,11 +62,13 @@ import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.endProcess
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -145,6 +150,7 @@ abstract class RealApp {
     /** What nobody caught. On a phone each of them closes the app; here it would only be a line in the log. */
     private val crashes = CopyOnWriteArrayList<String>()
     private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+    private var endBefore = endProcess
 
     /** The report of a test that failed has what the app wrote down as well: the screen it ended on seldom tells why. */
     @get:Rule
@@ -156,6 +162,9 @@ abstract class RealApp {
     fun watchForCrashes() {
         handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
+        // An app that ends itself would take the tests that are left with it, and the build would call that a success.
+        endBefore = endProcess
+        endProcess = { crashes += "it ended itself: ${Throwable().stackTraceToString()}" }
     }
 
     /**
@@ -213,6 +222,9 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         leaveNothing()
+        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
+        // for among the files of the first test.
+        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
@@ -303,6 +315,7 @@ abstract class RealApp {
         // see the settings go back before its eyes, as a change of the user's.
         leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        endProcess = endBefore
         val bands = SimulatedBand.made.toList()
         SimulatedBand.made.clear()
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
@@ -733,11 +746,31 @@ abstract class RealApp {
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
     }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
 
-    /** A page over a tab, or a step of the setup, whose name a screen reader doesn't say as it opens. */
+    private val screenReader by lazy { shadowOf(app.getSystemService(AccessibilityManager::class.java)) }
+
+    /** Turns a screen reader on, for [spoken] to have what it says from here on. */
+    protected fun withScreenReader() {
+        screenReader.setEnabled(true)
+        screenReader.setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+    }
+
+    /** What it said by itself: the name of each thing that opened, or that went on to something else. */
+    protected fun spoken(): List<String> {
+        // It is told a tenth of a second later.
+        settle(300)
+        val names = setOf(AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED, AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE)
+        return screenReader.sentAccessibilityEvents.filter { it.contentChangeTypes in names }.map { it.text.joinToString().replace('\u00a0', ' ') }
+    }
+
+    /** A page over a tab, a step of the setup, or a sheet, whose name a screen reader doesn't say as it opens. */
     private fun untitled(): List<String> {
         val page = ViewModelProvider(activity)[Navigator::class].top
         val titles = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
-        return if (page == null || titles.any { it.isNotBlank() }) emptyList() else listOf("doesn't say as it opens that it is $page")
+        return listOfNotNull(
+            "doesn't say as it opens that it is $page".takeIf { page != null && titles.none { it.isNotBlank() } },
+            // What Material calls each of them.
+            "doesn't say as it opens which sheet it is".takeIf { activity.getString(R.string.m3c_bottom_sheet_pane_title) in titles },
+        )
     }
 
     /** Fields that don't say what they are for, or not what was typed in them: a contentDescription is said in the place of it. */

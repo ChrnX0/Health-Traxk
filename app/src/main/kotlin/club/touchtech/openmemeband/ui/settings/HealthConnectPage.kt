@@ -356,6 +356,7 @@ internal fun healthMetricLabel(key: String): Int = when (key) {
     "planned" -> R.string.traxk_hc_type_planned
     "mindfulness" -> R.string.traxk_hc_type_mindfulness
     "weight" -> R.string.hcx_k_weight
+    "height" -> R.string.hcx_k_height
     "body_fat" -> R.string.hcx_k_body_fat
     "bmr" -> R.string.hcx_k_bmr
     "pressure" -> R.string.hcx_k_pressure

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A damaged history: what is told of it on Hoje. -->
+<resources>
+    <string name="history_mending">Recuperando o seu histórico</string>
+    <string name="history_mending_text">Uma parte do arquivo estava danificada. Isto pode levar alguns minutos, e até lá as telas ficam vazias.</string>
+    <string name="history_no_room">Falta espaço para recuperar o seu histórico</string>
+    <string name="history_no_room_text">O arquivo estava danificado e foi guardado. Libere %1$s no celular e tente de novo.</string>
+    <string name="history_not_yet">O seu histórico ainda não voltou</string>
+    <string name="history_not_yet_text">O arquivo estava danificado. Ele está guardado, mas a recuperação foi interrompida.</string>
+    <string name="history_try_again">Tentar de novo</string>
+    <string name="history_some_lost">O seu histórico foi recuperado</string>
+    <string name="history_some_lost_text">Uma parte do arquivo estava danificada. O que dava para ler foi salvo, e o que a pulseira já tinha mandado foi lido de novo. Alguma medida pode faltar.</string>
+    <string name="history_all_lost">O seu histórico se perdeu</string>
+    <string name="history_all_lost_text">O arquivo estava danificado, e nada nele pôde ser lido. Um backup traz de volta o que havia no dia em que foi feito.</string>
+    <string name="history_backups">Ver backups</string>
+    <string name="history_close">Fechar o aviso sobre o histórico</string>
+</resources>

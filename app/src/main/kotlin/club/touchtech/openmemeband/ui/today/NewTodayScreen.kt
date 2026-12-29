@@ -60,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.DayAhead
@@ -183,9 +184,14 @@ internal fun NewTodayTab(
     }
 
     val modes = modesToday()
+    val damaged = HealthStore.get(context).damaged
+    val mending by damaged.state.collectAsStateWithLifecycle()
     TabScreen {
         item(key = "date") {
             DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
+        }
+        mending?.let { state ->
+            item(key = "history") { HistoryCard(state, damaged, onBackups = { navigator.push(Route.SettingsSub(SettingsPage.DATA_BACKUPS)) }) }
         }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
@@ -550,7 +556,7 @@ private fun halfSteps(of: DayKind?, today: Boolean): Int = when (of) {
 private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?, steps: Int?): String? {
     val night = h.kind in listOf(TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT)
     return when {
-        h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(it.reason) }
+        h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.let { day -> day.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(day) } }
         h.kind == TodayStory.Kind.NO_NIGHT -> page.noNight?.nightText() ?: stringResource(R.string.day_no_night_why)
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
         h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()

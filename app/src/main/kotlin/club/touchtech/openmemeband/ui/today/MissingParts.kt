@@ -13,8 +13,6 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ROWS_IN_SIGHT
 import club.touchtech.openmemeband.ui.components.titledRows
-import java.time.Instant
-import java.time.ZoneId
 
 /** What the band was doing while it read nothing. */
 @get:StringRes

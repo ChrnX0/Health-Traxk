@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.os.BatteryManager
-import android.os.SystemClock
 import androidx.core.content.edit
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -134,18 +133,29 @@ class ActivitySyncer(
     @Volatile
     var onLight: (band: Int) -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
-    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
-        if (readWaiting() > 0) {
-            // The next pass tells of them, even if it brings nothing itself.
-            prefs.edit { putBoolean(KEY_NEWS, true) }
-            store.notifyChanged()
-        }
+    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) { if (readWaiting() > 0) tellOfSaved() }
+
+    /** The next pass tells of them, even if it brings nothing itself. */
+    private fun tellOfSaved() {
+        prefs.edit { putBoolean(KEY_NEWS, true) }
+        store.notifyChanged()
+    }
+
+    private val rereading = Any()
+
+    /** What was on a damaged page of the history may still be in the files that the band sent. */
+    private fun readAgain(): Int = synchronized(rereading) {
+        if (!store.damaged.reread) return 0
+        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) } }
+            .onSuccess { store.damaged.reread = false }
+            .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
+            .getOrDefault(0)
     }
 
     /** Reads the files that are here and never were: the app was closed right after one came, or the phone had no room for what is in it. */
     private fun readWaiting(): Int {
+        var read = readAgain()
         val waiting = store.pendingRawFiles().iterator()
-        var read = 0
         while (true) {
             // Never while another one is being kept, or the older copy of a file could be read after the newer one.
             synchronized(ingest) {
@@ -194,6 +204,11 @@ class ActivitySyncer(
         scope.launch(io) {
             recoverSavedFiles.join()
             for ((address, file) in arrived) take(address, file)
+        }
+        scope.launch(io) {
+            recoverSavedFiles.join()
+            // The history can also be mended with the app going on, days after its start.
+            store.damaged.state.collect { if (readAgain() > 0) tellOfSaved() }
         }
     }
 
