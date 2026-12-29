@@ -157,7 +157,7 @@ private fun HeldResult(held: Held, sex: Int?) = Column(Modifier.fillMaxWidth().s
     // Of the whole minute it would say nothing new.
     val unable = held.unable?.takeIf { held.tried.seconds < OneLegStand.LONGEST_S }
     if (unable != null) Note(stringResource(if (held.tried.seconds >= 10) R.string.balance_ten_over else R.string.balance_ten_under, unable))
-    held.change?.let { Note(changeText(it)) }
+    held.change?.let { Note(secondsChange(it)) }
 }
 
 /** The best of each of the last tests. */
@@ -249,7 +249,7 @@ private fun swayText(sway: Double): String = stringResource(R.string.balance_swa
 
 /** "Olhos abertos 41,2 s · fechados 12,3 s" */
 @Composable
-private fun bestText(session: OneLegSession): String {
+internal fun bestText(session: OneLegSession): String {
     val (open, closed) = listOf(Eyes.OPEN, Eyes.CLOSED).map { eyes -> session.best(eyes)?.let { secondsText(it.seconds) } }
     return when {
         open == null -> stringResource(R.string.balance_closed_only, closed.orEmpty())
@@ -260,7 +260,7 @@ private fun bestText(session: OneLegSession): String {
 
 /** How a time is for the age: among people of the same sex, or beside an average. Null without a profile, or at an age that nobody measured. */
 @Composable
-private fun standing(held: Held, sex: Int?): String? {
+internal fun standing(held: Held, sex: Int?): String? {
     val place = held.place
     val average = held.average
     return when {
@@ -287,7 +287,7 @@ private fun standing(held: Held, sex: Int?): String? {
 private const val WOMAN = 2
 
 @Composable
-private fun changeText(change: Change): String {
+internal fun secondsChange(change: Change): String {
     val day = dayName(change.since, inside = true)
     return when {
         change.by == 0.0 -> stringResource(R.string.home_tests_same, day)

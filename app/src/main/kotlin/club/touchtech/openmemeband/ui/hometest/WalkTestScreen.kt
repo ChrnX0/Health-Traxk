@@ -164,7 +164,7 @@ internal fun WalkTestScreen(vm: HomeTestsViewModel = viewModel()) {
 }
 
 /** From the countdown until there is nothing more to do: a length that is in doubt has to be settled, and a walk that wasn't measured is told of. */
-private val HomeWalk.State?.underWay: Boolean
+internal val HomeWalk.State?.underWay: Boolean
     get() = this != null && stage != Stage.LOOKING && !(stage == Stage.OVER && end is HomeWalk.End.Kept && doubtful == null)
 
 /** How far a walk went, how that is among people alike, which are [compared] when the person has a profile, what it was before, and how it was measured. */
@@ -175,7 +175,7 @@ private fun WalkSummary(result: Result, compared: Boolean) {
         Amount(count(walk.metres), stringResource(R.string.walk6_metres_unit))
         if (!result.counts) Note(stringResource(R.string.walk6_shorter)) else if (result.walks > 1) Note(stringResource(R.string.walk6_longest, result.walks))
         if (compared) Among(result)
-        result.change?.let { Note(changeText(it)) }
+        result.change?.let { Note(metresChange(it)) }
     }
     if (result.change != null && result.change.by != 0.0 && !result.change.sure) Note(stringResource(R.string.walk6_by_chance))
     val course = walk.course
@@ -334,7 +334,7 @@ private fun named(walk: WalkDone, zone: ZoneId, inside: Boolean = false): String
 
 /** "612 m · 105% da média" */
 @Composable
-private fun distanceText(result: Result): String {
+internal fun distanceText(result: Result): String {
     val metres = stringResource(R.string.walk6_metres, result.walk.metres)
     return result.percent?.let { stringResource(R.string.today_sub, metres, stringResource(R.string.walk6_percent_short, it)) } ?: metres
 }
@@ -359,7 +359,7 @@ private fun riseText(rise: Int): String {
 }
 
 @Composable
-private fun changeText(change: Change): String {
+internal fun metresChange(change: Change): String {
     val day = dayName(change.since, inside = true)
     val metres = stringResource(R.string.walk6_metres, abs(change.by).roundToInt())
     return when {

@@ -320,6 +320,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
                 row { NavRow(stringResource(R.string.traxk_breath_title), icon = R.drawable.ic_self_improvement) { go(Route.Breathing) } }
                 row { NavRow(stringResource(R.string.phase9_routine_title), icon = R.drawable.ic_bedtime) { onSheet(TodaySheet.ROUTINE) } }
                 row { NavRow(stringResource(R.string.phase9_rest_title), icon = R.drawable.ic_monitor_heart) { onSheet(TodaySheet.RESTING) } }
+                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { go(Route.HomeTests) } }
             }
             RowGroup {
                 row { NavRow(stringResource(R.string.traxk_symptom_title), icon = R.drawable.ic_event_note) { go(Route.Symptoms) } }
