@@ -6,8 +6,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import club.touchtech.openmemeband.data.plan
 import club.touchtech.openmemeband.features
 import java.util.concurrent.TimeUnit
 
@@ -27,39 +27,27 @@ class HealthConnectWorker(context: Context, parameters: WorkerParameters) : Coro
         private const val ON_CHANGE = "health-connect-on-change"
 
         fun schedulePeriodic(context: Context) {
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                PERIODIC,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<HealthConnectWorker>(15, TimeUnit.MINUTES)
-                    .setInitialDelay(15, TimeUnit.MINUTES)
-                    .build(),
-            )
+            val each = PeriodicWorkRequestBuilder<HealthConnectWorker>(15, TimeUnit.MINUTES).setInitialDelay(15, TimeUnit.MINUTES).build()
+            context.plan(PERIODIC) { enqueueUniquePeriodicWork(it, ExistingPeriodicWorkPolicy.KEEP, each) }
         }
 
         fun enqueue(context: Context) {
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                ON_CHANGE,
-                // A change can arrive after the running worker takes its snapshot.
-                // Queue a successor so that change is not left for the periodic job.
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
-                OneTimeWorkRequestBuilder<HealthConnectWorker>().build(),
-            )
+            // A change can arrive after the running worker takes its snapshot.
+            // Queue a successor so that change is not left for the periodic job.
+            context.plan(ON_CHANGE) { enqueueUniqueWork(it, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<HealthConnectWorker>().build()) }
         }
 
         /** Apart from the others: should Health Connect refuse something of years ago again and again, what is new doesn't wait behind it. */
         fun sendHistory(context: Context, policy: ExistingWorkPolicy) {
-            WorkManager.getInstance(context).enqueueUniqueWork(HISTORY, policy, OneTimeWorkRequestBuilder<HealthConnectHistoryWorker>().build())
+            context.plan(HISTORY) { enqueueUniqueWork(it, policy, OneTimeWorkRequestBuilder<HealthConnectHistoryWorker>().build()) }
         }
 
         fun cancelHistory(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(HISTORY)
+            context.plan(HISTORY) { cancelUniqueWork(it) }
         }
 
         fun cancel(context: Context) {
-            val work = WorkManager.getInstance(context)
-            work.cancelUniqueWork(ON_CHANGE)
-            work.cancelUniqueWork(PERIODIC)
-            work.cancelUniqueWork(HISTORY)
+            for (name in listOf(ON_CHANGE, PERIODIC, HISTORY)) context.plan(name) { cancelUniqueWork(it) }
         }
     }
 }
