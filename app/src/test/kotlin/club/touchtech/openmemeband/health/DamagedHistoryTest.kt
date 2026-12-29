@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -195,6 +196,7 @@ class DamagedHistoryTest {
         assertEquals("a history that begins anew", 0, total(everything()))
         assertEquals(State.NO_ROOM, store.damaged.state.value)
         assertTrue("as much as it needs: ${store.damaged.room}", store.damaged.room > file.length())
+        assertTrue("the last copy on Google Drive has what this one lacks", store.damaged.lacking)
         minute(1)
         rawFile("of today")
         store.close()
@@ -241,6 +243,20 @@ class DamagedHistoryTest {
         store = again()
         assertEquals(before - rows + 2, total(everything()))
         assertEquals(State.SOME_LOST, store.damaged.state.value)
+    }
+
+    @Test
+    fun `an app that it ends counts each try`() {
+        fill(minutes = 700, files = 5, others = 3)
+        store.close()
+        // With nothing noted, and the page that names the tables gone, it is the app that lays out the new file: here that ends it.
+        prefs().edit().clear().commit()
+        LaidOut(file).damage(1)
+        DamagedHistory(context).onCorruption(SQLiteDatabase.create(null))
+        fun next() = DamagedHistory(context).apply { mend { throw OutOfMemoryError() } }
+        repeat(3) { assertThrows(OutOfMemoryError::class.java) { next() } }
+        assertEquals(State.NOT_YET, next().state.value)
+        assertEquals("it waits", listOf("1"), aside.list()!!.toList())
     }
 
     @Test

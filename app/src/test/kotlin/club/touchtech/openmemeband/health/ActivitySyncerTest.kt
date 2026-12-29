@@ -757,7 +757,7 @@ class ActivitySyncerTest {
     private suspend fun TestScope.damaged(): Pair<Int, Int> {
         val first = 1_795_212_600L
         earlier = List(3) { day ->
-            BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62) })
+            BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62, light = 40) })
         }
         start()
         assertTrue(syncer.sync(background = false))
@@ -765,7 +765,9 @@ class ActivitySyncerTest {
         val whole = minutes()
         LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
         assertTrue(runCatching { minutes() }.isFailure)
+        val told = store.changes.value
         assertTrue("nothing was on that page", minutes().first < whole.first)
+        assertTrue("an open page goes on with what is no longer here", store.changes.value > told)
         return whole
     }
 
@@ -773,7 +775,10 @@ class ActivitySyncerTest {
     fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
         val whole = damaged()
         val told = store.changes.value
+        var meanwhile: DamagedHistory.State? = null
+        syncer.onLight = { meanwhile = store.damaged.state.value }
         runCurrent()
+        assertEquals("for the user it is all one", DamagedHistory.State.MENDING, meanwhile)
         assertEquals(whole, minutes())
         assertTrue("the screens go on without it", store.changes.value > told)
         assertEquals(DamagedHistory.State.SOME_LOST, store.damaged.state.value)
