@@ -98,8 +98,8 @@ test('while the set goes on its number is all there is, and at the end it waits 
   assert.match(a.text(), /DESCANSO 1:30 Feita: 11 × 60 kg /)
   assert.deepEqual([band.listening, band.keepOn], [false, true])
   a.advance(1000)
-  const [{ k, x, r, w, c, from, to }] = notes
-  assert.deepEqual([k, x, r, w, c], ['set', 'Supino', 11, 60, 11])
+  const [{ k, x, r, w, c, from, to, hz, no }] = notes
+  assert.deepEqual([k, x, r, w, c, hz, no], ['set', 'Supino', 11, 60, 11, 50, undefined])
   assert.ok(Math.abs(from - did.from / 1000) <= 1.5 && Math.abs(to - did.to / 1000) <= 1.5, `from ${from - did.from / 1000} s, to ${to - did.to / 1000} s`)
   assert.equal(band.store.wrist, '[]', 'far from the plan, and yet no mistake')
 })
@@ -709,12 +709,12 @@ test('switched off on the phone, or without an accelerometer, the page is as it 
   assert.deepEqual([off.band.asked, off.band.keepOn], [[], false])
   const none = open('Supino', { ...newBand(), arm: null })
   assert.equal(none.band.keepOn, false)
-  for (const { a, notes } of [off, none]) {
+  for (const [{ a, notes }, hz] of [[off, undefined], [none, 0]]) {
     assert.match(a.text(), /Supino SÉRIE 1 DE 3 − 8 \+ repetições − 60 \+ /)
     a.tap('Fechar série')
     a.advance(91_000)
     assert.match(a.text(), /SÉRIE 2 DE 3 /)
-    assert.deepEqual([notes.length, notes[0].c], [1, undefined])
+    assert.deepEqual([notes.length, notes[0].c, notes[0].hz], [1, undefined, hz])
   }
   assert.deepEqual(off.band.asked, [])
   // Kept on the band, for when the phone is away.
@@ -767,22 +767,28 @@ test('the switch works at once, also in the middle of a set', () => {
 
 test('a band that gives fewer readings counts too', () => {
   const band = { ...newBand(), refuses: ['game'] }
-  const { a } = open('Supino', band)
+  const { a, notes } = open('Supino', band)
   set(band, 10)
   a.advance(31_000)
   assert.match(a.text(), /− 10 \+ contadas no pulso /)
   assert.deepEqual(band.asked, ['game', 'ui'])
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map((e) => e.hz), [17])
 })
 
 test('a band that refuses the readings is left in peace', () => {
   const band = { ...newBand(), refuses: ['game', 'ui'] }
-  const { a } = open('Supino', band)
+  const { a, notes } = open('Supino', band)
   a.advance(1000)
   assert.deepEqual([band.asked, band.keepOn], [['game', 'ui'], false])
   a.tap('Fechar série')
   a.tap('Começar já')
   a.advance(5000)
   assert.deepEqual([band.asked, band.keepOn], [['game', 'ui'], false])
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[0, undefined], [0, undefined]])
 })
 
 test('readings that get lost with the ones before are asked for again', () => {
@@ -800,7 +806,7 @@ test('readings that get lost with the ones before are asked for again', () => {
 })
 
 test('when the readings stop in the middle of a set, the count of that one is given up and the next is counted', () => {
-  const { band, a } = open('Supino')
+  const { band, a, notes } = open('Supino')
   set(band, 12)
   a.advance(15_000)
   assert.ok(counting(a) >= 4)
@@ -817,10 +823,13 @@ test('when the readings stop in the middle of a set, the count of that one is gi
   set(band, 9)
   a.advance(28_000)
   assert.match(a.text(), /SÉRIE 2 DE 3 − 9 \+ contadas no pulso /)
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[50, 'gap'], [50, undefined]], 'the phone is told why')
 })
 
 test('a band too slow to count says nothing, and is not asked for more', () => {
-  const { band, a } = open('Supino')
+  const { band, a, notes } = open('Supino')
   set(band, 12)
   band.lookMs = 150
   a.advance(60_000)
@@ -832,10 +841,13 @@ test('a band too slow to count says nothing, and is not asked for more', () => {
   a.tap('Começar já')
   a.advance(5000)
   assert.equal(band.asked.length, asked)
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map(({ hz, no }) => [hz > 0, no]), [[true, 'slow'], [false, undefined]])
 })
 
 test('a page left alone lets the screen and the sensor rest, and a touch wakes them', () => {
-  const { band, a } = open('Supino')
+  const { band, a, notes } = open('Supino')
   a.advance(119_000)
   assert.deepEqual([band.listening, band.keepOn], [true, true])
   a.advance(2000)
@@ -850,6 +862,25 @@ test('a page left alone lets the screen and the sensor rest, and a touch wakes t
   assert.equal(band.listening, false)
   a.tap('Fechar série')
   assert.match(a.text(), /Feita: 9 × 62,5 kg /)
+  a.tap('Começar já')
+  a.advance(1000)
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[50, 'alone'], [50, undefined]])
+})
+
+test('a band that falls silent before the set begins is asked a few times more, and the phone is told', () => {
+  const { band, a, notes } = open('Supino')
+  a.advance(3000)
+  band.mute = true
+  a.advance(10_000)
+  assert.deepEqual([band.asked.length, band.listening, band.keepOn], [4, false, false])
+  a.tap('Fechar série')
+  a.tap('Começar já')
+  a.advance(10_000)
+  a.tap('Fechar série')
+  a.advance(1000)
+  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[50, 'mute'], [0, 'mute']])
 })
 
 test('the app leaves the sensor and the screen as they were', () => {
@@ -915,8 +946,8 @@ test('a clock that the phone puts right in the middle of a set takes nothing awa
     assert.match(a.text(), /− 10 \+ contadas no pulso /)
     a.tap('Fechar série')
     a.advance(1000)
-    const [{ c, from, to, at }] = notes
-    assert.equal(c, 10)
+    const [{ c, from, to, at, hz }] = notes
+    assert.deepEqual([c, hz], [10, 50])
     // The hours of the note are those of the clock as it is when the set is closed.
     const [f, t] = [did.from, did.to].map((d) => (d + ms) / 1000)
     assert.ok(Math.abs(from - f) <= 1.5 && Math.abs(to - t) <= 1.5 && to <= at, `from ${from - f} s, to ${to - t} s, closed ${at - t} s after`)

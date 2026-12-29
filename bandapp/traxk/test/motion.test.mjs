@@ -67,6 +67,30 @@ test('readings come while they are wanted, each with its time', () => {
   assert.equal(s.left, 1)
 })
 
+test('how many readings a second came since the last start is there to be told', () => {
+  const s = aSensor()
+  const { motion } = aMotion(s)
+  let hear = null
+  s.subscribeAccelerometer = ({ callback }) => { hear = callback }
+  assert.equal(motion.rate(), 0)
+  for (const every of [20, 60]) {
+    motion.start()
+    s.clock(5000)
+    hear({ x: 1, y: 2, z: 3 })
+    assert.equal(motion.rate(), 0, 'one alone has no pace')
+    for (let i = 0; i < 100; i++) {
+      s.clock(every)
+      hear({ x: 1, y: 2, z: 3 })
+    }
+    motion.stop()
+    s.clock(5000)
+    hear({ x: 1, y: 2, z: 3 })
+    assert.equal(motion.rate(), Math.round(1000 / every), 'neither the wait for the first nor what came after the end')
+  }
+  motion.start()
+  assert.equal(motion.rate(), 0, 'nothing came this time')
+})
+
 test('asked for again when the request was lost with the one before', () => {
   const s = aSensor()
   const { motion, got } = aMotion(s)

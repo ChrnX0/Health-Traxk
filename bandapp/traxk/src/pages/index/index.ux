@@ -1170,6 +1170,7 @@ let past = null // {counter, misses}: as they were when the last set was closed,
 let misses = null // the exercises that the wrist gets wrong, null until they were read
 let listening = false
 let tired = false // the band is too slow to count
+let quit = '' // why nobody listens any more: 'mute' (the band has no more readings) or 'alone' (nobody was there for long)
 let heardAt = 0 // the last reading, the last look at the count, the last touch
 let lookedAt = 0
 let touchedAt = 0
@@ -1261,7 +1262,7 @@ export default {
   onInit() {
     motion = createMotion(sensor, {
       onReading: (x, y, z, at) => this.hear(x, y, z, at),
-      onEnd: () => this.giveUp(Date.now())
+      onEnd: () => this.giveUp(Date.now(), 'mute')
     })
     this.tick()
     ticker = setInterval(() => this.tick(), TICK_MS)
@@ -1837,6 +1838,12 @@ export default {
       e.to = Math.min(at, Math.round(c.to / 1000))
       e.c = c.n
     }
+    // Nobody sees into a band: the phone's log tells how many readings a second it gave, and why it counted no further.
+    if (counter) {
+      e.hz = motion.rate()
+      const why = counter.failed() || quit
+      if (why) e.no = why
+    }
     this.note(e)
     past = { counter, misses }
     counter = null
@@ -1966,6 +1973,7 @@ export default {
     signAt = Date.now()
     if (!listening && cfg.c && !tired && !(counter && counter.failed())) {
       if (!counter) counter = repCounter()
+      quit = ''
       listening = motion.start()
     }
     if (listening) this.keepOn(true)
@@ -1980,7 +1988,8 @@ export default {
   },
 
   // The band won't be read, or nobody has been there for long. What was counted stays.
-  giveUp(now) {
+  giveUp(now, why) {
+    quit = why
     this.deafen()
     if (this.state !== 'rest') this.keepOn(false)
     this.look(now)
@@ -1995,8 +2004,9 @@ export default {
   },
 
   follow(now) {
-    if (counter.failed() === 'slow') tired = true
-    if (counter.failed() || now - signAt > ALONE_MS) this.giveUp(now)
+    const why = counter.failed() || (now - signAt > ALONE_MS ? 'alone' : '')
+    if (why === 'slow') tired = true
+    if (why) this.giveUp(now, why)
     else this.look(now)
   },
 
