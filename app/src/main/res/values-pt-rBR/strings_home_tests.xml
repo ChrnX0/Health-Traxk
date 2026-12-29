@@ -277,4 +277,6 @@
     <string name="home_walk_notice_unmeasured">Distância não medida</string>
     <string name="home_walk_notice_unmeasured_short">Sem distância</string>
     <string name="home_walk_notice_unmeasured_text">Toque para tentar de novo. O sinal de satélite falhou na caminhada.</string>
+    <string name="ov_n_balance_open">Equilíbrio, olhos abertos</string>
+    <string name="ov_n_balance_closed">Equilíbrio, olhos fechados</string>
 </resources>

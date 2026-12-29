@@ -37,6 +37,7 @@
     <string name="upd_installing">Installing the new version</string>
     <string name="upd_installing_sub">The app closes for a few seconds. Your data stays.</string>
     <string name="upd_held_workout">A workout is going on. Update when it’s over.</string>
+    <string name="upd_held_walk">A walk test is going on. Update when it’s over.</string>
     <string name="upd_held_sending">A file is on its way to the band. Update when it gets there.</string>
     <string name="upd_failed">Couldn’t update</string>
     <string name="upd_no_room">The phone is out of space. Free some up and try again.</string>

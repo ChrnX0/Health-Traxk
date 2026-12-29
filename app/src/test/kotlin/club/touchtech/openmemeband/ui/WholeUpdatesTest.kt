@@ -52,7 +52,11 @@ class WholeUpdatesTest : WholeTexts() {
         assertSees(
             told(
                 when (step) {
-                    is UpdateStep.Held -> if (step.by == UpdateHold.WORKOUT) R.string.upd_held_workout else R.string.upd_held_sending
+                    is UpdateStep.Held -> when (step.by) {
+                        UpdateHold.WORKOUT -> R.string.upd_held_workout
+                        UpdateHold.WALK -> R.string.upd_held_walk
+                        UpdateHold.SENDING -> R.string.upd_held_sending
+                    }
                     is UpdateStep.Failed -> FAILURES.getValue(step.why)
                     UpdateStep.Installing -> R.string.upd_installing
                     UpdateStep.Offered -> R.string.upd_update
