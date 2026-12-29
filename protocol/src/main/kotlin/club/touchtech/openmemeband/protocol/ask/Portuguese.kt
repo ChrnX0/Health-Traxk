@@ -100,6 +100,9 @@ private fun Lexicon.verbs() {
     forms("meditar", "medito medita meditando meditado", "meditei meditou meditava", "meditar")
     forms("recuperar", "recupero recupera recuperando", "recuperei recuperou recuperava", "recuperar recupere")
     forms("medir", "meco mede medindo medido", "medi mediu", "medir")
+    forms("anotar", "anoto anota anotando anotado", "anotei anotou anotava", "anotar")
+    // "Meu registro" is a list of them.
+    forms("registrar", "registra registrando", "registrei registrou registrava", "registrar")
     forms("aferir", "afiro afere aferindo aferido", "aferi aferiu", "aferir")
     forms("respirar", "respiro respira respirando", "respirei respirou respirava", "respirar")
     forms("descansar", "descanso descansa descansando descansado descansada", "descansei descansou descansava", "descansar")
@@ -230,6 +233,9 @@ private fun Lexicon.times() {
         "[(nos|nas|dos|das|os|as|durante os|durante as|ao longo dos|ao longo das|de|em)] (ultimos|ultimas) @n @units; [(nos|nas|dos|das|os|as)] @n (ultimos|ultimas) @units; " +
             "[(nos|nas|dos|das|os|as)] @n @units (passados|passadas|anteriores); (nesses|nessas|esses|essas|nestes|nestas) @n @units",
     ) { calendar.last(at(0), at(1)) }
+    // "Em quantos dias dos últimos 30".
+    say("dias (dos|nos) ultimos @n") { calendar.last(at(0), Grain.DAY)?.let { listOf(Sense.Of(Measure.DAYS, many = true), Sense.Time(it)) } }
+    say("noites (das|nas) ultimas @n") { calendar.last(at(0), Grain.DAY)?.let { listOf(Sense.Of(Measure.NIGHTS, many = true), Sense.Time(it)) } }
     one("[(nos|nas|dos|das|os|as|esses|essas|nesses|nessas)] (ultimos|ultimas) @units") {
         when (at<Grain>(0)) {
             Grain.DAY -> calendar.last(7, Grain.DAY)

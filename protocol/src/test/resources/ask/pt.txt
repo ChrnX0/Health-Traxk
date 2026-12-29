@@ -1122,7 +1122,7 @@ batimento de 60 é bom? | heart_rate usual limit>=60
 corri a 5:30/km ontem? | workouts/run amount limit<=330pace @12-15
 treinei 3 vezes no mesmo dia? | workouts days limit>=3
 fiquei 3 dias seguidos sem treinar? | workouts run limit<=0 check>=3
-usei o cpap 5 noites essa semana? | cpap_use days check>=5 @12-13..
+usei o cpap 5 noites essa semana? | tag:auto_cpap days check>=5 @12-13..
 usei o cpap mais de 4 horas toda noite? | cpap_use days limit>240 every
 fiz 3 corridas de 5 km essa semana? | workouts/run amount limit>=5000m check>=3 @12-13..
 dormi menos de 6 horas 2 noites essa semana? | sleep days limit<360 check>=2 @12-13..
@@ -1130,3 +1130,49 @@ estou correndo mais de 20 km por semana? | workouts/run.distance average by=week
 tirei mais de um cochilo essa semana? | tag:nap days check>1 @12-13..
 que horas tomei café? | no:hour
 que horas bati a meta? | no:hour
+
+# What fell to so much, or rose above it
+meu peso caiu para 80 kg? | weight days limit<=80
+meu peso caiu abaixo de 80 kg? | weight days limit<80
+minha pressão subiu para 14 ontem? | pressure days limit>=140 @12-15
+minha pressão caiu abaixo de 12? | pressure days limit<120
+meu batimento subiu acima de 160 ontem? | hr_max days limit>160 @12-15
+perdi entre 2 e 3 kg este mês? | weight change check=-3..-2 @12-01..
+engordei entre 1 e 2 kg este mês? | weight change check=1..2 @12-01..
+minha VFC subiu mais de 10 ms esse mês? | hrv change check>10 @12-01..
+minha pressão passou de 140 mmHg ontem? | pressure days limit>140 @12-15
+
+# By how much for each week, and when, is nothing that is counted here
+perco 1 kg por semana? | weight trend ~1_kg ~por_semana
+estou perdendo 1 kg por mês? | weight trend ~1_kg ~por_mes
+quando perdi 3 kg? | weight change check<=-3 ~quando
+quantas vezes meu peso caiu mais de 3 kg? | weight change check<-3 ~vezes
+
+# Until when somebody slept
+dormi até as 10 no domingo? | wake days limit=9:45..10:15 @12-13
+dormi até meio-dia no sábado? | wake days limit=11:45..12:15 @12-12
+dormi até tarde no domingo? | wake how @12-13
+até que horas dormi ontem? | wake amount @12-15
+quantas noites dormi até 6 horas este mês? | sleep days limit<=360 @12-01..
+
+# More of so much in so much time, and of so many days
+corri 5 km em 28:30? | workouts/run.pace best by=workout limit>=5000m check<=28.5min
+corri 10 km em 1:05 este ano? | workouts/run.pace best by=workout limit>=10000m check<=65min @2026-01-01..
+fiz 5 km em menos de 30 minutos? | workouts/run.pace best by=workout limit>=5000m check<30min
+já fiz 10 km em menos de 1 hora? | workouts/run.pace best by=workout limit>=10000m check<60min @all
+bati a meta de sono em 20 dos 30 dias de novembro? | sleep days limit=goal check>=20 @11
+treinei em 10 dos 30 dias de novembro? | workouts days check>=10 @11
+
+# Whether somebody measured or noted it
+anotei meu humor todos os dias essa semana? | mood days every @12-13..
+quantos dias anotei meu humor este mês? | mood days @12-01..
+registrei minha pressão todo dia essa semana? | pressure days every @12-13..
+quantos dias fiquei sem medir a pressão este mês? | pressure days limit<=0 @12-01..
+passei quantos dias sem me pesar em novembro? | weight days limit<=0 @11
+quantos dias não medi a glicose este mês? | glucose days limit<=0 @12-01..
+quantos dias não usei o cpap este mês? | tag:!auto_cpap days @12-01..
+quantas noites usei o cpap este mês? | tag:auto_cpap days @12-01..
+quantos eventos por hora no cpap ontem? | cpap_events amount @12-16
+estou recuperado para treinar hoje? | readiness how @12-16
+em quantos dias dos últimos 30 eu treinei? | workouts days @11-17..
+quais os 3 dias dos últimos 30 com mais passos? | steps most top=3 by=day @11-17..

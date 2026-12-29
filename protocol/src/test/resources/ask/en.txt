@@ -619,3 +619,25 @@ did I go 3 days in a row without working out? | workouts run limit<=0 check>=3
 did I sleep less than 6 hours 2 nights this week? | sleep days limit<360 check>=2 @12-13..
 am I running more than 20 km a week? | workouts/run.distance average by=week check>20000m
 did I do at least one workout a day this week? | workouts days every @12-13..
+
+# What fell to so much, or rose above it
+did my weight drop to 80 kg? | weight days limit<=80
+did my heart rate go above 160 yesterday? | hr_max days limit>160 @12-15
+did I lose between 2 and 3 kg this month? | weight change check=-3..-2 @12-01..
+
+# By how much for each week, and when, is nothing that is counted here
+am I losing 1 kg a week? | weight trend ~1_kg ~a_week
+
+# Until when somebody slept
+did I sleep until 10 on Sunday? | wake days limit=9:45..10:15 @12-13
+did I sleep past 9 on Sunday? | wake days limit>9:00 @12-13
+did I sleep in on Sunday? | wake how @12-13
+
+# More of so much in so much time, and of so many days
+did I run 5k in 28:30? | workouts/run.pace best by=workout limit>=5000m check<=28.5min
+did I hit my sleep goal on 20 of the 30 days of November? | sleep days limit=goal check>=20 @11
+
+# Whether somebody measured or noted it
+did I log my mood every day this week? | mood days every @12-13..
+how many days did I not weigh myself this month? | weight days limit<=0 @12-01..
+on how many days of the last 30 did I work out? | workouts days @11-17..

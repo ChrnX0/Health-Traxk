@@ -194,7 +194,7 @@ private fun Lexicon.doings() {
     say("(calories|kcal|cals) do i take in") { listOf(Sense.Thing("food"), Sense.Told(Tense.PRESENT)) }
     act(Verb.BURN, "{burn} [off]")
     act(Verb.USE, "{use}; {wear}")
-    act(Verb.MEASURE, "{measure}; {check}; {take} my (blood pressure|pressure|temperature|bp)")
+    act(Verb.MEASURE, "{measure}; {check}; {log}; {take} my (blood pressure|pressure|temperature|bp)")
 }
 
 private fun Lexicon.workouts() {
@@ -453,7 +453,7 @@ private fun Lexicon.comparing() {
     say("worse than @value") { listOf(Sense.Compare(Than.LESS), at<Sense.Value>(0)) }
     say("(a full|a good|a solid|a whole) @value") { at<Sense.Value>(0) }
     say("({exceed}|{pass}|{beat}|{surpass}|{top}|{break}) [(the|my|a)]; ({go}|{get}|{be}|{stay}|{rise}|{jump}) (over|above|past|beyond) [(the|my)]") { listOf(Cue.REACHES, Sense.Compare(Than.MORE), Sense.Told(tense)) }
-    say("({hit}|{reach}|{meet}|{achieve}|{complete}|{accomplish}|{log}|{cross}|{crush}|{close}|{fulfil}|{fulfill}|{attain}|{manage}) [(the|my|a)]; {get} (to|up to) [(the|my)]") {
+    say("({hit}|{reach}|{meet}|{achieve}|{complete}|{accomplish}|{cross}|{crush}|{close}|{fulfil}|{fulfill}|{attain}|{manage}) [(the|my|a)]; {get} (to|up to) [(the|my)]") {
         listOf(Cue.REACHES, Sense.Compare(Than.AT_LEAST), Sense.Told(tense))
     }
     say("({fall}|{be}|{go}|{drop}|{stay}|{get}|{dip}) (below|under|short of) [(the|my)]") { listOf(Sense.Compare(Than.LESS), Sense.Told(tense)) }
@@ -543,7 +543,7 @@ private fun Lexicon.fillers() {
             "tell; tell me; show; show me; give; give me; display; get me; find; find me; look up; look at; let me (know|see); check; calculate; compute; work out for me; pull up; bring up; list; report; see; view; know; say; explain; explain to me; describe; " +
             "(can|could|will|would) you [please] [(tell|show|give) me]; i (want|would like|need|wish|am trying) to (know|see|understand|check|find out|learn); i am (wondering|curious) [(if|about|how|what)]; i wonder [(if|how|what)]; do you know; any idea; wondering; curious; " +
             "think; do you think; would you say; seem; seems; seemed; look; looks; looked; looking; appear; appears; feel; feels; feeling; keep; kept; " +
-            "value; values; level; levels; number; numbers; amount; amounts; rate; rates; reading; readings; measurement; measurements; result; results; data; figure; figures; count; entry; entries; info; information; metric; metrics; stat; score of; index; " +
+            "value; values; level; levels; number; numbers; amount; amounts; rate; rates; reading; readings; measurement; measurements; result; results; data; figure; figures; count; entry; entries; info; information; metric; metrics; stat; score of; index; ms; milliseconds; millis; mmhg; mm hg; " +
             "during; throughout; while; within; through; across; spent; worth; long; period; single; whole; full; entire; particular; specific; certain; individual; myself; person; people; someone; body; band; watch; wristband; bracelet; tracker; app; phone app; " +
             "one; ones; (the|which|this|that|what) one; kind of; sort of; like; because; since; as; in terms of; when it comes to; regarding; concerning; with respect to; with regard to; as far as; go; going; come; comes; coming; came; set; happen; happens; happening",
     )
@@ -562,6 +562,7 @@ private val ADVERBS = setOf("usually", "normally", "typically", "generally", "of
 /** After these a word is what somebody does, and after any other one it is a thing: "I sleep", "to run", "helps me sleep", but "my sleep" and "a run". */
 private val DOERS = setOf("i", "we", "to", "me", "should", "can", "could", "must", "or", "you", "they")
 private val AROUND = setOf("around", "about", "approximately")
+private val UNTIL = setOf("until", "till", "til", "past")
 private val BY_CLOCK = setOf(Verb.WAKE, Verb.GO_TO_BED, Verb.FALL_ASLEEP)
 private val HOW_LONG = setOf("far", "long", "fast", "much", "many")
 
@@ -583,6 +584,14 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
         // "At 7", and "around 7" where somebody wakes up or goes to bed.
         if (front == "at" || front in AROUND && chunks.any { it.the<Sense.Act>()?.verb in BY_CLOCK || it.the<Sense.Thing>()?.key in setOf("bedtime", "wake") }) atClock(chunks, i)
         if (next == "of" || next == "out") ofThem(chunks, i)
+        // "Did I sleep in", "slept until 10", "slept past 9".
+        if (chunk.the<Sense.Act>()?.verb == Verb.SLEEP && last in DOERS) {
+            val inBed = next == "in" && words.getOrNull(chunk.to + 1)?.word.let { it == null || it in UNTIL || it in setOf("on", "today", "yesterday", "this") }
+            val until = chunks.drop(i + 1).take(2).firstOrNull { words[it.from].word in UNTIL }
+            val clock = chunks.firstOrNull { it.from == until?.to && it.the<Sense.Clock>() != null }
+            if (clock != null) if (words[until!!.from].word == "past") wokeUp(chunk, null, null) else wokeUp(chunk, until, clock)
+            if (clock == null && inBed) wokeUp(chunk, null, null).also { chunk.means(*chunk.senses.toTypedArray(), Cue.LATE) }
+        }
         // "Dropped to 80 kilos".
         if (chunk.values.isNotEmpty() && front == "to") chunk.means(*chunk.senses.toTypedArray(), Cue.LEVEL)
         when {

@@ -30,7 +30,7 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
         val single = questions.any { (it.about as? About.Number)?.let { about -> !AskNumbers.ofWholeDays(about.key) && about.key !in PRESSURES } == true }
         return words.filter { chunk ->
             val part = single && chunk.any(Cue.AT_NIGHT, Cue.BY_DAY)
-            !chunk.filler && !chunk.used && !part && !(chunk.asksHour && byClock(questions)) && !(chunk.taken && chunk.unit != null) && chunk.senses.none { it in HARMLESS }
+            chunk.missed || !chunk.filler && !chunk.used && !part && !(chunk.asksHour && byClock(questions)) && !(chunk.taken && chunk.unit != null) && chunk.senses.none { it in HARMLESS }
         }
     }
 
@@ -70,6 +70,9 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
         private val about: About? = about()
         val spoken = SpokenDays(all, own, about, tense, now)
         private val kind: AskNumbers.Kind? = (about as? About.Number)?.let { AskNumbers[it.key] }
+
+        /** Whether it is asked if somebody measured it, and not how much it was: "medi a pressão todos os dias?" */
+        private val measured: Boolean = (about as? About.Number)?.key in AskNumbers.MEASURED && all.verb(Verb.MEASURE, Verb.WEIGH) != null
 
         /** Whether it is known in which part of the day it was. */
         private val parted: Boolean = about is About.Workouts || (about as? About.Number)?.key in PRESSURES
@@ -118,8 +121,10 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
 
         private fun ask(want: Want, by: Grain? = null, top: Int = 1, limit: Limit? = null, span: Span? = spoken.span(want), than: Span? = null, check: Limit.Value? = null, of: About = about!!): Question {
             own.filter { chunk -> chunk.unit?.let { Topics.fits(of, it) } == true }.forEach { it.used = true }
-            val asked = if (of is About.Number && want != Want.USUAL && !has(Cue.AVERAGE)) About.Number(Limits.peak(of.key, limit)) else of
-            return Question(asked, want, by, top, span, than, spoken.only() + spoken.partly(), limit = limit, check = check)
+            // Whether the CPAP was worn at all is known of nights that have no hours of it.
+            val worn = (of as? About.Number)?.key == "cpap_use" && want in COUNTED && (limit == null || limit == NONE)
+            val asked = if (worn) About.Tag(Beside.CPAP, there = limit == null) else if (of is About.Number && want != Want.USUAL && !has(Cue.AVERAGE)) About.Number(Limits.peak(of.key, limit)) else of
+            return Question(asked, want, by, top, span, than, spoken.only() + spoken.partly(), limit = limit.takeIf { !worn }, check = check)
         }
 
         // What days have to be.
@@ -135,7 +140,7 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
             val limit = limits.value(taken) ?: (if (daily) limits.times() else null) ?: if (words || has(Cue.GOAL)) limits.word() else null
             if (not == null || !flips) return limit
             // "Dias sem treino", "não meditei", but "não treinei 3 vezes?" expects a yes.
-            return if (limit != null) Limits.not(limit) ?: limit else if ((about is About.Workouts || kind?.adds == true) && (!limits.counts || has(Cue.IN_A_ROW))) NONE else null
+            return if (limit != null) Limits.not(limit) ?: limit else if ((about is About.Workouts || kind?.adds == true || measured) && (!limits.counts || has(Cue.IN_A_ROW))) NONE else null
         }
 
         /** Whether "2 vezes" is how often it was on one day, or in one week, and not how many of those there were. */
@@ -327,11 +332,13 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
 
         /** "Perdi 3 kg este mês?", "meu peso caiu mais de 3 kg?" */
         private fun moved(): Question? {
+            val change = limits.change ?: return null
             // By how much for each week is nothing that is counted here: "perco 1 kg por semana?" is told whether it goes down, and what was left out.
-            if (tense == Tense.PRESENT || own.any { it.the<Sense.Per>() != null }) return null
-            val check = limits.change() ?: return null
+            if (tense == Tense.PRESENT || own.any { it.the<Sense.Per>() != null }) return trend()
+            // Neither is when it was, nor how often.
+            own.filter { Cue.WHEN in it || it.unit == Measure.TIMES && counted(it) }.forEach { it.missed = true }
             use(Cue.UP, Cue.DOWN)
-            return ask(Want.CHANGE, check = check)
+            return ask(Want.CHANGE, check = change.take())
         }
 
         /** "Treinei todos os dias essa semana?", "durmo 8 horas toda noite?" */
@@ -340,7 +347,6 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
             val each = own.firstOrNull { Cue.EACH in it } ?: own.firstOrNull { it.the<Sense.Per>()?.grain == Grain.DAY && about is About.Workouts && limits.counts } ?: return null
             val held = own.any { !it.time && it.values.isNotEmpty() } || has(Cue.O_CLOCK, Cue.GOAL, *Cue.JUDGING)
             val cpap = !held && (about as? About.Number)?.key == "cpap_use"
-            val measured = (about as? About.Number)?.key in AskNumbers.MEASURED && all.verb(Verb.MEASURE, Verb.WEIGH) != null
             if (!held && (about is About.Workouts && about.figure != null || about is About.Number && !cpap && !measured && !kind!!.adds)) return null
             if (has(Cue.HOW_MUCH, Cue.WHAT, Cue.WHEN, Cue.WHAT_TIME, Cue.HOW, Cue.AVERAGE, Cue.TOTAL, *Cue.SUPERLATIVES, *Cue.COMPARATIVES, *Cue.CHANGING)) return null
             val grain = each.the<Sense.Per>()!!.grain.takeIf { it != Grain.DAY }
@@ -348,7 +354,7 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
             // "Treino 3 dias toda semana".
             val limit = limit(words = true) ?: (if (grain != null || Cue.EACH !in each) limits.count() else null)?.takeIf { it != SOME }
             use(Cue.REACHES, Cue.USUALLY)
-            return ask(Want.DAYS, grain, limit = limit, of = if (cpap) About.Tag(Beside.CPAP) else (about as? About.Workouts)?.copy(figure = null) ?: about!!).copy(every = true)
+            return ask(Want.DAYS, grain, limit = limit, of = (about as? About.Workouts)?.copy(figure = null) ?: about!!).copy(every = true)
         }
 
         private fun each(): Question? {
@@ -615,6 +621,9 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
         /** Of what adds up, no more than nothing. */
         val NONE = Limit.Value(Than.AT_MOST, 0.0)
         val SOME = Limit.Value(Than.AT_LEAST, 1.0)
+
+        /** What asks which days had it, or how many. */
+        val COUNTED = setOf(Want.DAYS, Want.LAST, Want.FIRST, Want.RUN)
 
         /** What all workouts of a time have together. */
         val SUMS = setOf(Figure.DISTANCE, Figure.TIME, Figure.ENERGY, Figure.CLIMB)

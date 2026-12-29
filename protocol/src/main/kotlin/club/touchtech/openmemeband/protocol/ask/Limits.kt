@@ -14,8 +14,8 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
     /** Where the amount was said, once [value] found it. */
     private var at: Chunk? = null
 
-    /** So many of them, and the words that say it. */
-    private class Count(val limit: Limit.Value, val chunks: List<Chunk>) {
+    /** So many of them, or by how much, and the words that say it. */
+    class Count(val limit: Limit.Value, val chunks: List<Chunk>) {
         val free: Boolean get() = chunks.none { it.used }
         fun take(): Limit.Value? = if (!free) null else limit.also { chunks.forEach { chunk -> chunk.used = true } }
     }
@@ -83,7 +83,10 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         said?.used = true
         val reaches = part.filter { Cue.REACHES in it }.onEach { it.used = true }.isNotEmpty()
         val more = free.firstOrNull { it.from >= chunk.to }?.takeIf { it.any(Cue.OR_MORE, Cue.OR_LESS) }?.also { it.used = true }
+        val came = if (levelled(chunk, said)) part.filter { it.lost || it.gained }.onEach { it.used = true } else emptyList()
         return when {
+            // What fell to 80 is no more than that.
+            more == null && said == null && came.isNotEmpty() -> limit.copy(than = if (came.any { it.lost }) Than.AT_MOST else Than.AT_LEAST)
             more == null -> if (said == null && !reaches && (Cue.O_CLOCK in chunk || kind?.exact == true && chunk.values.none { it.orMore })) limit.around() else limit
             Cue.OR_MORE in more -> limit.copy(than = Than.AT_LEAST)
             else -> limit.copy(than = Than.AT_MOST)
@@ -93,13 +96,18 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
     private fun between(sense: Sense.Between): Limit.Value? {
         val (from, to) = sense
         if (from is Sense.Clock && to is Sense.Clock) return if (clock) Limit.Value(Than.BETWEEN, hour(from), hour(to)) else null
-        if (from !is Sense.Value || to !is Sense.Value) return null
-        // "Entre 6 e 7 horas" says the unit once.
-        val unit = to.unit ?: from.unit
-        val low = amount(from.copy(unit = from.unit ?: unit), Than.BETWEEN) ?: return null
-        val high = amount(to.copy(unit = unit), Than.BETWEEN) ?: return null
+        val (one, other) = sense.ends() ?: return null
+        val low = amount(one, Than.BETWEEN) ?: return null
+        val high = amount(other, Than.BETWEEN) ?: return null
         // The faster of two speeds is the shorter time.
         return if (low.value <= high.value) low.copy(to = high.value) else high.copy(to = low.value)
+    }
+
+    /** Both ends of it. "Entre 6 e 7 horas" says the unit once. */
+    private fun Sense.Between.ends(): Pair<Sense.Value, Sense.Value>? {
+        val one = from as? Sense.Value ?: return null
+        val other = to as? Sense.Value ?: return null
+        return one.copy(unit = one.unit ?: other.unit) to other.copy(unit = other.unit ?: one.unit)
     }
 
     /** As near as the number was said: 80 kilos are from 79.5 to 80.5, 80.4 from 80.3 to 80.5, and seven o'clock is a quarter of an hour before it or after it. */
@@ -113,17 +121,26 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
     private val Chunk.gained: Boolean get() = Cue.UP in this || the<Sense.Act>()?.verb == Verb.GAIN
 
     /** By how much it changed, "perdi mais de 3 quilos", where somebody says so. What was lost is less than nothing. */
-    fun change(): Limit.Value? {
-        val key = key?.takeIf { moved } ?: return null
-        val chunk = part.firstOrNull { it.period == null && it.values.any { value -> value.unit?.ofDays != true && value.lower == null } } ?: return null
+    val change: Count? = key?.takeIf { moved }?.let(::change)
+
+    private fun change(key: String): Count? {
+        fun by(said: Sense.Value): Double? = if (said.unit?.ofDays == true || said.lower != null) null else AskNumbers.change(key, said.value, said.unit)
+        fun Limit.Value.told(vararg chunks: Chunk?) = Count(if (part.any { it.lost }) copy(than = than.turned(), value = -(to ?: value), to = to?.let { -value }) else this, listOfNotNull(*chunks))
+        for (chunk in part) chunk.senses.filterIsInstance<Sense.Between>().firstNotNullOfOrNull { it.ends() }?.let { (one, other) ->
+            val low = by(one)
+            val high = by(other)
+            if (low != null && high != null && low <= high) return Limit.Value(Than.BETWEEN, low, high).told(chunk)
+        }
+        val chunk = part.firstOrNull { it.period == null && it.values.any { value -> by(value) != null } } ?: return null
         val said = part.lastOrNull { it.to <= chunk.from && it.the<Sense.Compare>() != null }
-        val lose = part.any { it.the<Sense.Act>()?.verb in setOf(Verb.LOSE, Verb.GAIN) }
-        // "Caiu para 80", "subiu acima de 160" and "passou de 160" say how much there was.
-        if (!lose && (Cue.LEVEL in chunk || said?.any(Cue.LEVEL, Cue.REACHES) == true)) return null
-        val limit = chunk.values.sortedByDescending { it.unit != null }.firstNotNullOfOrNull { AskNumbers.change(key, it.value, it.unit) }?.let { Limit.Value(said?.the<Sense.Compare>()?.than ?: Than.AT_LEAST, it) } ?: return null
-        listOfNotNull(chunk, said).forEach { it.used = true }
-        return if (part.any { it.lost }) limit.copy(than = limit.than.turned(), value = -limit.value) else limit
+        if (levelled(chunk, said)) return null
+        val by = chunk.values.sortedByDescending { it.unit != null }.firstNotNullOf(::by)
+        return Limit.Value(said?.the<Sense.Compare>()?.than ?: Than.AT_LEAST, by).told(chunk, said)
     }
+
+    /** Whether it is said how much there was, and not by how much it changed: "caiu para 80", "subiu acima de 160", "passou de 160". */
+    private fun levelled(chunk: Chunk, said: Chunk?): Boolean =
+        moved && part.verb(Verb.LOSE, Verb.GAIN) == null && (Cue.LEVEL in chunk || said?.any(Cue.LEVEL, Cue.REACHES) == true)
 
     /** In how much time the way that [value] found was done: "5 km em menos de 30 minutos". */
     fun within(): Limit.Value? {
@@ -131,7 +148,9 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
         val chunk = part.firstOrNull { it.from >= way.to && !it.used && it.values.any { value -> value.unit?.into(Measure.MINUTES) != null } } ?: return null
         val said = part.lastOrNull { it.from >= way.to && it.to <= chunk.from && it.the<Sense.Compare>() != null }
         val time = chunk.values.first { it.unit?.into(Measure.MINUTES) != null }
-        val minutes = time.value * time.unit!!.into(Measure.MINUTES)!!
+        val metres = way.values.firstNotNullOf { value -> value.unit?.into(Measure.METERS)?.let { it * value.value } }
+        // "28:30" for 5 km are no hours.
+        val minutes = (time.value * time.unit!!.into(Measure.MINUTES)!!).let { if (':' in chunk.said && it / metres > SLOWEST) it / 60 else it }
         listOfNotNull(chunk, said).forEach { it.used = true }
         return Limit.Value(said?.the<Sense.Compare>()?.than ?: Than.AT_MOST, minutes, figure = Figure.TIME)
     }
@@ -225,6 +244,9 @@ internal class Limits(private val part: List<Chunk>, private val about: About) {
     companion object {
         /** So many minutes before the hour or after it somebody still says that it was "às 7". */
         private const val QUARTER = 15.0
+
+        /** Minutes for each metre that nobody needs: 20 for each kilometre. */
+        private const val SLOWEST = 0.02
 
         /** The day's average pulse says nothing of whether it ever was "acima de 160". */
         fun peak(key: String, limit: Limit?): String = when ((limit as? Limit.Value)?.than.takeIf { key == "heart_rate" }) {

@@ -247,6 +247,9 @@ internal class Chunk(
         private set
     var used: Boolean = false
 
+    /** Whether a rule leaves it out of the answer, so that whoever asked is told so. */
+    var missed: Boolean = false
+
     /** What is around the words left only these. */
     fun means(vararg senses: Sense) {
         this.senses = senses.toList()

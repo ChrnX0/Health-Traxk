@@ -94,7 +94,7 @@ private fun Lexicon.numbers() {
     thing("breathing", "respiracao; respiracoes; (respiracoes|respiracao) por minuto; [(frequencia|taxa)] (respiratoria|respiratorio|de respiracao); frequencia da respiracao; ritmo respiratorio")
     act(Verb.BREATHE, "{respirar} [por minuto]")
     thing("cpap_use", "cpap; bipap; (uso|horas|hora|tempo|minutos) (de|do|no|com o|com) [uso do] (cpap|aparelho|mascara|bipap); mascara")
-    thing("cpap_events", "iah; ahi; (apneias|apneia|eventos|hipopneias|pausas) (por|a cada) hora; apneias; (apneias|eventos|pausas) (respiratorias|respiratorios); indice (de|das) (apneia|apneias) [e (hipopneia|hipopneias)]; eventos (de apneia|respiratorios)")
+    thing("cpap_events", "iah; ahi; (apneias|apneia|eventos|hipopneias|pausas) (por|a cada) hora [(no|do|com o|usando o) cpap]; apneias; (apneias|eventos|pausas) (respiratorias|respiratorios); indice (de|das) (apneia|apneias) [e (hipopneia|hipopneias)]; eventos (de apneia|respiratorios)")
 
     // Moving
     thing("steps", "passos; passo; (numero|contagem|quantidade) de passos; passadas")
@@ -131,7 +131,7 @@ private fun Lexicon.numbers() {
     act(Verb.REST, "[me] {descansar}; [me] {recuperar}")
     say(
         listOf(Sense.Thing("readiness"), Cue.HOW),
-        "[{estar}] (pronto|pronta|apto|apta|em condicoes) (para|pra|de) [(um|o|meu)] (treinar|treino|correr|malhar|exercicio|corrida|me exercitar|pedalar); " +
+        "[{estar}] (pronto|pronta|apto|apta|recuperado|recuperada|descansado|descansada|em condicoes) (para|pra|de) [(um|o|meu)] (treinar|treino|correr|malhar|exercicio|corrida|me exercitar|pedalar); " +
             "(devo|posso|deveria|poderia|da pra|da para|vale a pena|e bom|e melhor|melhor) [eu] (treinar|correr|malhar|descansar|me exercitar|pegar leve|pegar pesado|pedalar|nadar|fazer exercicio)",
     )
     say("[{estar}] (descansado|descansada|recuperado|recuperada)") { Sense.Act(Verb.REST, tense) }
@@ -171,7 +171,7 @@ private fun Lexicon.doings() {
     act(Verb.EAT, "{comer}; {ingerir}; {consumir}")
     act(Verb.BURN, "{queimar}; {gastar}")
     act(Verb.USE, "{usar}")
-    act(Verb.MEASURE, "{medir}; {aferir}; {tirar} [a] pressao")
+    act(Verb.MEASURE, "{medir}; {aferir}; {anotar}; {registrar}; {tirar} [a] pressao")
 }
 
 private fun Lexicon.workouts() {
@@ -429,7 +429,7 @@ private fun Lexicon.fillers() {
             "oi; ola; opa; eai; bom dia; boa tarde; boa noite; obrigado; obrigada; valeu; diz; diga; dizer; me diz; me diga; me dizer; me fala; me fale; fala; fale; falar; me conta; conta; conte; contar; me mostra; me mostre; mostra; mostre; mostrar; me da; me de; " +
             "me passa; me informa; informe; informar; exiba; exibir; calcula; calcule; calcular; verifica; verifique; verificar; veja; ver; vejo; quero; queria; gostaria; gostaria de; [(quero|queria|gostaria de|preciso|da pra|da para|pode|poderia|consegue|consigo)] (saber|ver|entender|conhecer|me dizer|me mostrar|dizer|mostrar); " +
             "sabe; sabe me dizer; voce sabe; pode; poderia; sera que; sera; acha que; voce acha que; de forma; foi que; e que; e se; valor; valores; nivel; niveis; numero; numeros; quantidade; taxa; indice; medida; medidas; medicao; medicoes; leitura; leituras; " +
-            "resultado; resultados; dado; dados; registro; registros; registrado; registrada; registrados; informacao; informacoes; gente; a gente; pessoa; comigo; cmg; atualmente; hoje em dia; aproximado; mostrando; durante; ao longo de; dentro de; periodo; feito; feita; dados de; " +
+            "ms; milissegundos; milisegundos; mmhg; mm hg; milimetros de mercurio; resultado; resultados; dado; dados; registro; registros; registrado; registrada; registrados; informacao; informacoes; gente; a gente; pessoa; comigo; cmg; atualmente; hoje em dia; aproximado; mostrando; durante; ao longo de; dentro de; periodo; feito; feita; dados de; " +
             "alem disso; no dia seguinte; ali; coisa; algo; ate (agora|hoje|o momento|aqui|entao); relogio; pulseira; band; app; aplicativo",
     )
     say(listOf(Sense.Filler(), Cue.THIS), "isso; isto")
@@ -450,8 +450,21 @@ private val DID = setOf("eu", "fiz", "faco", "fazia", "tive", "tenho", "pratique
 private val OF_THEM = setOf("dos", "das")
 private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "proteinas", "carboidrato", "carboidratos", "carbo")
 
+/** "Até que horas dormi", "dormi até as 10" and "dormi até tarde", but "dormi até 6 horas" says for how long at most. */
+private fun until(words: List<Token>, chunks: List<Chunk>) {
+    val slept = chunks.firstOrNull { it.the<Sense.Act>()?.verb == Verb.SLEEP } ?: return
+    val until = chunks.firstOrNull { words[it.from].word == "ate" } ?: return
+    val clock = chunks.firstOrNull { it.from in until.from + 1..until.from + 2 && it.the<Sense.Clock>() != null && it.from > slept.from }
+    when (words.getOrNull(until.from + 1)?.word) {
+        "que", "tarde", "mais" -> wokeUp(slept, until.takeIf { it.to == it.from + 1 }, null)
+        "as", "a", "o" -> clock?.let { wokeUp(slept, until, it) }
+        else -> clock?.takeIf { it.the<Sense.Clock>()!!.sure }?.let { wokeUp(slept, until, it) }
+    }
+}
+
 /** Tells apart the words that are written alike. */
 internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
+    until(words, chunks)
     // Whoever writes accents means "e" where there is none.
     val accents = words.any { it.raw != it.word }
     val workouts = chunks.any { it.the<Sense.Sport>() != null || it.the<Sense.Act>()?.verb in setOf(Verb.RUN, Verb.RIDE, Verb.SWIM, Verb.TRAIN, Verb.LIFT) || it.the<Sense.Fig>() != null }

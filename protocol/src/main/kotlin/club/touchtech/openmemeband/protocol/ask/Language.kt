@@ -32,11 +32,22 @@ internal fun atClock(chunks: List<Chunk>, i: Int) {
     if (chunks.getOrNull(i - 1)?.the<Sense.Side>() == null) chunks[i].means(clock, Cue.O_CLOCK)
 }
 
-/** "5 dos últimos 7 dias" are so many of those days. */
+/** Who [slept] [until] ten o'clock, or until late, woke up then. */
+internal fun wokeUp(slept: Chunk, until: Chunk?, clock: Chunk?) {
+    slept.means(Sense.Act(Verb.WAKE, slept.the<Sense.Act>()?.tense))
+    until?.means(Sense.Filler())
+    clock?.the<Sense.Clock>()?.let { clock.means(it, Cue.O_CLOCK) }
+}
+
+/** "5 dos últimos 7 dias", "20 dos 30 dias de novembro": so many of those days. */
 internal fun ofThem(chunks: List<Chunk>, i: Int) {
     val value = chunks[i].values.firstOrNull { it.unit == null && it.lower == null && it.value % 1 == 0.0 } ?: return
-    val days = chunks.drop(i + 1).firstOrNull { !it.filler }?.period?.let { period -> period.first?.let { ChronoUnit.DAYS.between(it, period.last) + 1 } } ?: return
-    if (days > 1 && value.value <= days) chunks[i].means(*chunks[i].senses.filter { it !is Sense.Clock && it != value }.toTypedArray(), value.copy(unit = Measure.DAYS))
+    val after = chunks.drop(i + 1).filter { !it.filler }
+    val named = after.firstOrNull()?.takeIf { it.period == null && after.getOrNull(1)?.time == true }
+    val days = named?.values?.firstOrNull { it.unit == Measure.DAYS || it.unit == Measure.NIGHTS }?.value ?: after.firstOrNull()?.period?.let { period -> period.first?.let { ChronoUnit.DAYS.between(it, period.last) + 1.0 } } ?: return
+    if (days <= 1 || value.value > days) return
+    chunks[i].means(*chunks[i].senses.filter { it !is Sense.Clock && it != value }.toTypedArray(), value.copy(unit = Measure.DAYS))
+    named?.means(Sense.Filler())
 }
 
 /** The slots that every language has. */

@@ -219,6 +219,9 @@ private fun Lexicon.times() {
     say(Sense.SameTime(Grain.YEAR, whole = true), "[(in|for|during|to)] [the] same month [(of|in)] last year")
     one("[(in|for|during|of|from|over)] the (last|past) @unit; [(in|for|during|of|from|over)] past @unit; [(in|for|during|of|from|over)] the last one @unit") { calendar.last(1, at(0)) }
     one("[(in|for|during|of|from|over|across)] [(the|my|these)] (last|past|previous|recent) @n @units; [(in|for|during|of|from|over)] [the] @n (last|past|previous) @many; [(for|over)] these @n @units") { calendar.last(at(0), at(1)) }
+    // "On how many days of the last 30".
+    say("days (of|in|out of) the last @n") { calendar.last(at(0), Grain.DAY)?.let { listOf(Sense.Of(Measure.DAYS, many = true), Sense.Time(it)) } }
+    say("nights (of|in|out of) the last @n") { calendar.last(at(0), Grain.DAY)?.let { listOf(Sense.Of(Measure.NIGHTS, many = true), Sense.Time(it)) } }
     one("[(in|for|during|of|from|over)] [the] (last|past) couple [of] @units") { calendar.last(2, at(0)) }
     for ((words, count, grain) in listOf(Triple("days|nights", 7, Grain.DAY), Triple("weeks", 4, Grain.WEEK), Triple("months", 3, Grain.MONTH), Triple("years", 3, Grain.YEAR))) {
         one("[(in|for|during|of|from|over)] [(the|these)] (last|past|recent) [few] ($words)") { calendar.last(count, grain) }

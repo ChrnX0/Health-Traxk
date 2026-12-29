@@ -64,6 +64,8 @@ internal object Topics {
         val key = when {
             // "Meu recorde nos 10 km".
             part.has(Cue.RECORD, Cue.BETTER, Cue.FASTEST) && values.any { it.unit in LENGTHS } -> return About.Workouts(Sports.RUN, Figure.PACE)
+            // "Fiz 5 km em menos de 30 minutos?"
+            values.any { it.unit in LENGTHS } && values.any { it.unit?.into(Measure.MINUTES) != null } -> return About.Workouts(Sports.RUN, Figure.PACE)
             Measure.STEPS in units -> "steps"
             Measure.FLOORS in units -> "floors"
             Measure.KCAL in units -> "active_kcal"
