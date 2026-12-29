@@ -290,18 +290,6 @@ internal fun rememberBandSetting(kind: SettingKind, features: FeaturesViewModel)
     return state to raw.takeIf { state == BandValueState.READY }
 }
 
-/** The subtitle a Settings row shows while its band value isn't there. */
-@Composable
-internal fun BandValueState.rowNote(): String = stringResource(
-    when (this) {
-        BandValueState.NOT_CONNECTED -> R.string.settings_note_connect
-        BandValueState.CONNECTING -> R.string.settings_note_connecting
-        BandValueState.NO_ANSWER -> R.string.settings_note_no_answer
-        BandValueState.REFUSED -> R.string.band_state_refused
-        BandValueState.READING, BandValueState.READY -> R.string.set_reading
-    },
-)
-
 /**
  * A card for one band setting: the state row until the band has answered, then [content] with
  * the raw bytes it sent. [content] writes back with `features.changeSetting(kind) { View.read(it).copy(…).applyTo(it) }`: from what

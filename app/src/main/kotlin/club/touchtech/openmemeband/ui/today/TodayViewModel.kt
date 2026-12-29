@@ -121,7 +121,6 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     val link: StateFlow<LinkState> = application.bandManager.link
     private val lastSeen = application.lastSeen.value
 
-    /** Whether to show the one-time GitHub star card. */
 
     /** Live battery while connected, else the last level seen (the app-wide store keeps it across restarts). */
     val battery: StateFlow<Int?> = combine(link, lastSeen) { l, seen -> batteryOf(l, seen) }

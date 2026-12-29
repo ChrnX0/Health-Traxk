@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A damaged history: what is told of it on Hoje. -->
+<resources>
+    <string name="history_mending">Recovering your history</string>
+    <string name="history_mending_text">Part of the file was damaged. This can take a few minutes, and until then the screens stay empty.</string>
+    <string name="history_no_room">No room to recover your history</string>
+    <string name="history_no_room_text">The file was damaged and has been kept. Free %1$s on the phone and try again.</string>
+    <string name="history_not_yet">Your history isn’t back yet</string>
+    <string name="history_not_yet_text">The file was damaged. It has been kept, but recovering it was cut short.</string>
+    <string name="history_try_again">Try again</string>
+    <string name="history_some_lost">Your history was recovered</string>
+    <string name="history_some_lost_text">Part of the file was damaged. What could be read was saved, and what the band had sent was read again. A few readings may be missing.</string>
+    <string name="history_all_lost">Your history was lost</string>
+    <string name="history_all_lost_text">The file was damaged and nothing in it could be read. A backup brings back what there was on the day it was made.</string>
+    <string name="history_backups">See backups</string>
+    <string name="history_close">Close the note about the history</string>
+</resources>

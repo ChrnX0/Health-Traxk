@@ -1,8 +1,14 @@
 package club.touchtech.openmemeband.backup
 
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
+import club.touchtech.openmemeband.health.DamagedHistory
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LaidOut
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.RealApp
 import java.io.File
 import org.json.JSONObject
@@ -26,7 +32,22 @@ class BackupFileTest : RealApp() {
         BackupEntries.write(copy, entries)
         val uri = Uri.fromFile(copy)
         shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { copy.inputStream() }
-        return AppBackup.stageRestore(app, uri).also { AppBackup.cancelStaged(app) }
+        return AppBackup.stageRestore(app, uri).also {
+            unpacked = staging.walkTopDown().filter { it.isFile }.map { it.relativeTo(staging).invariantSeparatorsPath }.toSet()
+            AppBackup.cancelStaged(app)
+        }
+    }
+
+    /** What the last one read would have put on the phone. */
+    private var unpacked = emptySet<String>()
+    private val staging by lazy { File(app.noBackupFilesDir, "restore") }
+
+    /** These [entries] with one file more, that the manifest knows of. */
+    private fun with(entries: Map<String, ByteArray>, name: String, bytes: ByteArray): Map<String, ByteArray> {
+        val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
+        manifest.put("files", manifest.getInt("files") + 1)
+        manifest.getJSONObject("sha256").put(name, BackupEntries.sha256(bytes))
+        return entries + mapOf(name to bytes, MANIFEST to manifest.toString().toByteArray())
     }
 
     @Test
@@ -35,15 +56,24 @@ class BackupFileTest : RealApp() {
         val entries = backUp()
         assertTrue(read(entries) is RestoreResult.Staged)
 
-        val more = "{}".toByteArray()
-        val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
-        manifest.put("files", manifest.getInt("files") + 1)
-        manifest.getJSONObject("sha256").put("files/made_later.json", BackupEntries.sha256(more))
-        val newer = entries + mapOf("files/made_later.json" to more, MANIFEST to manifest.toString().toByteArray())
-        assertEquals(RestoreResult.TooNew, read(newer))
+        assertEquals(RestoreResult.TooNew, read(with(entries, "files/made_later.json", "{}".toByteArray())))
 
         assertEquals("one of its files is missing", RestoreResult.NotABackup, read(entries - "files/sport_zones.json"))
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
+    }
+
+    @Test
+    fun `one that holds what the app no longer keeps is taken, and that is let go of`() {
+        val name = "shared_prefs/star_nudge.xml"
+        val entries = backUp()
+        assertTrue("nobody keeps it any more", name !in entries)
+        val older = with(entries, name, "<map />".toByteArray())
+
+        val taken = read(older)
+        assertTrue("$taken", taken is RestoreResult.Staged)
+        assertTrue("$unpacked", "databases/health.db" in unpacked && name !in unpacked)
+        assertEquals("it came damaged, and so may the rest have", RestoreResult.NotABackup, read(older + (name to "<map".toByteArray())))
+        assertEquals("it is missing", RestoreResult.NotABackup, read(older - name))
     }
 
     @Test
@@ -56,5 +86,46 @@ class BackupFileTest : RealApp() {
         assertEquals(emptyList<File>(), left.filter { it.exists() })
         assertEquals(false, File(app.cacheDir, "backup-123").exists())
         assertTrue(going.delete())
+    }
+
+    /** One page with minutes of [store] is damaged, and nobody has read it since. How many minutes were on it. */
+    private fun damage(store: HealthStore): Int {
+        store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, steps = 7) })
+        val laid = LaidOut(store)
+        val (page, minutes) = laid.rows("minutes").entries.elementAt(4)
+        laid.damage(page)
+        return minutes
+    }
+
+    @Test
+    fun `a damaged page that nobody has met yet doesn't go into a backup`() {
+        val lost = damage(app.features.health.store)
+        val copied = File(app.cacheDir, "copied.db").apply { writeBytes(backUp().getValue("databases/health.db")) }
+        assertTrue("the backup is as damaged as the history", DamagedHistory.sound(copied))
+        val minutes = SQLiteDatabase.openDatabase(copied.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT count(*) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) }
+        }
+        assertEquals(5_000 - lost, minutes)
+    }
+
+    @Test
+    fun `a restored backup leaves nothing of a damaged history`() {
+        val whole = backUp()
+        // Where a restore puts the history. The app's own store may still have the place of the test before this one.
+        val store = HealthStore(app)
+        val aside = File(app.getDatabasePath("health.db").path + ".damaged")
+        damage(store)
+        assertEquals(false, store.check())
+        assertTrue(store.counts("minutes").values.single() > 4_000)
+        assertTrue("the damaged file is kept", aside.isDirectory)
+        assertEquals(DamagedHistory.State.SOME_LOST, HealthStore(app).damaged.state.value)
+        store.close()
+
+        BackupEntries.write(copy, whole)
+        assertTrue(AppBackup.stageRestore(app, Uri.fromFile(copy)) is RestoreResult.Staged)
+        File(app.noBackupFilesDir, "restore/.ready").writeText("1")
+        AppBackup.applyPending(app)
+        assertEquals(false, aside.exists())
+        assertEquals(null, HealthStore(app).damaged.state.value)
     }
 }

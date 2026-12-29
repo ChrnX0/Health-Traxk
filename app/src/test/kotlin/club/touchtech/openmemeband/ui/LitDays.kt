@@ -5,7 +5,6 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
-import org.junit.Assert.assertTrue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
