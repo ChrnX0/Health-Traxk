@@ -5,16 +5,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.DamagedHistory.State
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.startOver
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.fileSize
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.nav
 
 /** What became of a damaged history. While it isn't back there is nothing to close: the days on the page are empty for that reason. */
 @Composable
-internal fun HistoryCard(state: State, damaged: DamagedHistory, onBackups: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HistoryCard(state: State, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val navigator = nav
+    val damaged = HealthStore.get(context).damaged
     val again = {
         damaged.tryAgain()
         context.startOver()
@@ -42,7 +47,7 @@ internal fun HistoryCard(state: State, damaged: DamagedHistory, onBackups: () ->
             State.ALL_LOST -> stringResource(R.string.history_backups)
             State.MENDING, State.SOME_LOST -> null
         },
-        onAction = if (state == State.ALL_LOST) onBackups else again,
+        onAction = if (state == State.ALL_LOST) ({ navigator.push(Route.SettingsSub(SettingsPage.DATA_BACKUPS)) }) else again,
         closeLabel = if (state == State.SOME_LOST || state == State.ALL_LOST) stringResource(R.string.history_close) else null,
         onClose = damaged::seen,
         modifier = modifier,

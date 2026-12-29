@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.DamagedHistory.State
@@ -252,7 +254,7 @@ class DamagedHistoryTest {
         // With nothing noted, and the page that names the tables gone, it is the app that lays out the new file: here that ends it.
         prefs().edit().clear().commit()
         LaidOut(file).damage(1)
-        DamagedHistory(context).onCorruption(SQLiteDatabase.create(null))
+        DamagedHistory(context).run { onCorruption(opened { SQLiteDatabase.create(null) }) }
         fun next() = DamagedHistory(context).apply { mend { throw OutOfMemoryError() } }
         repeat(3) { assertThrows(OutOfMemoryError::class.java) { next() } }
         assertEquals(State.NOT_YET, next().state.value)
@@ -325,6 +327,86 @@ class DamagedHistoryTest {
         assertEquals(before, total(everything()))
         assertTrue(store.check())
         assertFalse(store.damaged.lacking)
+    }
+
+    /** [work] is done by another part of the app, until it ends or has to wait for something that this one holds. */
+    private fun meanwhile(work: () -> Unit) = Thread(work).apply {
+        start()
+        while (isAlive && state != Thread.State.BLOCKED) Thread.sleep(1)
+    }
+
+    @Test
+    fun `who comes for the history as its file is put aside gets the mended one`() {
+        fill(minutes = 700, files = 5, others = 3)
+        assertEquals(700, content("minutes").size)
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        var asks: (() -> Unit)? = null
+        val watched = object : ContextWrapper(context) {
+            // What is noted of the file goes with it: that is read in the middle of putting it aside.
+            override fun getSharedPreferences(name: String?, mode: Int) = super.getSharedPreferences(name, mode).let { prefs ->
+                object : SharedPreferences by prefs {
+                    override fun getString(key: String?, otherwise: String?): String? {
+                        asks.also { asks = null }?.invoke()
+                        return prefs.getString(key, otherwise)
+                    }
+                }
+            }
+        }
+        store = HealthStore(context, DamagedHistory(watched) { room })
+        tables()
+        var found: Result<Int>? = null
+        var other: Thread? = null
+        asks = { other = meanwhile { found = runCatching { content("minutes").size } } }
+        assertTrue("the one that finds it gets an error", runCatching { content("minutes") }.isFailure)
+        other!!.join()
+        assertEquals(Result.success(700 - rows), found)
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
+        assertEquals(listOf("read-1"), aside.list()!!.toList())
+    }
+
+    @Test
+    fun `one that has a file open that was put aside has no say on the one in its place`() {
+        fill(minutes = 700, files = 5, others = 3)
+        store.close()
+        val (page, rows) = someOf("minutes")
+        LaidOut(file).damage(page)
+        tables()
+        val first = store.readableDatabase
+        val late = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE, store.damaged)
+        assertTrue(runCatching { content("minutes") }.isFailure)
+        // Another reader of the first one comes to the same page.
+        store.damaged.onCorruption(first)
+        assertEquals(listOf("1"), aside.list()!!.toList())
+        assertEquals(700 - rows, content("minutes").size)
+        assertTrue(runCatching { late.rawQuery("SELECT * FROM minutes", null).use { it.each { getLong(0) } } }.isFailure)
+        assertFalse(late.isOpen)
+        assertFalse("nothing has to be mended again", store.damaged.waits)
+        assertEquals(700 - rows, content("minutes").size)
+        assertEquals(State.SOME_LOST, store.damaged.state.value)
+        assertTrue(store.damaged.reread)
+        assertEquals(listOf("read-1"), aside.list()!!.toList())
+        // The new one is looked after as the first was.
+        store.close()
+        LaidOut(file).damage(someOf("minutes").first)
+        assertTrue(everything().getValue("minutes").size in 1 until 700 - rows)
+        assertEquals(setOf("read-1", "read-2"), aside.list()!!.toSet())
+    }
+
+    /** What an app that ends right now would find when it starts again. */
+    private fun written() = File(context.dataDir, "shared_prefs/damaged_history.xml").takeIf { it.isFile }?.readText().orEmpty()
+
+    @Test
+    fun `what is noted of a damage outlives an app that ends with it`() {
+        fill(minutes = 700, files = 5, others = 3)
+        store.close()
+        LaidOut(file).damage(someOf("minutes").first)
+        assertTrue(runCatching { content("minutes") }.isFailure)
+        assertTrue("the last copy on Google Drive is safe: ${written()}", "name=\"lacking\" value=\"true\"" in written())
+        prefs().edit().putInt("tries", 3).commit()
+        store.damaged.tryAgain()
+        assertFalse("it wouldn't be tried again: ${written()}", "tries" in written())
     }
 
     /** Tables of every kind that SQLite has, in a file with pages of any size, that grew, shrank and got another column on the way. */

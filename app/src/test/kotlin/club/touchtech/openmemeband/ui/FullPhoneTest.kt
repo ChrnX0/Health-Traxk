@@ -122,6 +122,17 @@ class FullPhoneTest : RealUse() {
         assertFalse("${texts()}", sees("ainda não foi guardado"))
     }
 
+    @Test
+    fun `the older Hoje says it too`() {
+        runBlocking { app.features.update { it.copy(todayClassic = true) } }
+        open()
+        assertFalse(sees("O celular está sem espaço"))
+        Unsaved.waits(change, noRoom = true)
+        assertSees("O celular está sem espaço")
+        Unsaved.written(change)
+        assertGone("O celular está sem espaço")
+    }
+
     /** As a full phone leaves what Android keeps for the app: the old file beside its place under another name, and none in it. */
     private fun refused(name: String) = File(app.dataDir, "shared_prefs/$name.xml").also {
         File(it, "x").mkdirs()
