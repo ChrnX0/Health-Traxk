@@ -9,6 +9,10 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.cpapNight
+import club.touchtech.openmemeband.protocol.cpap.CpapMinute
+import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
+import club.touchtech.openmemeband.health.cpapSettings
+import club.touchtech.openmemeband.health.cpapMinutes
 import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.health.deletedCpap
 import club.touchtech.openmemeband.protocol.cpap.CpapSummary
@@ -56,6 +60,17 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
 
     /** The night that began on [evening], beside the band's sleep. Null when it isn't on the phone. */
     internal suspend fun night(evening: LocalDate, zone: ZoneId): CpapWithSleep? = withContext(Dispatchers.IO) { store.cpapNight(evening, zone) }
+
+    /** The night of [both] by the minute, no further than the hours that its page draws. */
+    internal suspend fun minutes(both: CpapWithSleep): List<CpapMinute> = withContext(Dispatchers.IO) {
+        val span = both.hours ?: return@withContext emptyList()
+        store.cpapMinutes(both.night.evening).filter { it.time >= span.start && it.time < span.end }
+    }
+
+    /** How the CPAP was set when the night of [both] ended. Null when it didn't say. */
+    internal suspend fun settings(both: CpapWithSleep): AirSenseSettings? = withContext(Dispatchers.IO) {
+        both.night.ended?.let { AirSenseSettings.inForce(store.cpapSettings(), it) }
+    }
 
     internal suspend fun signIn(email: String, password: String): MyAirEntry = cpap.signIn(email, password)
 
