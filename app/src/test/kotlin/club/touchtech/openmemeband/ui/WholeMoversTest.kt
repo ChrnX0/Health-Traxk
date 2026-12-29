@@ -10,6 +10,9 @@ import android.app.AppOpsManager
 import android.os.Process
 import android.provider.Settings
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.MomentSource
@@ -23,6 +26,7 @@ import club.touchtech.openmemeband.ui.LivedDays.Companion.LONG
 import club.touchtech.openmemeband.ui.LivedDays.Companion.OFFICE
 import club.touchtech.openmemeband.ui.LivedDays.Companion.UNNAMED
 import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -160,7 +164,11 @@ class WholeMoversTest : WholeTexts() {
             )
             /** Turned off and on again, a source asks for what it waits for. */
             fun sheet(source: Int, @StringRes title: Int): List<String> {
-                repeat(2) { flip(source) }
+                fun state() = inFront().mapNotNull { it.config.getOrNull(SemanticsProperties.ToggleableState) }.getOrNull(source)
+                flip(source)
+                // The switch shows what was saved, a moment later: pressed before that, it would be turned off twice.
+                assertTrue("switch $source stays on", await { state() == ToggleableState.Off })
+                flip(source)
                 return look("the sheet '${told(title)}'", title, R.string.perm_not_now).also { tap(told(R.string.perm_not_now)) }
             }
             val sheets = asked.withIndex().distinctBy { it.value }.flatMap { (source, title) -> sheet(source, title) }
