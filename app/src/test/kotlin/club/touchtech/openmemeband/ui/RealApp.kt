@@ -594,8 +594,9 @@ abstract class RealApp {
     /** And the other way round: "Próximo toque: Amanhã". */
     protected fun capitalsInside(): List<String> = laidOut { CAPITAL_INSIDE.containsMatchIn(it.layoutInput.text.text) }
 
-    /** Texts with a slip of the pen in them, or with a code of their file that nobody filled in. */
-    protected fun slips(): List<String> = laidOut { SLIP.containsMatchIn(it.layoutInput.text.text) }
+    /** Texts with a slip of the pen in them, or with a code of their file that nobody filled in. What stands in a field is no text of the app: somebody typed it, or it is data to look at. */
+    protected fun slips(): List<String> =
+        layouts().filter { (n, laid) -> SemanticsActions.SetText !in n.config && SLIP.containsMatchIn(laid.layoutInput.text.text) }.map { words(it.first) }.distinct()
 
     /**
      * What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its word, its unit or the other end

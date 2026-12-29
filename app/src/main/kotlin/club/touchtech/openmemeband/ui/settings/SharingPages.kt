@@ -66,9 +66,11 @@ import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.code
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -290,7 +292,7 @@ internal fun SharedAccessPage() {
                 grants.forEach { g ->
                     row {
                         val state = when (g.state(now)) {
-                            AccessGrant.State.ACTIVE -> stringResource(R.string.traxk_share_until, dateTime(context, g.until * 1000))
+                            AccessGrant.State.ACTIVE -> stringResource(R.string.traxk_share_until, momentText(g.until * 1000))
                             AccessGrant.State.EXPIRED -> stringResource(R.string.traxk_share_expired)
                             AccessGrant.State.REVOKED -> stringResource(R.string.traxk_share_revoked)
                         }
@@ -312,7 +314,7 @@ internal fun SharedAccessPage() {
                         } else {
                             stringResource(outcomeName(r.outcome))
                         }
-                        ListRow(r.app, "$what\u00A0· $outcome\u00A0· ${dateTime(context, r.at * 1000)}")
+                        ListRow(r.app, "$what\u00A0· $outcome\u00A0· ${whenText(r.at, inside = true)}")
                     }
                 }
             }
@@ -330,7 +332,7 @@ internal fun SharedAccessPage() {
     shown?.first?.firstOrNull { it.id == open }?.let { g ->
         val active = g.state(now) == AccessGrant.State.ACTIVE
         OmbSheet(onDismiss = { open = null }) {
-            SheetHead(g.label, stringResource(R.string.traxk_share_detail, scopeNames(g.scopes), dateTime(context, g.oldest * 1000), dateTime(context, g.until * 1000)))
+            SheetHead(g.label, stringResource(R.string.traxk_share_detail, scopeNames(g.scopes), whenText(g.oldest, inside = true), whenText(g.until, inside = true)))
             SheetFoot(
                 stringResource(if (active) R.string.traxk_share_revoke else R.string.traxk_share_forget),
                 {

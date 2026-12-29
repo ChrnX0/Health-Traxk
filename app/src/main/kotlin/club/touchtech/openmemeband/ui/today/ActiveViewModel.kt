@@ -60,6 +60,9 @@ internal class ActiveViewModel(application: Application) : AndroidViewModel(appl
 
     fun cachedWeek(first: LocalDate): ActiveWeek? = singles.cached(first)
 
+    /** Reads the week for a page that is about to show it, unless it is known already. */
+    suspend fun knowWeek(first: LocalDate) = singles.know(first)
+
     private fun load(last: LocalDate, count: Int): List<ActiveWeek> = ActiveCalc.weeks(
         store, last.minusWeeks(count - 1L), count, ZoneId.systemDefault(), hub.state.value.profile?.maxHeartRate,
         StrengthLogStore.sessions(getApplication()), System.currentTimeMillis() / 1000,

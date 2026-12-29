@@ -36,7 +36,7 @@ class SleepPagesTest : RealApp() {
         assertSees("sem os estágios do sono")
         assertFalse(sees("Nada foi lido"))
         tap("Semana")
-        assertSees("As noites daqui vieram sem os estágios do sono")
+        assertSees("Noites sem os estágios do sono")
     }
 
     @Test

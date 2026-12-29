@@ -5,11 +5,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles.
-
-Os dias são inventados pelas ferramentas da versão de antes. Por isso uma página que depende de algo que elas passaram a inventar hoje só apareceria na passagem de daqui a três dias. Para vê-la logo depois de publicada, rode à mão com `older: now`: a versão mais nova entra por cima dela mesma, com os dias de hoje.
-
-Para ver uma página só, rode à mão com `see` e o caminho até ela, como nas linhas `PAGE`: `Histórico > Sono · média por noite > Dia > Leituras da noite`. Ele não aperta mais nada: abre cada parte do caminho, espera a página terminar suas contas e guarda uma foto e os textos de cada altura dela, até o fim. É o jeito de provar no APK publicado um cartão que só aparece depois de abrir uma parte da página, porque a passagem comum fotografa cada página só ao chegar nela. Um caminho que não existe faz falhar, com `NOT SEEN`. Vários vão separados por `;`.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles. Ao mesmo tempo, outra máquina faz isso com uma pulseira de mentira conectada.
 
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `changed-01-before.webp` e `changed-01-after.webp` mostram uma que não voltou como estava, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
@@ -25,21 +21,41 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --see 'Histórico > So
 
 `git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova e, em `antes.tools`, as ferramentas daquele commit: os dias são inventados por elas, porque as de hoje podem preencher uma coluna que aquela versão ainda não tinha. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
 
+## Com uma pulseira de mentira
+
+`band.sh` põe a pulseira simulada dos testes (`SimulatedBand`) no Bluetooth que os emuladores daquele computador dividem. O celular a encontra pelo nome, "Xiaomi Smart Band 10 BB01", pareia e abre a conexão como faria com a de verdade. O app entra com a chave, lê, escreve e recebe arquivos por ali.
+
+```bash
+tools/phone/band.sh /tmp/pulseira                       # no Linux, com o emulador ligado; leva uns 5 minutos na primeira vez
+python3 tools/phone/walk.py emulator-5554 band          # depois dos dias inventados: pareia e passa pela configuração do app
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --band --out /tmp/passeio
+```
+
+Com `--band`, a pulseira grava dez horas de uso e uma noite enquanto o app está fechado, logo antes da atualização. No fim do passeio o app tem de estar conectado a ela e ter tudo isso guardado, os miniapps que ele mandou instalar têm de estar nela, e ela não pode ter recebido nada que não entenda nem que uma Band 10 não aceite (`BandSays`). O que faltar vem em `THE BAND: …`.
+
+São três partes:
+
+- `BandOutside.kt`, entre os testes do app, é a pulseira num programa à parte. Na porta 9545 ela recebe ordens, uma por linha: `state` diz se está conectada e o que ouviu; `counts 6543 234 71 9` muda os passos, as calorias, os batimentos e as horas em pé de agora; `minutes` e `night` gravam minutos e uma noite para o app buscar; `workout 1` e `finish` começam e terminam um treino no pulso.
+- `radio.py` é o rádio dela, feito com o [Bumble](https://github.com/google/bumble). Na porta 9546 ele recebe `away`, que a leva para fora do alcance, e `back`.
+- `Begin.java` é quem começa: pareia o celular, escolhe a pulseira na página do app e digita a chave.
+
+Ela responde o que já se sabe da pulseira de verdade. O que ainda não se sabe continua só na lista de provas no pulso.
+
 ## Como ler o que ele diz
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
 - `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`, com os arquivos e linhas do código se ele receber o mapa daquele APK (`--mapping mapping.txt`): fica no artefato `mapping` da conferência, e em `mapping.txt.gz` na release do commit.
-- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia ou sem o que estava aberto. O que veio no lugar está depois de `but:`. `MOVED … | by -817` diz que voltou com os textos, mas em outra altura: 817 pontos mais para cima. Menos de um vigésimo da tela não conta. Os dois fazem a passagem diária falhar, e as fotos de antes e de depois mostram o que houve.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia ou sem o que estava aberto. O que veio no lugar está depois de `but:`. `MOVED … | by -817` diz que voltou com os textos, mas em outra altura: 817 pontos mais para cima. Menos de um vigésimo da tela não conta. Antes de dizer uma coisa ou outra, o passeio espera até 20 s: o que a página lê da pulseira só vem depois que o app se conecta de novo, e `after 9.4 s` é quanto levou. Também espera isso antes de fechar o app, se a página diz que está no meio de algo, como "Instalando…". Os dois fazem a passagem diária falhar, e as fotos de antes e de depois mostram o que houve.
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Também faz a passagem diária falhar, menos no que é de propósito. Isso está no `walk.py`: em `FORGETS`, o botão que abre a janela que não volta; em `SECRETS`, a página cujo campo guarda um segredo. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
-O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
+O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Se uma mensagem está por cima, o passeio espera ela sair. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 
 ## O que ele não vê
 
-- Nada do que precisa da pulseira, da balança ou do medidor de pressão: não há Bluetooth ali. Quase todos os ajustes da aba Controle ficam desligados.
+- Nada do que precisa da balança ou do medidor de pressão. Sem a pulseira de mentira, quase todos os ajustes da aba Controle ficam desligados.
 - Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios, menos o primeiro de cada página antes de o Android fechar o app.
 - Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
 - Um celular da Samsung.

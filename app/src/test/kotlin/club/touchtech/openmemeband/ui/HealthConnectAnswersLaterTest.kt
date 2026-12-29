@@ -21,6 +21,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.BeforeClass
@@ -36,6 +37,7 @@ private val PAGE = Route.SettingsSub(SettingsPage.HEALTH_CONNECT)
 class HealthConnectAnswersLaterTest : RealUse() {
     private object Later : PermissionController {
         var answer = CompletableDeferred<Set<String>>()
+        var missing = false
 
         override suspend fun getGrantedPermissions() = answer.await()
         override suspend fun revokeAllPermissions() = Unit
@@ -45,7 +47,7 @@ class HealthConnectAnswersLaterTest : RealUse() {
         private val client = FakeHealthConnectClient(context.packageName, permissionController = Later)
 
         override fun client() = client
-        override fun availability() = HealthConnectExport.Availability.AVAILABLE
+        override fun availability() = if (Later.missing) HealthConnectExport.Availability.UNAVAILABLE else HealthConnectExport.Availability.AVAILABLE
         override fun has(feature: Int?) = true
     }
 
@@ -58,6 +60,7 @@ class HealthConnectAnswersLaterTest : RealUse() {
     @After
     fun nothingWaits() {
         Later.answer.complete(emptySet())
+        Later.missing = false
     }
 
     private fun answers() = Later.answer.complete(HealthConnectExport.PERMISSIONS)
@@ -97,6 +100,20 @@ class HealthConnectAnswersLaterTest : RealUse() {
         assertFalse(sees("Enviar à Conexão Saúde"))
         Later.answer.complete(HealthConnectExport.PERMISSIONS.filterNotTo(HashSet()) { it == HealthPermission.getWritePermission(WeightRecord::class) })
         assertSees("Falta permitir: Peso")
+    }
+
+    /** One of them said it in a card with the sign of what isn't offered, the other in grey words on the bare page. */
+    @Test
+    fun `both pages that need it say in one way that this phone doesn't have it`() {
+        Later.missing = true
+        open(width = 384)
+        val said = listOf(PAGE, Route.SettingsSub(SettingsPage.COMPARE_SOURCES)).map { page ->
+            go(page)
+            assertExactly("A Conexão Saúde não está disponível neste celular")
+            val text = parts().single { words(it) == "A Conexão Saúde não está disponível neste celular" && inWindow(it) }
+            text.boundsInRoot.left to laid(words(text)).layoutInput.style.fontSize
+        }
+        assertEquals(said.first(), said.last())
     }
 
     @Test

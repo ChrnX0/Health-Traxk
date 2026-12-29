@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.bandOnTheWay
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.util.Locale
@@ -163,6 +165,10 @@ internal fun rememberConnectAction(setup: SetupViewModel = viewModel()): () -> U
         }
     }
 }
+
+/** What a line says while the band isn't there: that the app is connecting, for as long as it is, or else [ask], which asks the person to. */
+@Composable
+internal fun awayText(@StringRes ask: Int): String = stringResource(if (bandOnTheWay()) R.string.bn_connecting else ask)
 
 /** The row a screen shows while the app connects by itself. */
 @Composable

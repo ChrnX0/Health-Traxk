@@ -10,7 +10,6 @@ import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
-import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,12 +107,14 @@ import club.touchtech.openmemeband.ui.bandsettings.DragHandle
 import club.touchtech.openmemeband.ui.bandsettings.ReorderColumn
 import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.switched
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.trends.TileTitle
@@ -294,9 +295,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
         TodaySheet.GOALS -> DailyGoalsSheet(vm, onDismiss = close)
         TodaySheet.RESTING -> {
             val link by vm.link.collectAsStateWithLifecycle()
-            val day by health.day.collectAsStateWithLifecycle()
-            val today by health.today.collectAsStateWithLifecycle()
-            RestingSessionSheet(health, link is LinkState.Connected && day == today, onDismiss = close)
+            RestingSessionSheet(health, link is LinkState.Connected, onDismiss = close)
         }
         TodaySheet.ROUTINE -> BedtimeRoutineSheet(health, onDismiss = close)
         TodaySheet.REPORT -> HealthReportSheet(health, onDismiss = close)
@@ -558,7 +557,7 @@ private fun healthConnectLine(enabled: Boolean, status: HealthConnectExport.Stat
         status.issue == HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> stringResource(R.string.h_hc_missing)
         status.failed -> stringResource(R.string.traxk_hc_failed)
         last == null -> stringResource(R.string.traxk_hc_waiting)
-        else -> stringResource(R.string.traxk_hc_last, dateTimeText(LocalContext.current, last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
+        else -> stringResource(R.string.traxk_hc_last, momentText(last))
     }
 }
 
@@ -791,16 +790,6 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
 /** A day without readings, and where the band was, when it says so. */
 @Composable
 internal fun EmptyDay(d: DayData) {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)
-        if (d.explained) {
-            d.missing.forEach { Text(it.lineText(d.daySeconds), style = Omb.text.body, color = c.textSecondary) }
-        } else {
-            Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
-        }
-    }
+    val why = if (d.explained) d.missing.map { it.lineText(d.daySeconds) } else listOf(stringResource(R.string.h_no_data_body))
+    EmptyCard(stringResource(R.string.h_no_data_title), *why.toTypedArray())
 }

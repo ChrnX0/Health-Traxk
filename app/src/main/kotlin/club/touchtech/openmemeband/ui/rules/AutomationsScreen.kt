@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.alerts.openNotificationSettings
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.ChoiceRow
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -72,8 +73,6 @@ import club.touchtech.openmemeband.ui.components.WordsField
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.util.UUID
 
@@ -105,9 +104,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.rules_title), onBack = { navigator.back() }, subtitle = stringResource(R.string.rules_sub).takeIf { rules.isNotEmpty() }) {
         val v = view ?: return@PushedScreen
         if (v.rules.isEmpty()) {
-            item(key = "empty") {
-                SettingsCard(stringResource(R.string.ux_rules_empty_title)) { BodyNote(stringResource(R.string.rules_empty)) }
-            }
+            item(key = "empty") { EmptyCard(stringResource(R.string.ux_rules_empty_title), stringResource(R.string.rules_empty)) }
         }
         items(v.rules, key = { it.id }) { rule ->
             RuleCard(
@@ -162,7 +159,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
         // The whole sentence: two rules may begin alike.
         val rule = rules.firstOrNull { it.id == id } ?: return@let
         ConfirmDialog(
-            question = stringResource(R.string.rules_delete_question, rulePieces(rule).joinToString("") { it.text }.trimEnd('.')),
+            question = stringResource(R.string.rules_delete_question, rulePieces(rule).joinToString("") { it.text }),
             confirm = stringResource(R.string.alarms_delete),
             onConfirm = {
                 deleting = null

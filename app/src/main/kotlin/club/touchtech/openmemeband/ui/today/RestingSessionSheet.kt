@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
 import android.os.SystemClock
-import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
+import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Labelled
@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -55,6 +56,8 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         ),
     ) { mutableStateListOf() }
     var savedAt by remember { mutableLongStateOf(prefs.getLong("started", 0L)) }
+    // Its own, for the page behind it asks for none while it shows another day.
+    LiveWatch(health, connected)
 
     LaunchedEffect(running) {
         while (running) {
@@ -81,7 +84,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
                 posture, enabled = !running && seconds == 0,
             ) { posture = it }
         }
-        if (!connected) BodyNote(stringResource(R.string.phase9_rest_disconnected))
+        if (!connected) BodyNote(awayText(R.string.begin_no_band))
         val done = !running && seconds >= 60
         val summary = if (startedWall > 0L) RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples) else null
         SettingsCard(stringResource(R.string.phase9_rest_timer, seconds)) {
@@ -94,13 +97,9 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         }
         if (savedAt > 0) {
             val position = stringResource(if (prefs.getInt("posture", 0) == 0) R.string.phase9_rest_sitting else R.string.phase9_rest_lying)
-            val whenText = dateTimeText(
-                context, savedAt,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
-            )
             SettingsCard(null) {
                 WholeText(
-                    stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)),
+                    stringResource(R.string.phase9_rest_last, momentText(savedAt), position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)),
                     style = Omb.text.body, color = Omb.colors.text,
                 )
                 BodyNote(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)))

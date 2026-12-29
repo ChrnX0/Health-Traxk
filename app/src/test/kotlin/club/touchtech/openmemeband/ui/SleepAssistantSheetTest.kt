@@ -64,6 +64,21 @@ class SleepAssistantSheetTest : WholeTexts() {
         assertFalse("nothing can be asked again", SemanticsProperties.Disabled in send.config)
     }
 
+    /** Android writes "/" as "\/" in JSON, so whoever looked at the data before they went read "health-traxk\/sleep-relative\/v1", and it went so. */
+    @Test
+    fun `the data to look at before they are sent have no marks before their slashes`() {
+        opened()
+        tap("Conferir dados que serão enviados")
+        fun data() = typed("Dados a enviar (você pode editar)").also { assertFalse(it, "\\" in it) }
+        assertTrue(data(), "health-traxk/sleep-relative/v1" in data())
+        tap("Frequência cardíaca")
+        assertTrue(data(), "health-traxk/sleep-relative/v1" in data() && "mean_heart_rate_bpm" !in data())
+        tap("Não dizer de onde vieram os dados")
+        assertTrue(data(), "health-traxk/sleep-relative/v1" in data() && "band_sync" !in data())
+        tap("Incluir datas e horários exatos")
+        assertTrue(data(), "health-traxk/sleep/v1" in data())
+    }
+
     /** The answer may be six times as long as was told here. */
     @Test
     fun `what a question may cost counts the longest answer that it allows`() {

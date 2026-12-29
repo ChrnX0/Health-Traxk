@@ -139,8 +139,12 @@ private fun HealthStore.sleepFiles(subtypes: String, start: Long, end: Long): Se
 /** Raw files, oldest first, one at a time. [onlyUnparsed] for retrying after an upgrade. */
 fun HealthStore.rawFiles(onlyUnparsed: Boolean = false): Sequence<ActivityFile> = stored(if (onlyUnparsed) "parsed != 1" else "1")
 
-/** Files committed before an interruption, with parsing still pending, one at a time. Said in the words of the index, or it doesn't serve. */
-fun HealthStore.pendingRawFiles(): Sequence<ActivityFile> = stored("parsed != 1 AND parsed = 0")
+/**
+ * Files committed before an interruption, with parsing still pending, one at a time; also those that an earlier version gave up because the
+ * phone had no room for what is in them. Said in the words of the index, or it doesn't serve.
+ */
+fun HealthStore.pendingRawFiles(): Sequence<ActivityFile> =
+    stored("parsed != 1 AND (parsed = 0 OR note LIKE 'SQLite%' AND note NOT LIKE 'SQLiteConstraint%')")
 
 /** The all-day sleep files (the ones with RR intervals), oldest first and one at a time: all, or those that can hold a sleep from [start] to [end]. */
 fun HealthStore.allDaySleepRawFiles(start: Long = 0L, end: Long = Long.MAX_VALUE / 2): Sequence<ActivityFile> = sleepFiles("7, 8", start, end)

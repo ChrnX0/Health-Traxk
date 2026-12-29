@@ -68,7 +68,7 @@
     <string name="ux_explore_thirds">It compares the highest third of days with the lowest third.</string>
     <string name="ux_rules_ready">Ready to use</string>
     <string name="ux_rules_ready_sub">Tap to turn one on. You can change its words afterwards.</string>
-    <string name="ux_rules_empty_title">The app decides what reaches your wrist</string>
+    <string name="ux_rules_empty_title">No rules yet</string>
     <string name="ux_symptom_now">What are you feeling?</string>
     <string name="ux_symptom_again">Note again</string>
     <string name="ux_symptom_other">Another symptom</string>

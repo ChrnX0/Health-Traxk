@@ -6,6 +6,7 @@
     <!-- The name of the chart, with what it shows: "Distance per month". -->
     <string name="months_chart">%1$s per month</string>
     <string name="months_empty">No workouts in these %1$d\u00A0months</string>
+    <string name="months_empty_text">Workouts recorded in the app or on the band show up here, month by month.</string>
     <string name="months_no_distance">No distance</string>
     <!-- The month before. %1$s: "35 km" or "no workouts". -->
     <string name="months_same_day">By the same day of the month before: %1$s</string>

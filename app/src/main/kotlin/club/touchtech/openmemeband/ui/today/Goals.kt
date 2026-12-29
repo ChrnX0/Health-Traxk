@@ -162,6 +162,7 @@ fun goalOf(goal: DailyGoal): String {
 /**
  * The goal card's headline, built from progress: what's done, then what's left of the first goal
  * still open ("Workout done. 188 kcal left to burn."). Past days get a short tally instead.
+ * A title of one sentence has no period.
  */
 @Composable
 fun goalHeadline(progress: List<GoalProgress>, isToday: Boolean, hasData: Boolean): String {
@@ -173,7 +174,9 @@ fun goalHeadline(progress: List<GoalProgress>, isToday: Boolean, hasData: Boolea
     val done = met.take(2).map { doneLine(it.goal.kind) }
     // What is left can only be said of a goal that is being measured.
     val open = progress.firstOrNull { !it.met && it.known }
-    return (done + listOfNotNull(open?.let { leftLine(it) })).joinToString(" ").ifEmpty { stringResource(R.string.today_headline_nothing_yet) }
+    val said = done + listOfNotNull(open?.let { leftLine(it) })
+    if (said.isEmpty()) return stringResource(R.string.today_headline_nothing_yet)
+    return said.asNote()
 }
 
 @Composable

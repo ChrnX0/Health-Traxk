@@ -314,6 +314,23 @@ class StringsTest {
         assertEquals("write it with fullDate, ShortDate, datePattern or dateTimeText", "", found.joinToString("\n"))
     }
 
+    /** The same moment was "28 de dez. de 2026, 20:43" on one page and "Hoje, 20:43" on the next. */
+    @Test
+    fun `a day with its hour is written in one way`() {
+        // A widget isn't drawn again at midnight, so there a day has its date and not the name "today".
+        val byAndroid = code("").filter { (file, line) -> file !in setOf("Format.kt", "HomeWidgets.kt") && "dateTimeText(" in line }.map { (file, line) -> "$file: $line" }
+        assertEquals("take whenText, or momentText inside a sentence", "", byAndroid.joinToString("\n"))
+    }
+
+    /** Seven texts had the straight marks of a keyboard, where all others have “ ”. */
+    @Test
+    fun `a text quotes as a book does`() {
+        val straight = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file -> file.readLines().filter { "\\\"" in it || "&quot;" in it }.map { "$folder/${file.name}: ${it.trim()}" } }
+        }
+        assertEquals("", straight.joinToString("\n"))
+    }
+
     /** A screen reader has no word for a dash. FigureText draws it where there is no figure, and says that there is no data. */
     @Test
     fun `a missing figure is drawn in one place`() {

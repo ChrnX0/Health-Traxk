@@ -81,7 +81,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -201,6 +200,18 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
     }
 }
 
+/** What stands where there is nothing to show: what is missing and, in [notes] under it, what brings it or why it isn't there. */
+@Composable
+fun EmptyCard(title: String, vararg notes: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+        notes.forEach { if (it != null) Text(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+    }
+}
+
 /** Two fields side by side, or one under the other where one of [texts], in [style], would be cut or split. [inset] is what a field holds beside its text. */
 @Composable
 internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inset: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
@@ -211,7 +222,8 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
                 second(Modifier.weight(1f))
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // As far apart as all else on a sheet, or in a card.
+            Column(verticalArrangement = Arrangement.spacedBy(if (LocalOnSheet.current) 16.dp else 12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
             }
@@ -986,8 +998,20 @@ internal fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, trac
 
 // ------------------------------------------------------------------ Status pieces
 
-/** What the indicator disc of a banner or state row shows. */
-enum class Indicator { SPINNER, DOT, DIAMOND, COUNTDOWN, DASHED }
+/** What the indicator disc of a banner or state row shows: that something goes on, how long until the next try, that the band has no such thing, or a [picture] of what it is about. */
+enum class Indicator(@param:DrawableRes internal val picture: Int? = null) {
+    SPINNER,
+    COUNTDOWN,
+    DASHED,
+    BAND(R.drawable.ic_watch),
+    LINK_OFF(R.drawable.ic_link_off),
+    BLUETOOTH(R.drawable.ic_bluetooth),
+    KEY(R.drawable.ic_lock),
+    CLOCK(R.drawable.ic_schedule),
+    RINGING(R.drawable.ic_notifications_active),
+    ATTENTION(R.drawable.ic_exclamation),
+    DONE(R.drawable.ic_check),
+}
 
 /** The 44 dp (banner) / 40 dp (state row) disc with its mark. */
 @Composable
@@ -995,8 +1019,6 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
     Box(Modifier.size(size).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
         when (kind) {
             Indicator.SPINNER -> CircularProgressIndicator(Modifier.size(size / 2), color = mark, strokeWidth = 3.dp, trackColor = Color.Transparent)
-            Indicator.DOT -> Box(Modifier.size(14.dp).clip(CircleShape).background(mark))
-            Indicator.DIAMOND -> Box(Modifier.size(14.dp).rotate(45f).clip(RoundedCornerShape(3.dp)).background(mark))
             Indicator.COUNTDOWN -> {
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
@@ -1014,6 +1036,7 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 }
                 Box(Modifier.width(14.dp).height(2.dp).clip(CircleShape).background(mark))
             }
+            else -> kind.picture?.let { Icon(painterResource(it), null, Modifier.size(size * 0.55f), tint = mark) }
         }
     }
 }
@@ -1101,10 +1124,10 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when (state) {
-            BandState.CONNECT_FIRST -> IndicatorDisc(Indicator.DOT, c.onSunContainer, c.sunContainer, 40.dp)
+            BandState.CONNECT_FIRST -> IndicatorDisc(Indicator.BAND, c.onSunContainer, c.sunContainer, 40.dp)
             BandState.LOADING -> IndicatorDisc(Indicator.SPINNER, c.primary, c.primaryContainer, 40.dp)
             BandState.NOT_OFFERED -> IndicatorDisc(Indicator.DASHED, c.textSecondary, Color.Transparent, 40.dp)
-            BandState.DIDNT_ANSWER -> IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.roseContainer, 40.dp)
+            BandState.DIDNT_ANSWER -> IndicatorDisc(Indicator.ATTENTION, c.onRoseContainer, c.roseContainer, 40.dp)
         }
         TextWithAction(Modifier.weight(1f), button) {
             Column {

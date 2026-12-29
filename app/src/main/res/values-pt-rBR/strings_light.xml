@@ -2,7 +2,7 @@
 <resources>
     <string name="light_title">Luz e movimento</string>
     <string name="light_on">Medir luz e movimento</string>
-    <string name="light_on_sub">Gasta mais bateria; quanto, ainda não foi medido.</string>
+    <string name="light_on_sub">Gasta mais bateria; quanto, ainda não foi medido</string>
     <string name="light_intro">A pulseira lê a luz que chega ao pulso e o movimento do braço, de dia e de noite, e guarda um número de cada para cada minuto. Com eles o app mostra a luz dos seus dias e das suas noites, as horas em que você mais se mexe e o quanto os seus dias se parecem.</string>
     <string name="light_note_when">Os números começam no minuto seguinte ao que você liga e chegam a cada sincronização. O que passou antes não foi medido.</string>
     <string name="light_note_sleeve">A luz é a que chega ao pulso: uma manga comprida tampa o sensor.</string>

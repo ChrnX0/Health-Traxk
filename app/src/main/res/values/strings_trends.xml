@@ -36,7 +36,7 @@
     <string name="trends_join_two">%1$s and %2$s</string>
     <string name="trends_join_three">%1$s, %2$s and %3$s</string>
     <string name="trends_on_track">%1$s on track.</string>
-    <string name="trends_all_on_track">All goals on track.</string>
+    <string name="trends_all_on_track">All goals on track</string>
     <string name="trends_short_nights">%1$s below goal most nights.</string>
     <string name="trends_short_days">%1$s below goal most days.</string>
     <string name="trends_mixed_week">A mixed week for your goals.</string>
@@ -167,7 +167,7 @@
     <string name="sleep_hrv">Overnight HRV</string>
     <!-- Sleep screen: card on a night with stages but no beat-to-beat data from the band -->
     <string name="sleep_no_beats_title">No HRV for this night</string>
-    <string name="sleep_no_beats_sub">The band didn’t send the time between beats for this night, and HRV comes from it.</string>
+    <string name="sleep_no_beats_sub">The band didn’t send the time between beats for this night, and HRV comes from it</string>
     <string name="sleep_no_beats_action">Settings</string>
     <string name="sleep_no_beats_close">Hide</string>
 

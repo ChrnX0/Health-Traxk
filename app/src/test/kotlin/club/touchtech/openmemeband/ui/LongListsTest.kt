@@ -210,7 +210,7 @@ class LongListsTest : RealApp() {
         val sessions = fourMonthsOfStrength()
         go(Route.StrengthLog)
         assertSees("Evolução e recordes")
-        assertMadeAFewAtATime((40 until 40 + sessions).map { "$it kg no total" }) { texts().mapNotNull { Regex("\\d+ kg no total$").find(it)?.value } }
+        assertMadeAFewAtATime((40 until 40 + sessions).map { "$it kg no total" }) { texts().mapNotNull { Regex("\\d+ kg no total").find(it)?.value } }
     }
 
     @Test

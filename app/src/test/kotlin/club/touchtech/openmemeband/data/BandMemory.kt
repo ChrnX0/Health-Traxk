@@ -71,10 +71,13 @@ class BandMemory {
     fun listed(today: Boolean): List<ActivityFile> {
         val ran = workouts.filter { (day(it.start) == today()) == today }.flatMap(BandFiles::workout)
         val files = if (today) filesOf(today()) else (minutes.keys + kept.map { it.start }).map(::day).distinct().filter { it < today() }.flatMap(::filesOf)
-        val night = if (today || sleep.isEmpty()) emptyList() else listOf(BandFiles.sleep(sleep, sleepPulse))
+        val night = if (today) emptyList() else listOfNotNull(night())
         val others = more.filter { (day(it.id.timestamp) == today()) == today }
         return (files + ran + night + others).filterNot { it.id.key() in delivered }
     }
+
+    /** The file of [sleep]. */
+    fun night(): ActivityFile? = if (sleep.isEmpty()) null else BandFiles.sleep(sleep, sleepPulse)
 
     fun file(id: ByteArray): ActivityFile? = (listed(true) + listed(false)).firstOrNull { it.id.toBytes().contentEquals(id) }
 

@@ -78,7 +78,7 @@
     <string name="hcx_days_with">%1$d of %2$s with records</string>
     <string name="hcx_change">%1$s since %2$s</string>
     <string name="hcx_readings">Records</string>
-    <string name="hcx_nothing_here">Nothing recorded in this period.</string>
+    <string name="hcx_nothing_here">Nothing recorded in this period</string>
     <string name="hcx_newest_note">The newest record is from %1$s.</string>
     <string name="hcx_one_app">The numbers come from one app at a time. Two apps that counted the same walk are never added up.</string>
     <string name="hcx_day_rule_latest">When a day has several records, the chart shows the last one.</string>

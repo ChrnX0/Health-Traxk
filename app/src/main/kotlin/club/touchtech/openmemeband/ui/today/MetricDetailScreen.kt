@@ -121,6 +121,7 @@ import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.SealedTitle
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -272,11 +273,9 @@ fun MetricDetailScreen(
                 val start = period.startAt(page, today, firstDay)
                 // Its numbers as a list. Only that it is open is written down: they are read again.
                 var table by rememberSaveable { mutableStateOf(false) }
-                val stress by remember(metric, period, start) { if (metric == Metric.STRESS) periods.stress(period, start) else flowOf(emptyMap()) }
-                    .collectAsStateWithLifecycle(emptyMap())
+                val stress by stateOf(period to start, { emptyMap() }) { if (metric == Metric.STRESS) periods.stress(period, start) else flowOf(emptyMap()) }
                 if (period == Period.DAY) {
-                    val pulse by remember(metric, start) { if (metric == Metric.HEART_RATE) periods.pulse(period, start) else flowOf(emptyMap()) }
-                        .collectAsStateWithLifecycle(emptyMap())
+                    val pulse by stateOf(start, { emptyMap() }) { if (metric == Metric.HEART_RATE) periods.pulse(period, start) else flowOf(emptyMap()) }
                     val d = dayDataOf(health, start)
                     val ex = dayExtrasOf(vm, start)
                     val readings = when (metric) {
@@ -308,11 +307,8 @@ fun MetricDetailScreen(
                     }
                     if (table && d != null) DataTableSheet(title, hourRows(metric, d, readings)) { table = false }
                 } else {
-                    val flow = remember(period, start) { periods.data(period, start) }
-                    val initial = remember(period, start) { periods.cached(period, start) }
-                    val pd by flow.collectAsStateWithLifecycle(initial)
-                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
-                        .collectAsStateWithLifecycle(null)
+                    val pd by stateOf(period to start, { periods.cached(period, start) }) { periods.data(period, start) }
+                    val vitals by stateOf(period to start, { null }) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
                     PageCards {
                         val p = pd ?: return@PageCards
                         val x = PeriodContext(p, today, day, live, counted, vm, openDay, vitals, stress)
@@ -888,7 +884,6 @@ private fun StillCard(level: DayLevel) = DetailCard {
 @Composable
 private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthStore.Manual>) {
     val c = Omb.colors
-    val clock = rememberClock()
     val latest = listOf(ManualKind.HEART_RATE, ManualKind.BLOOD_PRESSURE, ManualKind.TEMPERATURE).mapNotNull { k -> manual.lastOrNull { it.kind == k } }
     val rows = latest.map { m ->
         val (icon, title, value) = when (m.kind) {
@@ -896,7 +891,7 @@ private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthSt
             ManualKind.BLOOD_PRESSURE -> Triple(R.drawable.ic_monitor_heart, stringResource(R.string.h_bp), listOfNotNull(m.value, m.value2).joinToString("/"))
             else -> Triple(R.drawable.ic_thermostat, stringResource(R.string.h_skin_temp), stringResource(R.string.today_celsius, "%.1f".format(Locale.getDefault(), m.value / 100.0)))
         }
-        Triple(icon, title to readingTime(m.time, clock), value)
+        Triple(icon, title to whenText(m.time), value)
     }
     RowGroup {
         rows.forEach { (icon, text, value) ->
@@ -992,7 +987,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
         if (d.stress.isNotEmpty()) item(key = "zones") { ZonesCard(d.stress.map { it.second }) }
         if (spot != null) {
             item(key = "spot") {
-                SpotCard(stringResource(R.string.today_stress_spot), readingTime(spot.time, rememberClock()), spot.value.toString())
+                SpotCard(stringResource(R.string.today_stress_spot), whenText(spot.time), spot.value.toString())
             }
         }
     }
@@ -1296,7 +1291,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
         }
         if (spot != null) {
             item(key = "spot") {
-                SpotCard(stringResource(R.string.today_spo2_spot), readingTime(spot.time, rememberClock()), stringResource(R.string.today_percent, spot.value))
+                SpotCard(stringResource(R.string.today_spo2_spot), whenText(spot.time), stringResource(R.string.today_percent, spot.value))
             }
         }
     }
@@ -1412,7 +1407,7 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
         val settings by x.vm.settings.collectAsStateWithLifecycle()
-        val weight by remember(x.vm, x.day) { x.vm.weightOn(x.day) }.collectAsStateWithLifecycle(null)
+        val weight by stateOf(x.day, { null }) { x.vm.weightOn(x.day) }
         settings.profile?.let { profile -> weight?.let { profile.copy(weightKg = it) } }?.let { body ->
             val now = rememberMillis(60_000L)
             val gone = if (x.isToday) ((now / 1000 - x.dayStart) / 86_400.0).coerceIn(0.0, 1.0) else 1.0

@@ -10,7 +10,7 @@
     <string name="rest_of_warm_up">O tempo escolhido vale para o aquecimento de %1$s.</string>
     <string name="rest_tell">Avisar no fim do descanso</string>
     <string name="rest_tell_sub">No celular e na pulseira, mesmo com a tela apagada</string>
-    <string name="rest_tell_band_only">O celular não mostra as notificações do app: só a pulseira avisa</string>
+    <string name="rest_tell_band_only">O celular não mostra as notificações do app: só a pulseira avisa.</string>
     <string name="rest_how">Quanto descansar</string>
     <string name="rest_how_muscle">Para o músculo crescer, descansar mais de 1\u00A0minuto ajudou um pouco nos estudos. Além de 1\u00A0minuto e meio não se viu diferença. É por isso que o app começa em 1:30, até você escolher.</string>
     <string name="rest_how_strength">Para ganhar força, de 1\u00A0a\u00A02\u00A0minutos parecem bastar a quem está começando. Quem já treina há mais tempo parece precisar de mais de 2\u00A0minutos para ganhar o máximo.</string>

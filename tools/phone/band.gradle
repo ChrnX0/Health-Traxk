@@ -1,0 +1,13 @@
+// Writes down where the classes of the tests are, with all that they need, so that BandOutside.kt can run without Gradle (band.sh).
+allprojects {
+    afterEvaluate { project ->
+        if (project.path != ':app') return
+        project.tasks.register('bandOutside') {
+            def classes = project.files(project.tasks.named('testDebugUnitTest', Test).get().classpath)
+            def into = project.layout.buildDirectory.file('band.args')
+            inputs.files(classes)
+            outputs.file(into)
+            doLast { into.get().asFile.text = "-cp\n\"${classes.asPath}\"\n" }
+        }
+    }
+}

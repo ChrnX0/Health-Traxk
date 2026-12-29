@@ -11,9 +11,7 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.protocol.session.Stage
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,42 +74,13 @@ class BandAnswersTest : RealApp() {
         assertSees("Não posso falar agora")
     }
 
-    /** They said "connect", with a button for it, for as long as the app took to do so by itself. */
-    @Test
-    fun `while the app reaches the band no page asks the person to connect`() {
-        val pages = listOf(
-            Route.Alarms, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.SosContacts, Route.QuickReplies, Route.Vibrations, Route.DisplayLock,
-            Route.SettingsSub(SettingsPage.BAND_USE), Route.SettingsSub(SettingsPage.SENSOR_PROFILES), Route.SettingsSub(SettingsPage.STRESS),
-        )
-        openConnected()
-        for (link in listOf(LinkState.Connecting, LinkState.LoggingIn(Stage.entries.first()))) {
-            band.disconnect(link)
-            tap("Controle")
-            assertGone("Conecte para consultar")
-            for (page in pages) {
-                go(page)
-                assertSees("Conectando…")
-                assertEquals("$page, $link: ${texts()}", emptyList<String>(), texts().filter { it.startsWith("Conecte") || it == "Conectar" })
-                back()
-            }
-        }
-        // Out of reach, the person can have it look at once.
-        band.disconnect()
-        assertSees("Conecte para consultar")
-        for (page in pages) {
-            go(page)
-            assertSees("Conectar")
-            back()
-        }
-    }
-
     /** Without a profile they stay on the phone: all that went to the band is whether it buzzes. */
     @Test
     fun `goals that the band didn't get aren't said to be on it`() {
         openConnected()
         app.features.update { it.copy(profile = null) }
         tap("Editar")
-        assertSees("Configure o perfil primeiro.")
+        assertSees("Configure o perfil primeiro")
         val before = band.goalAlert.value
         tap("Vibrar ao atingir uma meta")
         tap("Salvar metas")

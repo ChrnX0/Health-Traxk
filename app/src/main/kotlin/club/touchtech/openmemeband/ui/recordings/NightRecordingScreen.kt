@@ -126,10 +126,10 @@ private fun Hero(night: RecordedNight) {
 }
 
 /** Why some of the night may be missing from its recording. */
-private enum class Ending(val tone: Tone, @StringRes val title: Int, @StringRes val why: Int) {
-    TO_COME(Tone.INFO, R.string.rec_open, R.string.rec_open_sub),
-    CUT(Tone.WARN, R.string.rec_cut, R.string.rec_cut_sub),
-    LEFT_OPEN(Tone.INFO, R.string.rec_open, R.string.rec_left_open_sub),
+private enum class Ending(val tone: Tone, val sign: Indicator, @StringRes val title: Int, @StringRes val why: Int) {
+    TO_COME(Tone.INFO, Indicator.CLOCK, R.string.rec_open, R.string.rec_open_sub),
+    CUT(Tone.WARN, Indicator.ATTENTION, R.string.rec_cut, R.string.rec_cut_sub),
+    LEFT_OPEN(Tone.INFO, Indicator.CLOCK, R.string.rec_open, R.string.rec_left_open_sub),
 }
 
 /** Null when nothing is missing. */
@@ -144,7 +144,7 @@ private fun ending(night: RecordedNight): Ending? {
 }
 
 @Composable
-private fun End(ending: Ending) = StatusBanner(ending.tone, Indicator.DOT, stringResource(ending.title), stringResource(ending.why), null, {})
+private fun End(ending: Ending) = StatusBanner(ending.tone, ending.sign, stringResource(ending.title), stringResource(ending.why), null, {})
 
 /** For how much of the recording each light had the pulse: all three start at zero, so the lengths compare honestly. */
 @Composable

@@ -134,9 +134,9 @@ class EmojiOnTheWristTest : RealUse() {
         fun events() = band.fromPhone.events.map { it.title }
         await { events() == listOf("[bolo] Ana") }
         go(Route.Alerts)
-        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo]")
+        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo].")
         tap("Emojis pelo nome")
-        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora")
+        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora.")
         await { events() == listOf("Ana") }
         assertEquals("in the calendar", listOf("Ana"), events())
         arrives(notice("Mãe", "Parabéns!🎂 ❤️"))

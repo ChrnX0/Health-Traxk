@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View.MeasureSpec
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -155,8 +156,11 @@ class SpeedMeter : RealUse() {
         }
     }
 
-    /** A view model that has read nothing yet. */
-    private inline fun <reified T : ViewModel> fresh(): T = ViewModelProvider(ViewModelStore(), ViewModelProvider.AndroidViewModelFactory(app))[T::class.java]
+    /** A view model that has read nothing yet, and that opens with nothing from before. */
+    private inline fun <reified T : ViewModel> fresh(): T {
+        if (T::class == HealthViewModel::class) return HealthViewModel(app, SavedStateHandle()) as T
+        return ViewModelProvider(ViewModelStore(), ViewModelProvider.AndroidViewModelFactory(app))[T::class.java]
+    }
 
     /** The first thing [flow] says that is [enough], while the main thread goes on as on a phone. */
     @OptIn(ExperimentalCoroutinesApi::class)

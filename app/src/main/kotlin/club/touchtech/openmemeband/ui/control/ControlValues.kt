@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.ui.control
 
-import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
@@ -53,18 +51,19 @@ import club.touchtech.openmemeband.ui.settings.formatDayTime
 import club.touchtech.openmemeband.ui.settings.spo2ModeLabel
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
-import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.workouts.timeOfDay
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.Instant
 
 @Composable
 internal fun onOff(on: Boolean): String = stringResource(if (on) R.string.control_on else R.string.settings_off)
 
-/** "14:02" today, "21 Dec, 14:02" on another day. */
+/** When something was, inside a sentence on how things stand: "14:02" today, "yesterday, 14:02" or "Mon 21 Dec, 14:02" on another day. */
 @Composable
 internal fun momentText(millis: Long): String {
-    val today = Instant.ofEpochMilli(millis).atZone(currentZone()).toLocalDate() == currentDate()
-    val date = if (today) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
-    return dateTimeText(LocalContext.current, millis, DateUtils.FORMAT_SHOW_TIME or date)
+    val at = millis / 1000
+    val today = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate() == currentDate()
+    return if (today) timeOfDay(at) else whenText(at, inside = true)
 }
 
 @Composable

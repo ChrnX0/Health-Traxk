@@ -6,6 +6,8 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.RequiresPermission
+import androidx.annotation.StringRes
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.auth.AuthKey
@@ -66,6 +68,10 @@ sealed interface LinkState {
 
 /** The phone is reaching the band, or the two are making themselves known: nothing for the user to do. */
 val LinkState.isOnTheWay: Boolean get() = this == LinkState.Connecting || this is LinkState.LoggingIn
+
+/** Why something didn't go to the band, for whoever asked for it. */
+@get:StringRes
+val LinkState.whyNotSent: Int get() = if (isOnTheWay) R.string.band_still_connecting else R.string.band_not_connected
 
 enum class LinkError {
     /** The socket didn't open: band out of range, asleep, or held by another app. */

@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
@@ -66,7 +65,7 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.workouts.whenText
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -345,11 +344,9 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
 @Composable
 private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Unit) {
     if (sent.isEmpty()) return BodyNote(stringResource(R.string.traxk_ai_log_empty))
-    val context = LocalContext.current
     RowGroup {
         sent.take(10).forEach { entry ->
             row {
-                val whenText = dateTimeText(context, entry.timestampMillis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
                 val what = stringResource(
                     when (entry.category) {
                         AssistantHistoryStore.CATEGORY_SLEEP -> R.string.traxk_ai_log_cat_sleep
@@ -358,7 +355,7 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
                     },
                 )
                 val dates = stringResource(if (entry.includedDates) R.string.traxk_ai_log_dates_yes else R.string.traxk_ai_log_dates_no)
-                ListRow(stringResource(R.string.phase10_ai_compare_answer_title, entry.provider, entry.model), listOf(whenText, what, dates).joinToString("\u00A0· "))
+                ListRow(stringResource(R.string.phase10_ai_compare_answer_title, entry.provider, entry.model), listOf(whenText(entry.timestampMillis / 1000), what, dates).joinToString("\u00A0· "))
             }
         }
     }

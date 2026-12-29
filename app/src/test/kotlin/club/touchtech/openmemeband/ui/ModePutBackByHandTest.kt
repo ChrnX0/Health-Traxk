@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.data.Fields
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
@@ -299,6 +300,19 @@ class ModePutBackByHandTest : RealApp() {
         leave()
         over()
         assertEquals(listOf("Os despertadores da pulseira continuam desligados. Toque para ligar de novo."), evening())
+    }
+
+    /** Out of reach it can't be put back. While the app is reaching the band there is only to wait for it. */
+    @Test
+    fun `what is owed to a band that is away says so, and when the app is connecting`() {
+        begin(measuring = true)
+        over()
+        assertSees("Viagem acabou: a pulseira continua mudada")
+        band.disconnect()
+        assertSees("Pulseira desconectada")
+        band.disconnect(LinkState.Connecting)
+        assertSees("Conectando…")
+        assertGone("Pulseira desconectada")
     }
 
     @Test
