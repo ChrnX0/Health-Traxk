@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.largeText
@@ -336,14 +337,18 @@ private fun ClockPart(look: PhotoFace, vm: PhotoFaceViewModel) = Column(vertical
     Choice(R.string.photo_face_colour) { Colours(look.colour) { colour -> vm.look { it.copy(colour = colour) } } }
     val asleep by vm.asleep.collectAsStateWithLifecycle()
     fun turn(on: Boolean) = vm.look { it.copy(asleep = on) }
-    ListRow(
-        stringResource(R.string.photo_face_asleep),
-        stringResource(R.string.photo_face_asleep_sub),
-        Modifier.switched(look.asleep),
-        onClick = { turn(!look.asleep) },
-        leading = { SmallBand(asleep) },
-        trailing = { OmbSwitch(null, look.asleep, { turn(it) }) },
-    )
+    RowGroup(Modifier.padding(horizontal = 16.dp), Omb.colors.surface, Omb.colors.surfaceContainer, OmbShapes.inner) {
+        row {
+            ListRow(
+                stringResource(R.string.photo_face_asleep),
+                stringResource(R.string.photo_face_asleep_sub),
+                Modifier.switched(look.asleep),
+                onClick = { turn(!look.asleep) },
+                leading = { SmallBand(asleep) },
+                trailing = { OmbSwitch(null, look.asleep, { turn(it) }) },
+            )
+        }
+    }
 }
 
 @Composable
