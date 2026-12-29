@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.os.BatteryManager
-import android.os.SystemClock
 import androidx.core.content.edit
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
