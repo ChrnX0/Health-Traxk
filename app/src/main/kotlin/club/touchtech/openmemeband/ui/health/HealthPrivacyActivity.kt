@@ -64,7 +64,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
         item {
             Told(
                 R.string.hc_privacy_here_title, R.string.hc_privacy_here_band, R.string.hc_privacy_here_use, R.string.hc_privacy_here_omron, R.string.hc_privacy_here_cpap,
-                R.string.hc_privacy_here_tv, R.string.hc_privacy_here_written, R.string.hc_privacy_here_moments, R.string.hc_privacy_here_home_tests, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_nobody,
+                R.string.hc_privacy_here_tv, R.string.hc_privacy_here_written, R.string.hc_privacy_here_moments, R.string.hc_privacy_here_home_tests, R.string.hc_privacy_here_sent, R.string.hc_privacy_here_night, R.string.hc_privacy_here_sounds, R.string.hc_privacy_here_nobody,
             ) {
                 BodyNote(stringResource(R.string.hc_privacy_here_update, stringResource(R.string.tab_control), stringResource(R.string.upd_section)))
             }
@@ -116,6 +116,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                 )
                 BodyNote(stringResource(R.string.hc_privacy_erase_tv, stringResource(R.string.tv_title)))
                 BodyNote(stringResource(R.string.hc_privacy_erase_home_tests, stringResource(R.string.home_tests_delete)))
+                BodyNote(stringResource(R.string.hc_privacy_erase_sounds, stringResource(R.string.sounds_title)))
                 BodyNote(stringResource(R.string.hc_privacy_erase_all))
                 BodyNote(stringResource(R.string.hc_privacy_erase_there))
             }

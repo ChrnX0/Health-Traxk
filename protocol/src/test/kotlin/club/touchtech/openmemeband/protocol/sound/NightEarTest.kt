@@ -91,9 +91,10 @@ class NightEarTest {
         }
         val names = SoundNetwork.names(means)
         val sources = names.dropLast(NoiseSource.SPEECH + 1)
-        assertEquals(0.2902, sources.last().toDouble(), 0.01, "music")
+        assertEquals(0.2902, sources[sources.lastIndex - NoiseSource.LAUGH.labels].toDouble(), 0.01, "music")
+        assertEquals(0.0, sources.takeLast(NoiseSource.LAUGH.labels).max().toDouble(), 0.01, "no laugh in snoring")
         assertEquals(0.0038, names.last().toDouble(), 0.001, "snoring")
-        assertTrue(sources.dropLast(1).all { it < 0.01 }, "nothing else")
+        assertTrue(sources.dropLast(NoiseSource.LAUGH.labels + 1).all { it < 0.01 }, "nothing else")
     }
 
     // --- a minute ---

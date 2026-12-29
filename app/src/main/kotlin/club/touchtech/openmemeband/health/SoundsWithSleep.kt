@@ -87,7 +87,7 @@ private fun <T> Collection<T>.sharingMost(hours: Span, of: (T) -> Span): T? = ma
 /** The listened night with the most of [sleep], the night of [day] whole. Null when the phone listened to none of it. */
 internal fun HealthStore.soundsOf(day: SleepDays.Day<HealthStore.Sleep>, sleep: SleepNight, cpap: CpapWithSleep?, oxygen: SleepReadingSeries?): SoundsWithSleep? {
     val hours = Span(sleep.session.start, sleep.session.end)
-    return listeningsIn(hours.start - DAY_S, hours.end + DAY_S).nights().sharingMost(hours) { it.hours }?.let { SoundsWithSleep(it, heardOn(it), day, sleep, cpap, oxygen) }
+    return listeningsIn(hours.start - DAY_S, hours.end + DAY_S).nights().sharingMost(hours) { it.hours }?.let { SoundsWithSleep(it, heardOn(it), day.takeUnless { sleep.session.nap }, sleep, cpap, oxygen) }
 }
 
 /** The listened night that began at [start], with the sleep that it heard most of, a night or a nap. Null when it isn't here. */

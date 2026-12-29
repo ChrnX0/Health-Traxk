@@ -89,6 +89,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.sounds.SoundNightScreen
+import club.touchtech.openmemeband.ui.sounds.SoundsScreen
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
@@ -602,7 +604,8 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
-        Route.NightSounds -> Unit
+        Route.NightSounds -> SoundsScreen()
+        is Route.SoundNight -> SoundNightScreen(route.start)
         Route.Cpap -> CpapScreen()
         is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.Omron -> OmronScreen(route.model)

@@ -35,7 +35,7 @@ class SoundNightTest {
     @Test
     fun `the codes kept with a night never change`() {
         assertEquals(
-            "DOG=1 CAT=2 TRAFFIC=3 ROOSTER=4 SIREN=5 RING=6 BOOM=7 RAIN=8 CRY=9 WATER=10 KNOCK=11 MUSIC=12",
+            "DOG=1 CAT=2 TRAFFIC=3 ROOSTER=4 SIREN=5 RING=6 BOOM=7 RAIN=8 CRY=9 WATER=10 KNOCK=11 MUSIC=12 LAUGH=13",
             NoiseSource.entries.joinToString(" ") { "$it=${it.code}" },
         )
         assertEquals(listOf(SoundKind.SNORE, SoundKind.COUGH, SoundKind.VOICE, SoundKind.NOISE), SoundKind.entries.toList())

@@ -637,3 +637,10 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     - Fazer um treino gravado pela pulseira e pelo Samsung Health e ver qual fica com **Não repetir treinos, noites e medidas** ligado, que agora é o padrão.
     - Deixar o app fechado por um dia e ver se a leitura em segundo plano aconteceu.
 - **Testes em casa no aparelho (nada disso foi visto num celular):** voz com a tela apagada; a tela escurecendo sozinha no bolso e voltando; a distância contra um percurso conhecido; a vibração da pulseira a cada minuto; a notificação da caminhada na One UI; o polegar parado por 1 minuto no equilíbrio.
+
+### Sons da noite (só o celular real responde)
+
+1. Controle, Sons da noite, Ouvir esta noite: permitir o microfone, apagar a tela, deixar a noite inteira na tomada. De manhã: a escuta parou sozinha, a página mostra ronco e tosse, e o selo "em teste" saiu.
+2. Conferir se o Android 17 manteve o serviço com a tela apagada (horas ouvidas perto das horas dormidas).
+3. Numa noite com o CPAP, ver se o ar da máscara aparece como ronco.
+4. O acerto só foi medido com microfone de estudo e gravações; a risada é notada cerca de metade das vezes no teste (22 de 38 a 20 dB sobre o silêncio, 17 de 38 a 10 dB, 2 alarmes falsos em 800 outros sons, 0 em 500 minutos de hospital; o limiar foi escolhido nesse mesmo conjunto).

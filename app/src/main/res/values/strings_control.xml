@@ -200,4 +200,5 @@
     <string name="control_words_wrist">question habit creatine medicine water reminder yes no daily</string>
     <string name="control_words_diary_reminder">remind question ask morning check-in wake woke up night how did i slept rested tired log record note</string>
     <string name="control_words_mode">sick ill travel trip shift night work holiday mode pause mark past days</string>
+    <string name="control_words_night_sounds">snoring snore cough noise microphone sleep record</string>
 </resources>

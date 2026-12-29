@@ -22,4 +22,64 @@
 
     <!-- Página dos dados -->
     <string name="sounds_with_sleep_deleted">O ronco, a tosse e os barulhos que o celular ouviu à noite também são apagados.</string>
+
+    <!-- Páginas -->
+    <string name="sounds_kind_snore">Ronco</string>
+    <string name="sounds_kind_cough">Tosse</string>
+    <string name="sounds_kind_voice">Voz</string>
+    <string name="sounds_kind_noise">Barulho</string>
+    <string name="sounds_dog">Cachorro</string>
+    <string name="sounds_cat">Gato</string>
+    <string name="sounds_traffic">Trânsito</string>
+    <string name="sounds_rooster">Galo</string>
+    <string name="sounds_siren">Sirene</string>
+    <string name="sounds_ring">Toque ou alarme</string>
+    <string name="sounds_boom">Estrondo</string>
+    <string name="sounds_rain">Chuva</string>
+    <string name="sounds_cry">Choro</string>
+    <string name="sounds_water">Água</string>
+    <string name="sounds_knock">Batida</string>
+    <string name="sounds_music">Música</string>
+    <string name="sounds_intro">O celular ouve a noite e anota o ronco, a tosse, as vozes e os barulhos, com a hora e o volume. O som não é guardado.</string>
+    <string name="sounds_tips">Deixe o celular perto da cabeceira, ligado na tomada.</string>
+    <string name="sounds_start">Ouvir esta noite</string>
+    <string name="sounds_stop">Parar de ouvir</string>
+    <string name="sounds_stopping">Terminando…</string>
+    <string name="sounds_since">Ouvindo desde %1$s</string>
+    <string name="sounds_deaf">Não chega som: outro app está com o microfone, ou ele está desligado no celular.</string>
+    <string name="sounds_level">Volume do som agora</string>
+    <string name="sounds_nights">Noites ouvidas</string>
+    <string name="sounds_heard">Tempo ouvido</string>
+    <string name="sounds_none_snored">Nenhum ronco</string>
+    <string name="sounds_row">%1$s ouvidos, %2$s de ronco, tosses: %3$s</string>
+    <string name="sounds_row_quiet">%1$s ouvidos, sem ronco, tosses: %2$s</string>
+    <string name="sounds_share">Ronco em %1$d%% do tempo ouvido</string>
+    <string name="sounds_cut">A escuta parou antes da hora: %1$s</string>
+    <string name="sounds_chart">Hora a hora</string>
+    <string name="sounds_lane_oxygen">Oxigênio</string>
+    <string name="sounds_lane_pauses">Pausas</string>
+    <string name="sounds_lane_mask">Máscara</string>
+    <string name="sounds_lane_sleep">Sono</string>
+    <string name="sounds_lane_cpap">CPAP</string>
+    <string name="sounds_quiet_slot">nada de especial</string>
+    <string name="sounds_unheard">sem escuta</string>
+    <string name="sounds_cpap_title">O CPAP estava ligado</string>
+    <string name="sounds_cpap_body">O ar que escapa da máscara às vezes parece ronco, alarme ou veículo. Ronco fraco pode passar sem ser notado.</string>
+    <string name="sounds_loudest">Sons mais altos</string>
+    <string name="sounds_over_quiet">%1$d dB acima do silêncio do quarto</string>
+    <string name="sounds_oxygen">Oxigênio: %1$s%% durante o ronco, %2$s%% no resto</string>
+    <string name="sounds_woke">Acordou %1$d vez(es). Logo depois de um som: %2$d.</string>
+    <string name="sounds_gone">Esta noite não está mais no celular.</string>
+    <string name="sounds_note_study">O acerto foi medido com gravações feitas com microfone de estudo, não com este celular.</string>
+    <string name="sounds_note_three">Ronco conta a partir de três roncos próximos. Um ou dois soltos ficam de fora.</string>
+    <string name="sounds_note_db">O volume é comparado ao silêncio do quarto, não é uma medida calibrada.</string>
+    <string name="sounds_note_doctor">Isto não é um exame e não diz o que você tem. Se o ronco ou a tosse preocupam, leve a um médico.</string>
+    <string name="sounds_sleep_card">Sons desta noite</string>
+    <string name="sounds_coughs">Tosses</string>
+    <string name="sounds_voices">Vozes</string>
+    <string name="sounds_noises">Barulhos</string>
+    <string name="sounds_laugh">Risada</string>
+    <string name="sounds_note_laugh">Só parte das risadas é notada: cerca de metade no teste com gravações.</string>
+    <string name="hc_privacy_here_sounds">Quando você manda ouvir a noite, o celular anota o tipo do som, a hora e o volume. O áudio não é guardado nem enviado.</string>
+    <string name="hc_privacy_erase_sounds">O que “%1$s” anotou é apagado junto com os registros de sono.</string>
 </resources>

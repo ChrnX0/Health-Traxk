@@ -74,5 +74,22 @@ androidtvremote2 (messages and pairing  Apache-2.0          material-symbols-Apa
 You Snooze You Win, PhysioNet/CinC      ODC-By-1.0          physionet-challenge-2018-ODC-By-1.0.txt
   Challenge 2018 (its nights trained
   what looks for pauses in breathing)
+EfficientAT, model mn04_as (the network  MIT                 efficientat-MIT.txt
+  that hears the night; a small head of
+  our own is added to it)
+PSG-Audio, COUGHVID, LibriSpeech,       CC-BY-4.0           geonames-CC-BY-4.0.txt
+  FSDnoisy18k and FSDKaggle2018 (recordings                   (same licence text)
+  that taught that head; none is in the app.
+  FSDKaggle2018 and FSDnoisy18k clips are
+  each CC0 or CC-BY, listed by their authors)
+Sounds of breathing machines and masks   CC0 and CC-BY       https://freesound.org/s/<number>/
+  from freesound.org, that taught it too:
+  64379 by Benboncan and 462890 by
+  DrinkingWindGames and 815797 by
+  PercussionCabinet (CC-BY); 256519 Kodack,
+  435825 Nuclearoid, 506721 PitchyWobble,
+  659965 Video-Beb, 703025
+  VoxHumanaMusiCurators, 750258
+  DataJuggler, 788055 and 788056 Mediasaur (CC0)
 Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
                                         License (not free)

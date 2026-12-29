@@ -82,6 +82,9 @@ sealed interface Route : Serializable {
     /** The snores, the coughs and the noises that the phone hears at night, and the button that has it listen. */
     data object NightSounds : Route
 
+    /** One night that the phone listened to, by when it began (Unix seconds). */
+    data class SoundNight(val start: Long) : Route
+
     /** The account of the CPAP's maker, and the nights that came from it. */
     data object Cpap : Route
 

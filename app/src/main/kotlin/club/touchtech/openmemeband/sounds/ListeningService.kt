@@ -10,6 +10,11 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.ListeningEnd
 
+/** The proof that a night was heard on this phone, an hour of it at least: until then its pages are in testing. */
+internal const val NIGHT_HEARD = "night_heard"
+
+private const val ENOUGH_MINUTES = 60
+
 /**
  * Keeps the app listening while the screen is off. Android lends the microphone only to a service that began with the app in view, or by the button of one
  * of its notifications, and shows a notification and a green dot for as long as it runs. [NightListening] does the listening, and says when it is over.
@@ -32,6 +37,7 @@ class ListeningService : Service() {
 
     private fun over(night: HeardNight) {
         leave()
+        if (night.minutes.size >= ENOUGH_MINUTES) features.settingMemory.provedApart(NIGHT_HEARD)
         if (night.why != ListeningEnd.ASKED) ListeningNotices.over(this, night)
     }
 

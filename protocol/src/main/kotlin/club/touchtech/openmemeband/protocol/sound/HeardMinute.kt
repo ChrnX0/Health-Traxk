@@ -16,7 +16,10 @@ public enum class NoiseSource(
 ) {
     DOG(1, 5, 0.4f, growl = 0.2f, times = 2), CAT(2, 5, 0.45f, growl = 0.2f, times = 2), TRAFFIC(3, 15, 0.25f, lasts = true, growl = 0.1f), ROOSTER(4, 2, 0.2f),
     SIREN(5, 5, 0.3f), RING(6, 14, 0.2f), BOOM(7, 7, 0.4f), RAIN(8, 3, 0.1f, lasts = true), CRY(9, 3, 0.2f), WATER(10, 2, 0.15f, lasts = true),
-    KNOCK(11, 2, 0.2f), MUSIC(12, 1, 0.6f, lasts = true);
+    KNOCK(11, 2, 0.2f), MUSIC(12, 1, 0.6f, lasts = true),
+
+    /** A laugh. Found less than the others are sure of: on recordings laid into a quiet room nothing else got even a twentieth. */
+    LAUGH(13, 6, 0.05f);
 
     internal companion object {
         /** So many dB over the quiet of the room stand out from it. */
