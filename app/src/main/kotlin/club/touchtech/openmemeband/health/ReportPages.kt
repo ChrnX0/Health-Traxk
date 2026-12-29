@@ -16,8 +16,8 @@ import kotlin.math.ceil
 
 /** What a report says, in the order in which it is read: in the app before it's shared, and then on its pages. */
 internal class Report(val title: String, val period: String, val about: List<String>, val parts: List<Part>) {
-    /** Lines under a [title]. A part to be kept [whole] isn't begun at the foot of a page that hasn't room for all of it. */
-    class Part(val title: String, val lines: List<Line>, val whole: Boolean = false)
+    /** Lines under a [title]. A part to be kept [whole] isn't begun at the foot of a page that hasn't room for all of it, and what is [fine] is in small letters. */
+    class Part(val title: String, val lines: List<Line>, val whole: Boolean = false, val fine: Boolean = false)
 
     /**
      * A [text], said of a day or of a measure where [of] names one. In small letters, a [note] on that name stands under it and what [more] there is to say under
@@ -128,7 +128,7 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
                 ?.coerceAtMost(if (drawn > 0) NAMES_BESIDE else NAMES) ?: 0
             // Lines that are themselves of several need more between them.
             val between = if (part.lines.any { it.note != null || it.more != null || it.drawing != null }) 9 else 3
-            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, before = if (i > 0) between else 6) }
+            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, if (part.fine) small else body, before = if (i > 0) between else 6) }
             val all = listOf(Row(listOf(Cell(text(part.title, heading))), before = 18, stays = lines.isNotEmpty())) + lines
             // One longer than a page can't be kept on one.
             val whole = part.whole && all.sumOf { it.before + it.height } <= BOTTOM - TOP
@@ -136,8 +136,8 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         }
     }
 
-    /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide. */
-    private fun row(line: Report.Line, names: Int, drawn: Int, before: Int): Row {
+    /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide, in the letters that are [plain] there. */
+    private fun row(line: Report.Line, names: Int, drawn: Int, plain: TextPaint, before: Int): Row {
         val cells = mutableListOf<Cell>()
         fun column(left: Int, width: Int, large: Pair<String, TextPaint>, under: String?) {
             val first = text(large.first, large.second, width)
@@ -148,7 +148,7 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         line.of?.let { column(0, names, it to name, line.note) }
         // A sentence that nothing stands beside has the whole line.
         val to = if (line.of != null && drawn > 0) LINE - drawn - GAP else LINE
-        column(from, to - from, line.text to if (line.more != null || line.drawing != null) figure else body, line.more)
+        column(from, to - from, line.text to if (line.more != null || line.drawing != null) figure else plain, line.more)
         return Row(cells, before, stays = false, line.drawing)
     }
 

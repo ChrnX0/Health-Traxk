@@ -167,6 +167,21 @@
     <string name="ov_from_app">From this app</string>
     <string name="ov_links">More analysis</string>
 
+    <!-- The report in PDF -->
+    <string name="ov_rep_title">Health-Traxk | %1$s</string>
+    <string name="ov_rep_intro">Choose the parts, then review the exact text before sharing.</string>
+    <string name="ov_rep_intro_area">Review the exact text before sharing.</string>
+    <string name="ov_rep_areas">Parts of the report</string>
+    <string name="ov_rep_drawings">Day by day drawings</string>
+    <string name="ov_rep_drawings_sub">The last 8\u00A0weeks of each number</string>
+    <string name="ov_rep_hint">Write the medicines you take, what you feel and what you want to ask the doctor.</string>
+    <string name="ov_rep_drawn">In the PDF, each number also has the drawing of its days.</string>
+    <string name="ov_rep_summary">In short</string>
+    <string name="ov_rep_chosen">Only with these parts: %1$s.</string>
+    <string name="ov_rep_range">From lowest to highest: %1$s</string>
+    <string name="ov_rep_range_clock">From earliest to latest: %1$s</string>
+    <string name="ov_rep_unusual">Days marked as unusual</string>
+
     <!-- What brings the data of a part that has none -->
     <string name="ov_bring_sleep">Sleep with the band.</string>
     <string name="ov_bring_wear">Wear the band day and night.</string>

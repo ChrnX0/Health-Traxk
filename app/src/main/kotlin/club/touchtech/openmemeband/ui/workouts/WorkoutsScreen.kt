@@ -59,6 +59,7 @@ import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureRow
+import club.touchtech.openmemeband.ui.components.HeaderButton
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
@@ -148,7 +149,9 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     TabScreen(gap = 0.dp) {
         item(key = "header") {
             TabHeader(title = stringResource(R.string.tab_workouts), subtitle = syncedText(sync)) {
-                if (types.size > 1) SportFilter(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
+                if (types.size > 1) {
+                    HeaderButton(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all), R.drawable.ic_tune) { picking = true }
+                }
             }
         }
         phone.told?.takeIf { it.news == News.CUT }?.start?.let { start ->
@@ -267,23 +270,6 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
         minutes < 60 -> stringResource(R.string.workouts_synced_min, minutes.toInt())
         minutes < 24 * 60 -> stringResource(R.string.workouts_synced_hours, (minutes / 60).toInt())
         else -> stringResource(R.string.workouts_synced_on, dayName(last / 1000, inside = true))
-    }
-}
-
-@Composable
-private fun SportFilter(label: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .heightIn(min = 48.dp)
-            .clip(OmbShapes.button)
-            .background(Omb.colors.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(16.dp), tint = Omb.colors.text)
-        Text(label, style = Omb.text.chip, color = Omb.colors.text)
     }
 }
 

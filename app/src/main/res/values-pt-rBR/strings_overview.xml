@@ -173,6 +173,21 @@
     <string name="ov_from_app">Deste app</string>
     <string name="ov_links">Mais análises</string>
 
+    <!-- O relatório em PDF -->
+    <string name="ov_rep_title">Health-Traxk | %1$s</string>
+    <string name="ov_rep_intro">Escolha as partes e revise o texto antes de compartilhar.</string>
+    <string name="ov_rep_intro_area">Revise o texto antes de compartilhar.</string>
+    <string name="ov_rep_areas">Partes do relatório</string>
+    <string name="ov_rep_drawings">Desenhos dia a dia</string>
+    <string name="ov_rep_drawings_sub">As últimas 8\u00A0semanas de cada número</string>
+    <string name="ov_rep_hint">Escreva os remédios que você toma, o que sente e o que quer perguntar ao médico.</string>
+    <string name="ov_rep_drawn">No PDF, cada número também tem o desenho dos dias dele.</string>
+    <string name="ov_rep_summary">Em resumo</string>
+    <string name="ov_rep_chosen">Só com estas partes: %1$s.</string>
+    <string name="ov_rep_range">Do menor ao maior: %1$s</string>
+    <string name="ov_rep_range_clock">Do mais cedo ao mais tarde: %1$s</string>
+    <string name="ov_rep_unusual">Dias marcados como atípicos</string>
+
     <!-- O que traz os dados de uma parte que não tem nenhum -->
     <string name="ov_bring_sleep">Durma com a pulseira.</string>
     <string name="ov_bring_wear">Use a pulseira de dia e de noite.</string>
@@ -189,7 +204,7 @@
     <string name="ov_how_lead">Quando vários medem a mesma coisa, vale quem mediu mais dias, e os aparelhos deste app vêm primeiro a partir de %1$s. Nada é somado entre eles.</string>
     <string name="ov_how_attention">Uma parte pede atenção quando algo está com certeza abaixo do que se recomenda a todo adulto, ou quando uma medida não pode esperar.</string>
     <string name="ov_how_mean">As médias juntam todos os dias medidos nas últimas 4\u00A0semanas, e o de hoje só entra depois de acabar quando o número soma o dia inteiro.</string>
-    <string name="ov_how_change">O que mudou é comparado com as 4\u00A0semanas anteriores, dia de trabalho com dia de trabalho e folga com folga, sem os dias que você marcou como incomuns. Cada período precisa de pelo menos %1$s.</string>
+    <string name="ov_how_change">O que mudou é comparado com as 4\u00A0semanas anteriores, dia de trabalho com dia de trabalho e folga com folga, sem os dias que você marcou como atípicos. Cada período precisa de pelo menos %1$s.</string>
     <string name="ov_how_drawing">Cada desenho mostra os dias das últimas 8\u00A0semanas. O fundo claro marca as 4\u00A0últimas, e a linha cheia é a média.</string>
     <string name="ov_how_sleep">A Academia Americana de Medicina do Sono recomenda a adultos 7\u00A0horas ou mais de sono por noite (Watson e colegas, 2015).</string>
     <string name="ov_how_resting">Acordado e em repouso, o normal de um adulto é de 50\u00A0a\u00A099\u00A0bpm (Sociedade Brasileira de Cardiologia, 2022). Dormindo o coração bate mais devagar, por isso aqui só vale o limite de cima.</string>

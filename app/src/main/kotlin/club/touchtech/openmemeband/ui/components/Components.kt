@@ -392,6 +392,22 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
     }
 }
 
+/** One of the controls that trail a [TabHeader]: what a tap on it opens, in a word or a few, after its [icon]. */
+@Composable
+internal fun HeaderButton(text: String, @DrawableRes icon: Int, onClick: () -> Unit) = Row(
+    Modifier
+        .heightIn(min = 48.dp)
+        .clip(OmbShapes.button)
+        .background(Omb.colors.surfaceContainer)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+) {
+    Icon(painterResource(icon), null, Modifier.size(16.dp), tint = Omb.colors.text)
+    Text(text, style = Omb.text.chip, color = Omb.colors.text)
+}
+
 /** A top bar, 64 dp or as high as large text asks, with a back arrow, or an X that [closes], then an [icon], the title (and optional subtitle) and trailing actions. */
 @Composable
 fun OmbTopBar(
