@@ -40,22 +40,25 @@ internal object SleepIngest {
             )
             if (s.nap) store.dropNightFigures(s.start, file.key)
         }
-        hrv(store, file, parsed.value)
+        store.putHrv(hrv(file, parsed.value), file.key)
         breathing(store, file, parsed.value)
         motion(store, file, parsed.value)
         return parsed
     }
 
     /**
-     * Computes and stores the nightly HRV of each main sleep (not naps) from the file's RR intervals.
-     * Logs counts only, never the value. Returns how many nights got a value.
+     * The nightly HRV of each main sleep (not naps) of [file], from its RR intervals: a number, or that the heart varied less than the band can tell.
+     * Logs counts only, never the value.
      */
-    fun hrv(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>): Int = fromBeats("HRV", file, sessions) { rr, s ->
-        val night = NightlyHrv.compute(rr, s.start, s.end, s.segments)
-        LogBook.i("HRV: night beats ${night.beats} of ${rr.size}, clean ${night.clean}; windows ${night.windows} used ${night.used}")
-        val value = night.rmssdMs ?: return@fromBeats false
-        store.putHrv(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, value, night.windows, night.used), file.key)
-        true
+    fun hrv(
+        file: ActivityFile,
+        sessions: List<SleepSession> = runCatching { SleepParsers.parse(file)?.value }.getOrNull().orEmpty(),
+    ): List<HealthStore.Hrv> = buildList {
+        fromBeats("HRV", file, sessions) { rr, s ->
+            val night = NightlyHrv.compute(rr, s.start, s.end, s.segments)
+            LogBook.i("HRV: night beats ${night.beats} of ${rr.size}, clean ${night.clean}; windows ${night.windows} used ${night.used}")
+            if (night.rmssdMs == null && !night.tooSteady) false else add(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, night.rmssdMs, night.windows, night.used))
+        }
     }
 
     /**

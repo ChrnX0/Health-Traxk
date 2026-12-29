@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteTransactionListener
+import club.touchtech.openmemeband.health.HealthStore.Companion.HRV_TOLD
+import club.touchtech.openmemeband.health.HealthStore.Hrv
 import club.touchtech.openmemeband.health.HealthStore.PendingHealthExport
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -214,6 +216,41 @@ internal fun HealthStore.fillSummaryFields(): FilledFields {
 
 /** Fills what schema 12 added, how each past night moved; see [fillNights]. */
 internal fun HealthStore.fillMotion(): Int = fillNights { file, sessions -> SleepIngest.motion(this, file, sessions, newer = false) }
+
+/** Whether nights wait for [fillHrv]. */
+internal fun HealthStore.hrvWaits(): Boolean =
+    readableDatabase.rawQuery("SELECT 1 FROM hrv WHERE NOT ($HRV_TOLD) LIMIT 1", null).use { it.moveToFirst() }
+
+/**
+ * Has [measure] tell again the variability of the nights that another account than today's told, each from the file that it came from; a night whose
+ * file is gone has none any more. The nights that say what is usual on the days of the last weeks come first and all at once, for a part of them would
+ * say something else. What is erased meanwhile, or comes from the band, stays as it is. Who knew a number of before is told of it: [NewHrvScale].
+ * Returns how many nights were told.
+ */
+internal fun HealthStore.fillHrv(measure: (ActivityFile) -> List<Hrv> = { SleepIngest.hrv(it) }): Int {
+    var known = false
+    val waiting = readableDatabase.rawQuery("SELECT file, MAX(end_ts), MAX(rmssd) FROM hrv WHERE NOT ($HRV_TOLD) GROUP BY file ORDER BY 2", null)
+        .use { c -> c.map { known = known || !it.isNull(2); it.getString(0) to it.getLong(1) } }
+    if (waiting.isEmpty()) return 0
+    // Before any of them changes: closed right after that, the app would never say so.
+    if (known) NewHrvScale.changes(context)
+    val (recent, older) = waiting.partition { (_, end) -> end >= waiting.last().second - HRV_FIRST_S }
+    var nights = 0
+    for (part in listOf(recent, older)) {
+        val told = part.map { (key, _) -> key to rawFile(key)?.let(measure).orEmpty() }
+        tx { db ->
+            for ((key, figures) in told) if (db.delete("hrv", "file = ? AND NOT ($HRV_TOLD)", arrayOf(key)) > 0) {
+                figures.forEach { putHrv(it, key) }
+                nights += figures.size
+            }
+        }
+        if (part.isNotEmpty()) notifyChanged()
+    }
+    return nights
+}
+
+/** The month that a page shows, and before each of its days the weeks that say what is usual then. */
+private const val HRV_FIRST_S = 90 * 86_400L
 
 /** Works out the breathing of each past night from its beats: until schema 18 another figure was in its place. See [fillNights]. */
 internal fun HealthStore.fillBreathing(): Int = fillNights { file, sessions -> SleepIngest.breathing(this, file, sessions, newer = false) }
