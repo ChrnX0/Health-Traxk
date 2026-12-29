@@ -4,7 +4,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * What a made-up Band 10 asks of the phone while its wearer may be falling asleep, and what it makes of the answers. Both were read
- * in the program of firmware 3.2.7 (docs/protocol/spec-phone-use.md). No real band has been seen doing it yet.
+ * in the program of firmware 3.2.7 (docs/protocol/spec-phone-use.md). A real one was seen saying 23/17 and 23/18 in turns.
  */
 class BandBedtime(private val band: SimulatedBand) {
     /** How long a minute lasts for this band. */
@@ -16,6 +16,12 @@ class BandBedtime(private val band: SimulatedBand) {
     /** While it wants to hear of the phone, and while it has its movement followed: a new one each time, null in between. */
     @Volatile private var watch: Any? = null
     @Volatile private var trace: Any? = null
+
+    /** Whether the night that it sends by itself gets through. */
+    @Volatile var handsOver = true
+
+    /** While its wearer has been up for less than an hour: the night isn't closed yet, and goes on if they fall asleep again. */
+    @Volatile private var closing: Any? = null
 
     /** What it goes by. It takes the phone's screen for off until it is told of it. */
     @Volatile private var screen = OFF
@@ -43,7 +49,12 @@ class BandBedtime(private val band: SimulatedBand) {
     fun sleep() = band.onItsThread {
         still = true
         if (watch == null) watch()
+        fallAsleep()
+    }
+
+    private fun fallAsleep() {
         asleep = true
+        closing = null
     }
 
     fun getUp() = band.onItsThread {
@@ -86,15 +97,32 @@ class BandBedtime(private val band: SimulatedBand) {
         val mine = Any()
         watch = mine
         ask(WATCH)
-        band.after(10 * minuteMs) { if (watch === mine) asleep = true }
+        band.after(10 * minuteMs) { if (watch === mine) fallAsleep() }
     }
 
     private fun wake() {
+        val slept = asleep
         asleep = false
         if (trace != null) ask(FINISH_TRACE)
         if (watch != null) ask(STOP_WATCHING)
         watch = null
         forget()
+        if (slept) handOver()
+    }
+
+    /**
+     * Seen on a Band 10 with the official app (docs/protocol/spec-activity-sync.md §7.2): it sends the night that it has so far right after
+     * saying that its wearer is up, and once more as it closes it, when they have been up for an hour. Nobody asks for either.
+     */
+    private fun handOver() {
+        val mine = Any()
+        closing = mine
+        band.after(HANDED_OVER_MS) { if (handsOver) band.handOverNight() }
+        band.after(60 * minuteMs) {
+            if (closing !== mine) return@after
+            closing = null
+            if (handsOver) band.handOverNight()
+        }
     }
 
     private fun trace() {
@@ -125,6 +153,7 @@ class BandBedtime(private val band: SimulatedBand) {
         const val OFF = 0
         const val LOCKED = 1
         const val UNLOCKED = 2
+        private const val HANDED_OVER_MS = 20L
         private const val WATCH = 17
         private const val STOP_WATCHING = 18
         private const val TRACE = 20

@@ -60,7 +60,7 @@
     <string name="key_card_title">Auth key</string>
     <string name="key_hint_valid">Looks good</string>
     <string name="key_error_not_hex">Only 0–9 and a–f are allowed</string>
-    <string name="key_error_length">Should be 32 characters, this one has %1$d</string>
+    <string name="key_error_length">The key needs 32 characters. You typed %1$d.</string>
     <string name="key_paste">Paste</string>
     <string name="key_paste_empty">There is no text to paste. Copy the key first.</string>
 
@@ -96,7 +96,7 @@
     <string name="import_nothing">No band key in that file. Pick the zip from Mi Fitness\'s Share logs (Profile\u00A0→ About, tap the logo 10 times).</string>
     <string name="import_error">Couldn\'t read that file. Pick it again, or make a new one in Mi Fitness.</string>
     <string name="import_choose_title">Several devices found</string>
-    <string name="import_choose_text">Pick the one to use:</string>
+    <string name="import_choose_text">Pick the device you want to use.</string>
     <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="import_unknown_device">Unknown device</string>
     <string name="inspector_title">Band messages</string>

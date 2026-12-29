@@ -36,7 +36,7 @@
     <string name="trends_join_two">%1$s and %2$s</string>
     <string name="trends_join_three">%1$s, %2$s and %3$s</string>
     <string name="trends_on_track">%1$s on track.</string>
-    <string name="trends_all_on_track">All goals on track.</string>
+    <string name="trends_all_on_track">All goals on track</string>
     <string name="trends_short_nights">%1$s below goal most nights.</string>
     <string name="trends_short_days">%1$s below goal most days.</string>
     <string name="trends_mixed_week">A mixed week for your goals.</string>
@@ -124,7 +124,7 @@
     </plurals>
     <string name="trends_form_note">Difference between your 6-week and 1-week load averages</string>
     <string name="trends_readiness_week">7-day average %1$d</string>
-    <string name="trends_readiness_note">HRV and resting heart rate against what is usual for you, with sleep and recent load</string>
+    <string name="trends_readiness_note">HRV and resting heart rate against what is usual for you, with sleep and recent load.</string>
     <string name="trends_hrv_title">Overnight HRV</string>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_hrv_within">In your usual</string>

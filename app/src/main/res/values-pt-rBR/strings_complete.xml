@@ -61,7 +61,7 @@
     <string name="alerts_mute_dnd_missing">Sem acesso ao Não perturbe, o celular passa a vibrar em vez de silenciar</string>
     <string name="alerts_mute_dnd_ok">Acesso ao modo Não perturbe concedido</string>
     <string name="alerts_mute_hint">Permita o acesso ao modo Não perturbe para silenciar o toque.</string>
-    <string name="alerts_no_apps">Nenhum app selecionado.</string>
+    <string name="alerts_no_apps">Nenhum app selecionado</string>
     <string name="alerts_on_screen">Na tela da pulseira</string>
     <string name="alerts_perm_app_info">Informações do app</string>
     <string name="alerts_perm_cal_body">Os eventos das próximas duas semanas e seus lembretes são enviados à pulseira.</string>
