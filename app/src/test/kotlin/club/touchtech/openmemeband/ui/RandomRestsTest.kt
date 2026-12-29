@@ -38,12 +38,20 @@ class RandomRestsTest : RealUse() {
     /** What was told once the rest after the set of [at] was over, and where it can still be read. */
     private data class Told(val at: Long, val text: String, val phone: Boolean, val wrist: Boolean)
 
-    /** One written down [later], once the session was over, has no time of its own: it stands after the others. */
-    private data class OneSet(val exercise: String, val at: Long, val warmUp: Boolean, val wrist: Boolean = false, val later: Boolean = false)
+    /**
+     * One written down [later], once the session was over, has no time of its own: it stands after the others. The wrist knows its own by when it [said]
+     * them to be, where another one may have been first.
+     */
+    private data class OneSet(
+        val exercise: String, val at: Long, val warmUp: Boolean, val wrist: Boolean = false, val later: Boolean = false, val said: Long = at,
+    )
 
     private class Act(val name: String, val weight: Int, val can: () -> Boolean, val run: () -> Unit)
 
     private lateinit var random: Random
+
+    /** Draws on its own when two sets are of one second, so that nothing else is drawn otherwise. */
+    private lateinit var clashes: Random
     private val done = mutableListOf<String>()
     private val today = System.currentTimeMillis() / 1000
 
@@ -211,8 +219,10 @@ class RandomRestsTest : RealUse() {
         begun()
     }
 
+    /** Now and then in the very second of the last one of the phone. */
     private fun setOnTheWrist() {
-        waits += OneSet(EXERCISES.random(random), second(), warmUp = false, wrist = true)
+        val same = sets.lastOrNull()?.takeIf { !it.wrist && !it.later && it.at >= (workout ?: 0) && waits.isEmpty() && clashes.nextInt(3) == 0 }
+        waits += OneSet(EXERCISES.random(random), same?.at ?: second(), warmUp = false, wrist = true)
         if (workout == null) workout = waits.last().at
         if (near) arrive()
     }
@@ -221,8 +231,9 @@ class RandomRestsTest : RealUse() {
     private fun arrive() {
         if (waits.isEmpty()) return
         val last = sets.lastOrNull()
-        tellPhone(waits.map { """{"i":"${notes++}","k":"set","st":$workout,"at":${it.at},"x":"${it.exercise}","r":${random.nextInt(5, 13)},"w":${40 + sets.size}}""" })
-        sets += waits
+        tellPhone(waits.map { """{"i":"${notes++}","k":"set","st":$workout,"at":${it.said},"x":"${it.exercise}","r":${random.nextInt(5, 13)},"w":${40 + sets.size}}""" })
+        // One whose second another has by then stands at the next one that is free.
+        waits.forEach { set -> sets += set.copy(at = generateSequence(set.said) { it + 1 }.first { at -> sets.none { it.at == at } }) }
         sets.sortBy { it.at }
         waits.clear()
         knows = true
@@ -230,8 +241,8 @@ class RandomRestsTest : RealUse() {
     }
 
     private fun undone() {
-        val set = sets.last { it.wrist }
-        tellPhone(listOf("""{"i":"${notes++}","k":"undo","st":$workout,"at":${set.at}}"""))
+        val set = sets.filter { it.wrist }.maxBy { it.said }
+        tellPhone(listOf("""{"i":"${notes++}","k":"undo","st":$workout,"at":${set.said}}"""))
         gone(set)
     }
 
@@ -435,6 +446,7 @@ class RandomRestsTest : RealUse() {
 
     private fun live(seed: Int, acts: Int) {
         random = Random(seed)
+        clashes = Random(-seed)
         band.counters = Counters(4_000, 210, 112, 5)
         app.putSession(today - 7 * 86_400, "Supino reto" to "w12x20 w8x40 8x60", "Barra fixa" to "8")
         use()

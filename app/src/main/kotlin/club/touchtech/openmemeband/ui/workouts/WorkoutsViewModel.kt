@@ -177,13 +177,10 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val exercises by lazy { StrengthRecords.of(sessions) }
         val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= recorded.until }.flatMap { s ->
             val hearts = health.store.setHearts(s)
-            s.exercises.mapNotNull { e ->
-                e.sets.filter { it.at in w.start - StrengthLog.AFTER_END_S..w.end + StrengthLog.AFTER_END_S }.takeIf { it.isNotEmpty() }
-                    ?.let { sets ->
-                        val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
-                        val before = StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }
-                        LiftedExercise(e.name, sets, before, took, s.start, sets.mapNotNull { hearts[it.at] }.maxOrNull())
-                    }
+            StrengthLog.doneFrom(s, w.start - StrengthLog.AFTER_END_S, w.end + StrengthLog.AFTER_END_S).exercises.map { (name, sets) ->
+                val took = exercises.firstOrNull { it.isCalled(name) }?.takenWith(s.start, sets).orEmpty()
+                val before = StrengthLog.previous(sessions, name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }
+                LiftedExercise(name, sets, before, took, s.start, sets.mapNotNull { hearts[it.at] }.maxOrNull())
             }
         }
         // The other workouts of those days may be what the sets noted near this one are of.
