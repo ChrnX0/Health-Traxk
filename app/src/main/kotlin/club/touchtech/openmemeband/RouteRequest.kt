@@ -32,6 +32,7 @@ object RouteRequest {
     const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
     const val WALK_TEST = "club.touchtech.openmemeband.OPEN_WALK_TEST"
     const val WALK_RUN = "club.touchtech.openmemeband.OPEN_WALK_RUN"
+    const val INTAKE = "club.touchtech.openmemeband.OPEN_INTAKE"
     const val SCALE = "club.touchtech.openmemeband.OPEN_SCALE"
     const val MONITOR = "club.touchtech.openmemeband.OPEN_PRESSURE_MONITOR"
 
@@ -99,6 +100,7 @@ object RouteRequest {
             SCALE -> Route.Omron(OmronModel.SCALE)
             MONITOR -> Route.Omron(OmronModel.PRESSURE)
             NIGHT_SOUNDS -> Route.NightSounds
+            INTAKE -> Route.Intake
             else -> null
         }
         if (tab == null && route == null) return

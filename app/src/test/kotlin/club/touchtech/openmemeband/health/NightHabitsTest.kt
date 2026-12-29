@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.intake.IntakeKind
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -621,4 +622,28 @@ class NightHabitsTest {
         for (back in 0L..29) SleepDiaryStore.update(context, day(back)) { it.copy(energy = 2) }
         assertTrue(NightHabits.RESTED !in habits())
     }
+
+    @Test
+    fun `coffees, drinks and meals noted with their time count as the habits of the night that followed`() {
+        fun note(back: Long, kind: IntakeKind, time: String) = IntakeStore.add(context, kind, at(time, back))
+        for (back in 0L..11) {
+            night(back)
+            // The evening before each night: a late coffee and a late dinner on the even ones, early ones on the odd ones.
+            val late = back % 2 == 0L
+            note(back, IntakeKind.COFFEE, if (late) "18:00" else "12:00")
+            note(back, IntakeKind.MEAL, if (late) "21:30" else "18:30")
+            if (late) note(back, IntakeKind.DRINK, "20:00")
+        }
+        val found = habits()
+        for (habit in listOf(SleepDiaryStore.Factor.CAFFEINE.key, NightHabits.LATE_MEAL)) {
+            val one = found.getValue(habit)
+            assertEquals("$habit with", 6, one.with.size)
+            assertEquals("$habit without", 6, one.without.size)
+        }
+        // No drink noted is no "without".
+        val drinks = found.getValue(SleepDiaryStore.Factor.ALCOHOL.key)
+        assertEquals(6, drinks.with.size)
+        assertEquals(0, drinks.without.size)
+    }
+
 }

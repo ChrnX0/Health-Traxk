@@ -7,6 +7,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.intake.Intake
+import club.touchtech.openmemeband.protocol.intake.IntakeNights
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -78,6 +80,22 @@ internal class DaysBefore(
             NightHabits.STRESS to thirds(stress(from)),
             NightHabits.LATE_BED to thirds(bedtimes()),
             NightHabits.CPAP to Known(cpap()),
+        ) + noted()
+    }
+
+    /** What the person noted as they had it, beside what the diary of the morning says: any "yes" counts. */
+    private fun noted(): Map<String, Known> {
+        val all = IntakeStore.between(context, days.first().from, days.last().bed)
+        if (all.isEmpty()) return emptyMap()
+        val ofDay = all.groupBy { dayOf(it.at) }
+        fun known(factor: Factor?, told: (Day, List<Intake>) -> Boolean?) = Known(days.mapNotNull { day ->
+            val answers = listOfNotNull(ofDay[day]?.let { told(day, it) }, factor?.let { diary[day.id]?.told?.get(it.key) })
+            if (answers.isEmpty()) null else day.id to answers.any { it }
+        }.toMap())
+        return mapOf(
+            Factor.CAFFEINE.key to known(Factor.CAFFEINE) { day, had -> IntakeNights.lateCoffee(had, day.bed) },
+            Factor.ALCOHOL.key to known(Factor.ALCOHOL) { day, had -> IntakeNights.drank(had, day.bed) },
+            NightHabits.LATE_MEAL to known(null) { day, had -> IntakeNights.lateMeal(had, day.bed, day.night.first.tz) },
         )
     }
 

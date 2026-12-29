@@ -146,6 +146,9 @@ sealed interface Route : Serializable {
     data object Symptoms : Route
     data object Discoveries : Route
 
+    /** Coffee, drink, meal and medicine, as they are had. */
+    data object Intake : Route
+
     /** What the pulse goes along with: people, events, apps, places, music. */
     data object HeartMovers : Route
 
