@@ -890,6 +890,8 @@ fun SwitchListRow(
     iconContent: Color = Omb.colors.onPrimaryContainer,
     // As in [ListRow]: 0 inside a card that has a margin of its own. There the row also stands as near to the rest as any text.
     margin: Dp = 16.dp,
+    // As in [ListRow].
+    mark: (@Composable () -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) {
     ListRow(
@@ -901,6 +903,7 @@ fun SwitchListRow(
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
         trailing = { OmbSwitch(null, checked, onChange, enabled) },
         margin = margin,
+        mark = mark,
     )
 }
 

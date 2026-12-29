@@ -18,6 +18,7 @@ class EveryStoreTest {
         "shared_prefs/setup.xml" to "'not now' was said on this phone",
         "shared_prefs/updates.xml" to "about the app installed here",
         "shared_prefs/band_notifications.xml" to "the notices this phone sent to the band",
+        "shared_prefs/band_live_notices.xml" to "the cards that this phone has on the band",
         "shared_prefs/band_link_history.xml" to "how this phone's connection went",
         "shared_prefs/last_live_workout.xml" to "diagnostics",
         "shared_prefs/after_workout.xml" to "diagnostics",
