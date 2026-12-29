@@ -50,7 +50,7 @@ class AskQuestionsTest {
         else -> "${span.first}..${span.last}"
     }
 
-    private fun told(understood: Understood): String = when (understood) {
+    internal fun told(understood: Understood): String = when (understood) {
         is Understood.Refused -> "no:${understood.why.name.lowercase()}"
         is Understood.Asked -> buildList {
             val question = understood.question

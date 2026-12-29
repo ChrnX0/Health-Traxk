@@ -331,7 +331,8 @@ quantos dias minha VFC ficou abaixo de 40 | hrv days limit<40
 quantos dias minha VFC ficou abaixo do normal | hrv days limit=low
 variabilidade da frequência cardíaca ontem | hrv amount @12-15
 quando meu repouso passou de 60 pela última vez | resting_hr last limit>60
-quantas vezes a pulseira avisou de batimento alto | alerts days
+# Thought over again: it was "days", but the number itself counts the times, and that is what is asked for.
+quantas vezes a pulseira avisou de batimento alto | alerts amount
 
 ## Blood pressure
 qual foi minha última pressão? | pressure amount

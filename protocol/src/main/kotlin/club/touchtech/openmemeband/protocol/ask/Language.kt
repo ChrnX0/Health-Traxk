@@ -6,6 +6,8 @@ import java.time.LocalDate
 internal class Language(
     val tag: String,
     val lexicon: Lexicon,
+    /** Words that mean nothing here and yet are no slips of the ones that do, though they look like it. */
+    val real: Set<String> = emptySet(),
     /** What only this language needs once the words are told apart: which of two words that look the same it was. */
     val settle: (words: List<Token>, chunks: List<Chunk>) -> Unit = { _, _ -> },
 )
@@ -14,6 +16,7 @@ internal fun units(vararg all: Pair<Measure, String>): Map<String, Measure> = al
 
 /** The slots that every language has. */
 internal fun Lexicon.common(numbers: Numbers) {
+    known += numbers.words
     slot("@value") { words, at, _ -> numbers.values(words, at) }
     slot("@clock") { words, at, _ -> numbers.clocks(words, at) }
     slot("@n") { words, at, _ -> listOfNotNull(numbers.plain(words, at, counted = true)).filter { (_, n) -> n % 1 == 0.0 && n in 1.0..999.0 }.map { (end, n) -> end to n.toInt() } }

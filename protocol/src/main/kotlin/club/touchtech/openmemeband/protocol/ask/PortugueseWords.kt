@@ -83,10 +83,10 @@ private fun Lexicon.numbers() {
     thing("breathing", "respiracao; respiracoes; (respiracoes|respiracao) por minuto; [(frequencia|taxa)] (respiratoria|respiratorio|de respiracao); frequencia da respiracao; ritmo respiratorio")
     act(Verb.BREATHE, "{respirar} [por minuto]")
     thing("cpap_use", "cpap; bipap; (uso|horas|hora|tempo|minutos) (de|do|no|com o|com) [uso do] (cpap|aparelho|mascara|bipap); mascara")
-    thing("cpap_events", "iah; ahi; (apneias|apneia|eventos|hipopneias|pausas) (por|a cada) hora; (apneias|eventos|pausas) [respiratorias]; indice (de|das) (apneia|apneias) [e (hipopneia|hipopneias)]; eventos (de apneia|respiratorios)")
+    thing("cpap_events", "iah; ahi; (apneias|apneia|eventos|hipopneias|pausas) (por|a cada) hora; apneias; (apneias|eventos|pausas) (respiratorias|respiratorios); indice (de|das) (apneia|apneias) [e (hipopneia|hipopneias)]; eventos (de apneia|respiratorios)")
 
     // Moving
-    thing("steps", "passos; passo; (numero|total|contagem|quantidade) de passos; passadas")
+    thing("steps", "passos; passo; (numero|contagem|quantidade) de passos; passadas")
     thing("active", "(minutos|minuto|tempo|horas) (ativos|ativo|ativas|em atividade|de atividade|de atividade fisica|de movimento|em movimento); [(nivel|niveis) de] (atividade|atividades) [(fisica|fisicas)]; ativo; ativa; (sedentario|sedentaria|sedentarismo)")
     say("(sedentario|sedentaria|sedentarismo)") { listOf(Sense.Thing("active"), Cue.LOW) }
     act(Verb.STAND, "({ficar}|{estar}|{passar}) [(em|de)] pe")
@@ -94,7 +94,7 @@ private fun Lexicon.numbers() {
     thing("distance", "distancia; distancias; quilometragem; distancia (percorrida|andada|caminhada|total)")
     thing("active_kcal", "caloria; calorias; kcal; (calorias|caloria|kcal) (ativas|ativa|gastas|gasta|queimadas|queimada|perdidas); (gasto|queima) (calorico|calorica|de calorias|energetico); energia gasta; calorias (de|em) atividade")
     thing("total_kcal", "(caloria|calorias|kcal) (total|totais) [(gastas|queimadas)]; (gasto|queima) (calorico|calorica|de calorias|energetico) total; total de (calorias|kcal) [(gastas|queimadas)]; (gasto|consumo) total de (calorias|energia); gasto total")
-    thing("floors", "andares; andar; lances; (lance|lances) de (escada|escadas); escada; escadas; degraus; pisos")
+    thing("floors", "andares; lances; (lance|lances) de (escada|escadas); escada; escadas; degraus; pisos")
     act(Verb.CLIMB, "{subir}; {subir} [(de|a|as|pelas|pela)] (escada|escadas)")
     thing("climb", "elevacao; altimetria; (ganho|ganhos) de elevacao; subida acumulada; desnivel")
     thing("movement", "(indice|pontuacao) de movimento")
@@ -186,7 +186,7 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.GRAMS), "grama; gramas")
     say(Sense.Of(Measure.TIMES), "vez; vezes")
     say(Sense.Of(Measure.DAYS), "dia; dias; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia")
-    say(Sense.Of(Measure.NIGHTS), "noite; noites; em uma [(unica|so)] noite; numa [(unica|so)] noite")
+    say(Sense.Of(Measure.NIGHTS), "noite; noites; a noite; em uma [(unica|so)] noite; numa [(unica|so)] noite")
     say(Sense.Of(Measure.WEEKS), "semana; semanas; em uma [(unica|so)] semana; numa [(unica|so)] semana")
     say(Sense.Of(Measure.MONTHS), "mes; meses; em (um|1) [(unico|so)] mes; num [(unico|so)] mes")
     say(Sense.Of(Measure.YEARS), "ano; anos")
@@ -248,7 +248,8 @@ private fun Lexicon.asking() {
     say("({dever}|{precisar}|{ter} (que|de))") { listOf(Cue.NEED, Sense.Told(tense)) }
     say(Cue.NEED, "recomendado; recomendada; recomendavel; ideal; necessario; necessaria; necessidade [de]; seria bom; preciso de")
     say(Cue.EVER, "ja; alguma vez; algum dia; na vida; na minha vida; nunca [na vida]; jamais")
-    say(Cue.ALL_OF_IT, "saude; minha saude; (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu dia; meus dias; meu organismo")
+    say(Cue.ALL_OF_IT, "saude; minha saude; (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu organismo")
+    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "meu dia; meus dias")
     say(Cue.AT_NIGHT, "a noite; de noite; durante a noite; de madrugada; na madrugada; durante a madrugada; no meio da noite; pela noite; dormindo; enquanto durmo; no sono; durante o sono; por madrugada; da madrugada")
     say(Cue.BY_DAY, "de manha; pela manha; a tarde; de tarde; de dia; durante o dia; pela tarde; da manha; da tarde; acordado; acordada")
 
@@ -385,7 +386,12 @@ private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "
 
 /** Tells apart the words that are written alike. */
 internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
+    // Whoever writes accents means "e" where there is none.
+    val accents = words.any { it.raw != it.word }
     for ((i, chunk) in chunks.withIndex()) {
+        val first = words[chunk.from]
+        if (chunk.to == chunk.from + 1 && first.word == "e") chunk.means(*listOf(Cue.AND, Sense.Filler(Tense.IS)).filter { !accents || (it == Cue.AND) == (first.raw == "e") }.toTypedArray())
+        if (first.raw == "à" && Cue.AT_NIGHT in chunk) chunk.means(Cue.AT_NIGHT)
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word
         val next = chunks.getOrNull(i + 1)?.let { words[it.from].word }

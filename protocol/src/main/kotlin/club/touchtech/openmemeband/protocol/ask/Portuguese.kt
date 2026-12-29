@@ -44,7 +44,17 @@ internal fun portuguese(): Language = Language("pt", Lexicon().apply {
     verbs()
     times()
     portugueseWords()
-}, ::settlePortuguese)
+}, PORTUGUESE_REAL, ::settlePortuguese)
+
+/** Found by trying the repair of [Typos] on the 60 thousand most used words: these are the ones that it would have taken for something else. */
+private val PORTUGUESE_REAL = (
+    "acordes acusar aderir aderiu alterado andrei andres anula aperta apertou aqueles arteria ativamente atlas avidos baita cacula caminhao canada caos caridade casada casadas casado casados casaco celula centro cerca " +
+        "cercas cereja cerejas comando comica comoda comodo compadre compra comprada comprado comprados comprando comprar compras compro concelho coacao coreia corpos correia cotacao cresci cruzes cumprida decido dentes " +
+        "depressa descaso deserta deserto desses desvia direta disparo ditado ditando divido domino elevadores engodo erram espetado estadio estaca estatua evento exigir ferias ferido feridos fixado focado focando frasco " +
+        "freira freiras gastro historias hordas interior lavado lavando legado leitora macro marcio marque massas medicas medina merito mexico negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros " +
+        "passear passeando passeio passeios pecado pedido pedidos pedidas penico perdiz perdoa pintos pisado pisando planta plantas podre pousos precioso preciosa precisao preco pregar pregou presos pressa pedrao queijo queijos reacao " +
+        "ruinas rumi sari seguidores sereia series serra superficie templo templos tendao topico torca trade trenos trio vagens vapores versos vesperas viabilidade"
+).split(' ').toSet()
 
 private fun Lexicon.verbs() {
     forms("dormir", "durmo dorme dormimos dormem dormindo dormido", "dormi dormiu dormiram dormia dormiam", "dormir durma dormisse")
@@ -249,7 +259,8 @@ private fun Lexicon.times() {
         val years = values.filterIsInstance<Int>().filter { it > 12 }
         val last = calendar.month(months.last(), years.lastOrNull())
         val first = calendar.month(months.first(), years.takeIf { it.size > 1 }?.first() ?: years.lastOrNull()?.let { if (months.first() > months.last()) it - 1 else it })
-        between(if (first != null && last != null && first.last > last.last) calendar.month(months.first(), (first.first?.year ?: 0) - 1) else first, last)
+        // "Entre novembro e outubro" are two months where they are compared, and most of a year where they aren't.
+        between(if (first != null && last != null && first.last > last.last) calendar.month(months.first(), (first.first?.year ?: 0) - 1) else first, last)?.let { all -> if (first != null && last != null) all.copy(ends = first to last) else all }
     }
     one("(de|entre) @year (a|ate|e) @year") { between(calendar.year(at(0)), calendar.year(at(1))) }
     one("entre [(o|a)] @unit (passada|passado) e [(o|a|este|esta|esse|essa)] @unit") { between(calendar.one(at(0), 1), calendar.one(at(1))) }

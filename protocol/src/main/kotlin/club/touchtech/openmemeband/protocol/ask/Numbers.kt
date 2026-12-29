@@ -31,6 +31,9 @@ internal class NumberWords(
 
 /** Reads the numbers of a question: amounts with their units, pressures and times of the day. */
 internal class Numbers(private val say: NumberWords) {
+    /** Every word that a number can be made of. */
+    val words: Set<String> get() = say.small.keys + say.tens.keys + say.hundreds.keys + say.thousand + say.one + say.units.keys + say.over + (say.half + say.halfOf + say.midnight + say.noon + say.morning + say.afternoon + say.evening).flatten()
+
     private fun List<Token>.word(at: Int): String? = getOrNull(at)?.word
     private fun List<Token>.number(at: Int): Double? = (getOrNull(at)?.parts as? Token.Parts.Number)?.value
 

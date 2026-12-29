@@ -160,7 +160,7 @@ internal object Topics {
         part.counts(Measure.KM, Measure.METERS, Measure.MILES) -> Figure.DISTANCE
         part.counts(Measure.KCAL) -> Figure.ENERGY
         part.has(Cue.FASTEST, Cue.SLOWEST) -> Figure.PACE
-        part.has(Cue.LONGEST, Cue.SHORTEST) -> Figure.LENGTH
+        part.has(Cue.LONGEST, Cue.SHORTEST) || part.has(Cue.GREATEST, Cue.SMALLEST) && !part.has(Cue.IN_A_ROW) -> Figure.LENGTH
         part.counts(Measure.HOURS, Measure.MINUTES) -> Figure.TIME
         else -> null
     }

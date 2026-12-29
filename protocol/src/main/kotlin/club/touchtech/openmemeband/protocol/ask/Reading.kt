@@ -25,6 +25,10 @@ internal class Reading(private val cover: Cover, private val language: Language,
     private val times = all.filter { it.the<Sense.Time>() != null }
     private val kinds = all.filter { it.the<Sense.Days>() != null }
 
+    /** The times that found their use. Not the same as [Chunk.used], for some words also say what it is about: "minha noite de sono". */
+    private val spent = HashSet<Chunk>()
+    private val open: List<Chunk> get() = times.filter { it !in spent }
+
     fun understood(): Understood {
         all.firstNotNullOfOrNull { it.the<Sense.No>() }?.let { return Understood.Refused(it.why, fixed = cover.fixed) }
         all.firstOrNull { it.the<Sense.Illness>() != null }?.let { chunk ->
@@ -40,8 +44,8 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
     // The parts of a question.
 
-    /** What is asked, and under what circumstances: "durmo pior" and "quando bebo". */
-    private class Parts(val main: List<Chunk>, val other: List<Chunk> = emptyList(), val there: Boolean = true, val causes: Boolean = false)
+    /** What is asked, and under what circumstances, "durmo pior" and "quando bebo", or by the doing of what, where the [other] is a [cause]. */
+    private class Parts(val main: List<Chunk>, val other: List<Chunk> = emptyList(), val there: Boolean = true, val cause: Boolean = false, val causes: Boolean = false)
 
     private fun subjects(part: List<Chunk>): List<Chunk> = part.filter { it.names }.ifEmpty { part.filter { it.night } }
 
@@ -53,38 +57,33 @@ internal class Reading(private val cover: Cover, private val language: Language,
         for (word in content) {
             val clear = word.any(Cue.AFFECTS, Cue.MAKES, Cue.AFFECTED_BY, Cue.RELATION, Cue.THE_MORE)
             if (!clear && !word.any(Cue.IMPROVES, Cue.WORSENS, Cue.UP, Cue.DOWN, Cue.CHANGES)) continue
-            val left = content.filter { it.to <= word.from }
-            val right = content.filter { it.from >= word.to }
+            val left = all.filter { it.to <= word.from }
+            val right = all.filter { it.from >= word.to }
             val sayers = subjects(left)
             val told = subjects(right)
             // "Minha VFC cai quando bebo" and "meu sono piorou e a VFC caiu" have no doer before the verb.
             if (!clear && (told.isEmpty() || right.takeWhile { it != told.first() }.has(Cue.IF, Cue.WITH, Cue.WITHOUT, Cue.AFTER, Cue.AND, Cue.OR, Cue.THAN))) continue
-            val asksDoer = sayers.isEmpty() && left.has(Cue.WHAT) && told.isNotEmpty()
-            if (!clear && sayers.isEmpty() && !(left.has(Cue.WHAT_DOES) && !word.any(Cue.CHANGES))) continue
+            val asked = left.filterNot { it.filler }
+            if (!clear && sayers.isEmpty() && !(asked.has(Cue.WHAT_DOES) && !word.any(Cue.CHANGES))) continue
             word.used = true
             if (sayers.isNotEmpty() && told.isNotEmpty()) {
                 val (cause, outcome) = if (word.any(Cue.AFFECTED_BY, Cue.RELATION)) right to left else left to right
-                return Parts(outcome + fillers(outcome), cause, there = !cause.has(Cue.NOT, Cue.WITHOUT))
+                return Parts(outcome, cause, there = !cause.has(Cue.NOT, Cue.WITHOUT), cause = true)
             }
             val side = if (told.isEmpty()) left else right
             val topics = Topics.of(side)
-            if (topics.size > 1 && !asksDoer) {
-                val last = topics.last()
-                val outcome = side.filter { it.from >= last.from }
-                return Parts(outcome + fillers(outcome), side - outcome.toSet(), there = !side.has(Cue.WITHOUT))
+            // "O que afeta meu sono e minha VFC" asks for what does something, "qual o efeito do álcool no meu sono" says it.
+            val doer = Cue.RELATION !in word && sayers.isEmpty() && asked.has(Cue.WHAT) && (topics.size < 2 || side.any { it.from > topics.first().from && it.from < topics.last().from && it.any(Cue.AND, Cue.OR) })
+            if (topics.size > 1 && !doer) {
+                val outcome = side.filter { it.from >= topics.last().from }
+                return Parts(outcome, side - outcome.toSet(), there = !side.has(Cue.WITHOUT), cause = true)
             }
             if (topics.isEmpty()) return null
             val only = topics.first().about
             // "O que a bebida faz comigo".
-            return if (only is About.Tag || only is About.Workouts && !asksDoer) Parts(emptyList(), side) else Parts(all, causes = true)
+            return if (only is About.Tag || only is About.Workouts && !doer) Parts(emptyList(), side, cause = true) else Parts(all, causes = true)
         }
         return null
-    }
-
-    private fun fillers(part: List<Chunk>): List<Chunk> {
-        val from = part.minOfOrNull { it.from } ?: return emptyList()
-        val to = part.maxOf { it.to }
-        return all.filter { it.filler && it.from >= from && it.to <= to }
     }
 
     private fun next(chunk: Chunk): Chunk? = content.firstOrNull { it.from >= chunk.to }
@@ -118,7 +117,8 @@ internal class Reading(private val cover: Cover, private val language: Language,
     /** What the circumstances are: days of a kind, or another number that goes along. */
     private class Beside(val which: Which?, val other: About?)
 
-    private fun beside(part: List<Chunk>, there: Boolean): Beside? {
+    private fun beside(parts: Parts): Beside? {
+        val (part, there) = parts.other to parts.there
         val topic = Topics.of(part).firstOrNull()
         part.filter { it.any(Cue.NOT, Cue.WITHOUT) }.forEach { it.used = true }
         val about = topic?.use()?.about ?: guess(part) ?: return part.firstOrNull { it in kinds }?.let { chunk ->
@@ -129,18 +129,18 @@ internal class Reading(private val cover: Cover, private val language: Language,
         return when (about) {
             is About.Tag -> Beside(Which.Tag(about.key, there), null)
             is About.Workouts -> Beside(Which.Workouts(about.sport, there), null)
-            is About.Number -> number(about, part, there)
+            is About.Number -> number(about, part, there, parts.cause)
             else -> null
         }
     }
 
-    private fun number(about: About.Number, part: List<Chunk>, there: Boolean): Beside {
+    private fun number(about: About.Number, part: List<Chunk>, there: Boolean, cause: Boolean): Beside {
         val limits = Limits(part, about)
         val value = limits.value()
         if (value == null && about.key == "cpap_use" && !part.has(Cue.MORE, Cue.LESS)) return Beside(Which.Tag(HABIT_CPAP, there), null)
         if (value == null && about.key == "bedtime" && part.take(Cue.LATE) != null) return Beside(Which.Tag(HABIT_LATE_BED, there), null)
-        // "Quando estou estressado" is when there is much of it.
-        val limit = value ?: limits.word() ?: if (about.key == "stress" && !part.has(Cue.MORE, Cue.LESS)) Limit.Word.HIGH else null
+        // "Quando estou estressado" is when there is much of it, and "o estresse atrapalha" speaks of all there is.
+        val limit = value ?: limits.word() ?: if (about.key == "stress" && !cause && !part.has(Cue.MORE, Cue.LESS)) Limit.Word.HIGH else null
         if (limit != null) return Beside(Which.Number(about.key, if (there) limit else Limits.not(limit) ?: limit), null)
         part.filter { it.any(*COMPARATIVES) }.forEach { it.used = true }
         return Beside(null, about)
@@ -150,7 +150,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
     private fun read(): Question? {
         val parts = split()
-        val beside = if (parts.other.isEmpty()) null else beside(parts.other, parts.there)
+        val beside = if (parts.other.isEmpty()) null else beside(parts)
         val main = Main(if (beside == null && !parts.causes) all else parts.main)
         return when {
             parts.causes -> main.causes()
@@ -232,16 +232,23 @@ internal class Reading(private val cover: Cover, private val language: Language,
         }
 
         private fun span(want: Want): Span? {
-            val named = (times + lastOnes).filter { !it.used }.sortedBy { it.from }
-            val periods = named.mapNotNull { chunk ->
-                chunk.used = true
-                chunk.the<Sense.Time>()?.period ?: chunk.the<Sense.Days>()?.last
+            val periods = named().mapNotNull { chunk ->
+                spend(chunk)
+                period(chunk)
             }.filterNot { it.near && it.kind == Period.Kind.SPAN }
             if (periods.isEmpty()) return if (own.take(Cue.EVER) != null && want in SEARCHES) Span(null, now.today) else null
             use(Cue.EVER)
             val spans = periods.map { dated(it) }
             // "Em janeiro deste ano": the smaller within the larger one.
             return spans.reduce { one, other -> meeting(one, other) ?: other }
+        }
+
+        /** The times that no rule took yet, in their order. */
+        private fun named(): List<Chunk> = (open + lastOnes.filter { it !in spent }).sortedBy { it.from }
+        private fun period(chunk: Chunk): Period? = chunk.the<Sense.Time>()?.period ?: chunk.the<Sense.Days>()?.last
+        private fun spend(chunk: Chunk) {
+            spent += chunk
+            chunk.used = true
         }
 
         private fun meeting(one: Span, other: Span): Span? {
@@ -265,11 +272,14 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
         private fun limit(words: Boolean, taken: Chunk? = null, flips: Boolean = true): Limit? {
             val about = about!!
+            val not = own.firstOrNull { it.any(Cue.NOT, Cue.WITHOUT) && Cue.EVER !in it }?.also { it.used = true }
+            if (about == About.Goals) {
+                use(Cue.REACHES)
+                return if (not != null) Limit.Word.NO_GOAL else null
+            }
             val limits = Limits(own, about)
             val limit = limits.value(taken) ?: if (words || has(Cue.GOAL)) limits.word() else null
-            val not = own.firstOrNull { it.any(Cue.NOT, Cue.WITHOUT) && Cue.EVER !in it }
             if (not == null) return limit
-            not.used = true
             if (!flips) return limit
             // "Dias sem treino", "não meditei".
             return if (limit != null) Limits.not(limit) ?: limit else if (about is About.Workouts || kind?.adds == true) Limit.Value(Than.AT_MOST, 0.0) else null
@@ -308,6 +318,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
         fun plain(): Question? {
             if (about == null) return null
+            if (about == About.Everything) return ask(Want.HOW).also { use(Cue.CHANGES, Cue.HOW, *JUDGING) }
             return inARow() ?: longAgo() ?: time() ?: against() ?: lastOne() ?: kindsOfDays() ?: each() ?: superlative() ?: days() ?: change() ?: trend() ?: usual() ?: need() ?: figures() ?: how() ?: bare()
         }
 
@@ -331,10 +342,10 @@ internal class Reading(private val cover: Cover, private val language: Language,
         }
 
         private fun lastOne(): Question? {
-            val night = times.firstOrNull { it.the<Sense.Time>()!!.period.lastOne && !it.used }
+            val night = open.firstOrNull { it.the<Sense.Time>()!!.period.lastOne }
             if (night != null) {
                 val limit = limit(words = true) ?: return null
-                night.used = true
+                spend(night)
                 return ask(Want.LAST, limit = limit)
             }
             if (!has(Cue.LAST_ONE)) return null
@@ -351,14 +362,14 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
         /** Two times side by side. */
         private fun against(): Question? {
-            val named = (times + lastOnes).filter { !it.used }.sortedBy { it.from }
-            val periods = named.map { it.the<Sense.Time>()?.period ?: it.the<Sense.Days>()!!.last!! }
+            val named = named()
+            val periods = named.map { period(it)!! }
             val compared = has(Cue.COMPARE)
             // "Que" holds two times apart only after "mais", and "mais que" takes it in where no number follows.
             val than = own.firstOrNull { chunk ->
                 val after = next(chunk)
                 val time = after != null && (after in named || Cue.THE_ONE_BEFORE in after)
-                time && (Cue.THAN in chunk && Cue.WHAT !in chunk || chunk.the<Sense.Compare>() != null)
+                time && (Cue.THAN in chunk && Cue.WHAT !in chunk || chunk.the<Sense.Compare>() != null && Cue.REACHES !in chunk)
             } ?: all.firstOrNull { chunk ->
                 val after = next(chunk)
                 Cue.THAN in chunk && chunk.filler && after != null && (after in named || Cue.THE_ONE_BEFORE in after) && own.any { it.to <= chunk.from && it.any(*COMPARATIVES, *CHANGING) }
@@ -373,7 +384,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
                 periods.size == 1 && compared -> periods[0] to (calendar.before(periods[0]) ?: return null)
                 else -> return null
             }
-            named.take(2).forEach { it.used = true }
+            named.take(2).forEach(::spend)
             than?.used = true
             use(Cue.COMPARE, Cue.THAN, Cue.OR, Cue.WITH, Cue.HOW_MUCH, *COMPARATIVES, *CHANGING)
             val span = dated(one)
@@ -447,7 +458,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
         private fun pulse(): Question? {
             val key = (about as? About.Number)?.key ?: return null
             if (key !in PEAKS || has(*COMPARATIVES, *CHANGING, *JUDGING, Cue.HOW, Cue.AVERAGE, Cue.NORMAL) || limit(words = false) != null) return null
-            if (!has(Cue.EVER) && times.none { !it.used && it.the<Sense.Time>()!!.period.let { period -> period.first != period.last } }) return null
+            if (!has(Cue.EVER) && open.none { it.the<Sense.Time>()!!.period.let { period -> period.first != period.last } }) return null
             return ask(if (key == "hr_max") Want.MOST else Want.LEAST, Grain.DAY)
         }
 
@@ -471,7 +482,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
         private fun change(): Question? {
             val lost = own.any { it.the<Sense.Act>()?.verb in setOf(Verb.LOSE, Verb.GAIN) }
-            if (!lost && !has(*CHANGING) || !has(Cue.HOW_MUCH) && !(lost && times.any { !it.used } && tense != Tense.PRESENT)) return null
+            if (!lost && !has(*CHANGING) || !has(Cue.HOW_MUCH) && !(lost && open.isNotEmpty() && tense != Tense.PRESENT)) return null
             use(Cue.HOW_MUCH, *CHANGING)
             return ask(Want.CHANGE)
         }
@@ -501,10 +512,10 @@ internal class Reading(private val cover: Cover, private val language: Language,
 
         private fun figures(): Question? {
             val daily = own.firstOrNull { it.the<Sense.Per>()?.grain == Grain.DAY }
-            val varies = own.any { Cue.SPREAD in it && it.key == null }
+            val varies = own.any { Cue.SPREAD in it && it.key == null || Cue.REGULAR in it && !it.used }
             val want = when {
                 has(Cue.MEDIAN) -> Want.MEDIAN
-                varies || has(Cue.REGULAR) -> Want.SPREAD
+                varies -> Want.SPREAD
                 has(Cue.TOTAL) -> Want.TOTAL
                 has(Cue.AVERAGE, Cue.USUALLY) || daily != null -> Want.AVERAGE
                 else -> return null
@@ -515,7 +526,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
         }
 
         private fun how(): Question? {
-            if (about != About.Everything && !has(Cue.HOW, Cue.NORMAL, *JUDGING)) return null
+            if (!has(Cue.HOW, Cue.NORMAL, Cue.REGULAR, *JUDGING)) return null
             use(Cue.HOW, Cue.NORMAL, Cue.THAN, Cue.NOT, Cue.WHAT, Cue.CHANGES, *JUDGING)
             return ask(Want.HOW)
         }
@@ -526,7 +537,7 @@ internal class Reading(private val cover: Cover, private val language: Language,
             val want = when {
                 about is About.Tag || about == About.Goals -> Want.DAYS
                 asked && tense == Tense.PRESENT && (about is About.Workouts || kind?.habit == true) -> Want.AVERAGE
-                asked || tense == Tense.PAST || has(Cue.LAST_ONE) || times.any { !it.used } || lastOnes.any { !it.used } -> Want.AMOUNT
+                asked || tense == Tense.PAST || has(Cue.LAST_ONE) || named().isNotEmpty() -> Want.AMOUNT
                 else -> Want.HOW
             }
             use(Cue.LAST_ONE, Cue.WHAT_TIME, Cue.REACHES, Cue.EVER)
