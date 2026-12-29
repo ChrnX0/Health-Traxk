@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback.LOOKS
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Test
@@ -60,11 +62,11 @@ class RecoverySheetTest : InTheMorning() {
         assertSees("A frequência em repouso ficou mais alta que na maioria dos seus dias.")
         assertSees("58 bpm · seu normal 53 a 57 bpm")
         nights()
-        // The same training for weeks, and then a week of three times as much.
-        for (back in 1L..56L) day(back, load = if (back <= 7) 150 else 50)
+        // The same training for weeks, and then a week of more than twice as much.
+        for (back in 1L..56L) day(back, load = if (back <= 7) 110 else 50)
         store.notifyChanged()
         assertSees("A carga de treino recente aumentou.")
-        assertUnder("Treino recente", "7 de 100 · 20% da pontuação")
+        assertUnder("Treino recente", "45 de 100 · 20% da pontuação")
         assertSees("Forma física na véspera: Carga muito elevada")
     }
 
@@ -79,6 +81,18 @@ class RecoverySheetTest : InTheMorning() {
         tap("Alça do painel")
         go(Tab.TRENDS)
         assertSees("Você dormiu menos que na maioria das suas noites.")
+    }
+
+    @Test
+    fun `what the user leaves out is no part of the score, and is not what lowered it`() {
+        daysOff()
+        nights { back -> if (back == 0L) "00:30" else "23:00" }
+        GuidancePrefs.changeLeftOut(app) { it + Readiness.Factor.SLEEP }
+        open()
+        tap("Recuperação")
+        assertSees("Nada baixou muito a sua pontuação.")
+        assertUnder("VFC da noite", "75 de 100 · 73% da pontuação")
+        assertGone("6h 30m · seu normal")
     }
 
     /** Nine hours before a day off and seven before the others: eight are few for the one and many for the other. */
