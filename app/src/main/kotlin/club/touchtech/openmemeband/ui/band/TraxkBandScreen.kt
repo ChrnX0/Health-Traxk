@@ -86,6 +86,16 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
             }
         }
         item(key = "how") { Footnote(stringResource(R.string.traxk_band_how)) }
+        item(key = "strength") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.traxk_strength_title), stringResource(R.string.traxk_band_strength), icon = R.drawable.ic_fitness_center) {
+                        navigator.push(Route.StrengthLog)
+                    }
+                }
+            }
+        }
+        item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
         item(key = "mood-title") { SectionTitle(stringResource(R.string.traxk_mood_title)) }
         item(key = "moods") {
             if (moods.isEmpty()) {
@@ -104,16 +114,6 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                 }
             }
         }
-        item(key = "strength") {
-            RowGroup {
-                row {
-                    NavRow(stringResource(R.string.traxk_strength_title), stringResource(R.string.traxk_band_strength), icon = R.drawable.ic_fitness_center) {
-                        navigator.push(Route.StrengthLog)
-                    }
-                }
-            }
-        }
-        item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
         if (app != null) {
             item(key = "app-title") { SectionTitle(stringResource(R.string.qrc_on_band)) }
             item(key = "app") {
