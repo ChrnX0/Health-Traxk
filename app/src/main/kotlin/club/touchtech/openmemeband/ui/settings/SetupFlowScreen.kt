@@ -80,6 +80,7 @@ import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Eye
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -96,7 +97,6 @@ import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.Ways
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lowWindow
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
@@ -459,7 +459,7 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
             Box(Modifier.size(36.dp).clip(CircleShape).background(c.mintContainer), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = c.onMintContainer)
             }
-            TextWithAction(Modifier.weight(1f), action = { PillButton(stringResource(R.string.band_change), onChange, Modifier.inLine(), style = PillStyle.TEXT) }) {
+            TextWithAction(Modifier.weight(1f), action = { LineButton(stringResource(R.string.band_change), onChange) }) {
                 Column {
                     Text(state.band?.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
                     TextWithIcon(

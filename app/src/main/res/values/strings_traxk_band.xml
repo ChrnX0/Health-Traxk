@@ -16,7 +16,8 @@
     <string name="traxk_band_remove_sub">What already reached the phone stays here</string>
     <string name="traxk_band_remove_q">Remove Traxk from the band? Notes that haven’t reached the phone yet are lost.</string>
     <string name="traxk_mood_title">Mood</string>
-    <string name="traxk_mood_none">No mood notes yet. Make one in Traxk on the band.</string>
+    <string name="traxk_mood_none">No mood notes yet</string>
+    <string name="traxk_mood_none_sub">Make one in Traxk on the band.</string>
     <string name="traxk_mood_delete">Delete this note</string>
     <string name="traxk_mood_1">Awful</string>
     <string name="traxk_mood_2">Low</string>

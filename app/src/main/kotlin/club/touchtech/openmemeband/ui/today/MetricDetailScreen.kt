@@ -11,7 +11,6 @@ import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -97,6 +96,7 @@ import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
@@ -115,8 +115,6 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -497,7 +495,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                 }
             }
         }
-        PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_coverage_more), { more = !more }, Modifier.inLine(), style = PillStyle.TEXT)
+        LineButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_coverage_more), { more = !more })
         if (more) {
             val singleReadingHours = counts.values.count { it == 1 }
             if (singleReadingHours > 0) {
@@ -1114,15 +1112,9 @@ private fun ZonesCard(values: List<Int>) {
     val percents = StressBand.entries.zip(Shares.percents(StressBand.entries.map { counts.getValue(it) })).toMap()
     DetailCard {
         Text(stringResource(R.string.today_stress_levels), style = Omb.text.cardTitle, color = c.text)
-        ShareBar(StressBand.entries.map { counts.getValue(it).toFloat() to it.color() }, 16.dp, 3.dp, roundEach = false)
-        EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp) {
-            StressBand.entries.forEach { b ->
-                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Swatch(b.color(), size = 14.dp)
-                    Text(stringResource(b.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.today_percent, percents.getValue(b)), style = Omb.text.rowTitle, color = c.text)
-                }
-            }
+        ShareBar(StressBand.entries.map { counts.getValue(it).toFloat() to it.color() })
+        EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp, whole = true) {
+            StressBand.entries.forEach { PartLine(stringResource(it.label), it.color(), figure = stringResource(R.string.today_percent, percents.getValue(it))) }
         }
     }
 }
@@ -1466,7 +1458,7 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
     val movement = (active - fromWorkouts).coerceAtLeast(0)
     DetailCard {
         Text(stringResource(R.string.today_sources), style = Omb.text.cardTitle, color = c.text)
-        ShareBar(listOf(fromWorkouts.toFloat() to c.sunContainer, movement.toFloat() to c.primary), 12.dp, 4.dp, roundEach = true)
+        ShareBar(listOf(fromWorkouts.toFloat() to c.sunContainer, movement.toFloat() to c.primary))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             workouts.forEach { w ->
                 val minutes = ((w.durationS ?: (w.end - w.start).toInt()) / 60).coerceAtLeast(1)
@@ -1494,7 +1486,7 @@ private fun SourceRow(icon: Int, bg: Color, fg: Color, title: String, subtitle: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Disc(icon, bg, fg, size = 40.dp)
-        TextWithSide(Modifier.weight(1f), side = { Text(formatInt(kcal), style = OmbType.figureM.copy(fontSize = 18.sp), color = c.text) }) {
+        TextWithSide(Modifier.weight(1f), side = { Text(formatInt(kcal), style = Omb.text.figureS, color = c.text) }) {
             Column {
                 WholeText(title, style = Omb.text.rowTitle, color = c.text)
                 WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)

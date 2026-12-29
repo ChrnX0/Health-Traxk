@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,9 +28,11 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SearchField
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.theme.Omb
 
 /** Searchable list of allowed apps and any with custom rules; tapping one opens its rule editor. */
 @Composable
@@ -56,7 +60,10 @@ fun AppRulesListScreen(viewModel: FeaturesViewModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Footnote(stringResource(R.string.alerts_rules_list_empty))
+                    Text(
+                        stringResource(R.string.alerts_rules_list_empty), Modifier.onPage(),
+                        style = Omb.text.rowSub, color = Omb.colors.textSecondary, textAlign = TextAlign.Center,
+                    )
                     PillButton(stringResource(R.string.feat_choose_apps), { navigator.push(Route.AppPicker) })
                 }
             }

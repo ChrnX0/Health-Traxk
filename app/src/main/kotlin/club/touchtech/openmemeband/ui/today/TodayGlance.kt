@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -286,7 +287,7 @@ internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = n
         if (shown.any { it.position != null }) {
             Text(stringResource(R.string.ux_vital_reference), Modifier.padding(horizontal = 4.dp), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
-        EvenColumns(most = if (largeText) 1 else 2, gap = 10.dp) { shown.forEach { v -> VitalTile(v, onOpen?.let { { it(v.metric) } }) } }
+        EvenColumns(most = if (largeText) 1 else 2, gap = CARD_GAP) { shown.forEach { v -> VitalTile(v, onOpen?.let { { it(v.metric) } }) } }
     }
 }
 
@@ -436,7 +437,7 @@ internal fun ToolShortcuts(onBreathe: () -> Unit, onSymptom: () -> Unit, onRest:
 @Composable
 internal fun Shortcuts(tools: List<Triple<Int, Int, () -> Unit>>) {
     val c = Omb.colors
-    EvenColumns(most = if (largeText) 2 else tools.size, gap = 10.dp) {
+    EvenColumns(most = if (largeText) 2 else tools.size, gap = CARD_GAP) {
         tools.forEach { (icon, label, onClick) ->
             Column(
                 Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 14.dp),
