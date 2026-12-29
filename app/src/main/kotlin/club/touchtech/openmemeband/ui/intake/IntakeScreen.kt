@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.today.Shortcuts
@@ -108,7 +109,7 @@ internal fun IntakeScreen() {
                 OmbField(stringResource(R.string.intake_say), written, { written = it }, placeholder = stringResource(R.string.intake_example), max = 120)
                 LineButton(stringResource(R.string.intake_read), { understand(written) }, enabled = written.isNotBlank())
                 LineButton(stringResource(R.string.intake_mic), { if (!listen(context) { voice.launch(it) }) messages.show(resources.getString(R.string.intake_no_mic)) }, icon = R.drawable.ic_mic)
-                if (asked.isNotEmpty() && read.isEmpty()) BodyNote(stringResource(R.string.intake_not_read), error = true)
+                if (asked.isNotEmpty() && read.isEmpty()) BodyNote(stringResource(R.string.intake_not_read), Modifier.onPage(), error = true)
             }
         }
         if (read.isNotEmpty()) item(key = "read") {
@@ -140,7 +141,7 @@ internal fun IntakeScreen() {
                 }
             }
         }
-        item(key = "feeds") { BodyNote(stringResource(R.string.intake_feeds)) }
+        item(key = "feeds") { BodyNote(stringResource(R.string.intake_feeds), Modifier.onPage()) }
     }
 
     opened?.let { id -> all.firstOrNull { it.id == id } }?.let { one -> Change(one, zone, onDismiss = { opened = null }) }
