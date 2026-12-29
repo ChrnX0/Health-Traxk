@@ -499,6 +499,17 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     10. Voltar para perto do celular e abrir o Traxk: as séries entram em **Registro de força**. Depois de **Encerrar** no pulso, a lista de lá já é a da sessão seguinte da rotina, mesmo sem o celular.
     11. Rolar a lista de exercícios até o fim e tocar em **Mais exercícios** (aparece com mais de 12): os outros entram embaixo, e a lista não volta ao começo.
     12. Em **Humor**, tocar bem em cima de uma bolinha colorida: a anotação precisa sair.
+  - Miniapp TV (`omb-tv.rpk`), visto só com uma pulseira e uma TV de mentira (`TvRemoteScreenTest`, `bandapp/tv/test`). Pela tela **Controle → O que ela leva → TV pelo pulso**, com uma TV que tenha Google TV ou Android TV:
+    1. **Parear uma TV**: a TV aparece na lista, mostra o código em poucos segundos e, com ele digitado, fica pareada. Se ela não aparecer, digitar o endereço.
+    2. Instalar o app TV pela mesma página e abrir no pulso: o nome da TV aparece entre as teclas. Anotar quantos segundos leva.
+    3. Tocar em cada tecla: vibra curto e chega à TV uma vez só. Anotar se a demora incomoda. O selo **em teste** some da página no primeiro toque que chega.
+    4. Segurar uma seta e o volume: a tecla se repete e para quando o dedo sai. Se nada se repetir, a pulseira não conta aos apps que o dedo saiu, e o toque simples precisa continuar valendo.
+    5. Deixar o celular com a tela apagada por 10 min e tocar no pulso: a tecla chega.
+    6. Desligar e ligar a TV pelo pulso, na hora e depois de umas horas desligada. Se ela só ligar pelo controle dela, procurar nos ajustes de rede da TV a opção de ligar pelo Wi-Fi.
+    7. Com duas TVs pareadas, tocar no nome entre as teclas e escolher a outra.
+    8. Tocar com o celular longe ou fora do Wi-Fi: vibra longo e diz por quê. Ao voltar, nenhum desses toques pode chegar à TV.
+    9. Ficar 30 s sem tocar: a tela apaga. Anotar se o toque que a acende vira tecla e em que tela a pulseira volta.
+    10. Conferir os textos que nunca foram vistos no pulso: nomes compridos de TV, "Wi-Fi" no fim de uma linha e os avisos de duas linhas.
   - Textos inteiros nos apps da pulseira (Navegação 0.8.1, Códigos QR 0.3.1 e Traxk 0.2.0). O lugar de cada texto foi calculado com as letras da 3.2.7 e nunca visto no pulso. Atualizar os três em **Mostradores e apps** e conferir:
     1. Uma rota com instrução comprida, com o celular perto e depois longe: ela aparece inteira, e a chegada fica entre os pontos.
     2. Um código com nome de mais de 14 letras, na lista e aberto.

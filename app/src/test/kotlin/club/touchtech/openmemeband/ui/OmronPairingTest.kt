@@ -3,8 +3,6 @@ package club.touchtech.openmemeband.ui
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
@@ -30,9 +28,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowSystemClock
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /** Pairing a scale and a blood pressure monitor from their pages, and saying whose the measurements are. */
 class OmronPairingTest : RealOmron() {
@@ -397,29 +392,6 @@ class OmronPairingTest : RealOmron() {
     }
 
     // --- what the phone needs ---
-
-    /** The person answers Android's question about a permission, [after] this many milliseconds. */
-    private fun answer(yes: Boolean, after: Long = 2_000) {
-        val asked = shadowOf(activity).lastRequestedPermission
-        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
-        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
-        if (yes) shadowOf(app).grantPermissions(*asked.requestedPermissions)
-        val said = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions).putExtra(
-            "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS",
-            IntArray(asked.requestedPermissions.size) { if (yes) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED },
-        )
-        ReflectionHelpers.callInstanceMethod<Unit>(
-            Activity::class.java, activity, "dispatchRequestPermissionsResult",
-            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, said),
-        )
-        settle(600)
-    }
-
-    /** Android's windows that opened before this don't count. */
-    private fun forgetWhatWasOpened() {
-        generateSequence { shadowOf(activity).nextStartedActivity }.count()
-        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
-    }
 
     private fun notAllowed() {
         shadowOf(app).denyPermissions(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)

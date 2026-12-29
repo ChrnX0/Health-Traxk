@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -99,6 +101,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -116,6 +119,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /**
  * Puts over [window] what a phone does, in dp: its [bars], its [camera], and its [keyboard], which comes from the bottom. Robolectric has
@@ -966,6 +971,29 @@ abstract class RealApp {
     /** What the field under [label] holds, in the window that a finger reaches: a page behind a sheet may have a field of the same name. */
     protected fun typed(label: String): String =
         find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
+
+    /** The person answers Android's question about a permission, [after] this many milliseconds. After a no for good Android answers by itself, at once. */
+    protected fun answer(yes: Boolean, after: Long = 2_000) {
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
+        if (yes) shadowOf(app).grantPermissions(*asked.requestedPermissions)
+        val said = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions).putExtra(
+            "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS",
+            IntArray(asked.requestedPermissions.size) { if (yes) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED },
+        )
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            Activity::class.java, activity, "dispatchRequestPermissionsResult",
+            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, said),
+        )
+        settle(600)
+    }
+
+    /** Android's windows that opened before this don't count. */
+    protected fun forgetWhatWasOpened() {
+        generateSequence { shadowOf(activity).nextStartedActivity }.count()
+        generateSequence { shadowOf(activity).nextStartedActivityForResult }.count()
+    }
 
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
