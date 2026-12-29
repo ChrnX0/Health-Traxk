@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
@@ -40,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
 class HealthHub(private val context: Context, private val connection: BandLink, private val scope: CoroutineScope) {
@@ -107,13 +109,16 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Today's count as the band last gave it, for the screens that don't watch and for when it is out of reach. */
     val counters = TodayCounters(heard, workout.mapNotNull { s -> s.heartRate.takeIf { s.running } }.distinctUntilChanged(), scope)
 
+    /** What ends with a link and what begins with a login take turns. */
+    private val turns = Any()
+
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 
     /** When that connection ended, by the clock that doesn't stop while the phone sleeps; null if there was none since the app began. */
     @Volatile private var lostAt: Long? = null
 
-    /** Whether the sync that follows a login, a few seconds later, has begun on this connection. No other comes before it: the link has enough to carry then. */
+    /** Whether the sync that follows a login, see [followLogins], has begun on this connection. */
     @Volatile private var loginRead = false
 
     /** Whether it has had its turn, with all that it brings. */
@@ -124,6 +129,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     @Volatile
     private var liveWatchers = 0
+
+    /** Whether there are any: someone has a page open that shows what the band measures. */
+    private val looked = MutableStateFlow(false)
 
     /** Those following a workout, or a walk of six minutes, that take its pulse from 8/47, with or without a screen open. */
     private val pulseFor = ConcurrentHashMap.newKeySet<String>()
@@ -140,6 +148,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     @Volatile
     private var liveAskedAt = 0L
+
+    /** Whether that was for want of an answer. */
+    @Volatile
+    private var liveAskedAgain = false
 
     fun start() {
         if (healthConnect.enabled) {
@@ -204,24 +216,29 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         }
     }
 
-    /** Notes each login of the band and, a few seconds later, reads what it has. */
+    /** Notes each login of the band and reads what it has: at once for whoever is looking, a few seconds later in the background. */
     internal suspend fun followLogins() {
         connection.state.map { (it as? LinkState.Connected)?.login }.distinctUntilChanged().collectLatest { login ->
             loginRead = false
             loginSynced = false
             if (login == null) return@collectLatest
-            // Lost and back before this looked: what was going on with the band before ends first.
-            if (wasReady) onDisconnected()
-            val goneMs = lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
-            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
-            wasReady = true
+            val goneMs = synchronized(turns) {
+                // Lost and back before this looked: what was going on with the band before ends first.
+                if (wasReady) end()
+                club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+                wasReady = true
+                lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
+            }
             phone.onConnected()
-            delay(SYNC_AFTER_LOGIN_MS)
+            // The settings have the link to themselves first, but nobody should wait for the day because of them.
+            withTimeoutOrNull(SYNC_AFTER_LOGIN_MS) { looked.first { it } }
             syncer.awaitInterruptedSync()
             if (connection.isReady) {
-                syncAutomatically()
+                // Whoever is looking is up. The page may have asked for the files already, and then that pass will do.
+                syncer.sync(background = !looked.value, minGapMillis = 1)
                 loginRead = true
-                if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
+                // A page asks as soon as it knows of the band, but not one that never noticed that it was gone.
+                if ((liveWatchers > 0 || pulseFor.isNotEmpty()) && liveAskedAt <= (lostAt ?: 0L)) askLive("live stats on")
                 // Not after the rest: the recording of a night takes minutes, and gives way to who waits for a workout.
                 awaited.onConnected()
                 syncer.awaitSync()
@@ -229,9 +246,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             }
             loginSynced = true
             // Whoever left the phone at home may have ended a workout at the door. Nothing tells of that one, and its record takes a while.
-            if (goneMs >= LONG_GONE_MS) LOOK_AGAIN_MS.forEach { wait ->
-                delayWithSleep(wait)
-                syncAutomatically()
+            // Nor may anything tell the end of the one that was going on as the link was lost.
+            fun mayBeOver() = goneMs >= LONG_GONE_MS || gps.unsure
+            LOOK_AGAIN_MS.forEach { wait ->
+                if (mayBeOver()) delayWithSleep(wait)
+                if (mayBeOver()) syncAutomatically()
             }
         }
     }
@@ -302,7 +321,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         withContext(Dispatchers.IO) { if (healthConnect.enabled) others.pull(background, minGapSeconds) else others.recall() }
     }
 
-    fun onDisconnected() {
+    /** The band is out of reach. Told by another thread, which may come so late that the band is back: then what has begun with it, [followLogins], goes on. */
+    fun onDisconnected() = synchronized(turns) { if (!connection.isReady) end() }
+
+    private fun end() {
         if (wasReady) {
             wasReady = false
             lostAt = SystemClock.elapsedRealtime()
@@ -362,8 +384,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             if (loginSynced) syncIfStale()
             watching?.cancel()
             watching = scope.launch {
-                // Live readings arrive separately. Leave the initial file sync to onReady(), then fetch
-                // history in batches so live data and feature setup don't trigger competing startup work.
+                // The live numbers are not stored: what the band measures meanwhile comes in its files.
                 launch {
                     while (true) {
                         delay(LIVE_SYNC_MS)
@@ -382,24 +403,28 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             if (pulseFor.isEmpty()) connection.send(ActivitySync.realtime(false), "live stats off")
             _live.value = null
         }
+        // Only now, as what waits for it asks for the number itself if nobody has.
+        looked.value = liveWatchers > 0
     }
 
-    private fun askLive(why: String) {
+    private fun askLive(why: String, again: Boolean = false) {
         liveAskedAt = SystemClock.elapsedRealtime()
+        liveAskedAgain = again
         connection.send(ActivitySync.realtime(true), why)
     }
 
     /**
      * Nobody has timed whether the band counts aloud every second or only when a number changes. So when it goes quiet it is
-     * asked again, which tells a steady pulse from one that stopped coming, and that one isn't live any more.
+     * asked again, which tells a steady pulse from one that stopped coming, and that one isn't live any more. A first request without an
+     * answer is made again as soon: it may have got lost among all that is said after a login.
      */
     private fun renewLive() {
         val now = SystemClock.elapsedRealtime()
         val quiet = now - liveHeardAt
         if (quiet < LIVE_QUIET_MS) return
         if (quiet >= LIVE_OLD_MS) _live.value = null
-        val gap = if (_live.value != null) LIVE_QUIET_MS else LIVE_ASK_AGAIN_MS
-        if (connection.isReady && now - liveAskedAt >= gap) askLive("live stats on (none came)")
+        val gap = if (_live.value != null || !liveAskedAgain) LIVE_QUIET_MS else LIVE_ASK_AGAIN_MS
+        if (connection.isReady && now - liveAskedAt >= gap) askLive("live stats on (none came)", again = true)
     }
 
     @Synchronized
@@ -472,7 +497,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val LONG_GONE_MS = 60_000L
 
         /** After the sync of a login. The only real record that was timed was there after 6 minutes, and not yet after 5 seconds. */
-        val LOOK_AGAIN_MS = listOf(20_000L, 70_000L, 5 * 60_000L)
+        val LOOK_AGAIN_MS = listOf(10_000L, 20_000L, 60_000L, 5 * 60_000L)
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
 

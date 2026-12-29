@@ -67,6 +67,13 @@ class WorkoutNotificationTest {
         strength(status = 0)
     }
 
+    /** The link ends, and the hub hears of it. */
+    private fun HealthHub.lost(then: LinkState = LinkState.Waiting(null, 0)) {
+        link.isReady = false
+        link.state.value = then
+        onDisconnected()
+    }
+
     private fun TestScope.pass(seconds: Int, each: () -> Unit = {}) = repeat(seconds) {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
         each()
@@ -183,8 +190,7 @@ class WorkoutNotificationTest {
         val hub = hub()
         hub.strength()
         pass(20) { hub.pulse(128) }
-        link.state.value = LinkState.Waiting(null, 0)
-        hub.onDisconnected()
+        hub.lost()
         pass(5)
         assertTrue(words()!!, "Sem contato" in words()!! && "128" !in words()!! && "%" !in words()!!)
         hub.onDisconnected()
@@ -208,9 +214,7 @@ class WorkoutNotificationTest {
         val last = SystemClock.elapsedRealtime()
         pass(95)
         assertTrue("${since(last)}: ${words()}", words()?.contains("Sem batimentos") == true)
-        link.isReady = false
-        link.state.value = LinkState.Waiting(null, 0)
-        hub.onDisconnected()
+        hub.lost()
         pass(5)
         assertTrue("${since(last)}: ${words()}", since(last).any { "Sem contato com a pulseira desde $it" in words()!! })
     }
@@ -268,8 +272,7 @@ class WorkoutNotificationTest {
         val hub = hub()
         hub.strength()
         pass(5)
-        link.state.value = LinkState.Idle
-        hub.onDisconnected()
+        hub.lost(LinkState.Idle)
         pass(5)
         assertNull(shown())
     }
@@ -361,8 +364,7 @@ class WorkoutNotificationTest {
         sleep(minutes = 3)
         lightUp()
         assertTrue(words()!!, "Sem batimentos desde" in words()!! && "128" !in words()!!)
-        link.state.value = LinkState.Waiting(null, 0)
-        hub.onDisconnected()
+        hub.lost()
         runCurrent()
         assertTrue(words()!!, "Sem contato" in words()!!)
         sleep(minutes = 11)
@@ -411,9 +413,7 @@ class WorkoutNotificationTest {
         val hub = hub()
         hub.begun()
         pass(20) { hub.counts(128) }
-        link.isReady = false
-        link.state.value = LinkState.Waiting(null, 0)
-        hub.onDisconnected()
+        hub.lost()
         pass(40)
         assertTrue(words()!!, "Sem contato" in words()!! && "128" !in words()!!)
         assertTrue("its time goes on", shown()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
