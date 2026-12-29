@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.putWorkoutFields
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -230,7 +231,7 @@ class DetailPagesTest : RealApp() {
     fun `the first night of variability counts as one`() {
         val end = midnight(today.minusDays(1)) + 6 * 3600
         put("sleep", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "light_min" to 420, "is_nap" to 0)
-        put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to 40.0, "windows" to 60, "used" to 60)
+        put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to 40.0, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         open()
         tap("Histórico")
         assertSees("1 noite até agora")
@@ -243,7 +244,7 @@ class DetailPagesTest : RealApp() {
             val end = midnight(today.minusDays(i)) + 6 * 3600
             put("sleep", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "light_min" to 420, "is_nap" to 0)
             val ms = if (i == 1L) 34.0 else 34.0 + i % 5 * 3
-            put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to ms, "windows" to 60, "used" to 60)
+            put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to ms, "windows" to 60, "used" to 60, "account" to NightlyHrv.ACCOUNT)
         }
         open()
         go(Route.Discoveries)

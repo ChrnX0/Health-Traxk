@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
+import club.touchtech.openmemeband.health.fillHrv
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
@@ -152,10 +153,11 @@ class ScreenTour {
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does these once as it starts, when there was no night yet.
+        // The app does these as it starts, when there was no night yet.
         store.fillMotion()
         val breathing = store.fillBreathing()
-        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
+        val variability = store.fillHrv()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights and the variability of $variability")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.

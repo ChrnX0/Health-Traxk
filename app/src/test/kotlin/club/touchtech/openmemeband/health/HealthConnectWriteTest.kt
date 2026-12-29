@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -596,6 +597,78 @@ class HealthConnectWriteTest {
         export.export()
         assertEquals(setOf("sleep-$last"), ids(connect.there<SleepSessionRecord>()))
         assertEquals(setOf("breathing-$last"), ids(connect.there<RespiratoryRateRecord>()))
+    }
+
+    private val fourHours = 4 * 3600L
+
+    /** A night of four hours from [start] with a variability of [ms], or whose heart varied less than the band can tell. */
+    private fun varied(start: Long, ms: Double?) {
+        store.putSleep(night(start, start + fourHours), emptyList(), "f$start")
+        store.putHrv(HealthStore.Hrv(start, start + fourHours, -10_800, ms, 48, 40), "f$start")
+    }
+
+    /** What a version that left the error of the band in it sent as the variability of the night that began at [start]. */
+    private fun variabilityBefore(start: Long, name: String = "health-traxk-hrv-$start") =
+        HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(start + fourHours), ZoneOffset.ofHours(-3), 52.0, Metadata.manualEntry(name, 1))
+
+    private suspend fun variability() = connect.there<HeartRateVariabilityRmssdRecord>()
+        .associate { it.metadata.clientRecordId!!.removePrefix("health-traxk-hrv-").toLong() to it.heartRateVariabilityMillis }
+
+    @Test
+    fun `the variability that earlier versions sent is put right once, however long ago the night`() = runBlocking {
+        val last = hour - 2 * 3600 - fourHours
+        val (unknown, imported, deleted, gone, steady) = listOf(500, 400, 300, 250, 200).map { last - it * 86_400L }
+        val old = last - 100 * 86_400
+        // More than Health Connect takes.
+        val wide = last - 150 * 86_400
+        listOf(deleted to 24.0, gone to 52.0, steady to null, wide to 230.0, old to 27.0, last to 31.0).forEach { (start, ms) -> varied(start, ms) }
+        store.putSleep(night(imported, imported + fourHours, MiFitnessExport.SLEEP_SOURCE), emptyList(), HealthStore.IMPORT_FILE)
+        // Nobody can work it out again without its file.
+        store.writableDatabase.execSQL("UPDATE hrv SET account = NULL WHERE start = $gone")
+        connect.fake.insertRecords(listOf(unknown, imported, gone, steady, wide, old, last).map { variabilityBefore(it) })
+        connect.from("com.other") { insertRecords(listOf(variabilityBefore(old, "of another"))) }
+
+        connect.onCall = { if ("health-traxk-hrv-$old" in it.sends) throw IllegalStateException("busy") }
+        assertTrue(export.export().startsWith("Exported"))
+        assertEquals("nothing of it could go yet", 52.0, variability()[old])
+        connect.onCall = { if ("health-traxk-hrv-$steady" in it.takesBack) throw IllegalStateException("busy") }
+        export.export()
+        assertEquals("the one that can't go keeps no other back", listOf(27.0, 52.0), listOf(old, steady).map { variability()[it] })
+        connect.onCall = {}
+        export.export()
+        val right = mapOf(unknown to 52.0, imported to 52.0, old to 27.0, last to 31.0)
+        assertEquals("a night that the band told goes by what is told of it here, and only Health Connect has the others", right, variability())
+        assertEquals("another app's stays", listOf(52.0), connect.there<HeartRateVariabilityRmssdRecord>("com.other").map { it.heartRateVariabilityMillis })
+
+        connect.fake.insertRecords(listOf(variabilityBefore(steady)))
+        export.export()
+        assertEquals("once is enough", right + (steady to 52.0), variability())
+        connect.installation = "new phone"
+        export.export()
+        assertEquals("but for an app installed anew, which may have had a copy of an earlier version put back", right, variability())
+    }
+
+    @Test
+    fun `what goes has every night worked out again before`() = runBlocking {
+        val file = nightFile(hour - 2 * 3600 - fourHours) { 14.0 }
+        store.putRaw(file)
+        HealthIngest(store).ingest(file)
+        val right = store.hrv(0, Long.MAX_VALUE).single()
+        store.writableDatabase.execSQL("UPDATE hrv SET account = NULL, rmssd = 52")
+        export.export()
+        assertEquals(mapOf(right.start to right.rmssd), variability())
+    }
+
+    @Test
+    fun `a night that comes again with a heart that hardly varied is taken back, and its sleep stays`() = runBlocking {
+        val start = hour - 2 * 3600 - fourHours
+        varied(start, 31.0)
+        export.export()
+        assertEquals(mapOf(start to 31.0), variability())
+        varied(start, null)
+        export.export()
+        assertEquals(emptyMap<Long, Double>(), variability())
+        assertEquals(setOf("sleep-$start"), ids(connect.there<SleepSessionRecord>()))
     }
 
     /** From before what the usual export goes back to, but for the first one. */
