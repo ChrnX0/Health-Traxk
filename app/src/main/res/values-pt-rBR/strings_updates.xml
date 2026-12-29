@@ -35,6 +35,7 @@
     <string name="upd_installing_sub">O app fecha por alguns segundos. Seus dados ficam.</string>
     <string name="upd_held_workout">Há um treino em andamento. Atualize quando ele terminar.</string>
     <string name="upd_held_walk">Há um teste de caminhada em andamento. Atualize quando ele terminar.</string>
+    <string name="upd_held_listening">A escuta da noite está ligada. Atualize quando ela terminar.</string>
     <string name="upd_held_sending">Há um arquivo indo para a pulseira. Atualize quando ele chegar.</string>
     <string name="upd_failed">Não deu para atualizar</string>
     <string name="upd_no_room">O celular está sem espaço. Libere um pouco e tente de novo.</string>
