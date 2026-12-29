@@ -342,7 +342,9 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                         else -> R.string.traxk_delete_confirm_warning
                     },
                 ),
-                if (picked.count.cpap > 0) stringResource(R.string.cpap_with_sleep_deleted) else null,
+                listOfNotNull(
+                    R.string.cpap_with_sleep_deleted.takeIf { picked.count.cpap > 0 }, R.string.sounds_with_sleep_deleted.takeIf { picked.count.listened > 0 },
+                ).map { stringResource(it) }.joinToString(" ").ifEmpty { null },
                 about = chosen.joinToString("\u00A0· "),
             )
             if (offersThere) RowGroup {

@@ -37,15 +37,19 @@ internal enum class RecordTime {
     }
 }
 
-/** How many records there are of a kind and of a time, and how many of them are nights of the CPAP, which nobody looks for among their sleep. */
-internal class RecordCount(val all: Int, val cpap: Int = 0)
+/**
+ * How many records there are of a kind and of a time, and how many of them nobody looks for among their sleep: nights of the CPAP, and those in which
+ * the phone listened.
+ */
+internal class RecordCount(val all: Int, val cpap: Int = 0, val listened: Int = 0)
 
 /** The records of a kind and of a time that this phone keeps: how many there are, and their deletion, which can't be undone. */
 internal class LocalRecords(private val context: Context, private val store: HealthStore) {
     fun count(kind: RecordKind, time: RecordTime): RecordCount = when (kind) {
         RecordKind.SLEEP -> time.now().let {
             val cpap = store.countCpapRange(it.first, it.last)
-            RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap, cpap)
+            val listened = store.countSoundRange(it.first, it.last)
+            RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap + listened, cpap, listened)
         }
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
         RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last) + TypedBodyStore.countRange(context, it.first, it.last)) }
@@ -66,7 +70,10 @@ internal class LocalRecords(private val context: Context, private val store: Hea
 
     private fun erase(kind: RecordKind, time: RecordTime, there: HealthConnectExport?): Int = when (kind) {
         RecordKind.SLEEP -> time.now().let {
-            there.also(kind, it) { store.deleteSleepRange(it.first, it.last) + store.deleteCpapRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) }
+            there.also(kind, it) {
+                store.deleteSleepRange(it.first, it.last) + store.deleteCpapRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) +
+                    store.deleteSoundRange(it.first, it.last)
+            }
         }
         RecordKind.WORKOUTS -> time.now().let {
             there.also(kind, it) {

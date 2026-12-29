@@ -196,6 +196,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         CPAP_TABLES.forEach(db::execSQL)
         OMRON_TABLES.forEach(db::execSQL)
         CPAP_OWN_TABLES.forEach(db::execSQL)
+        SOUND_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -300,6 +301,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
         if (oldVersion < 20) {
             // Only adds tables, empty until a CPAP is paired.
             CPAP_OWN_TABLES.forEach(db::execSQL)
+        }
+        if (oldVersion < 21) {
+            // Only adds tables, empty until somebody asks the app to listen to a night.
+            SOUND_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -587,7 +592,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     internal inline fun tx(block: (SQLiteDatabase) -> Unit) = writableDatabase.inOne(work = block)
 
     companion object {
-        private const val VERSION = 20
+        private const val VERSION = 21
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -624,6 +629,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
             "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
+            "sound_nights", "sound_minutes",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -758,6 +764,23 @@ class HealthStore internal constructor(internal val context: Context, internal v
         )
 
         /**
+         * Schema 19: what the phone's microphone heard on the nights the person asked it to listen, and nothing of the sound itself. `network` is
+         * the version of the app's network that told the sounds, and `ended` why it stopped, by the number in ListeningEnd. The other three are
+         * made of the minutes: for how many seconds any sound came at all (`heard`), how many of them were snoring, and how many coughs there were.
+         *
+         * For each minute from `at` on of the night that began at `night`: `quiet` is how loud the room was with nothing happening, in dB below the
+         * loudest that this microphone can tell, `heard` for how many of its 240 quarters of a second any sound came, and `sounds` what was heard,
+         * eight hexadecimal digits for each sound: two for where in the minute it began and two for how long it lasted (0.32 s each), two for what
+         * it was and two for how many dB over the quiet.
+         */
+        private val SOUND_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS sound_nights (start INTEGER PRIMARY KEY, end_ts INTEGER NOT NULL, tz INTEGER NOT NULL, network INTEGER NOT NULL, " +
+                "ended INTEGER NOT NULL, heard INTEGER NOT NULL, snored INTEGER NOT NULL, coughs INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS sound_minutes (night INTEGER NOT NULL, at INTEGER NOT NULL, quiet INTEGER, heard INTEGER NOT NULL, " +
+                "sounds TEXT NOT NULL, PRIMARY KEY (night, at)) WITHOUT ROWID",
+        )
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -784,6 +807,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
             "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
+            "sound_nights", "sound_minutes",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
