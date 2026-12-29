@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import club.touchtech.openmemeband.features.featureStore
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -83,17 +85,30 @@ class KeptSettingsTest {
     }
 
     @Test
+    fun `changes made at the same moment on a full phone all count`() = runBlocking {
+        settings.edit { it[a] = 0 }
+        // Full for as long as the test lasts: where the next copy goes there is a folder that isn't empty.
+        val held = File(file.path + ".tmp/held").apply { mkdirs() }
+        List(200) { launch(Dispatchers.Default) { settings.edit { it[a] = it[a]!! + 1 } } }.joinAll()
+        assertEquals(200 to null, seen())
+        assertEquals(0 to null, stored())
+        held.parentFile!!.deleteRecursively()
+        Unsaved.tryAgain()
+        assertEquals(200 to null, stored())
+    }
+
+    @Test
     fun `who looks on never sees it go back`() = runBlocking {
         settings.edit { it[a] = 0 }
-        val all = mutableListOf<Int?>()
+        val all = CopyOnWriteArrayList<Int?>()
         val looking = launch(Dispatchers.Default) { settings.data.collect { all += it[a] } }
-        while (all.isEmpty()) yield()
+        withTimeout(20_000) { while (all.isEmpty()) yield() }
         repeat(40) { n ->
             if (n % 3 != 2) full()
             settings.edit { it[a] = n + 1 }
         }
         settings.write()
-        while (all.last() != 40) yield()
+        withTimeout(20_000) { while (all.last() != 40) yield() }
         looking.cancelAndJoin()
         assertEquals(all.filterNotNull().sorted(), all)
     }
