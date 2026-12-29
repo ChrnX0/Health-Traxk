@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.protocol.airsense.AirSensePages
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSignal
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSummary
-import club.touchtech.openmemeband.protocol.airsense.MinuteSignal
 import club.touchtech.openmemeband.protocol.airsense.SignalPage
 import club.touchtech.openmemeband.protocol.airsense.SignalRun
 import club.touchtech.openmemeband.protocol.airsense.StoredEvent
@@ -228,22 +227,22 @@ internal class AirSenseVisit(private val session: AirSenseSession, private val s
         if (given != before) notes.keep({ it.copy(logs = it.logs + (log to given)) })
     }
 
-    private companion object {
-        /** From before the first of these machines was made. */
-        val FIRST: Instant = Instant.parse("2000-01-01T00:00:00Z")
-        const val DAY_MS = 86_400_000L
-
-        /** Time zones go from 12 hours behind to 14 ahead. */
+    companion object {
+        /** The furthest that its clock may be off, in seconds. Time zones go from 12 hours behind to 14 ahead. */
         const val MOST_OFF_S = 15 * 3_600
 
+        /** From before the first of these machines was made. */
+        private val FIRST: Instant = Instant.parse("2000-01-01T00:00:00Z")
+        private const val DAY_MS = 86_400_000L
+
         /** The last days are read again each time: one can still grow until its last noon. */
-        const val AGAIN_S = 2 * 86_400L
+        private const val AGAIN_S = 2 * 86_400L
 
         /** A month of the log of each minute comes in one round. */
-        const val STRETCH_DAYS = 30L
-        const val FINER_STRETCHES = 3
+        private const val STRETCH_DAYS = 30L
+        private const val FINER_STRETCHES = 3
 
         /** A log of numbers ends up to a few minutes before the mask comes off. */
-        const val LAST_MS = 5 * 60_000L
+        private const val LAST_MS = 5 * 60_000L
     }
 }

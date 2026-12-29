@@ -73,8 +73,9 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
     var eachOpen by rememberSaveable { mutableStateOf(false) }
 
     val both = read?.both
+    val untried = both != null && both.proof !in proven
     PushedScreen(
-        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (!proven) TestingSeal() }, gap = 0.dp,
+        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (untried) TestingSeal() }, gap = 0.dp,
     ) {
         if (read != null && both == null) card("gone") { Footnote(stringResource(R.string.cpap_gone)) }
         if (both == null) return@PushedScreen
@@ -106,7 +107,7 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
         if (night.events.isNotEmpty()) each(both, zone, eachOpen) { eachOpen = !eachOpen }
         card("notes") {
             Explain(
-                *listOfNotNull(R.string.cpap_note_doctor, R.string.cpap_note_unseen.takeIf { !proven }).map { stringResource(it) }.toTypedArray(),
+                *listOfNotNull(R.string.cpap_note_doctor, unseenNote(both.proof).takeIf { untried }).map { stringResource(it) }.toTypedArray(),
                 modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }

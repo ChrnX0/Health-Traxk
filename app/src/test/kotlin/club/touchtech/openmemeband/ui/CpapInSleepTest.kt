@@ -60,6 +60,22 @@ class CpapInSleepTest : RealCpap() {
     }
 
     @Test
+    fun `the card is in testing until the way that its night came by has shown one that adds up`() {
+        used(ago = 2)
+        sleptInStages(ago = 2)
+        sleptInStages(ago = 1)
+        signedIn()
+        // Too short for an event, so nothing in it shows that the machine is read right.
+        bed.slept(ago = 1, "23:50" to 30)
+        paired()
+        page(ago = 1)
+        assertEquals(listOf("em teste", "Eventos por hora 0,9", "Tempo de uso 30 min"), under("CPAP", 3))
+        go(sleep(2))
+        assertSees("Tempo de uso 7h 20m")
+        assertEquals(listOf("Eventos por hora 0,5", "Tempo de uso 7h 20m"), under("CPAP", 2))
+    }
+
+    @Test
     fun `a night without the CPAP says nothing of it, and one that comes shows up`() {
         slept(ago = 1)
         slept(ago = 2)

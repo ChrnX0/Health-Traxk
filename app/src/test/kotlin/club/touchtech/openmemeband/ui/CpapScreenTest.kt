@@ -252,7 +252,7 @@ class CpapScreenTest : RealCpap() {
         assertSees("Confira a internet do celular. O app tenta de novo sozinho.")
         assertSees("7h 20m")
         myAir.offline = false
-        tap("Tentar de novo")
+        tap("Ler agora")
         assertGone("Sem resposta do myAir")
     }
 
@@ -366,7 +366,7 @@ class CpapScreenTest : RealCpap() {
         assertSees("Falta um passo no app myAir")
         myAir.fault = null
         used(ago = 1)
-        tap("Tentar de novo")
+        tap("Ler agora")
         assertSees("7h 20m")
         assertGone("Falta um passo no app myAir")
     }
@@ -422,7 +422,7 @@ class CpapScreenTest : RealCpap() {
         assertEquals(listOf(evening(2), evening(1)), evenings())
         assertEquals("the button stands in the middle of the page", 20f, beginsAt("Apagar as noites do CPAP"), 0.5f)
         tap("Apagar as noites do CPAP")
-        assertSees("Elas continuam no myAir")
+        assertSees("O que ainda está no myAir ou na memória do CPAP continua lá.")
         tap("Cancelar")
         assertEquals(2, evenings().size)
         tap("Apagar as noites do CPAP")
@@ -466,7 +466,7 @@ class CpapScreenTest : RealCpap() {
         val said = tips("Tempo de uso de cada noite")
         assertEquals("${said.size}", 2, said.count { "h " in it })
         assertTrue("$said", said.any { "7h 20m" in it } && said.any { "5h 00m" in it } && said.none { "10h" in it })
-        assertTrue("$said", said.filterNot { "h " in it }.let { rest -> rest.isNotEmpty() && rest.all { "sem noite no myAir" in it } })
+        assertTrue("$said", said.filterNot { "h " in it }.let { rest -> rest.isNotEmpty() && rest.all { "sem registro do CPAP" in it } })
         assertFalse(texts().any { "sem uso" in it })
     }
 

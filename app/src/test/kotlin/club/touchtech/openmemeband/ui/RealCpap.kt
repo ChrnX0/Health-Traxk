@@ -145,6 +145,24 @@ abstract class RealCpap : RealRecordings() {
     /** What the field under [label] holds. */
     protected fun held(label: String): String = field(label).getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
+    /** The button called [name], in the window that a finger reaches. */
+    protected fun button(name: String): SemanticsConfiguration = inFront().first { words(it) == name && it.config.getOrNull(SemanticsActions.OnClick) != null }.config
+
+    /** The machine shows a code, and the sheet counts the seconds that are left to type it. */
+    protected fun assertCodeAsked() {
+        assertOnSheet("Digite o código")
+        assertTrue("nothing can be typed yet: ${inFront().map(::words)}", await { left() != null })
+    }
+
+    /** The seconds that the sheet says are left to type the code. */
+    protected fun left(): Int? = inFront().firstNotNullOfOrNull { Regex("(\\d+) s para digitar").find(words(it)) }?.groupValues?.get(1)?.toInt()
+
+    /** Types what the machine shows, or [code], and sends it. */
+    protected fun send(code: String = bed.machine.shows!!) {
+        type("Código", code)
+        tap("Parear")
+    }
+
     /** Waits for the end of a reading. */
     internal fun read() {
         val over = await { cpap.state.value.let { !it.running && (it.trouble != null || it.readAt != null && !it.older) } }

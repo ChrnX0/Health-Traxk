@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.CpapDetail
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MaskSpan
 import club.touchtech.openmemeband.protocol.cpap.byStage
@@ -16,9 +18,13 @@ import java.time.ZoneId
 
 /**
  * A [night] of the CPAP beside the [sleep] the band recorded, from which the person woke on [day]; both are null when the band has none of it.
- * Each keeps the hours of its own clock: where the two don't match, that is what there is to see.
+ * Each keeps the hours of its own clock: where the two don't match, that is what there is to see. [detail] is what only the CPAP itself tells, and null
+ * for a night that myAir told.
  */
-class CpapWithSleep(val night: CpapNight, val day: LocalDate? = null, val sleep: SleepNight? = null) {
+class CpapWithSleep(val night: CpapNight, val day: LocalDate? = null, val sleep: SleepNight? = null, val detail: CpapDetail? = null) {
+    /** What shows that nights that came the way this one did are read right. Among [club.touchtech.openmemeband.features.SettingRecords.proven] once one has. */
+    val proof: String get() = if (detail != null) AirSenseReader.PROOF else MyAirSyncer.PROOF
+
     /** What the CPAP noted that has an hour, in order. */
     val events: List<BreathingEvent> = night.events.filter { it.time != null }.sortedBy { it.time }
 
@@ -55,7 +61,7 @@ class CpapWithSleep(val night: CpapNight, val day: LocalDate? = null, val sleep:
 
 /** The night of the CPAP that goes with [sleep], the whole one from which the person woke on [day]. */
 internal fun HealthStore.cpapOf(day: LocalDate, sleep: SleepNight): CpapWithSleep? =
-    cpapNights(day.minusDays(1), day).of(day, sleep.session.start, sleep.session.end)?.let { CpapWithSleep(it, day, sleep) }
+    cpapNights(day.minusDays(1), day).of(day, sleep.session.start, sleep.session.end)?.let { CpapWithSleep(it, day, sleep, cpapDetail(it.evening)) }
 
 /** The night of the CPAP that began on [evening], with the sleep that [cpapOf] would find it by. Null when it isn't here. */
 internal fun HealthStore.cpapNight(evening: LocalDate, zone: ZoneId): CpapWithSleep? {
@@ -65,5 +71,5 @@ internal fun HealthStore.cpapNight(evening: LocalDate, zone: ZoneId): CpapWithSl
     // Nearly every night ends on the day after; one that was over before midnight is of its own evening.
     return listOf(evening.plusDays(1), evening).firstNotNullOfOrNull { date ->
         days[date]?.let { cpapOf(date, whole(listOf(it)).getValue(date)) }?.takeIf { it.night.evening == evening }
-    } ?: CpapWithSleep(night)
+    } ?: CpapWithSleep(night, detail = cpapDetail(evening))
 }

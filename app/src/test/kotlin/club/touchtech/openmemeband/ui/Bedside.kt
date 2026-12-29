@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.pm.PackageInfo
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.airsense.AirSenseInReach
 import club.touchtech.openmemeband.airsense.AirSenseMemory
@@ -24,7 +27,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 
@@ -69,13 +74,23 @@ internal class Bedside(private val app: OpenMemeBandApp) {
         }) {}
     }
 
-    /** So many [minutes] go by without a visit. The real clock can't be moved, so what the app remembers of the last one goes back by as much. */
+    /** So many [minutes] go by without a visit. The real clock can't be moved, so what the app remembers of the last one, and shows, goes back by as much. */
     fun goBy(minutes: Int) {
-        val kept = AirSenseReader::class.java.getDeclaredField("memory").apply { isAccessible = true }
+        fun kept(name: String) = AirSenseReader::class.java.getDeclaredField(name).apply { isAccessible = true }
         synchronized(reader) {
-            val memory = kept.get(reader) as AirSenseMemory
-            kept.set(reader, memory.copy(triedAt = memory.triedAt?.minus(minutes * 60), readAt = memory.readAt?.minus(minutes * 60)))
+            val memory = kept("memory").get(reader) as AirSenseMemory
+            kept("memory").set(reader, memory.copy(triedAt = memory.triedAt?.minus(minutes * 60), readAt = memory.readAt?.minus(minutes * 60)))
+            @Suppress("UNCHECKED_CAST")
+            (kept("_state").get(reader) as MutableStateFlow<AirSenseReader.State>).update { it.copy(readAt = it.readAt?.minus(minutes * 60)) }
         }
+    }
+
+    /** The myAir app is on this phone and has the machine, which calls nobody meanwhile. */
+    fun heldByMyAir() {
+        reach.away = true
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.resmed.myair" })
+        val held = AirSenseInReach.adapter.getRemoteDevice(machine.mac).also { shadowOf(it).setName(machine.airName) }
+        shadowOf(app.getSystemService(BluetoothManager::class.java)).addDevice(BluetoothProfile.GATT, BluetoothProfile.STATE_CONNECTED, held)
     }
 
     fun takeAway() {

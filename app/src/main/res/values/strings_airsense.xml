@@ -27,8 +27,32 @@
     <string name="airsense_code_another">Ask for another code</string>
     <string name="airsense_code_coming">Asking for another code…</string>
 
+    <!-- The readings, once it is paired -->
+    <string name="airsense_looking_now">Searching…</string>
+    <string name="airsense_reading">Reading the nights</string>
+    <string name="airsense_reading_sub">Keep the phone near the CPAP</string>
+    <string name="airsense_reading_count">%1$d of %2$d so far. Keep the phone near the CPAP.</string>
+    <plurals name="airsense_brought">
+        <item quantity="one">brought %1$d\u00A0night</item>
+        <item quantity="other">brought %1$d\u00A0nights</item>
+    </plurals>
+    <string name="airsense_brought_none">nothing new</string>
+    <plurals name="airsense_left">
+        <item quantity="one">The details of %1$d\u00A0night are missing</item>
+        <item quantity="other">The details of %1$d\u00A0nights are missing</item>
+    </plurals>
+    <string name="airsense_late">The CPAP noted no use last night</string>
+    <string name="airsense_late_sub">It keeps the night once the therapy stops. If you used it, tap Read now.</string>
+    <string name="airsense_none_sub">The CPAP’s memory has no nights of use yet.</string>
+    <string name="airsense_none_next">The app looks for new ones when you wake up, when you open the app and every few hours.</string>
+    <string name="airsense_clock_ahead">The CPAP’s clock is %1$s ahead</string>
+    <string name="airsense_clock_behind">The CPAP’s clock is %1$s behind</string>
+    <string name="airsense_clock_off_sub">The app puts the time of the new nights right. Those from before keep the time that the CPAP showed.</string>
+    <string name="airsense_forget_question">Forget this machine? To read it again you will have to pair it once more. The nights that already came stay here.</string>
+
     <!-- What went wrong, why, and what to do about it -->
     <string name="airsense_not_found">The CPAP didn’t answer</string>
+    <string name="airsense_not_found_sub">Check that it is plugged in, near the phone and out of Airplane Mode. The app tries again by itself.</string>
     <string name="airsense_not_found_pairing">Check that it is plugged in, near the phone, out of Airplane Mode and with its screen on the part that connects a phone. The myAir app open on any phone also holds it.</string>
     <string name="airsense_held">Another app on this phone has the CPAP</string>
     <string name="airsense_held_sub">The CPAP talks to one at a time. Close the app that uses it and try again.</string>
@@ -48,4 +72,9 @@
     <string name="airsense_other_model">This isn’t an AirSense 11</string>
     <string name="airsense_other_model_sub">By Bluetooth, the app reads only the AirSense 11. The nights of another ResMed CPAP may come through the myAir account.</string>
     <string name="airsense_not_kept">The phone couldn’t keep the CPAP’s key</string>
+
+    <!-- How it works -->
+    <string name="airsense_note_key">The key that opens the CPAP stays on this phone only, sealed. It isn’t part of backups, of the diagnostic or of a move to another phone.</string>
+    <string name="airsense_note_reads">The app only reads: it changes nothing on the CPAP, in the therapy or in the myAir account. It looks for new nights when you wake up, when you open the app and every few hours.</string>
+    <string name="airsense_note_unseen">The app learned to read the AirSense 11 from open-source projects. No real machine has proved yet that it reads it right.</string>
 </resources>

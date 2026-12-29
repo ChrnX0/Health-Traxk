@@ -61,21 +61,33 @@ internal val AirSenseTrouble.why: Int
         AirSenseTrouble.NOT_STORED -> R.string.cpap_not_stored_sub
     }
 
-/** What stood in the way of a pairing, with the way to the settings of Android where only they can move it on. */
+/**
+ * What stood in the way of the machine, with the way past it where the button that tries again doesn't lead: the settings of Android or, on the page of
+ * a machine that is paired, [onPair]. It is null while the machine is being paired. [trying]: it is being tried again now.
+ */
 @Composable
-internal fun MachineTroubleBanner(trouble: AirSenseTrouble) {
+internal fun MachineTroubleBanner(trouble: AirSenseTrouble, trying: Boolean = false, onPair: (() -> Unit)? = null) {
     val context = LocalContext.current
     val myAir = remember(context) { context.myAirApp() }
     val held = trouble == AirSenseTrouble.HELD && myAir != null
+    // Paired, no app of another phone can have it any more.
+    val away = trouble == AirSenseTrouble.NOT_FOUND && onPair != null
     val (action, act) = when {
+        trouble.unpaired && onPair != null -> stringResource(R.string.omron_again) to onPair
         trouble == AirSenseTrouble.LOCATION_OFF -> stringResource(R.string.omron_location_open) to { context.openSafely(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
-        myAir != null && (held || trouble == AirSenseTrouble.NOT_FOUND) -> stringResource(R.string.airsense_open_myair) to { context.openAppDetails(myAir) }
+        myAir != null && (held || trouble == AirSenseTrouble.NOT_FOUND && !away) -> stringResource(R.string.airsense_open_myair) to { context.openAppDetails(myAir) }
         else -> null to {}
     }
-    StatusBanner(
-        Tone.WARN, if (trouble == AirSenseTrouble.BLUETOOTH_OFF) Indicator.BLUETOOTH else Indicator.ATTENTION, stringResource(trouble.title),
-        stringResource(if (held) R.string.airsense_held_myair else trouble.why), action, act, under = true,
-    )
+    // Nothing is wrong with a machine that does its work.
+    val treating = trouble == AirSenseTrouble.TREATING
+    val mark = when {
+        trying -> Indicator.SPINNER
+        treating -> Indicator.CLOCK
+        trouble == AirSenseTrouble.BLUETOOTH_OFF -> Indicator.BLUETOOTH
+        else -> Indicator.ATTENTION
+    }
+    val why = if (held) R.string.airsense_held_myair else if (away) R.string.airsense_not_found_sub else trouble.why
+    StatusBanner(if (treating) Tone.INFO else Tone.WARN, mark, stringResource(trouble.title), stringResource(why), action, act, under = true)
 }
 
 /** The myAir app of this phone, if it has one: that of the Americas, or that of the rest of the world. It keeps the machine with no window open. */

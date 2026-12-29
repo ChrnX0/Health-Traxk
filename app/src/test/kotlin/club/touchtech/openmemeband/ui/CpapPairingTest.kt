@@ -2,9 +2,6 @@ package club.touchtech.openmemeband.ui
 
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothProfile
-import android.content.pm.PackageInfo
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
@@ -38,24 +35,12 @@ class CpapPairingTest : RealCpap() {
         go(Route.Cpap)
     }
 
-    /** The machine shows a code, and the sheet counts the seconds that are left to type it. */
-    private fun assertCodeAsked() {
-        assertOnSheet("Digite o código")
-        assertTrue("nothing can be typed yet: ${inFront().map(::words)}", await { left() != null })
-    }
-
     /** With the machine calling, up to where it shows its code. */
     private fun untilTheCode() {
         page()
         tap("Parear com este celular")
         tap("Procurar")
         assertCodeAsked()
-    }
-
-    /** Types what the machine shows, or [code], and sends it. */
-    private fun send(code: String = bed.machine.shows!!) {
-        type("Código", code)
-        tap("Parear")
     }
 
     private fun assertPaired() {
@@ -72,12 +57,7 @@ class CpapPairingTest : RealCpap() {
 
     private fun onSheet(text: String) = inFront().any { text in words(it) }
 
-    private fun button(name: String) = inFront().first { words(it) == name && it.config.getOrNull(SemanticsActions.OnClick) != null }.config
-
     private fun keptOn() = inFront().any { (it.root as View).keepScreenOn }
-
-    /** The seconds that the sheet says are left to type the code. */
-    private fun left(): Int? = inFront().firstNotNullOfOrNull { Regex("(\\d+) s para digitar").find(words(it)) }?.groupValues?.get(1)?.toInt()
 
     // --- before anything is on ---
 
@@ -265,10 +245,7 @@ class CpapPairingTest : RealCpap() {
     /** The machine calls nobody while the app of ResMed has it. That app may be in no window and still have it. */
     @Test
     fun `a machine that the myAir app of this phone has is told with the way to stop that app`() {
-        bed.reach.away = true
-        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.resmed.myair" })
-        val held = AirSenseInReach.adapter.getRemoteDevice(bed.machine.mac).also { shadowOf(it).setName(bed.machine.airName) }
-        shadowOf(app.getSystemService(BluetoothManager::class.java)).addDevice(BluetoothProfile.GATT, BluetoothProfile.STATE_CONNECTED, held)
+        bed.heldByMyAir()
         page()
         tap("Parear com este celular")
         tap("Procurar")
