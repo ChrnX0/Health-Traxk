@@ -11,8 +11,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.bodyReadings
-import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronTrouble
@@ -29,28 +27,16 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowPowerManager
-import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * A scale and a blood pressure monitor that are read by themselves when they call. The app is closed all along and the phone lies there asleep: Android
  * hears the device and wakes the app for it, and gives it a minute.
  */
 class OmronAloneTest : RealOmron() {
-    private val alarms get() = shadowOf(app.getSystemService(AlarmManager::class.java))
     private val health get() = app.features.health
 
     @Before
     fun exactAlarms() = ShadowAlarmManager.setCanScheduleExactAlarms(true) // as from Android 13 on
-
-    /** The newest first. */
-    private fun kilos() = store.bodyReadings(0, Long.MAX_VALUE).map { it.reading.kg }
-
-    private fun pressures() = store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic }
-
-    private fun alarm(device: PretendOmron): ShadowAlarmManager.ScheduledAlarm? = alarms.scheduledAlarms.singleOrNull {
-        val news = shadowOf(it.operation).savedIntent
-        news.component?.className == OmronWake::class.java.name && OmronWake.model(news) == device.model
-    }
 
     private fun assertRings(device: PretendOmron, minutes: Int, wakes: Boolean) {
         fun left() = alarm(device)?.let { it.triggerAtMs - SystemClock.elapsedRealtime() }
@@ -62,13 +48,6 @@ class OmronAloneTest : RealOmron() {
         } else {
             assertEquals("wakes the phone for nothing", AlarmManager.ELAPSED_REALTIME, alarm.type)
         }
-    }
-
-    /** The phone lies there asleep until the alarm. */
-    private fun rings(device: PretendOmron) {
-        val alarm = alarm(device)!!
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm)
     }
 
     /** The visit to [device] is over, and it is left alone for a while. */

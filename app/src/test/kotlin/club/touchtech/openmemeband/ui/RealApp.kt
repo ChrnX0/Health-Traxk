@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.BaseBundle
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcelable
@@ -195,7 +196,8 @@ abstract class RealApp {
         meanwhile: () -> Unit = {},
     ) {
         endScreen()
-        app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
+        // Android 11 and before have no such choice.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-notnight-xhdpi")
         readOnePicture(app.cacheDir)
@@ -222,6 +224,8 @@ abstract class RealApp {
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        // Before Android 13 what only the app itself may send it goes by a permission of its own, which a phone gives it with the installation.
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         leaveNothing()
         // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
         // for among the files of the first test.

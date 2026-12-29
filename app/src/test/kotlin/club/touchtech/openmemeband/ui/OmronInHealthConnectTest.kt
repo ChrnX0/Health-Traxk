@@ -57,7 +57,7 @@ class OmronInHealthConnectTest : RealOmron() {
     /** The work that sends once something changed, which here has nobody to do it. */
     private fun send() = assertTrue("there was nothing to send", runBlocking { hub.exportPending() })
 
-    private fun kilos() = runBlocking { connect!!.there<WeightRecord>().map { it.weight.inKilograms }.sorted() }
+    private fun kilosThere() = runBlocking { connect!!.there<WeightRecord>().map { it.weight.inKilograms }.sorted() }
 
     /** The app may do there all that it asks for but write [these]. */
     private fun forbid(vararg these: KClass<out Record>) =
@@ -85,7 +85,7 @@ class OmronInHealthConnectTest : RealOmron() {
         assertUnder("Gordura corporal", "1 enviado · ")
         assertUnder("Metabolismo basal", "2 enviados · ")
         assertUnder("Pressão arterial", "Permitido · nada enviado ainda")
-        assertEquals(listOf(80.4, 82.4), kilos())
+        assertEquals(listOf(80.4, 82.4), kilosThere())
     }
 
     @Test
@@ -111,12 +111,12 @@ class OmronInHealthConnectTest : RealOmron() {
         sending()
         assertUnder("Peso", "1 medida não enviada: outro app já tem")
         assertUnder("Gordura corporal", "1 enviado · ")
-        assertEquals(emptyList<Double>(), kilos())
+        assertEquals(emptyList<Double>(), kilosThere())
         tap(NO_REPEATS)
         send()
         assertUnder("Peso", "1 enviado · ")
         assertGone("outro app já tem")
-        assertEquals(listOf(80.4), kilos())
+        assertEquals(listOf(80.4), kilosThere())
     }
 
     @Test
@@ -216,7 +216,7 @@ class OmronInHealthConnectTest : RealOmron() {
         paired(scale)
         open(height = 9_000)
         send()
-        assertEquals(listOf(61.3, 81.0), kilos())
+        assertEquals(listOf(61.3, 81.0), kilosThere())
         go(Route.Omron(scale.model))
         tap(said("61,3", "Hoje"))
         tap("Excluir esta medida")
@@ -225,7 +225,7 @@ class OmronInHealthConnectTest : RealOmron() {
         tap("Excluir")
         assertSees("Medida excluída.")
         send()
-        assertEquals(listOf(81.0), kilos())
+        assertEquals(listOf(81.0), kilosThere())
     }
 
     @Test
@@ -236,7 +236,7 @@ class OmronInHealthConnectTest : RealOmron() {
         night(1, "23:00" to "06:30")
         open(height = 9_000)
         send()
-        assertEquals(listOf(80.4, 82.0), kilos())
+        assertEquals(listOf(80.4, 82.0), kilosThere())
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
         tap("Apagar dados selecionados")
         assertOnSheet("O que já foi ao backup do Google Drive precisa ser apagado lá.")
@@ -249,7 +249,7 @@ class OmronInHealthConnectTest : RealOmron() {
         tap("Apagar deste celular")
         assertSees("Registros apagados: 1.")
         send()
-        assertEquals(listOf(82.0), kilos())
+        assertEquals(listOf(82.0), kilosThere())
     }
 
     // --- all of it at every size ---

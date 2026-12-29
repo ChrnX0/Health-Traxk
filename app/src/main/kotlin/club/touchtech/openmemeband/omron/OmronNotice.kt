@@ -20,6 +20,9 @@ internal object OmronNotice {
     /** Which trouble was told of each of them, by its name. */
     private const val PREFS = "omron_notice"
 
+    /** Whether the person would see it. */
+    fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)
+
     /**
      * Tells [why] the app can't go on by itself, once: of the same thing it finds out again every half hour, or as it starts, and who has swiped the
      * notice away knows. With null it goes on, or isn't meant to any more, and the notice is taken back.
@@ -41,7 +44,7 @@ internal object OmronNotice {
         // Without a sound: what was measured stays on the device until then.
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.omron_told_channel), NotificationManager.IMPORTANCE_LOW))
         // The page of the device and Controle tell it too. Here it is told once it can be seen.
-        if (!context.showsNotices(CHANNEL)) return
+        if (!allowed(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(if (model == OmronModel.SCALE) R.string.omron_told_scale else R.string.omron_told_monitor))

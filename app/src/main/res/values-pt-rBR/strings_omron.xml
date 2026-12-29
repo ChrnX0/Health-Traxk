@@ -5,8 +5,9 @@
     <string name="omron_monitor">Medidor de pressão Omron</string>
     <string name="omron_row_person">Falta dizer quem é você</string>
     <string name="omron_row_again">Pareie de novo para continuar</string>
-    <string name="control_words_omron_scale">HBF-222T peso gordura corporal músculo visceral metabolismo basal IMC índice de massa corporal bioimpedância emagrecer</string>
-    <string name="control_words_omron_monitor">HEM-6232T pressão arterial sistólica diastólica hipertensão pulso aparelho de pressão braço punho</string>
+    <string name="omron_row_asks">Leia uma vez para continuar</string>
+    <string name="control_words_omron_scale">HBF-222T peso gordura corporal músculo visceral metabolismo basal IMC índice de massa corporal bioimpedância emagrecer leitura automática ler sozinho</string>
+    <string name="control_words_omron_monitor">HEM-6232T pressão arterial sistólica diastólica hipertensão pulso aparelho de pressão braço punho leitura automática ler sozinho</string>
 
     <!-- Antes de parear -->
     <string name="omron_scale_intro">O app lê o peso, a gordura, o músculo e o resto da composição corporal direto da HBF-222T, por Bluetooth. Sem conta, sem internet e sem outro app.</string>
@@ -119,6 +120,24 @@
     <string name="omron_forget_question">Esquecer este aparelho? Para ler de novo será preciso parear outra vez. As medidas que já vieram continuam aqui.</string>
     <string name="omron_forget_do">Esquecer</string>
 
+    <!-- Ler sozinho, sem ninguém abrir o app -->
+    <string name="omron_alone">Ler sozinho depois de medir</string>
+    <string name="omron_alone_off">As medidas novas entram sem você abrir o app</string>
+    <string name="omron_alone_waits">Esperando a próxima medida</string>
+    <string name="omron_alone_again">Volta a esperar às %1$s</string>
+    <string name="omron_alone_reads">Lendo agora</string>
+    <string name="omron_alone_pair">Parado até você parear de novo</string>
+    <string name="omron_alone_asks">Parado até você tocar em “Ler agora”</string>
+    <string name="omron_alone_no_bluetooth">Parado: o Bluetooth está desligado</string>
+    <string name="omron_alone_not_allowed">Parado: o app não pode usar o Bluetooth</string>
+    <string name="omron_alone_tries">Parado por enquanto. O app tenta de novo sozinho.</string>
+    <string name="omron_alone_turn_on">Ative o Bluetooth para o celular ouvir o aparelho.</string>
+    <string name="omron_alone_allow">Permita os dispositivos próximos para o celular ouvir o aparelho.</string>
+    <string name="omron_alone_notices">Permita notificações para o app avisar se parar de ler sozinho.</string>
+    <string name="omron_alone_missed">A última tentativa não deu certo</string>
+    <string name="omron_alone_missed_sub">%1$s. O que o aparelho mediu continua nele e vem na próxima leitura.</string>
+    <string name="omron_alone_near">Deixe o celular por perto quando medir. Ele espera no modo de Bluetooth que gasta menos bateria, e cada leitura usa um pouco das pilhas do aparelho. Se uma medida não vier sozinha, aperte uma vez o botão de Bluetooth do aparelho.</string>
+
     <!-- O aviso de que ele não é mais lido sozinho -->
     <string name="omron_told_channel">Balança e medidor de pressão</string>
     <string name="omron_told_scale">Balança sem leitura</string>
@@ -167,7 +186,9 @@
     <string name="omron_note_scale">A balança guarda as últimas 30 medidas de cada pessoa. A medida de convidado e a que mostra só o peso não ficam na memória dela, então não chegam aqui.</string>
     <string name="omron_note_monitor">O medidor guarda as últimas 100 medidas de cada usuário. Leia antes que as mais antigas saiam da memória dele.</string>
     <string name="omron_note_clock">A hora de cada medida é a do relógio do aparelho. Se ele estiver errado, a hora aqui também estará.</string>
+    <string name="omron_note_alone">Depois de ler sozinho, o app deixa o aparelho quieto por um minuto, e por mais tempo se ele continuar chamando sem medida nova, para poupar as pilhas.</string>
     <string name="omron_note_estimates">A balança mede o peso. A gordura, o músculo e o resto são estimativas dela, feitas com uma corrente fraca e com a altura, a idade e o sexo que você pôs nela.</string>
     <string name="omron_note_unseen">O app aprendeu a ler este aparelho com projetos de código aberto. Nenhum aparelho de verdade confirmou ainda que ele lê certo: compare a primeira medida com o visor.</string>
+    <string name="omron_note_alone_unseen">Nenhum aparelho de verdade confirmou ainda que chama o celular depois de medir, nem por quanto tempo.</string>
     <string name="omron_note_doctor">O app mostra os números como o medidor dá, e não faz diagnóstico. Dúvidas são com o seu médico.</string>
 </resources>

@@ -111,6 +111,15 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees(app.getString(R.string.omron_forget))
     }
 
+    /** The phone then listens with the app closed. The page names the switch as the page of the device does. */
+    @Test
+    fun `it tells that a device read by itself is waited for with the app closed`() {
+        for (language in listOf("pt-rBR", "en-rUS")) {
+            ask(language)
+            assertSees("“${app.getString(R.string.omron_alone)}”")
+        }
+    }
+
     /** No health data, and still something that the app keeps, and something at home that gets a word from it. */
     @Test
     fun `it tells of the paired TVs, of what they get, and where they are removed`() {

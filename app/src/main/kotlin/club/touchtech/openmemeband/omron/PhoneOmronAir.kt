@@ -198,6 +198,9 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
         fun isAllowed(context: Context): Boolean = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
+        /** Whether a device can be listened for with the app closed. Until Android 11 that takes the phone's place at all times: too much for a scale. */
+        val canWait: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
         /** What scales and blood pressure monitors of any maker call themselves: the services of blood pressure, body composition and weight. */
         private val MEASURES = listOf("1810", "181b", "181d").map { ParcelUuid.fromString("0000$it-0000-1000-8000-00805f9b34fb") }.toSet()
 

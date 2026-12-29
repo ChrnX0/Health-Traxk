@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** Whether what the device measures comes without anybody doing anything for it, as far as the phone can tell. */
+internal fun OmronReader.State.comesByItself(watch: OmronWatch.State): Boolean = on && alone && trouble?.waitsForPerson != true && watch.trouble == null
+
 /**
  * Has a device read by itself whenever it calls, once the person says so: with the app closed and the phone asleep. Android does the listening, for
  * that one device and in the way that costs least, and wakes the app when it hears it. What is added here is when to listen. A device goes on calling

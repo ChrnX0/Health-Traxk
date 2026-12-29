@@ -5,8 +5,9 @@
     <string name="omron_monitor">Omron blood pressure monitor</string>
     <string name="omron_row_person">Say which one is you</string>
     <string name="omron_row_again">Pair it again to continue</string>
-    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight</string>
-    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist</string>
+    <string name="omron_row_asks">Read it once to continue</string>
+    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight automatic reading</string>
+    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist automatic reading</string>
 
     <!-- Before pairing -->
     <string name="omron_scale_intro">The app reads weight, fat, muscle and the rest of the body composition straight from the HBF-222T, by Bluetooth. No account, no internet and no other app.</string>
@@ -115,6 +116,24 @@
     <string name="omron_forget_question">Forget this device? To read it again you will have to pair it once more. The measurements that already came stay here.</string>
     <string name="omron_forget_do">Forget</string>
 
+    <!-- Reading it by itself, with nobody opening the app -->
+    <string name="omron_alone">Read automatically after measuring</string>
+    <string name="omron_alone_off">New measurements come in without opening the app</string>
+    <string name="omron_alone_waits">Waiting for the next measurement</string>
+    <string name="omron_alone_again">Waits again at %1$s</string>
+    <string name="omron_alone_reads">Reading now</string>
+    <string name="omron_alone_pair">Stopped until you pair it again</string>
+    <string name="omron_alone_asks">Stopped until you tap “Read now”</string>
+    <string name="omron_alone_no_bluetooth">Stopped: Bluetooth is off</string>
+    <string name="omron_alone_not_allowed">Stopped: the app can’t use Bluetooth</string>
+    <string name="omron_alone_tries">Stopped for now. The app tries again by itself.</string>
+    <string name="omron_alone_turn_on">Turn on Bluetooth so the phone can hear the device.</string>
+    <string name="omron_alone_allow">Allow nearby devices so the phone can hear this one.</string>
+    <string name="omron_alone_notices">Allow notifications so the app can tell you if it stops reading by itself.</string>
+    <string name="omron_alone_missed">The last try didn’t work</string>
+    <string name="omron_alone_missed_sub">%1$s. What the device measured is still on it and comes with the next reading.</string>
+    <string name="omron_alone_near">Keep the phone nearby when you measure. It waits in the Bluetooth mode that uses the least battery, and each reading uses a little of the device’s batteries. If a measurement doesn’t come by itself, press the device’s Bluetooth button once.</string>
+
     <!-- The notice that it is no longer read by itself -->
     <string name="omron_told_channel">Scale and blood pressure monitor</string>
     <string name="omron_told_scale">Scale not read</string>
@@ -163,7 +182,9 @@
     <string name="omron_note_scale">The scale keeps the last 30 measurements of each person. A guest’s measurement, or one that shows only the weight, isn’t kept in its memory and so doesn’t come here.</string>
     <string name="omron_note_monitor">The monitor keeps the last 100 measurements of each user. Read it before the oldest ones leave its memory.</string>
     <string name="omron_note_clock">The hour of each measurement is the one on the device’s clock. If that is wrong, the hour here is wrong too.</string>
+    <string name="omron_note_alone">After reading by itself, the app leaves the device alone for a minute, and for longer if it goes on calling with no new measurement, to save its batteries.</string>
     <string name="omron_note_estimates">The scale measures the weight. Fat, muscle and the rest are its own estimates, made with a weak current and with the height, age and sex that you entered on it.</string>
     <string name="omron_note_unseen">The app learned to read this device from open source projects. No real device has shown yet that it reads right: compare the first measurement with the display.</string>
+    <string name="omron_note_alone_unseen">No real device has shown yet that it calls the phone after measuring, nor for how long.</string>
     <string name="omron_note_doctor">The app shows the numbers as the monitor gives them, and makes no diagnosis. Questions are for your doctor.</string>
 </resources>

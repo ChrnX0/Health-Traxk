@@ -1,12 +1,14 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.app.NotificationManager
+import android.bluetooth.BluetoothDevice
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.PressureReminder.Week
+import club.touchtech.openmemeband.omron.OmronInReach
+import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
@@ -21,7 +23,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 
 /** The week of measurements on the page of the blood pressure, from the offer to its end. It is nine in the morning, unless a test says otherwise. */
 class PressureWeekScreenTest : RealPressure() {
@@ -31,6 +32,7 @@ class PressureWeekScreenTest : RealPressure() {
         "O app acompanha e lembra você na hora."
     private val offer = listOf(title, why, "Começar")
     private val before = "Antes, sente-se e descanse 5 minutos. Espere 2 minutos entre uma medida e outra."
+    private val byItself = "O app lê o medidor sozinho depois de cada medida."
     private val bandOnly = "O celular não mostra as notificações do app: só a pulseira avisa."
 
     @After
@@ -38,17 +40,8 @@ class PressureWeekScreenTest : RealPressure() {
         ScreenClock.millis = System::currentTimeMillis
     }
 
-    /** Whether Android shows the notifications of the app. */
-    private fun notices(on: Boolean) {
-        shadowOf(app).run { if (on) grantPermissions(Manifest.permission.POST_NOTIFICATIONS) else denyPermissions(Manifest.permission.POST_NOTIFICATIONS) }
-        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(on)
-    }
-
     /** What the page tells anew from here on isn't told because a minute went by. */
     private fun clockStands() = System.currentTimeMillis().let { ScreenClock.millis = { it } }
-
-    /** What Android was asked to allow. */
-    private fun asked() = shadowOf(activity).lastRequestedPermission?.requestedPermissions?.toList()
 
     /** It began that many days ago, at seven in the morning and eight in the evening. */
     private fun begun(ago: Long, days: Int = 5, reminds: Boolean = false) =
@@ -326,6 +319,44 @@ class PressureWeekScreenTest : RealPressure() {
         assertGone("Parear o medidor")
         tap("Ler o medidor")
         assertEquals(Route.Omron(OmronModel.PRESSURE), pages().last())
+    }
+
+    @Test
+    fun `one that is read by itself needs nobody to go there after each measurement`() {
+        page()
+        dropScreen()
+        alone(monitor)
+        begun(0)
+        page()
+        assertComes(listOf(title, "Dia 1 de 5", "Agora: meça três vezes", before, byItself, "Ler o medidor")) { card() }
+        tap("Ler o medidor")
+        assertEquals(Route.Omron(OmronModel.PRESSURE), pages().last())
+    }
+
+    @Test
+    fun `while the phone can't hear the monitor the card promises nothing`() {
+        page()
+        dropScreen()
+        alone(monitor)
+        begun(0)
+        OmronInReach.radio(false)
+        page()
+        assertComes(listOf(title, "Dia 1 de 5", "Agora: meça três vezes", before, "Ler o medidor")) { card() }
+        OmronInReach.radio(true)
+        assertSees(byItself)
+    }
+
+    @Test
+    fun `a monitor that has to be read once by hand isn't said to be read by itself`() {
+        page()
+        dropScreen()
+        alone(monitor)
+        begun(0)
+        inReach(monitor).bond = BluetoothDevice.BOND_NONE
+        press(monitor)
+        assertTrue(await { reader(monitor).state.value.trouble == OmronTrouble.ASKS })
+        page()
+        assertComes(listOf(title, "Dia 1 de 5", "Agora: meça três vezes", before, "Ler o medidor")) { card() }
     }
 
     @Test
