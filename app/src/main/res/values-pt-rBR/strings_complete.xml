@@ -907,7 +907,7 @@
     <string name="trends_form_fresh_about">A carga recente é mais leve do que sua média de 6\u00A0semanas.</string>
     <string name="trends_form_neutral">Carga na média</string>
     <string name="trends_form_neutral_about">A carga recente corresponde à sua média de 6\u00A0semanas.</string>
-    <string name="trends_form_note">Diferença entre as médias de carga de 6\u00A0semanas e 1\u00A0semana</string>
+    <string name="trends_form_note">Condicionamento (6\u00A0semanas) menos fadiga (1\u00A0semana). Perto de zero, as duas estão iguais.</string>
     <string name="trends_form_overreaching">Carga muito elevada</string>
     <string name="trends_form_overreaching_about">A carga recente está bem acima da sua média de 6\u00A0semanas. Isso é normal em uma semana intensa; equilibre com descanso se sentir cansaço.</string>
     <plurals name="trends_form_pending">
