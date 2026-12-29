@@ -664,6 +664,9 @@ fun <T> LazyListScope.rowItems(rows: List<T>, key: (T) -> Any, gap: Dp = 0.dp, r
     }
 }
 
+/** What a [ListRow] keeps free over and under its words. */
+private val ROW_OVER = 12.dp
+
 /**
  * One list row: optional leading (icon tile or avatar), title and subtitle, trailing slot.
  * Min height 68, padding 16/12 as in the designs.
@@ -693,7 +696,7 @@ fun ListRow(
             .fillMaxWidth()
             .heightIn(min = 68.dp)
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier.saidAsOne())
-            .padding(horizontal = margin, vertical = 12.dp),
+            .padding(horizontal = margin, vertical = ROW_OVER),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -822,7 +825,7 @@ fun SwitchListRow(
     @DrawableRes icon: Int? = null,
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
-    // As in [ListRow]: 0 inside a card that has a margin of its own.
+    // As in [ListRow]: 0 inside a card that has a margin of its own. There the row also stands as near to the rest as any text.
     margin: Dp = 16.dp,
     onChange: (Boolean) -> Unit,
 ) {
@@ -831,7 +834,7 @@ fun SwitchListRow(
         subtitle = subtitle,
         enabled = enabled,
         onClick = { onChange(!checked) },
-        modifier = Modifier.switched(checked),
+        modifier = (if (margin == 0.dp) Modifier.intoGaps(0.dp, ROW_OVER) else Modifier).switched(checked),
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
         trailing = { OmbSwitch(null, checked, onChange, enabled) },
         margin = margin,
@@ -1187,7 +1190,7 @@ fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String =
             Modifier.inLine().heightIn(min = 36.dp).clip(OmbShapes.button).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.padding(BUTTON_SIDE, BUTTON_OVER),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Text(label, Modifier.weight(1f, fill = false), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
         if (open) notes.forEach { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary) }

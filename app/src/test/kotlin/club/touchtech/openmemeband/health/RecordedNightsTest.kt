@@ -130,7 +130,7 @@ class RecordedNightsTest {
     private fun isDeleted(asleep: Long?, awake: Long?) = store.isSleepDeleted(RecordingHead(finished = true, asleep, awake))
 
     @Test
-    fun `a recording is of a deleted sleep until an import brings that sleep back`() {
+    fun `a recording is of a deleted sleep, also after an import that has that sleep`() {
         val asleep = at(before, "23:30")
         val awake = at(today, "07:00")
         slept(asleep, awake)
@@ -139,7 +139,7 @@ class RecordedNightsTest {
         assertTrue(isDeleted(asleep - 600, awake))
         assertFalse("the night after", isDeleted(at(today, "23:00"), at(today, "23:50")))
         slept(asleep, awake, file = HealthStore.IMPORT_FILE)
-        assertFalse(isDeleted(asleep - 600, awake))
+        assertTrue(isDeleted(asleep - 600, awake))
     }
 
     @Test

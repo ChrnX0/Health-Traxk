@@ -33,7 +33,7 @@ class StringsTest {
             "disc_trial_wait", "rules_minutes", "rules_heart_body", "rules_heart_breathe_body", "explore_days", "ux_symptom_why_sub",
             "phase9_report_days", "traxk_suggest_why_steps", "traxk_symptom_few", "traxk_symptom_compare_note", "traxk_keep_days",
             "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
-            "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value", "sentinel_morning_nights",
+            "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value",
             "wstory_too_few_why", "effort_bars_spoken", "light_evening", "light_rhythm_hours", "light_rhythm_few", "light_how_names", "cpap_points",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",

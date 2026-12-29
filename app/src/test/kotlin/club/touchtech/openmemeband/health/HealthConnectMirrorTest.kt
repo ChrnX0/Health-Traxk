@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.testing.stubs.Stub
 import androidx.health.connect.client.testing.stubs.stub
 import androidx.health.connect.client.units.Mass
@@ -90,6 +91,38 @@ class HealthConnectMirrorTest {
         assertEquals("nothing new, nothing to redraw", 2L, mirror.state.value.version)
     }
 
+    /** As apps do that send a night or a weighing again: under its own name it is the same record, and its deletion is told after what is there now. */
+    @Test
+    fun `a record deleted and written again under its own name is still there`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b", now - 90_000))) }
+        val mirror = mirror()
+        mirror.pull()
+        connect.from(scale) {
+            deleteRecords(WeightRecord::class, emptyList(), listOf("a", "b"))
+            insertRecords(listOf(weight(79.0, "a")))
+        }
+        mirror.pull()
+        assertEquals(listOf(79.0), rows("weight").map { it.value })
+    }
+
+    @Test
+    fun `a read that stops between two pages tells the screens what the first one brought`() = runBlocking {
+        val mirror = mirror()
+        mirror.pull()
+        connect.fake.pageSizeGetChanges = 2
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"), weight(82.0, "c"))) }
+        // The weight is asked for before anything else.
+        var calls = 0
+        connect.onCall = { if (++calls == 2) throw IllegalStateException("busy") }
+        mirror.pull()
+        assertEquals(setOf("weight"), mirror.state.value.failed)
+        assertEquals("the first page is kept", 2, rows("weight").size)
+        assertEquals("the screens must read again", 2L, mirror.state.value.version)
+        mirror.pull()
+        assertEquals(3, rows("weight").size)
+        assertEquals(3L, mirror.state.value.version)
+    }
+
     /** As on most days: the app looks many times before the user stands on the scale again. */
     @Test
     fun `each weighing comes at the next read, however many found nothing before it`() = runBlocking {
@@ -159,10 +192,12 @@ class HealthConnectMirrorTest {
 
     @Test
     fun `a database restored on another phone starts over there`() = runBlocking {
-        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"))) }
         mirror().pull()
         val other = FakeHealthConnect("new phone")
         other.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(78.0, "z"))) }
+        // Android's token is the number of a row of its own, so the one of the old phone is a good one here too, for changes of something else.
+        assertEquals(store.externalRead("weight")!!.token, other.client().getChangesToken(ChangesTokenRequest(setOf(WeightRecord::class))))
         HealthConnectMirror(RuntimeEnvironment.getApplication(), store, other) { now }.pull()
         assertEquals(setOf(80.0, 78.0), rows("weight").map { it.value }.toSet())
         assertEquals("new phone", store.externalRead("weight")!!.install)
@@ -195,6 +230,69 @@ class HealthConnectMirrorTest {
         connect.allow(WeightRecord::class, more = setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY))
         mirror.pull()
         assertEquals(2, rows("weight").size)
+    }
+
+    /** An app that wasn't opened for so long that its token died. Android gives all that came since the permission, so it has to be asked for. */
+    @Test
+    fun `after more than a month without a read all that came since the last one is asked for`() = runBlocking {
+        connect.allow(WeightRecord::class)
+        now -= 45 * 86_400
+        val mirror = mirror()
+        mirror.pull()
+        now += 5 * 86_400
+        connect.from(scale) { insertRecords(listOf(weight(79.0, "a"))) }
+        now += 40 * 86_400
+        connect.fake.expireToken(store.externalRead("weight")!!.token)
+        mirror.pull()
+        assertEquals(listOf(79.0), rows("weight").map { it.value })
+    }
+
+    /** As after a long time without the app. Android still takes the token, but its log of changes no longer goes back to it. */
+    @Test
+    fun `what other apps did over a month ago comes in too, once the app is opened again`() = runBlocking {
+        now -= 45 * 86_400
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"))) }
+        val mirror = mirror()
+        mirror.pull()
+        now += 86_400
+        connect.from(scale) {
+            deleteRecords(WeightRecord::class, emptyList(), listOf("b"))
+            insertRecords(listOf(weight(79.0, "c")))
+        }
+        now += 33 * 86_400
+        connect.forgetChanges(connect.changes())
+        mirror.pull()
+        assertEquals(setOf(80.0, 79.0), rows("weight").map { it.value }.toSet())
+    }
+
+    /** It took the first page of what came since the last one, and what is behind that page is as old as before. */
+    @Test
+    fun `a read that stopped halfway doesn't count as the last one`() = runBlocking {
+        now -= 45 * 86_400
+        val mirror = mirror()
+        mirror.pull()
+        connect.fake.pageSizeGetChanges = 2
+        now += 86_400
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"), weight(82.0, "c"))) }
+        now += 20 * 86_400
+        var calls = 0
+        connect.onCall = { if (++calls == 2) throw IllegalStateException("busy") }
+        mirror.pull()
+        assertEquals("the first page is kept", 2, rows("weight").size)
+        now += 20 * 86_400
+        connect.forgetChanges(connect.changes())
+        mirror.pull()
+        assertEquals(setOf(80.0, 81.0, 82.0), rows("weight").map { it.value }.toSet())
+    }
+
+    @Test
+    fun `a read that found nothing new counts as the last one`() = runBlocking {
+        now -= 10 * 86_400
+        val mirror = mirror()
+        mirror.pull()
+        now += 10 * 86_400
+        mirror.pull()
+        assertEquals(now * 1000, mirror.state.value.lastReadMillis)
     }
 
     @Test

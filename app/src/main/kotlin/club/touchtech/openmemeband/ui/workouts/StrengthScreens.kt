@@ -38,8 +38,8 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
-import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
+import club.touchtech.openmemeband.health.setHearts
 import club.touchtech.openmemeband.protocol.activity.ExerciseNames
 import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.RestTimes
@@ -207,7 +207,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         onStopOrDispose { alert.offPage(session.start) }
     }
     val changes by health.changes.collectAsStateWithLifecycle()
-    val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
+    val hearts by produceState<Map<Long, Int>?>(null, session, changes) { value = withContext(Dispatchers.IO) { context.features.health.store.setHearts(session) } }
     val chosen = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) } }
     val own = remember(all, session, chosen?.name) { ExerciseNames.own(all, session, chosen?.name.orEmpty()) }
     val common = stringArrayResource(R.array.exercise_names).asList()
@@ -327,11 +327,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
                                     took[set.at]?.let { stringResource(R.string.lift_took, names(it)) },
                                     timeOfDay(set.at),
                                     rests[set.at]?.let { stringResource(R.string.traxk_strength_rested, clock(it)) },
-                                    if (set.estimated) {
-                                        stringResource(R.string.traxk_strength_estimated)
-                                    } else {
-                                        hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart)
-                                    },
+                                    if (set.estimated) stringResource(R.string.traxk_strength_estimated) else hearts?.get(set.at)?.let { stringResource(R.string.seth_up_to, it) },
                                 ).joinToString("\u00A0· "),
                                 mark = if (set.at in took) ({ Icon(painterResource(R.drawable.ic_trophy), null, Modifier.size(16.dp), tint = Omb.colors.energy) }) else null,
                                 onClick = { editing = Editing(e.name, title, set) },
@@ -364,6 +360,14 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
                 }
             }
         }
+        if (!hearts.isNullOrEmpty()) {
+            item(key = "hearts") {
+                Explain(
+                    stringResource(R.string.seth_how_top), stringResource(R.string.seth_how_wrist), stringResource(R.string.seth_how_none),
+                    modifier = Modifier.onPage(), label = stringResource(R.string.seth_how),
+                )
+            }
+        }
         if (stored != null) {
             item(key = "note") { NoteField(session.note, hurry = joining != null) { StrengthLogStore.note(context, session.id, it) } }
             item(key = "ways") {
@@ -373,7 +377,15 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
                 }
             }
         }
-        if (session.setCount > 0) item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
+        if (session.setCount > 0) {
+            // Where a heart rate would come from is told once it is known that no set has one.
+            val missing = when {
+                workouts == null || session.estimated || hearts?.isEmpty() != true -> null
+                same.isEmpty() -> R.string.seth_none_recorded
+                else -> R.string.seth_none_read
+            }
+            item(key = "about") { Footnote(listOfNotNull(R.string.seth_correct, missing).map { stringResource(it) }.joinToString(" ")) }
+        }
     }
     editing?.let { open ->
         // It may have been taken out on the wrist, or its time put right.
@@ -576,13 +588,4 @@ private fun RestTelling(told: Boolean, onChanged: () -> Unit) {
             label = stringResource(R.string.rest_how),
         )
     }
-}
-
-/** The band's heart rate in the minute of each set, or up to three minutes before; a set without one, or whose time is a guess, is left out. */
-private suspend fun heartAt(context: android.content.Context, session: StrengthLog.Session): Map<Long, Int> = withContext(Dispatchers.IO) {
-    if (session.setCount == 0) return@withContext emptyMap()
-    val minutes = context.features.health.store.minutes(session.start - 180, session.end + 1).filter { (it.hr ?: 0) > 0 }
-    session.exercises.flatMap { it.sets }.filter { !it.estimated }.mapNotNull { s ->
-        minutes.lastOrNull { it.time in s.at - 180..s.at }?.hr?.let { s.at to it }
-    }.toMap()
 }
