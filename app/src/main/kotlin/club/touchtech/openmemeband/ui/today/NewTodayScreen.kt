@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -433,7 +434,8 @@ private fun DateRow(day: LocalDate, today: LocalDate, battery: Int?, connected: 
         val pick = stringResource(R.string.day_pick)
         WholeText(
             dayName(day), Omb.text.screenTitle, Omb.colors.text,
-            Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
+            // As high as the arrows beside it: so it stands where the titles of the other tabs do.
+            Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).heightIn(min = 48.dp).wrapContentHeight(),
             TextAlign.Center,
         )
         Arrow(R.drawable.ic_chevron_right, stringResource(R.string.day_next), day < today) { onDay(day.plusDays(1)) }

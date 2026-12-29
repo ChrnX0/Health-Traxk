@@ -101,7 +101,7 @@ class NightRecordingInControlTest : RealRecordings() {
         tap("Controle")
         for (word in listOf("apneia", "ronco", "gravar a noite")) {
             type("Buscar qualquer ajuste", word)
-            val shown = await { "$NAME Até agora, sua pulseira não ofereceu este ajuste. O que ela mede" in texts() }
+            val shown = await { "$NAME Até agora, sua pulseira não ofereceu este ajuste O que ela mede" in texts() }
             assertTrue("not found by '$word': ${texts()}", shown)
             tap("Limpar")
         }

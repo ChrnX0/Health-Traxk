@@ -520,7 +520,7 @@ internal fun TodaySyncCard(
                 Modifier.size(40.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
+                Icon(painterResource(if (onSetup != null) R.drawable.ic_watch else R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
             }
             TextWithAction(Modifier.weight(1f), action) {
                 // Two lines stand beside the middle of the disc, and more begin with it.

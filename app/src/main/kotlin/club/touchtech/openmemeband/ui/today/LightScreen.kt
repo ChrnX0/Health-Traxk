@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,8 +48,6 @@ import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TextButton
-import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -236,28 +232,14 @@ private fun LevelsCard(minutes: List<Int>) {
     val ends = LightMovement.LEVEL_ENDS
     DetailCard {
         CardHeader(stringResource(R.string.light_levels), stringResource(R.string.light_awake))
-        ShareBar(minutes.zip(colors) { of, color -> of.toFloat() to color }, 16.dp, 3.dp, roundEach = false)
+        ShareBar(minutes.zip(colors) { of, color -> of.toFloat() to color })
         LEVEL_NAMES.forEachIndexed { i, name ->
             val range = when (i) {
                 0 -> stringResource(R.string.light_lux_up_to, formatInt(ends[0]))
                 ends.size -> stringResource(R.string.light_lux_from, formatInt(ends[i - 1] + 1))
                 else -> luxText(ends[i - 1] + 1, ends[i])
             }
-            Row(
-                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Swatch(colors[i], size = 14.dp)
-                TextWithSide(
-                    Modifier.weight(1f), gap = 8.dp, below = 0.dp,
-                    side = { Text(formatMinutes(minutes[i]), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text) },
-                ) {
-                    Column {
-                        WholeText(stringResource(name), style = Omb.text.rowTitle, color = c.text)
-                        WholeText(range, style = Omb.text.rowSub, color = c.textSecondary)
-                    }
-                }
-            }
+            PartLine(stringResource(name), colors[i], range, formatMinutes(minutes[i]))
         }
         Explain(stringResource(R.string.light_how_levels))
     }

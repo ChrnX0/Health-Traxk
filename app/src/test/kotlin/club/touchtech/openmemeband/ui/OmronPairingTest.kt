@@ -103,7 +103,7 @@ class OmronPairingTest : RealOmron() {
         assertOnSheet("Qual deles é você?")
         tap("Usuário 1")
         assertClosed()
-        assertSees("Ainda não há medidas suas na memória do aparelho.")
+        assertSees("Nenhuma medida sua por enquanto")
         assertTrue(reader(monitor).state.value.on)
     }
 

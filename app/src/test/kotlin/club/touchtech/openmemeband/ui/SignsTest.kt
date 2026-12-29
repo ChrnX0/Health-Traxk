@@ -8,15 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
 import club.touchtech.openmemeband.ui.components.bannerFor
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import club.touchtech.openmemeband.ui.today.TodaySyncCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +52,23 @@ class SignsTest : RealApp() {
         show { signs.forEach { IndicatorDisc(it, mark = Color.Black, disc = Color.White) } }
         val drawn = screen()
         assertEquals(emptyList<Indicator>(), signs.filterIndexed { i, _ -> drawn.turnsUnseen(i) })
+    }
+
+    /** "Pulseira não configurada" began in Hoje with the arrows of a sync, as if something were on its way, and in Controle with a band. */
+    @Test
+    fun `that there is no band yet has another sign in Hoje than what is in sync`() {
+        show {
+            TodaySyncCard(LinkState.Idle, ActivitySyncer.Status(), {}, {}, onDetails = {}, onSetup = {})
+            TodaySyncCard(LinkState.Idle, ActivitySyncer.Status(), {}, {}, onDetails = {})
+        }
+        val drawn = screen()
+        val (none, away) = parts().filter { SemanticsActions.OnClick in it.config && it.boundsInRoot.width > 600 }.map { card ->
+            val (left, top) = card.boundsInRoot.left.toInt() + 32 to card.boundsInRoot.top.toInt() + 24
+            val ground = drawn.getPixel(left + 40, top + 8)
+            (0 until 80 * 80).map { !near(drawn.getPixel(left + it % 80, top + it / 80), ground) }
+        }
+        assertTrue("nothing is drawn", away.count { it } > 100)
+        assertTrue("both have the same picture", none.indices.count { none[it] != away[it] } > 100)
     }
 
     @Test

@@ -187,6 +187,7 @@
     <string name="settings_state_no_answer_sub">A pulseira não respondeu a esta consulta</string>
     <string name="settings_state_not_offered_sub">Esta versão da pulseira não tem esta opção</string>
     <string name="set_hr_title">Frequência cardíaca</string>
+    <string name="set_measuring">Medição</string>
     <string name="set_hr_on">Medir durante o dia</string>
     <string name="set_hr_interval">Intervalo entre medições</string>
     <string name="set_hr_smart">Inteligente</string>
@@ -194,6 +195,7 @@
     <string name="set_hr_high_sub">Quando a frequência em repouso ultrapassar o limite</string>
     <string name="set_hr_workout_sub">Durante um treino, acima deste valor</string>
     <string name="set_hr_low">Alertar sobre frequência baixa</string>
+    <string name="set_alert_limit">Limite</string>
     <string name="set_hr_alerts_stopped">Alertas parados</string>
     <string name="set_hr_alerts_rare">Com medições a cada %1$d\u00A0min, a pulseira não avisa de frequência alta nem baixa</string>
     <string name="set_hr_alerts_unmeasured">Sem medir durante o dia, a pulseira não avisa de frequência alta nem baixa</string>
@@ -264,7 +266,7 @@
     <string name="h_data_body">Os dados ficam no celular. Os arquivos originais são guardados para releitura.</string>
     <string name="h_data_reparse">Ler arquivos novamente</string>
     <string name="h_data_share">Compartilhar arquivos</string>
-    <string name="h_data_csv">Exportar CSV</string>
+    <string name="h_data_csv">Exportar em CSV</string>
     <string name="h_import_title">Importar do Mi Fitness</string>
     <string name="h_import_choose">Selecionar os arquivos</string>
     <string name="h_import_hc">Vão sozinhos para a Conexão Saúde só os últimos 30\u00A0dias. Toque abaixo para enviar todo o histórico.</string>

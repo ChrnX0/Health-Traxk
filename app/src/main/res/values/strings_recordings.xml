@@ -16,7 +16,8 @@
     <string name="rec_late">No night has come so far</string>
     <string name="rec_late_sub">On since %1$s. Your band’s version may not record.</string>
     <string name="rec_nights">Recorded nights</string>
-    <string name="rec_none">No night yet. The recording comes with the first sync after you wake up, and is complete about an hour later.</string>
+    <string name="rec_none">No night yet</string>
+    <string name="rec_none_sub">The recording comes with the first sync after you wake up, and is complete about an hour later.</string>
     <string name="rec_row_open">the end may be missing</string>
     <string name="rec_export_all">Export all nights</string>
     <string name="rec_recorded">Time recorded</string>
