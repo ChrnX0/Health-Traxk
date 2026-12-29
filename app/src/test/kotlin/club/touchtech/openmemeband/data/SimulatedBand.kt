@@ -391,10 +391,23 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private var told: Counters? = null
 
     /** Something on its screen: a message, or with [call] the screen of a call that rings. With [opens] it has the button "Open on phone". */
-    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?, val replies: Boolean, val opens: Boolean)
+    class Notice(
+        val title: String,
+        val body: String,
+        val call: Boolean,
+        val app: String,
+        val appName: String,
+        val key: String?,
+        val replies: Boolean,
+        val opens: Boolean,
+        val live: LiveCard? = null,
+    )
 
     /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
     val notices = ConcurrentHashMap<Int, Notice>()
+
+    /** The title of each one that lit the screen and made it vibrate, the oldest first. A live one that is only renewed does neither. */
+    val popUps = CopyOnWriteArrayList<String>()
 
     /** Who is calling, as its call screen says. */
     val caller: String? get() = notices.values.firstOrNull { it.call }?.body
@@ -886,7 +899,12 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
             "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
-                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12), replies = it.int(11) == 1, opens = it.text(12) != null && it.int(13) == 1)
+                val id = it.int(7) ?: 0
+                val live = it.message(14)?.let(LiveCard::read)
+                check(live == null || model == BAND_10) { "nobody knows what $model does with a live notice" }
+                check(live != null || notices[id]?.live == null) { "nobody knows what the band does with a message for the card of a live notice" }
+                notices[id] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12), replies = it.int(11) == 1, opens = it.text(12) != null && it.int(13) == 1, live = live)
+                if (live?.quiet != true) popUps += it.text(3).orEmpty()
             }
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/6" -> read(type, subtype) { it.message(9, Fields().bool(7, lightsUp)) }

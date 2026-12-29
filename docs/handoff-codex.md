@@ -219,6 +219,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 
 ## 5. Pendências exclusivas do usuário (hardware / credenciais)
 
+- **Notificações ao vivo na pulseira (nunca vistas num pulso).** Em **Alertas e chamadas → Na tela da pulseira**, ligar **Notificações ao vivo** e deixar o app escolhido em **Escolher apps**. Com um download ou uma entrega em andamento, conferir: um só cartão, a barra andando, nenhuma vibração a cada mudança e uma vibração quando o celular tocar. Dispensar o cartão no pulso tira o selo **em teste**. Se o pulso mostrar lixo, travar ou reiniciar, desligar a chave e anotar o app e o texto que estava no cartão.
 - Os APKs publicados recebem um `versionCode` crescente do workflow e mostram o commit curto no nome da versão. Para validar a instalação, confira a versão nas informações do app no Android e compare com a release.
 - Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
 - Abrir **Histórico → Descobertas** com as noites reais: anotar quantas têm VFC e respiração, quanto a tela demora e se os avisos antigos tiveram motivo. Na origem dos dados, conferir uma troca conhecida entre importação e pulseira.

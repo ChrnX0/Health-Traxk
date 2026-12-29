@@ -195,6 +195,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.SKIP_SCREEN_ON -> R.string.alerts_screen_off
     PhoneSettings.DISMISS -> R.string.alerts_clear_phone
     PhoneSettings.EMOJI_NAMES -> R.string.alerts_emoji_names
+    PhoneSettings.LIVE_NOTICES -> R.string.alerts_live_notices
     PhoneSettings.QUIET -> R.string.alerts_quiet
     PhoneSettings.FOLLOW_DND -> R.string.alerts_follow_dnd
     PhoneSettings.CALLS -> R.string.alerts_calls_on

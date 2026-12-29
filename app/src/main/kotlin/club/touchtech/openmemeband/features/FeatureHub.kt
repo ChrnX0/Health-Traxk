@@ -113,12 +113,23 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         onAnswer = ::rememberAnswer,
     )
     val notifications = NotificationForwarder(
-        context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) }, seek = manager::lookSoon,
+        context, connection, current, { title -> ruleLets(title) }, yes = { question, day -> WristClock.record(context, question, day, yes = true) }, seek = manager::lookSoon,
     )
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall, seek = manager::lookNow)
     internal val rests = RestAlert(context, scope, notifications)
     val find = FindAndSilent(context, connection, scope, current)
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
+    internal val live = LiveNotices(
+        context,
+        scope,
+        connection,
+        current,
+        notifications,
+        lets = { title -> ruleLets(title, counts = false) },
+        offered = { support.known.value[BandSupport.LIVE_NOTICES] == true },
+        proved = { settingMemory.proved(PhoneSettings.LIVE_NOTICES) },
+        seek = manager::lookSoon,
+    )
     val weather = WeatherFeed(context, connection, scope, current, ::update, proved = { settingMemory.proved(BandListKeys.CITIES) })
     val moments = MomentNotes(context, scope, store::current)
     val music = MusicControl(context, connection, moments::onPlayer, current)
@@ -129,7 +140,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         context,
         scope,
         ours = { find.phoneRinging.value },
-        shade = { BandNotificationListener.active?.let { runCatching { it.activeNotifications }.getOrNull()?.toList() } },
+        shade = ::shadeNow,
     )
     val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val phoneUse = PhoneUseAnswers(context, connection, scope, proved = { settingMemory.proved(PhoneSettings.PHONE_USE) })
@@ -271,7 +282,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
 
-    private fun ruleLets(title: String): Boolean = !lifeModeSilences() && rulesNow().lets(call = false, name = title)
+    private fun ruleLets(title: String, counts: Boolean = true): Boolean = !lifeModeSilences() && rulesNow().lets(call = false, name = title, counts = counts)
 
     private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = rulesNow().lets(call = true, name = name, nameKnown = nameKnown)
 
@@ -323,8 +334,20 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             settingsRead()
             runCatching { shade()?.let(calls::onShade) }.onFailure { LogBook.w("The calls of other apps went unseen", it) }
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
-            notifications.catchUp(since, shade)
+            lookAtLive(shade)
+            notifications.catchUp(since) { shade()?.filterNot { it.key in live.keys } }
         }
+    }
+
+    /** What the phone's shade has now. Null when the app can't see it. */
+    private fun shadeNow(): List<StatusBarNotification>? = BandNotificationListener.active?.let { runCatching { it.activeNotifications }.getOrNull()?.toList() }
+
+    /** Tells [live] what is in the [shade], which it asks for itself: one that came after that, and before [live] is told, would seem to be gone. */
+    private suspend fun lookAtLive(shade: () -> List<StatusBarNotification>?) {
+        // Until it is read what the person chose, and which band it is, all cards would go, only to be put there again.
+        settingsRead()
+        support.bandRead()
+        runCatching { synchronized(live) { live.onShade(shade()?.filterNot(navigation::isGuidance)) } }.onFailure { LogBook.w("Live notifications went unseen", it) }
     }
 
     /** The app was opened, the only moment a new permission is noticed. */
@@ -487,6 +510,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { StrengthLogStore.changes.drop(1).collect { rests.check() } }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
+        scope.launch {
+            // What is changed holds at once for what is on the wrist already. So does another band, which may have no such cards.
+            combine(state, support.known) { s, known -> listOf(s.liveNotices, s.notificationsOn, s.allowedApps, s.appRules, s.emojiNames, known[BandSupport.LIVE_NOTICES]) }
+                .distinctUntilChanged().collect { lookAtLive(::shadeNow) }
+        }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
         health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
         // A file kept from another band may be read again meanwhile.
@@ -538,6 +566,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     }
                 }
                 runCatching { notifications.onReady() }
+                runCatching { live.onReady() }.onFailure { LogBook.w("Live notifications not sent", it) }
                 runCatching { sendProfile() }
                 runCatching { syncLanguage() }
                 runCatching { calendar.onReady() }.onFailure { LogBook.w("Calendar sync failed", it) }
@@ -690,7 +719,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun dispatch(event: Incoming) {
         when (event) {
-            is Incoming.DismissedOnBand, is Incoming.OpenOnPhone -> notifications.onBand(event)
+            is Incoming.DismissedOnBand -> {
+                live.onBand(event)
+                notifications.onBand(event)
+            }
+            is Incoming.OpenOnPhone -> notifications.onBand(event)
             is Incoming.UploadAnswer -> if (files.awaitingUploadAnswer) files.onBand(event) else icons.onBand(event)
             is Incoming.IconRequest -> if (files.busy) LogBook.i("Skipped an icon request during a face/app upload") else icons.onBand(event)
             is Incoming.IconQuery -> icons.onBand(event)
@@ -757,7 +790,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
+        notifications.report() + live.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + tv.report() + bandSettings.report() + pins.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() + moments.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 

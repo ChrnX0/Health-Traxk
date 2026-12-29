@@ -24,18 +24,31 @@ class BandNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        if (active === this) active = null
+        if (active === this) {
+            active = null
+            features.live.onBlind()
+        }
         LogBook.i("Notification access disconnected")
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
+    /** The ranking tells how loud the person lets this one be. */
+    override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) =
+        posted(sbn, rankingMap?.let { map -> Ranking().takeIf { map.getRanking(sbn.key, it) } })
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = posted(sbn, ranking = null)
+
+    private fun posted(sbn: StatusBarNotification, ranking: Ranking?) {
         features.moments.look { onPosted(sbn) }
         runCatching { features.phoneAlarm.onPosted(sbn) }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
         val call = runCatching { features.calls.onPosted(sbn) }.onFailure { LogBook.w("An app's call went unseen", it) }.getOrDefault(false)
         if (call) return
         val navigation = runCatching { features.navigation.onPosted(sbn) }.onFailure { LogBook.w("Navigation update failed", it) }.getOrDefault(false)
         if (navigation) return
-        runCatching { features.notifications.onPosted(sbn) }.onFailure { LogBook.w("Forwarding failed", it) }
+        // Between the two questions the shade could be read, on another thread, and it would have a card and a message.
+        synchronized(features.live) {
+            val live = runCatching { features.live.onPosted(sbn, ranking) }.onFailure { LogBook.w("A live notification went unseen", it) }.getOrDefault(false)
+            if (!live) runCatching { features.notifications.onPosted(sbn) }.onFailure { LogBook.w("Forwarding failed", it) }
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
@@ -43,6 +56,7 @@ class BandNotificationListener : NotificationListenerService() {
         runCatching { features.phoneAlarm.onRemoved(sbn) }.onFailure { LogBook.w("The end of the phone's alarm went unseen", it) }
         runCatching { features.calls.onRemoved(sbn) }.onFailure { LogBook.w("The end of an app's call went unseen", it) }
         runCatching { features.navigation.onRemoved(sbn) }.onFailure { LogBook.w("Navigation end failed", it) }
+        runCatching { features.live.onRemoved(sbn) }.onFailure { LogBook.w("The end of a live notification went unseen", it) }
         runCatching { features.notifications.onRemoved(sbn) }.onFailure { LogBook.w("Dismiss sync failed", it) }
     }
 

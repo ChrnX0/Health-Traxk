@@ -52,6 +52,8 @@ data class FeatureState(
     val dismissOnPhone: Boolean = true,
     /** An emoji that the band can't draw goes by its name. */
     val emojiNames: Boolean = true,
+    /** The ones that change in place, as an order on its way, have a card on the band that is renewed without vibrating. */
+    val liveNotices: Boolean = false,
     /** An "Answer call" entry in the band's call quick replies; picking it answers the call. */
     val answerFromBand: Boolean = true,
     val callsOn: Boolean = false,
@@ -145,6 +147,7 @@ class FeatureSettings(private val context: Context) {
             p[SKIP_SCREEN_ON] = new.skipWhenScreenOn
             p[DISMISS_ON_PHONE] = new.dismissOnPhone
             p[EMOJI_NAMES] = new.emojiNames
+            p[LIVE_NOTICES] = new.liveNotices
             p[ANSWER_FROM_BAND] = new.answerFromBand
             p[CALLS] = new.callsOn
             p[APP_CALLS] = new.appCallsOn
@@ -196,6 +199,7 @@ class FeatureSettings(private val context: Context) {
         skipWhenScreenOn = p[SKIP_SCREEN_ON] == true,
         dismissOnPhone = p[DISMISS_ON_PHONE] != false,
         emojiNames = p[EMOJI_NAMES] != false,
+        liveNotices = p[LIVE_NOTICES] == true,
         answerFromBand = p[ANSWER_FROM_BAND] != false,
         callsOn = p[CALLS] == true,
         appCallsOn = p[APP_CALLS] != false,
@@ -284,6 +288,7 @@ class FeatureSettings(private val context: Context) {
         val SKIP_SCREEN_ON = booleanPreferencesKey("skip_screen_on")
         val DISMISS_ON_PHONE = booleanPreferencesKey("dismiss_on_phone")
         val EMOJI_NAMES = booleanPreferencesKey("emoji_names")
+        val LIVE_NOTICES = booleanPreferencesKey("live_notices")
         val ANSWER_FROM_BAND = booleanPreferencesKey("answer_from_band")
         val CALLS = booleanPreferencesKey("calls")
         val APP_CALLS = booleanPreferencesKey("app_calls")
