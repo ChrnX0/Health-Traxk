@@ -118,6 +118,7 @@ class DayNumbersTest {
             assertEquals(Answer.LOWER, told(usual, part = 0.15, wobble = 0.0).answer, "of $usual, on days that are all alike")
         }
         assertEquals(null, told(days { _, _ -> 0 }, Noticeable(0.1, ofItself = true)), "nothing at all has no part of itself")
+        assertEquals(2.0, Noticeable(0.1, ofItself = true).from(-20.0), "a number below zero has as large a tenth")
     }
 
     @Test
