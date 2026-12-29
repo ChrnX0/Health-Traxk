@@ -181,14 +181,26 @@ internal class TvPairingWay(private val pairer: TvPairer) : RetainObserver {
 internal fun TvPairingSheet(way: TvPairingWay, pairing: Pairing, known: List<SavedTv>, network: TvSearch, barred: TvTrouble?, onAllow: () -> Unit) = OmbSheet(onDismiss = { way.close() }) {
     val failure = (pairing as? Pairing.Failed)?.why
     when {
-        pairing is Pairing.Asking || pairing is Pairing.Code -> CodeStep(way, pairing as? Pairing.Code)
+        pairing is Pairing.Asking || pairing is Pairing.Code -> {
+            CodeStep(way, pairing as? Pairing.Code)
+            Ways {
+                WayOut(stringResource(R.string.tv_choose_other)) { way.choose(byHand = false) }
+                Cancel { way.close() }
+            }
+        }
         barred != null -> {
             SheetHead(stringResource(R.string.tv_which), stringResource(R.string.tv_which_sub))
             BarredBanner(barred, onAllow)
             Ways { Cancel { way.close() } }
         }
         way.byHand -> AddressStep(way, failure)
-        else -> WhichStep(way, failure, known, network)
+        else -> {
+            WhichStep(way, failure, known, network)
+            Ways {
+                WayOut(stringResource(R.string.tv_by_hand)) { way.choose(byHand = true) }
+                Cancel { way.close() }
+            }
+        }
     }
 }
 
@@ -217,10 +229,6 @@ private fun WhichStep(way: TvPairingWay, failure: PairingTrouble?, known: List<S
             Text(stringResource(R.string.tv_looking), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
         if (waited && way.found.isEmpty()) Text(stringResource(R.string.tv_none_yet), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-    }
-    Ways {
-        WayOut(stringResource(R.string.tv_by_hand)) { way.choose(byHand = true) }
-        Cancel { way.close() }
     }
 }
 
@@ -265,10 +273,6 @@ private fun CodeStep(way: TvPairingWay, code: Pairing.Code?) {
             keyboard = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
             lines = TextFieldLineLimits.SingleLine,
         )
-    }
-    Ways {
-        WayOut(stringResource(R.string.tv_choose_other)) { way.choose(byHand = false) }
-        Cancel { way.close() }
     }
 }
 
