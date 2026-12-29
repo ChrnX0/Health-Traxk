@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.health.OmronOwner
@@ -43,8 +42,6 @@ class PageMarginTest : WholeTexts() {
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
-
-    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
 
     /** How large its letters are. */
     private val SemanticsNode.letters get() = laid().layoutInput.style.fontSize.value

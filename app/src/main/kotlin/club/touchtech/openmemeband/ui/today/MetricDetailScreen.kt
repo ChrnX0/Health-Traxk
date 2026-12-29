@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.RestingBurn
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.LastAtFoot
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
@@ -645,13 +646,12 @@ internal fun hourTip(clock: Clock, hour: Int, value: String): String = stringRes
 @Composable
 internal fun stepsText(steps: Int): String = formatInt(steps) + " " + stringResource(R.string.today_steps_lower)
 
-/** "8,412 of 10,000 steps": the big figure with its goal beside it, or under it where a word of the goal would be split. */
+/** "8,412 of 10,000 steps": the big figure with its goal beside it on one line, or under it where a word of the goal would be split. */
 @Composable
-internal fun FigureOf(figure: String?, of: String, color: Color, size: Int = 56) = TextWithSide(
-    Modifier.saidAsOne(), gap = 8.dp, below = 0.dp, beside = Alignment.Bottom, leads = true,
-    side = { FigureText(figure, OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color, maxLines = 1) },
+internal fun FigureOf(figure: String?, of: String, color: Color, style: TextStyle = Omb.text.figureXXL) = TextWithSide(
+    Modifier.saidAsOne(), gap = 8.dp, below = 0.dp, beside = null, leads = true, side = { FigureText(figure, style, color, maxLines = 1) },
 ) {
-    Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
+    Text(of, style = Omb.text.cardTitle, color = color)
 }
 
 /** "This week" with the goal tally, for steps and calories. */
@@ -1007,12 +1007,11 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
 internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: String?, meta: String, modifier: Modifier) {
     Column(
         modifier.clip(OmbShapes.group).background(bg).saidAsOne().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = LastAtFoot(6.dp),
     ) {
-        TextWithIcon(icon, fg, label, Omb.text.chip.copy(fontWeight = FontWeight.Bold), fg, Modifier.nameOfCell())
-        FigureText(value, OmbType.figureHero, fg, maxLines = 1)
-        Spacer(Modifier.weight(1f))
-        Text(meta, style = noteStyle(), color = fg)
+        TextWithIcon(icon, fg, label, Omb.text.chip, fg, Modifier.nameOfCell())
+        FigureText(value, Omb.text.figureHero, fg, maxLines = 1)
+        Text(meta, style = Omb.text.note, color = fg)
     }
 }
 

@@ -230,7 +230,8 @@ class OneLookTest {
         val PAINTED = Regex("""\b(?:ShareBar|PartLine|PartName|\w*[bB]ars)\(""")
         val GROUND = Regex("""\bc(?:olors)?\.(?:primary|sun|mint|rose|sleep|water)Container\b""")
 
-        val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
+        /** A picture, or a mark drawn by hand. */
+        val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?(?:Icon\(|Box\((?=Modifier\.(?:size|width)\())""")
         val TEXT = Regex("""^(?:Whole)?Text\(""")
         val BUTTON = Regex("""(?<!fun )PillButton\(""")
         val WORDED = Regex("""(?<!fun )\b(?:Pill|Line)Button\(|(?<!fun )\bWayOut\(""")

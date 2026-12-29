@@ -295,7 +295,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // The time of ten hours or more is wider than the narrowest screens leave it.
-                FitText(if (distance != null) km(distance) else clock(w.seconds()), heroFigure, fg, Modifier.weight(1f, fill = false).alignByBaseline())
+                FitText(if (distance != null) km(distance) else clock(w.seconds()), Omb.text.figureXXL, fg, Modifier.weight(1f, fill = false).alignByBaseline())
                 if (distance != null) {
                     Text(
                         stringResource(R.string.workouts_unit_km),

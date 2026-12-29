@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.LastAtFoot
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -277,27 +278,17 @@ internal fun AlarmsTile(book: AlarmBook?, readAt: () -> LocalDateTime?, daysOff:
     val nextClock = next?.let { clockText(it.hour, it.minute, is24Hour(), locale()) }
     Column(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = LastAtFoot(10.dp),
     ) {
         TextWithIcon(R.drawable.ic_alarm, c.primary, stringResource(R.string.band_alarms), Omb.text.chip, c.text, Modifier.nameOfCell()) { TileChevron(c.textSecondary) }
         when {
             book == null -> Unit
-            nextClock == null -> FitText(stringResource(R.string.band_off), Omb.text.figureL.copy(letterSpacing = 0.sp), c.text)
-            else -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1, softWrap = false)
-                if (nextClock.amPm != null) {
-                    Text(
-                        nextClock.amPm,
-                        style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
-                        color = c.text,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(bottom = 3.dp),
-                    )
-                }
+            nextClock == null -> FitText(stringResource(R.string.band_off), Omb.text.figureL, c.text)
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(nextClock.time, Modifier.alignByBaseline(), style = Omb.text.figureL, color = c.text, maxLines = 1, softWrap = false)
+                if (nextClock.amPm != null) Text(nextClock.amPm, Modifier.alignByBaseline(), style = Omb.text.figureS, color = c.text, maxLines = 1, softWrap = false)
             }
         }
-        Spacer(Modifier.weight(1f))
         when {
             book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.textSecondary)
             next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.textSecondary)
@@ -338,7 +329,7 @@ internal fun FacesTile(
     }
     Column(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = LastAtFoot(10.dp),
     ) {
         TextWithIcon(R.drawable.ic_nav_band, c.primary, stringResource(R.string.band_row_faces), Omb.text.chip, c.text, Modifier.nameOfCell()) { TileChevron(c.textSecondary) }
         if (faces != null) Row(
@@ -356,7 +347,6 @@ internal fun FacesTile(
                 Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.weight(1f))
         Text(sub, Modifier.fillMaxWidth(), style = Omb.text.meta, color = c.textSecondary)
     }
 }

@@ -76,7 +76,7 @@ internal fun NightPausesCard(night: PauseNight, hours: Span, cpap: CpapNight?, z
                 1 -> stringResource(R.string.truth_pauses_when, signs.single().let { stringResource(R.string.today_time_range, clock.at(it.start), clock.at(it.end)) })
                 else -> counted(R.plurals.truth_pauses_parts, signs.size)
             }
-            beside?.let { WholeText(it, style = noteStyle(), color = c.textSecondary) }
+            beside?.let { WholeText(it, style = Omb.text.note, color = c.textSecondary) }
         }
         val meaning = when {
             signs.isEmpty() -> R.string.truth_pauses_none_means

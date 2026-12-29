@@ -629,7 +629,7 @@ private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, on
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text, opens = true)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FigureText(avg?.toString(), tileFigure, c.text, Modifier.alignByBaseline(), told = true)
+            FigureText(avg?.toString(), Omb.text.figureL, c.text, Modifier.alignByBaseline(), told = true)
             if (avg != null) FigureUnit(stringResource(R.string.trends_bpm), Modifier.alignByBaseline())
         }
         TileMeta(stringResource(R.string.truth_daily_average))

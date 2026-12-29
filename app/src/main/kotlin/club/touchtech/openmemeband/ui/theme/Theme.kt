@@ -243,10 +243,18 @@ private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspec
 /** This style for a key, a code or an address: a hyphen of ours at the end of a line would be read as part of it. */
 fun TextStyle.code(): TextStyle = copy(fontFamily = FontFamily.Monospace, hyphens = Hyphens.None)
 
+/** This style on a line no taller than its letters, for digits in a mark or beside a chart. */
+fun TextStyle.tight(): TextStyle = copy(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+
+/** This style in letters of [size] at any text size of the phone, for what stands in a mark that keeps its own. */
+@Composable
+fun TextStyle.ofSize(size: Dp): TextStyle = copy(fontSize = with(LocalDensity.current) { size.toSp() })
+
 /**
  * The text styles the designs use, by role. Sizes and weights come from the design file
  * (Nunito for text, Bricolage Grotesque for figures). Three steps only: 700 for titles and figures, 600 for small
- * labels, 500 for reading. With everything bold nothing leads.
+ * labels, 500 for reading. With everything bold nothing leads. A text takes one of them as it is, and only its colour is
+ * given besides: a size of its own made two texts of one role look unlike.
  */
 object OmbType {
     /** Screen titles on tab roots ("Thursday", "Band"): 28 / 700. */
@@ -281,6 +289,15 @@ object OmbType {
 
     /** Small meta lines under figures: 12 / 600. */
     val meta = style(12, 600)
+
+    /** The days and hours under a chart and the numbers beside it: 12 / 600, on a line a third taller than its letters. */
+    val axis = style(12, 600, (4 / 3f).em)
+
+    /** The words of a small label, the name of a field, what a figure is counted in: 12 / 700. */
+    val tag = style(12, 700)
+
+    /** What a page says under its cards: 12 / 500. */
+    val footnote = style(12, 500)
 
     /** Section eyebrows ("WHEN TO BUZZ"): 13 / 700, tracked, upper-case at the call site. */
     val eyebrow = style(13, 700, tracking = 1.2f)

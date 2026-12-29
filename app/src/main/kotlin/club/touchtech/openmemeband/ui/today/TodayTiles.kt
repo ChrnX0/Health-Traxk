@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.InfoChip
+import club.touchtech.openmemeband.ui.components.LastAtFoot
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -141,7 +142,7 @@ fun TileChevron(tint: Color, size: Dp = 24.dp, icon: Dp = 18.dp, ground: Color =
 private fun Tile(color: Color, shape: Shape, modifier: Modifier, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxHeight().clip(shape).background(color).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = LastAtFoot(8.dp),
         content = content,
     )
 }
@@ -203,12 +204,11 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
                 TileChevron(c.textSecondary)
             }
         })
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
-            if (value != null) Text(stringResource(R.string.today_bpm), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text, modifier = Modifier.padding(bottom = 3.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FigureText(value?.toString(), Omb.text.figureL, c.text, Modifier.alignByBaseline(), told = true)
+            if (value != null) FigureUnit(stringResource(R.string.today_bpm), Modifier.alignByBaseline())
         }
         Sparkline(d.heartRate, c.heart)
-        Spacer(Modifier.weight(1f))
         val meta = when {
             liveHr == null && last != null -> stringResource(R.string.today_last_reading, clock.ofDay(d.date, last.first))
             d.restingHr != null && d.minHr != null && d.maxHr != null -> stringResource(R.string.today_heart_meta, d.restingHr, d.minHr, d.maxHr)
@@ -242,7 +242,6 @@ private fun StressTile(d: DayData, modifier: Modifier) {
         TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.energy, c.text, opens = true)
         FigureText(value?.toString(), Omb.text.figureL, c.text, told = true)
         Sparkline(d.stress, c.energy)
-        Spacer(Modifier.weight(1f))
         val min = d.extremes.lowestStress?.value
         val max = d.extremes.highestStress?.value
         val meta = when {
@@ -383,7 +382,6 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
         val lowest = d.extremes.lowestSpo2
         val at = lowest?.second
         val meta = when {

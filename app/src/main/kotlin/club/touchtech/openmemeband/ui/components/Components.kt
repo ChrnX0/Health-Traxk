@@ -272,7 +272,8 @@ fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: 
 
 /**
  * [side] at the right of [texts], or [below] them when a word of theirs, or with [oneLine] a line, would be split to make room for it. A side that
- * [leads], a figure for example, stands at their left, or above them.
+ * [leads], a figure for example, stands at their left, or above them. Without [beside] the last line of the texts stands on the line of the side, as words
+ * beside a figure do.
  */
 @Composable
 fun TextWithSide(
@@ -280,7 +281,7 @@ fun TextWithSide(
     gap: Dp = 12.dp,
     below: Dp = 4.dp,
     oneLine: Boolean = false,
-    beside: Alignment.Vertical = Alignment.CenterVertically,
+    beside: Alignment.Vertical? = Alignment.CenterVertically,
     under: Alignment.Horizontal = Alignment.End,
     leads: Boolean = false,
     side: @Composable () -> Unit,
@@ -296,8 +297,20 @@ fun TextWithSide(
 internal fun TextWithAction(modifier: Modifier = Modifier, action: @Composable () -> Unit, texts: @Composable () -> Unit) =
     TextWithSide(modifier, below = 8.dp, oneLine = largeText, under = Alignment.Start, side = action, texts = texts)
 
+/** The parts of a tile [spacing] apart, and the last one at its foot where the tile beside it is taller. A spacer that pushes it down brings a gap of its own. */
+@Immutable
+internal data class LastAtFoot(override val spacing: Dp) : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { i, size ->
+            outPositions[i] = if (i > 0 && i == sizes.lastIndex) maxOf(top, totalSize - size) else top
+            top += size + spacing.roundToPx()
+        }
+    }
+}
+
 private data class SidePolicy(
-    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical, val under: Alignment.Horizontal, val leads: Boolean,
+    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical?, val under: Alignment.Horizontal, val leads: Boolean,
 ) : MultiContentMeasurePolicy {
     private fun <T> List<List<T>>.parts() = if (leads) this[1].single() to this[0].singleOrNull() else this[0].single() to this[1].singleOrNull()
 
@@ -315,15 +328,20 @@ private data class SidePolicy(
         val taken = if (split) maxOf(text.width, end.width) else text.width + aside
         val width = if (constraints.hasBoundedWidth && !leads) constraints.maxWidth else maxOf(taken, constraints.minWidth)
         val tall = end?.height ?: 0
-        val height = if (split) text.height + below.roundToPx() + tall else maxOf(text.height, tall)
+        // On one line, the one whose line is higher begins further down.
+        val down = if (beside == null && end != null) end[LastBaseline] - text[LastBaseline] else 0
+        val room = maxOf(text.height, tall)
+        val textTop = beside?.align(text.height, room) ?: maxOf(down, 0)
+        val endTop = beside?.align(tall, room) ?: maxOf(-down, 0)
+        val height = if (split) text.height + below.roundToPx() + tall else maxOf(textTop + text.height, endTop + tall)
         return layout(width, height) {
             // A screen reader joins them in the order in which they are placed.
-            if (leads) end?.placeRelative(0, if (split) 0 else beside.align(tall, height))
-            text.placeRelative(if (leads && !split) aside else 0, if (!split) beside.align(text.height, height) else if (leads) height - text.height else 0)
+            if (leads) end?.placeRelative(0, if (split) 0 else endTop)
+            text.placeRelative(if (leads && !split) aside else 0, if (!split) textTop else if (leads) height - text.height else 0)
             when {
                 leads -> Unit
                 split -> end.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall)
-                else -> end?.placeRelative(width - end.width, beside.align(tall, height))
+                else -> end?.placeRelative(width - end.width, endTop)
             }
         }
     }

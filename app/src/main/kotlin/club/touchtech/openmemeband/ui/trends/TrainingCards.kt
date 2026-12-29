@@ -343,7 +343,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         TopWithLevel(title, onInfo, chip) {
             TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+                Text(h.last.toString(), style = Omb.text.figureL, color = c.text, modifier = Modifier.alignByBaseline())
                 FigureUnit(stringResource(R.string.trends_hrv_unit), Modifier.alignByBaseline())
             }
         }
@@ -432,7 +432,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boole
     val figure = @Composable {
         // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+            Text(v.value.toString(), style = Omb.text.figureL, color = c.text, modifier = Modifier.alignByBaseline())
             FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
         }
     }
