@@ -308,6 +308,7 @@ class AppUpdater(private val context: Context, private val held: () -> UpdateHol
         val session = withContext(Dispatchers.IO) { installer.write(file) }
         noteWhoLooks()
         withContext(Dispatchers.IO) { installer.commit(session) }
+        LogBook.i("Update: Android has it, in session $session")
         var last: InstallerWord? = null
         while (true) {
             val word = nextWord(session, last, if (last == null) SILENT_S else UNANSWERED_S)

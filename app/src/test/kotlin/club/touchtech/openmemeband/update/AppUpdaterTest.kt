@@ -20,6 +20,7 @@ import java.time.Duration
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 /** An update from the look for a newer version to what Android's installer says of it. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,11 +100,15 @@ class AppUpdaterTest {
         assertEquals(Installing, step)
     }
 
+    /** How often the updater handed a file over, and went on to wait for what Android says of it. */
+    private val waits get() = ShadowLog.getLogs().count { it.msg.startsWith("Update: Android has it") }
+
     /** After [what], Android gets the file in a session of its own. */
     private fun handsOver(what: () -> Unit) {
-        val before = installer.handed.keys.maxOrNull() ?: 0
+        val before = waits
         what()
-        until { installer.handed.any { (session, it) -> session > before && it.answer != null } }
+        until { waits > before }
+        assertNotNull(installer.handed.lastEntry()!!.value.answer)
     }
 
     private fun says(status: Int, question: Intent? = null, unverified: Int? = null) {

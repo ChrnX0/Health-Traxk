@@ -75,5 +75,11 @@ class ShadowInstallSession : ShadowPackageInstaller.ShadowSession() {
     public override fun commit(statusReceiver: IntentSender) {
         checkNotNull(handed.file) { "nothing was written, or not to its end" }
         handed.answer = statusReceiver
+        // Android may answer before this is over. Whatever counts on it being over fails each time, and not once in a hundred.
+        Thread.sleep(OVER_AFTER_MS)
+    }
+
+    private companion object {
+        const val OVER_AFTER_MS = 40L
     }
 }
