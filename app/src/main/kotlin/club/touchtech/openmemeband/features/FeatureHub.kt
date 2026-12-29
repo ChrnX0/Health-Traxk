@@ -462,6 +462,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
         health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
         health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
+        health.omronWatch.values.forEach { it.start() }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }

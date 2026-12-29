@@ -137,19 +137,26 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     fun appear() = apply { near[device.mac] = this }
 
     /** It calls out as the projects say that the real ones do, to whoever is searching. */
-    fun call(maker: Int = 0x020E, says: ByteArray = byteArrayOf(1, (1 or (if (device.clockSet) 0 else 4) or (if (device.waitsForApp) 8 else 0)).toByte()), name: String? = device.airName) {
-        val parts = listOfNotNull(byteArrayOf(1, 6), byteArrayOf(0xFF.toByte(), maker.toByte(), (maker shr 8).toByte()) + says, name?.let { byteArrayOf(9) + it.encodeToByteArray() })
-        call(parts)
-    }
+    fun call(maker: Int = 0x020E, says: ByteArray = itsState(), name: String? = device.airName) = call(parts(maker, says, name))
 
     /** [parts] are the ones of an advertisement: the type of each, and what it says. */
     fun call(parts: List<ByteArray>) {
-        val bytes = parts.fold(byteArrayOf()) { all, part -> all + part.size.toByte() + part }
-        val record = ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java, "parseFromBytes", ReflectionHelpers.ClassParameter.from(ByteArray::class.java, bytes))
-        val result = ScanResult(heardAs, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
+        val result = result(parts)
         searches().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
         listener?.hears(result)
     }
+
+    /** What Android tells of its call to whoever searches. */
+    fun result(parts: List<ByteArray> = parts(0x020E, itsState(), device.airName)): ScanResult {
+        val bytes = parts.fold(byteArrayOf()) { all, part -> all + part.size.toByte() + part }
+        val record = ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java, "parseFromBytes", ReflectionHelpers.ClassParameter.from(ByteArray::class.java, bytes))
+        return ScanResult(heardAs, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
+    }
+
+    private fun itsState() = byteArrayOf(1, (1 or (if (device.clockSet) 0 else 4) or (if (device.waitsForApp) 8 else 0)).toByte())
+
+    private fun parts(maker: Int, says: ByteArray, name: String?): List<ByteArray> =
+        listOfNotNull(byteArrayOf(1, 6), byteArrayOf(0xFF.toByte(), maker.toByte(), (maker shr 8).toByte()) + says, name?.let { byteArrayOf(9) + it.encodeToByteArray() })
 
     /** Somebody pressed its button: it calls until a phone comes, as the real ones do. */
     fun callOut() = apply {

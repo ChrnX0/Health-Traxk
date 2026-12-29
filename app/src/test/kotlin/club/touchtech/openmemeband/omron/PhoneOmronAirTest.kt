@@ -472,9 +472,7 @@ class PhoneOmronAirTest {
     @Test
     fun `Bluetooth that goes off as the device calls isn't taken for a phone that forgot it`() = runTest {
         val near = OmronInReach(scale, backgroundScope).appear()
-        air.waitFor(OmronModel.SCALE, scale.mac)
-        near.call()
-        val who = air.called(told().single())!!
+        val who = air.called(Intent().putParcelableArrayListExtra(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, arrayListOf(near.result())))!!
         OmronInReach.radio(on = false)
         var trouble: OmronTrouble? = null
         try {

@@ -6,18 +6,64 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.stayAwakeFor
 import club.touchtech.openmemeband.features.wakeAt
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Wakes the app for a device that is read by itself: when Android hears it call, and when the time is up for which it was left alone. The app may be
  * closed then, and the phone asleep.
  */
 internal class OmronWake : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Unit
+    override fun onReceive(context: Context, intent: Intent) {
+        val health = context.features.health
+        val model = model(intent) ?: return
+        val watch = health.omronWatch.getValue(model)
+        // Android tells of a call without keeping the phone awake for it. One lock for each time, since both devices may call at once.
+        val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:omron")
+        awake.setReferenceCounted(false)
+        awake.acquire(VISIT_MS)
+        // Not a part of what Android waits for: a visit that takes longer than that still says goodbye to the device, and closes the link.
+        val visit = context.features.scope.launch(Dispatchers.IO) {
+            try {
+                when (intent.action) {
+                    CALLED -> try {
+                        health.omronAir.called(intent)?.let {
+                            watch.heard(it)
+                            delay(AFTERMATH_MS)
+                        }
+                    } catch (e: OmronError) {
+                        watch.failed(e)
+                    }
+                    RESTED -> watch.rested(intent.getLongExtra(AFTER, 0), intent.getBooleanExtra(WOKE, false))
+                }
+            } finally {
+                if (awake.isHeld) awake.release()
+            }
+        }
+        stayAwakeFor(context) { withTimeoutOrNull(PATIENCE_MS) { visit.join() } }
+    }
 
     companion object {
+        /**
+         * Android closes an app that takes a minute over what it was told, and with it would go the link with the band. In that minute the app has to
+         * start, too, and at the end it may wait some seconds for what is on its way to the band.
+         */
+        private const val PATIENCE_MS = 48_000L
+
+        /** A visit takes 45 seconds at the most, and its goodbye 16 more if nobody answers. */
+        private const val VISIT_MS = 75_000L
+
+        /** For what follows a new measurement: it goes to Health Connect, into the copy on Drive and to the band. */
+        private const val AFTERMATH_MS = 3_000L
+
         private const val CALLED = "called"
         private const val RESTED = "rested"
         private const val MODEL = "model"
@@ -45,7 +91,8 @@ internal class OmronWake : BroadcastReceiver() {
         /** Tells the device's [OmronWatch] after [inMs] that the time is up, waking the phone for it if it [wakes]. Null takes back what was set before. */
         fun ring(context: Context, model: OmronModel, inMs: Long?, wakes: Boolean) {
             val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-            val news = about(context, model, RESTED).putExtra(AFTER, inMs).putExtra(WOKE, wakes)
+            val news = about(context, model, RESTED)
+            if (inMs != null) news.putExtra(AFTER, inMs).putExtra(WOKE, wakes)
             val ring = PendingIntent.getBroadcast(context, model.ordinal, news, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val at = SystemClock.elapsedRealtime() + (inMs ?: return alarms.cancel(ring))
             if (wakes) alarms.wakeAt(at, ring) else alarms.set(AlarmManager.ELAPSED_REALTIME, at, ring)
