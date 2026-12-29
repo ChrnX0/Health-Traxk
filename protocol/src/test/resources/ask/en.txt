@@ -1,0 +1,338 @@
+# What somebody asks | what it means. Written before the reader of questions was, and only changed where the meaning itself was thought over again.
+#
+# Today is Wednesday, 2026-12-16, the week begins on Sunday and 12/10 is the tenth of December. How a meaning is written: AskQuestionsTest.
+# A night goes by the day it ended on: "@12-16" of the sleep is the one from the 15th to the 16th.
+
+## Sleep, one night
+How much did I sleep last night? | sleep amount @12-16
+how long did I sleep last night | sleep amount @12-16
+how many hours did i sleep yesterday | sleep amount @12-16
+how much sleep did I get last night? | sleep amount @12-16
+how much did I sleep | sleep amount
+last night's sleep | sleep amount @12-16
+what was my sleep duration last night | sleep amount @12-16
+how long did I sleep on Saturday night? | sleep amount @12-13
+how much did I sleep on December 10 | sleep amount @12-11
+how much sleep did I get on 12/10 | sleep amount @12-11
+how much did I sleep the night before last | sleep amount @12-15
+how much did I sleep three days ago | sleep amount @12-14
+how long was I asleep last night | sleep amount @12-16
+hours of sleep last night | sleep amount @12-16
+total sleep time for last night | sleep amount @12-16
+how much did I sleep on Christmas Eve last year | sleep amount @2025-12-25
+
+## Sleep, many nights
+how much do I sleep per night? | sleep average
+how many hours do I sleep on average | sleep average
+what's my average sleep | sleep average
+average sleep this month | sleep average @12-01..
+what was my average sleep in November? | sleep average @11
+how much did I sleep last week | sleep amount @12-06..12-12
+how much did I sleep this week? | sleep amount @12-13..
+how much have I slept in the last 7 days | sleep amount @12-10..
+how much did I sleep over the past two weeks | sleep amount @12-03..
+average sleep over the last 30 days | sleep average @11-17..
+how much did I sleep last month | sleep amount @11
+how much sleep do I get on weekends? | sleep average only=weekend
+how much do I sleep on Sundays | sleep average only=sun
+how much did I sleep last weekend | sleep amount @12-12..12-13
+total hours of sleep this month | sleep total @12-01..
+median sleep over the past 90 days | sleep median @09-18..
+how much does my sleep vary | sleep spread
+how much did I sleep from December 1 to December 15 | sleep amount @12-01..12-15
+how much did I sleep between Nov 10 and Nov 20 | sleep amount @11-10..11-20
+average sleep since October | sleep average @10-01..
+how much did I sleep each night last week | sleep each by=day @12-06..12-12
+average sleep by month this year | sleep each by=month @2026-01-01..
+sleep by day of the week | sleep each by=weekday
+how much did I sleep in January | sleep amount @01
+how many hours a night did I sleep in October 2025 | sleep average @2025-10
+
+## How the sleep is
+sleep | sleep how
+my sleep | sleep how
+how is my sleep? | sleep how
+how's my sleep | sleep how
+how have I been sleeping? | sleep how
+am I sleeping well? | sleep how
+have I been sleeping well lately? | sleep how
+did I sleep well last night? | sleep how @12-16
+how did I sleep last night? | sleep how @12-16
+how was my sleep this week | sleep how @12-13..
+am I getting enough sleep? | sleep how
+do I sleep enough? | sleep how
+am I sleeping too little | sleep how
+is my sleep normal? | sleep how
+how much sleep do I need? | sleep need
+how many hours should I sleep | sleep need
+
+## Whether it changes
+am I sleeping more? | sleep trend
+is my sleep improving? | sleep trend
+is my sleep getting worse? | sleep trend
+has my sleep gotten better? | sleep trend
+have I been sleeping less lately | sleep trend
+did I sleep more this month than last month? | sleep against @12-01.. than@11
+compare my sleep in November with October | sleep against @11 than@10
+compare this week's sleep to last week | sleep against @12-13.. than@12-06..12-12
+did I sleep better this week than last week | sleep against @12-13.. than@12-06..12-12
+did I sleep more in October or November? | sleep against @10 than@11
+difference in sleep between October and November | sleep against @10 than@11
+am I sleeping more than last year? | sleep against @2026-01-01.. than@2025
+did I sleep more last night than the night before? | sleep against @12-16 than@12-15
+sleep trend | sleep trend
+sleep history | sleep each
+show me a chart of my sleep for the last 30 days | sleep each @11-17..
+
+## The best, the worst, the most
+what was my best night of sleep? | sleep best by=day
+best night of sleep this month | sleep best by=day @12-01..
+worst night of sleep last week | sleep worst by=day @12-06..12-12
+which night did I sleep the most? | sleep most by=day
+what night did I sleep the least this year | sleep least by=day @2026-01-01..
+what's the longest I've ever slept | sleep most by=day @all
+my 5 best nights in November | sleep best top=5 by=day @11
+which month did I sleep best | sleep best by=month
+which day of the week do I sleep worst? | sleep worst by=weekday
+what day of the week do I sleep the most | sleep most by=weekday
+sleep record | sleep most by=day
+
+## How many nights
+how many nights did I sleep more than 8 hours? | sleep days limit>480
+how many times did I sleep less than 6 hours this month | sleep days limit<360 @12-01..
+how many nights did I get at least 7 and a half hours of sleep | sleep days limit>=450
+how many nights did I sleep between 6 and 7 hours | sleep days limit=360..420
+how many nights did I sleep badly in November | sleep days limit=bad @11
+what percentage of nights did I sleep 7 hours or more? | sleep days limit>=420
+did I sleep more than 8 hours last night? | sleep days limit>480 @12-16
+have I ever slept more than 10 hours? | sleep days limit>600 @all
+how many nights under 6 hours of sleep in the past 30 days | sleep days limit<360 @11-17..
+how often do I sleep less than 6 hours | sleep days limit<360
+how many times did I hit my sleep goal | sleep days limit=goal
+
+## The last time, the first, in a row
+when was the last time I slept 8 hours? | sleep last limit>=480
+when did I last sleep more than 9 hours | sleep last limit>540
+how long has it been since I slept 8 hours | sleep last limit>=480
+when did I first sleep 9 hours | sleep first limit>=540
+how many nights in a row have I slept less than 7 hours? | sleep run limit<420
+longest streak of nights over 7 hours | sleep run limit>420
+
+## When one falls asleep and wakes up
+what time did I go to bed last night? | bedtime amount @12-16
+when did I fall asleep last night | bedtime amount @12-16
+what time did I wake up today | wake amount @12-16
+when did I wake up on Sunday? | wake amount @12-13
+what time do I usually go to bed? | bedtime average
+what time do I usually wake up | wake average
+average bedtime in November | bedtime average @11
+what's my usual bedtime on weekends | bedtime average only=weekend
+how many times did I go to bed after midnight this month | bedtime days limit>0:00 @12-01..
+how many days did I wake up before 6 am? | wake days limit<6:00
+when was my latest bedtime | bedtime most by=day
+what was the earliest I woke up this month | wake least by=day @12-01..
+am I going to bed later? | bedtime trend
+have I been waking up earlier | wake trend
+when was the last time I went to bed before 11pm | bedtime last limit<23:00
+do I go to bed later on weekends? | bedtime groups when=weekend
+how long does it take me to fall asleep | until_asleep average
+is my bedtime consistent? | bedtime_off how
+
+## The parts of the sleep
+how much deep sleep did I get last night? | deep amount @12-16
+average deep sleep | deep average
+how much REM do I get per night | rem average
+how much REM sleep did I get last week | rem amount @12-06..12-12
+light sleep last night | light amount @12-16
+how long was I awake last night | awake amount @12-16
+is my deep sleep decreasing? | deep trend
+which night did I get the most deep sleep | deep most by=day
+how many nights did I get less than an hour of deep sleep | deep days limit<60
+what was my sleep score last night | sleep_score amount @12-16
+average sleep score this month | sleep_score average @12-01..
+highest sleep score | sleep_score most by=day
+
+## Steps and movement
+how many steps did I take today? | steps amount @12-16
+how many steps did I walk yesterday | steps amount @12-15
+steps today | steps amount @12-16
+steps | steps how
+how many steps do I take per day | steps average
+average steps per day in October | steps average @10
+what is my average daily step count? | steps average
+how many steps this week | steps amount @12-13..
+how many steps did I take on Monday | steps amount @12-14
+how many steps did I do on Christmas | steps amount @2025-12-25
+total steps this year | steps total @2026-01-01..
+which day did I walk the most? | steps most by=day
+what day did I take the most steps this month | steps most by=day @12-01..
+what was my least active day in November | active least by=day @11
+step record | steps most by=day
+what's my highest step count ever? | steps most by=day @all
+which month did I walk the most | steps most by=month
+on which day of the week do I walk the most? | steps most by=weekday
+top 3 days with the most steps in 2026 | steps most top=3 by=day @2026-01-01..
+how many days did I walk more than 10,000 steps? | steps days limit>10000
+how many days did I hit 10k steps in December | steps days limit>=10000 @12-01..
+how many days did I take fewer than 5000 steps | steps days limit<5000
+did I walk 10000 steps yesterday? | steps days limit>=10000 @12-15
+did I reach my step goal yesterday | steps days limit=goal @12-15
+how many days did I meet my step goal this month | steps days limit=goal @12-01..
+how many days in a row have I hit my step goal? | steps run limit=goal
+longest streak above 10k steps | steps run limit>10000
+when was the last time I walked 15000 steps | steps last limit>=15000
+do I walk more on weekends? | steps groups when=weekend
+do I walk more on weekdays or weekends | steps groups when=weekdays
+do I walk less on holidays | steps groups when=holiday
+how many steps do I take on workdays | steps average only=work
+am I walking more? | steps trend
+am I walking enough? | steps how
+steps this week vs last week | steps against @12-13.. than@12-06..12-12
+did I walk more in October than in November? | steps against @10 than@11
+steps by month | steps each by=month
+how far did I walk yesterday? | distance amount @12-15
+how many km did I walk this week | distance amount @12-13..
+how many miles did I walk this week | distance amount @12-13..
+how many calories did I burn today? | active_kcal amount @12-16
+how many calories do I burn per day | active_kcal average
+total calories burned yesterday | total_kcal amount @12-15
+how many floors did I climb today | floors amount @12-16
+how many hours did I stand yesterday | standing amount @12-15
+active minutes this week | active amount @12-13..
+am I getting enough exercise? | active how
+
+## Heart
+what is my resting heart rate? | resting_hr amount
+resting heart rate today | resting_hr amount @12-16
+average resting heart rate over the last 30 days | resting_hr average @11-17..
+is my resting heart rate high? | resting_hr how
+is my resting heart rate going down? | resting_hr trend
+what was my average heart rate yesterday | heart_rate average @12-15
+what was my max heart rate yesterday | hr_max amount @12-15
+highest heart rate ever | hr_max most by=day @all
+lowest heart rate while sleeping this month | night_low least by=day @12-01..
+what's my HRV? | hrv amount
+HRV today | hrv amount @12-16
+average hrv last month | hrv average @11
+what's a normal HRV for me? | hrv usual
+what is my usual resting heart rate | resting_hr usual
+is my HRV normal | hrv how
+how's my HRV | hrv how
+is my HRV dropping? | hrv trend
+when was my HRV highest | hrv most by=day
+how many days was my HRV below 40 | hrv days limit<40
+heart rate variability yesterday | hrv amount @12-15
+
+## Blood pressure
+what was my last blood pressure? | pressure amount
+how is my blood pressure | pressure how
+is my blood pressure high? | pressure how
+average blood pressure in the last 7 days | pressure average @12-10..
+how many times was my blood pressure above 140 over 90 | pressure days limit>140/90
+when was my blood pressure highest | pressure most by=day
+average systolic pressure in November | systolic average @11
+when did I last measure my blood pressure | pressure last
+
+## Weight and body
+how much do I weigh? | weight amount
+what's my weight | weight amount
+how much did I weigh in October | weight amount @10
+how much weight have I lost this year? | weight change @2026-01-01..
+how much weight did I gain since October | weight change @10-01..
+am I losing weight? | weight trend
+is my weight going up | weight trend
+what was my lowest weight? | weight least by=day
+when did I last weigh myself | weight last
+body fat percentage | body_fat how
+is my body fat going down | body_fat trend
+what's my BMI | bmi amount
+
+## Workouts
+how many workouts did I do this month? | workouts amount @12-01..
+how many times did I work out this week | workouts amount @12-13..
+how many days did I exercise this month | workouts days @12-01..
+how many times did I run in November | workouts/run amount @11
+how many km did I run this year? | workouts/run.distance amount @2026-01-01..
+how far did I run last week | workouts/run.distance amount @12-06..12-12
+how long did I train last week | workouts.time amount @12-06..12-12
+how many times do I work out per week | workouts average by=week
+what was my longest run? | workouts/run.length most by=workout
+my fastest run | workouts/run.pace best by=workout
+when was my last workout? | workouts last
+when did I last go for a run | workouts/run last
+how long since my last run | workouts/run last
+how many days in a row have I worked out? | workouts run
+am I working out more? | workouts trend
+did I work out more this month than last month? | workouts against @12-01.. than@11
+average heart rate during workouts | workouts.heart average
+how many times did I lift weights in November | workouts/strength amount @11
+longest bike ride | workouts/ride.length most by=workout
+how much did I cycle last month | workouts/ride amount @11
+what month did I run the most | workouts/run most by=month
+how many runs over 5 km did I do this year | workouts/run amount limit>5000m @2026-01-01..
+when did I last run 10k? | workouts/run last limit>=10000m
+what's my VO2 max | vo2 amount
+has my VO2 max improved? | vo2 trend
+is my fitness improving | vo2 trend
+
+## What was noted, and what goes along with it
+how many days did I drink alcohol this month? | tag:alcohol days @12-01..
+when was the last time I drank? | tag:alcohol last
+how many days without alcohol this month | tag:!alcohol days @12-01..
+do I sleep worse when I drink? | sleep groups when=tag:alcohol
+does alcohol affect my sleep? | sleep groups when=tag:alcohol
+does drinking lower my HRV | hrv groups when=tag:alcohol
+does coffee affect my sleep? | sleep groups when=tag:caffeine
+how much do I sleep when I drink | sleep groups when=tag:alcohol
+do I sleep better on days I work out? | sleep groups when=workouts
+do I sleep better after a run? | sleep groups when=workouts/run
+does working out late hurt my sleep? | sleep groups when=tag:late_workout
+is my HRV higher on days without workouts? | hrv groups when=!workouts
+what affects my sleep? | sleep causes
+what improves my HRV | hrv causes
+why did I sleep badly last night? | sleep causes @12-16
+what helps me sleep better | sleep causes
+do I sleep better on weekends? | sleep groups when=weekend
+
+## Two numbers side by side
+does walking more help me sleep better? | sleep together with=steps
+does my sleep affect my HRV? | hrv together with=sleep
+is there a relationship between steps and sleep? | sleep together with=steps
+do I sleep better when I walk more than 10000 steps? | sleep groups when=steps>10000
+do I walk less when I sleep badly | steps groups when=sleep=bad
+does stress affect my sleep | sleep together with=stress
+is my resting heart rate higher when I sleep less than 6 hours? | resting_hr groups when=sleep<360
+
+## The CPAP
+how many hours did I use my CPAP last night? | cpap_use amount @12-16
+what is my AHI | cpap_events amount
+how many nights did I use the cpap more than 4 hours this month | cpap_use days limit>240 @12-01..
+
+## Everything else
+is my blood oxygen normal? | spo2 how
+what was my oxygen saturation last night | spo2 amount @12-16
+how many nights was my oxygen below 92 | spo2 days limit<92
+what was my stress yesterday | stress amount @12-15
+when was I most stressed? | stress most by=day
+am I more stressed lately? | stress trend
+what's my readiness today | readiness amount @12-16
+have I recovered? | readiness how
+how much water did I drink today | water amount @12-16
+how many calories did I eat yesterday | food amount @12-15
+skin temperature last night | skin_temp amount @12-16
+respiratory rate last night | breathing amount @12-16
+
+## All of it
+how am I doing? | all how
+how is my health? | all how
+how was my week? | all how @12-13..
+summary of last month | all how @11
+what changed this month? | all how @12-01..
+which goals did I meet yesterday | goals days @12-15
+
+## What it has to say no to
+do I have sleep apnea? | no:diagnosis
+should I take medicine to sleep | no:advice
+how much will I sleep tomorrow? | no:future
+what is the capital of France? | no:nothing
+hello | no:nothing

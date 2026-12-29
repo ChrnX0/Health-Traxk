@@ -1,0 +1,31 @@
+# Perguntar ao seu histórico
+
+A pessoa escreve "quantas noites dormi menos de 6 horas em novembro?" ou "durmo pior quando bebo?" e o app responde com os números dela. Tudo acontece no telefone, sem internet, sem chave e sem inteligência artificial: o app lê a pergunta por regras e quem faz a conta é o mesmo código das outras telas.
+
+Este arquivo diz o que as perguntas podem dizer, o que foi decidido onde a língua deixa dúvida, e quanto o leitor acerta.
+
+## Regras
+
+1. **Nenhum número sai de um modelo.** A resposta é uma conta sobre o que está guardado, a mesma que as outras telas fazem (`docs/motor-de-descobertas.md`, `HealthNumbers`, `PersonalRange`, `TwoGroups`).
+2. **O que foi entendido aparece sempre**, junto com as datas e com quantos dias têm o número. Quem lê vê na hora se a pergunta foi mal entendida, e troca o número ou o período num toque.
+3. **Palavra que o app não entendeu não some.** Todo termo que carrega sentido tem que ser usado por uma regra. Se sobrar algum, a resposta diz qual foi e que não contou com ele.
+4. **Dado que falta fica faltando.** Um período sem medida responde que não há medida.
+5. **Nada de diagnóstico nem de conselho.** "Estou com apneia?" recebe o que o app pode mostrar, nunca um sim ou um não.
+
+## O que foi decidido onde a língua deixa dúvida
+
+- **A noite tem o nome do dia em que terminou**, como no resto do app, mas quem pergunta fala de outro jeito. Para o sono, "hoje", "ontem", "essa noite" e "noite passada" são a mesma noite, a que terminou hoje; "sábado" e "dia 10" são a noite que começou naquela data. A resposta escreve sempre "noite de 12 para 13 dez.", para não ficar dúvida.
+- O que é medido dormindo mas pertence ao dia (VFC, frequência de repouso, oxigênio, respiração) segue a data da tela Hoje: "ontem" é ontem.
+- **"Semana passada" é a semana do calendário; "últimos 7 dias" e "última semana" são os 7 dias até hoje.** O mesmo vale para mês e ano.
+- Verbo no presente fala do costume ("quanto durmo", "ando mais no fim de semana": as últimas 4 semanas, ou todos os fins de semana). No passado fala do que houve ("quanto dormi": a última noite; "no fim de semana": o último).
+- "Mais" e "menos" valem pela quantidade, "melhor" e "pior" pelo que é bom naquele número: a melhor noite vai pela pontuação do sono, e o melhor repouso é o mais baixo. Peso e pressão não têm lado bom.
+- "Alto", "baixo", "bem" e "mal" querem dizer acima ou abaixo do normal da própria pessoa, ou do limite publicado quando o número tem um.
+
+## Como foi medido
+
+As perguntas de prova (`protocol/src/test/resources/ask/`), cada uma com o que ela quer dizer, foram escritas antes do leitor de perguntas. Elas dizem o que ele tem que saber; não provam nada sobre perguntas que ele nunca viu.
+
+Para isso há uma prova separada, com perguntas escritas por outros e lidas só depois de o leitor estar pronto. Os limites foram escritos antes:
+
+- **errada sem aviso** (responde outra coisa e não diz que faltou entender algo): no máximo 2 em cada 100;
+- **entendida por inteiro**: pelo menos 80 em cada 100 das que falam de algo que o app tem.

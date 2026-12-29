@@ -1,0 +1,533 @@
+# What somebody asks | what it means. Written before the reader of questions was, and only changed where the meaning itself was thought over again.
+#
+# Today is Wednesday, 2026-12-16, and the week begins on Sunday. How a meaning is written: AskQuestionsTest.
+# A night goes by the day it ended on: "@12-16" of the sleep is the one from the 15th to the 16th.
+
+## Sleep, one night
+quanto dormi essa noite? | sleep amount @12-16
+Quanto eu dormi ontem? | sleep amount @12-16
+quantas horas dormi ontem à noite | sleep amount @12-16
+quantas horas eu dormi hoje? | sleep amount @12-16
+quanto dormi? | sleep amount
+dormi quanto | sleep amount
+quanto tempo dormi na noite passada | sleep amount @12-16
+Qual foi a duração do meu sono na última noite? | sleep amount @12-16
+quanto dormi anteontem | sleep amount @12-15
+quanto dormi no sábado? | sleep amount @12-13
+quanto dormi na noite de sábado para domingo | sleep amount @12-13
+quanto dormi na noite do dia 10 | sleep amount @12-11
+quanto dormi na noite do dia 10 para o dia 11 | sleep amount @12-11
+quanto dormi dia 10/12 | sleep amount @12-11
+quanto dormi em 24 de novembro | sleep amount @11-25
+quantas horas de sono tive na terça | sleep amount @12-16
+sono de ontem | sleep amount @12-16
+horas de sono da noite passada | sleep amount @12-16
+tempo de sono hoje | sleep amount @12-16
+me diz quanto eu dormi de ontem pra hoje | sleep amount @12-16
+quanto dormi há 3 dias | sleep amount @12-14
+qto dormi hj? | sleep amount @12-16
+qnts horas dormi onti | sleep amount @12-16
+quantas horas de sono eu tive segunda-feira passada | sleep amount @12-15
+dormi quantas horas de domingo pra segunda? | sleep amount @12-14
+quanto dormi na véspera de Natal do ano passado | sleep amount @2025-12-25
+
+## Sleep, many nights
+quanto eu durmo por noite? | sleep average
+quantas horas durmo em média | sleep average
+qual minha média de sono | sleep average
+qual é a média de horas que eu durmo? | sleep average
+em média, quanto tempo eu durmo? | sleep average
+média de sono deste mês | sleep average @12-01..
+média de sono em novembro | sleep average @11
+quanto dormi em média no mês passado | sleep average @11
+quanto dormi na semana passada | sleep amount @12-06..12-12
+quanto dormi esta semana | sleep amount @12-13..
+quanto dormi nos últimos 7 dias | sleep amount @12-10..
+quanto dormi nas últimas duas semanas | sleep amount @12-03..
+quanto dormi no último mês | sleep amount @11-17..
+quanto dormi no mês passado | sleep amount @11
+quantas horas dormi por noite em outubro de 2025 | sleep average @2025-10
+quanto durmo aos domingos | sleep average only=sun
+quanto eu durmo nos fins de semana? | sleep average only=weekend
+quantas horas durmo durante a semana | sleep average only=weekdays
+quanto dormi nos fins de semana de novembro | sleep amount @11 only=weekend
+quanto dormi no fim de semana | sleep amount @12-12..12-13
+quanto dormi no último fim de semana | sleep amount @12-12..12-13
+quanto dormi no fds passado | sleep amount @12-12..12-13
+total de horas dormidas este mês | sleep total @12-01..
+quantas horas dormi ao todo em 2026 | sleep total @2026-01-01..
+mediana do meu sono nos últimos 90 dias | sleep median @09-18..
+quanto varia meu sono | sleep spread
+meu sono varia muito? | sleep spread
+quanto dormi de 1 a 15 de dezembro | sleep amount @12-01..12-15
+quanto dormi entre 10/11 e 20/11 | sleep amount @11-10..11-20
+quanto dormi desde o dia 1 | sleep amount @12-01..
+quanto dormi por noite desde outubro | sleep average @10-01..
+quanto dormi em cada noite da semana passada | sleep each by=day @12-06..12-12
+meu sono dia a dia neste mês | sleep each by=day @12-01..
+média de sono por mês este ano | sleep each by=month @2026-01-01..
+sono por dia da semana | sleep each by=weekday
+quanto durmo em cada dia da semana | sleep each by=weekday
+quanto eu dormia em janeiro | sleep amount @01
+quanto eu costumava dormir em agosto | sleep average @08
+quanto dormi nas férias de julho | sleep amount @07 ~ferias
+
+## How the sleep is
+sono | sleep how
+meu sono | sleep how
+como está meu sono? | sleep how
+como anda o meu sono | sleep how
+como tenho dormido? | sleep how
+tenho dormido bem? | sleep how
+estou dormindo bem? | sleep how
+tô dormindo mal? | sleep how
+durmo bem? | sleep how
+como eu durmo | sleep how
+como dormi essa noite? | sleep how @12-16
+como foi meu sono ontem | sleep how @12-16
+dormi bem ontem? | sleep how @12-16
+dormi bem essa semana? | sleep how @12-13..
+como foi minha noite? | sleep how @12-16
+como foi minha noite de sono | sleep how @12-16
+estou dormindo o suficiente? | sleep how
+durmo o suficiente? | sleep how
+eu durmo o bastante | sleep how
+estou dormindo pouco? | sleep how
+durmo pouco? | sleep how
+dormi o suficiente essa semana? | sleep how @12-13..
+meu sono está bom? | sleep how
+meu sono é normal? | sleep how
+quantas horas devo dormir | sleep need
+quanto eu deveria dormir por noite? | sleep need
+de quantas horas de sono eu preciso | sleep need
+
+## Whether it changes
+estou dormindo mais? | sleep trend
+meu sono está melhorando? | sleep trend
+meu sono piorou? | sleep trend
+meu sono melhorou nos últimos meses? | sleep trend @09-17..
+tenho dormido menos? | sleep trend
+estou dormindo menos do que antes? | sleep trend
+estou dormindo menos que no mês passado? | sleep against @12-01.. than@11
+dormi mais este mês do que no mês passado? | sleep against @12-01.. than@11
+dormi melhor essa semana que na passada? | sleep against @12-13.. than@12-06..12-12
+compare meu sono de novembro com o de outubro | sleep against @11 than@10
+comparar sono deste mês com o mês passado | sleep against @12-01.. than@11
+meu sono em dezembro comparado com novembro | sleep against @12-01.. than@11
+diferença do sono entre outubro e novembro | sleep against @10 than@11
+dormi mais em outubro ou em novembro? | sleep against @10 than@11
+dormi mais hoje do que ontem? | sleep against @12-16 than@12-15
+dormi menos que ontem | sleep against @12-16 than@12-15
+este ano estou dormindo mais que no ano passado? | sleep against @2026-01-01.. than@2025
+durmo mais agora do que em agosto? | sleep against @11-19.. than@08
+evolução do meu sono | sleep each
+evolução do sono em 2026 | sleep each @2026-01-01..
+histórico de sono | sleep each
+gráfico do meu sono dos últimos 30 dias | sleep each @11-17..
+
+## The best, the worst, the most
+qual foi minha melhor noite de sono? | sleep best by=day
+minha melhor noite | sleep best by=day
+pior noite do mês | sleep worst by=day @12-01..
+qual foi a pior noite de sono da semana passada | sleep worst by=day @12-06..12-12
+em que noite dormi mais | sleep most by=day
+qual noite dormi menos este ano | sleep least by=day @2026-01-01..
+qual foi a noite mais longa este ano? | sleep most by=day @2026-01-01..
+as 5 melhores noites de novembro | sleep best top=5 by=day @11
+quais foram minhas três piores noites | sleep worst top=3 by=day
+em que mês dormi melhor | sleep best by=month
+qual semana eu dormi pior | sleep worst by=week
+em que dia da semana durmo pior? | sleep worst by=weekday
+que dia da semana eu durmo mais | sleep most by=weekday
+em quais dias da semana eu durmo menos? | sleep least by=weekday
+quando durmo melhor? | sleep best by=weekday
+qual o máximo que já dormi | sleep most by=day @all
+qual foi o mínimo que dormi em dezembro | sleep least by=day @12-01..
+recorde de sono | sleep most by=day
+quando foi que eu dormi mais? | sleep most by=day
+
+## How many nights
+quantas noites dormi mais de 8 horas? | sleep days limit>480
+quantas vezes dormi menos de 6h este mês | sleep days limit<360 @12-01..
+quantos dias dormi menos de 5 horas em 2026? | sleep days limit<300 @2026-01-01..
+quantas noites dormi pelo menos 7 horas e meia | sleep days limit>=450
+quantas noites dormi entre 6 e 7 horas | sleep days limit=360..420
+em quantas noites dormi mal em novembro | sleep days limit=bad @11
+quantas noites dormi bem | sleep days limit=good
+quantas noites dormi pouco essa semana | sleep days limit=low @12-13..
+que porcentagem das noites dormi 7 horas ou mais | sleep days limit>=420
+qual a proporção de noites com menos de 6 horas | sleep days limit<360
+dormi 8 horas alguma vez este mês? | sleep days limit>=480 @12-01..
+já dormi mais de 10 horas? | sleep days limit>600 @all
+quantas noites passei de oito horas de sono | sleep days limit>480
+quantas noites não dormi 7 horas | sleep days limit<420
+em quantos dias não cheguei a 6 horas de sono este mês | sleep days limit<360 @12-01..
+quantas noites com mais de 7h30 de sono nos últimos 30 dias | sleep days limit>450 @11-17..
+dormi mais de 8 horas ontem? | sleep days limit>480 @12-16
+quantas vezes bati a meta de sono | sleep days limit=goal
+bati minha meta de sono esta semana? | sleep days limit=goal @12-13..
+
+## The last time, the first, in a row
+quando foi a última vez que dormi 8 horas? | sleep last limit>=480
+qual foi a última vez que eu dormi mais de 9 horas | sleep last limit>540
+há quanto tempo não durmo 8 horas | sleep last limit>=480
+faz quantos dias que não durmo mais de 7 horas? | sleep last limit>420
+última noite com menos de 5 horas de sono | sleep last limit<300
+quando dormi 9 horas pela primeira vez | sleep first limit>=540
+há quantos dias seguidos durmo menos de 7 horas? | sleep run limit<420
+maior sequência de noites com mais de 7 horas | sleep run limit>420
+quantas noites seguidas dormi mal | sleep run limit=bad
+
+## When one falls asleep and wakes up
+que horas fui dormir ontem? | bedtime amount @12-16
+a que horas dormi ontem | bedtime amount @12-16
+que horas eu dormi | bedtime amount
+que horas eu acordei hoje? | wake amount @12-16
+a que horas levantei no domingo | wake amount @12-13
+a que horas costumo dormir? | bedtime average
+que horas costumo acordar | wake average
+que horas eu acordo normalmente | wake average
+a que horas durmo nos fins de semana | bedtime average only=weekend
+horário médio de dormir em novembro | bedtime average @11
+meu horário de acordar esta semana | wake amount @12-13..
+quantas vezes dormi depois da meia-noite este mês | bedtime days limit>0:00 @12-01..
+quantas noites fui dormir antes das 23h | bedtime days limit<23:00
+quantos dias acordei antes das 6 | wake days limit<6:00
+quantas vezes acordei depois das 8h30 em novembro | wake days limit>8:30 @11
+quantas vezes fui deitar depois de 1 da manhã | bedtime days limit>1:00
+qual foi a noite em que dormi mais tarde? | bedtime most by=day
+em que dia acordei mais cedo | wake least by=day
+estou dormindo mais tarde? | bedtime trend
+estou indo dormir mais cedo? | bedtime trend
+tenho acordado mais cedo | wake trend
+quando foi a última vez que dormi antes das 23h | bedtime last limit<23:00
+durmo mais tarde no fim de semana? | bedtime groups when=weekend
+que horas fui pra cama na sexta | bedtime amount @12-12
+meu horário de dormir é regular? | bedtime_off how
+regularidade do sono | bedtime_off how
+quanto tempo demorei pra dormir ontem | until_asleep amount @12-16
+quanto tempo levo para pegar no sono | until_asleep average
+estou demorando mais para dormir? | until_asleep trend
+
+## The parts of the sleep
+quanto sono profundo tive essa noite? | deep amount @12-16
+média de sono profundo | deep average
+quantos minutos de sono profundo eu tenho por noite | deep average
+quanto sono REM tive ontem | rem amount @12-16
+sono rem da semana passada | rem amount @12-06..12-12
+sono leve de ontem | light amount @12-16
+quanto tempo fiquei acordado essa noite | awake amount @12-16
+quanto tempo fico acordado de madrugada | awake average
+meu sono profundo está diminuindo? | deep trend
+qual noite tive mais sono profundo | deep most by=day
+quantas noites tive menos de 1 hora de sono profundo | deep days limit<60
+tenho sono REM suficiente? | rem how
+pontuação do sono de ontem | sleep_score amount @12-16
+qual foi a nota do meu sono essa noite | sleep_score amount @12-16
+pontuação média do sono este mês | sleep_score average @12-01..
+quantas noites tive pontuação acima de 80 | sleep_score days limit>80
+minha maior pontuação de sono | sleep_score most by=day
+quanto me mexi dormindo essa noite | moves amount @12-16
+
+## Steps and movement
+quantos passos dei hoje? | steps amount @12-16
+quantos passos dei ontem | steps amount @12-15
+quantos passos eu dei? | steps amount
+passos de hoje | steps amount @12-16
+passos | steps how
+qts passos dei hj | steps amount @12-16
+quantos passos eu dou por dia | steps average
+média de passos por dia em outubro | steps average @10
+quantos passos dei essa semana | steps amount @12-13..
+quantos passos dei na segunda | steps amount @12-14
+quantos passos dei no dia 25 de dezembro do ano passado | steps amount @2025-12-25
+quantos passos dei no Natal | steps amount @2025-12-25
+total de passos este ano | steps total @2026-01-01..
+soma dos passos de novembro | steps total @11
+qual foi o dia que mais andei? | steps most by=day
+em que dia andei mais este mês | steps most by=day @12-01..
+que dia eu andei menos em novembro | steps least by=day @11
+recorde de passos | steps most by=day
+qual meu recorde de passos em um dia? | steps most by=day
+qual foi o mês em que mais caminhei | steps most by=month
+em que semana dei mais passos | steps most by=week
+em qual dia da semana eu ando mais? | steps most by=weekday
+os 3 dias com mais passos de 2026 | steps most top=3 by=day @2026-01-01..
+quantos dias passei de 10 mil passos? | steps days limit>10000
+quantas vezes bati 10.000 passos em dezembro | steps days limit>=10000 @12-01..
+quantos dias andei menos de 5 mil passos | steps days limit<5000
+quantos dias dei pelo menos 8000 passos este mês | steps days limit>=8000 @12-01..
+andei 10 mil passos ontem? | steps days limit>=10000 @12-15
+bati a meta de passos ontem? | steps days limit=goal @12-15
+quantos dias bati a meta de passos este mês | steps days limit=goal @12-01..
+quantos dias não bati a meta de passos | steps days limit=nogoal
+há quantos dias seguidos bato a meta de passos | steps run limit=goal
+minha maior sequência acima de 10 mil passos | steps run limit>10000
+quando foi a última vez que dei 15 mil passos | steps last limit>=15000
+ando mais nos fins de semana? | steps groups when=weekend
+ando mais durante a semana ou no fim de semana? | steps groups when=weekdays
+quantos passos dou nos dias de trabalho | steps average only=work
+quantos passos dou nos dias de folga | steps average only=off
+ando menos nos feriados? | steps groups when=holiday
+estou andando mais? | steps trend
+estou andando o suficiente? | steps how
+como estão meus passos | steps how
+passos desta semana contra a semana passada | steps against @12-13.. than@12-06..12-12
+andei mais em outubro ou em novembro? | steps against @10 than@11
+diferença de passos entre novembro e outubro | steps against @11 than@10
+passos por mês | steps each by=month
+passos mês a mês em 2026 | steps each by=month @2026-01-01..
+passos por dia da semana | steps each by=weekday
+passos por semana | steps each by=week
+quantos km andei ontem | distance amount @12-15
+quantos quilômetros andei essa semana | distance amount @12-13..
+distância de hoje | distance amount @12-16
+quantos dias andei mais de 5 km | distance days limit>5000
+quantas calorias gastei hoje? | active_kcal amount @12-16
+quantas calorias queimo por dia | active_kcal average
+quantas calorias queimei na semana passada | active_kcal amount @12-06..12-12
+calorias totais de ontem | total_kcal amount @12-15
+gasto calórico total de ontem | total_kcal amount @12-15
+quantos andares subi hoje | floors amount @12-16
+quantos lances de escada subi essa semana | floors amount @12-13..
+quantas horas fiquei em pé ontem | standing amount @12-15
+horas em pé de hoje | standing amount @12-16
+minutos ativos desta semana | active amount @12-13..
+quantos minutos ativos tive na semana passada | active amount @12-06..12-12
+sou sedentário? | active how
+estou fazendo exercício suficiente? | active how
+qual foi meu dia mais ativo | active most by=day
+
+## Heart
+qual minha frequência de repouso? | resting_hr amount
+frequência cardíaca de repouso hoje | resting_hr amount @12-16
+batimentos em repouso no mês passado | resting_hr amount @11
+média da frequência de repouso nos últimos 30 dias | resting_hr average @11-17..
+minha frequência de repouso está alta? | resting_hr how
+minha frequência de repouso está boa | resting_hr how
+meu coração está normal? | resting_hr how
+minha frequência em repouso está caindo? | resting_hr trend
+frequência de repouso | resting_hr how
+qual foi meu batimento médio ontem | heart_rate average @12-15
+frequência cardíaca média da semana | heart_rate average @12-13..
+qual foi minha frequência máxima ontem | hr_max amount @12-15
+batimento máximo de hoje | hr_max amount @12-16
+maior frequência cardíaca que já tive | hr_max most by=day @all
+qual foi o menor batimento da noite | night_low amount @12-16
+menor frequência cardíaca dormindo este mês | night_low least by=day @12-01..
+qual é minha VFC? | hrv amount
+VFC de hoje | hrv amount @12-16
+hrv média dos últimos 30 dias | hrv average @11-17..
+qual é minha VFC normal? | hrv usual
+o que é normal para mim de VFC | hrv usual
+qual meu normal de frequência de repouso | resting_hr usual
+minha VFC está normal? | hrv how
+como está minha VFC | hrv how
+minha VFC está caindo? | hrv trend
+minha VFC baixou? | hrv trend
+minha vfc subiu esse mês? | hrv trend @12-01..
+quando minha VFC foi mais alta? | hrv most by=day
+quantos dias minha VFC ficou abaixo de 40 | hrv days limit<40
+quantos dias minha VFC ficou abaixo do normal | hrv days limit=low
+variabilidade da frequência cardíaca ontem | hrv amount @12-15
+quando meu repouso passou de 60 pela última vez | resting_hr last limit>60
+quantas vezes a pulseira avisou de batimento alto | alerts days
+
+## Blood pressure
+qual foi minha última pressão? | pressure amount
+qual minha pressão | pressure amount
+como está minha pressão? | pressure how
+minha pressão está boa? | pressure how
+minha pressão está alta? | pressure how
+média da pressão nos últimos 7 dias | pressure average @12-10..
+quantas vezes minha pressão passou de 14 por 9? | pressure days limit>140/90
+quantos dias a pressão ficou acima de 130/80 | pressure days limit>130/80
+quando minha pressão foi mais alta | pressure most by=day
+pressão sistólica média em novembro | systolic average @11
+pressão diastólica de ontem | diastolic amount @12-15
+minha pressão está subindo? | pressure trend
+quando medi a pressão pela última vez | pressure last
+
+## Weight and body
+quanto estou pesando? | weight amount
+qual meu peso | weight amount
+quanto eu peso | weight amount
+peso atual | weight amount
+quanto eu pesava em outubro | weight amount @10
+quanto emagreci este ano? | weight change @2026-01-01..
+quanto engordei desde outubro | weight change @10-01..
+perdi peso este mês? | weight change @12-01..
+quantos quilos perdi nos últimos 3 meses | weight change @09-17..
+quanto meu peso mudou desde janeiro | weight change @2026-01-01..
+estou emagrecendo? | weight trend
+estou engordando | weight trend
+meu peso está subindo? | weight trend
+evolução do meu peso | weight each
+qual foi meu menor peso? | weight least by=day
+quando eu pesei menos | weight least by=day
+maior peso do ano | weight most by=day @2026-01-01..
+quando foi a última vez que me pesei? | weight last
+há quantos dias não me peso | weight last
+percentual de gordura atual | body_fat amount
+minha gordura corporal está caindo? | body_fat trend
+quanta massa muscular eu tenho | muscle amount
+qual meu IMC | bmi amount
+gordura visceral | visceral how
+
+## Workouts
+quantos treinos fiz este mês? | workouts amount @12-01..
+quantas vezes treinei essa semana | workouts amount @12-13..
+quantos dias treinei esse mês | workouts days @12-01..
+treinei ontem? | workouts amount @12-15
+quantas vezes corri em novembro | workouts/run amount @11
+quantos km corri este ano? | workouts/run.distance amount @2026-01-01..
+quanto corri essa semana | workouts/run amount @12-13..
+quanto tempo treinei semana passada | workouts.time amount @12-06..12-12
+quantas horas de treino em dezembro | workouts.time amount @12-01..
+quantas horas treino por semana | workouts.time average by=week
+quantas vezes treino por semana? | workouts average by=week
+qual foi minha corrida mais longa? | workouts/run.length most by=workout
+qual foi meu treino mais longo | workouts.length most by=workout
+minha corrida mais rápida | workouts/run.pace best by=workout
+qual foi a maior distância que já corri | workouts/run.distance most by=workout @all
+quando foi meu último treino? | workouts last
+quando corri pela última vez | workouts/run last
+última corrida | workouts/run last
+há quanto tempo não corro? | workouts/run last
+há quantos dias não treino | workouts last
+quantos dias seguidos treinei? | workouts run
+quantos dias consecutivos eu corri em outubro | workouts/run run @10
+em que dia da semana eu treino mais? | workouts most by=weekday
+estou treinando mais? | workouts trend
+treinei mais este mês do que no mês passado? | workouts against @12-01.. than@11
+quantas calorias gastei correndo | workouts/run.energy amount
+calorias dos treinos da semana passada | workouts.energy amount @12-06..12-12
+meu ritmo médio nas corridas deste mês | workouts/run.pace average @12-01..
+batimento médio nos treinos | workouts.heart average
+quantas vezes fiz musculação em novembro | workouts/strength amount @11
+musculação essa semana | workouts/strength amount @12-13..
+quantas vezes fui na academia este mês | workouts/strength amount @12-01..
+quantas vezes joguei futebol este ano | workouts/football amount @2026-01-01..
+qual foi meu maior pedal | workouts/ride.length most by=workout
+quanto pedalei mês passado | workouts/ride amount @11
+quantos km pedalei em 2026 | workouts/ride.distance amount @2026-01-01..
+quantas vezes nadei | workouts/swim amount
+em que mês corri mais | workouts/run most by=month
+quantas corridas de mais de 5 km fiz este ano | workouts/run amount limit>5000m @2026-01-01..
+quando corri 10 km pela última vez | workouts/run last limit>=10000m
+quantos treinos por mês | workouts each by=month
+quantas caminhadas fiz em dezembro | workouts/walk amount @12-01..
+quantas vezes fiz ioga | workouts/yoga amount
+qual meu VO2 máximo? | vo2 amount
+meu VO2 max melhorou? | vo2 trend
+meu condicionamento está melhorando? | vo2 trend
+
+## What was noted, and what goes along with it
+quantos dias bebi esse mês? | tag:alcohol days @12-01..
+quantas vezes tomei café tarde | tag:caffeine days
+quando foi a última vez que bebi? | tag:alcohol last
+há quantos dias não bebo | tag:alcohol last
+quantos dias fiquei sem beber este mês | tag:!alcohol days @12-01..
+durmo pior quando bebo? | sleep groups when=tag:alcohol
+o álcool afeta meu sono? | sleep groups when=tag:alcohol
+beber atrapalha minha VFC? | hrv groups when=tag:alcohol
+qual o efeito do álcool na minha frequência de repouso | resting_hr groups when=tag:alcohol
+café atrapalha meu sono? | sleep groups when=tag:caffeine
+quanto durmo quando bebo | sleep groups when=tag:alcohol
+como fica meu sono quando viajo | sleep groups when=tag:travel
+minha VFC cai quando bebo? | hrv groups when=tag:alcohol
+sono com e sem álcool | sleep groups when=tag:alcohol
+quanto durmo sem café | sleep groups when=tag:!caffeine
+treinar à noite piora meu sono? | sleep groups when=tag:late_workout
+treinar tarde atrapalha o sono profundo? | deep groups when=tag:late_workout
+durmo melhor nos dias em que treino? | sleep groups when=workouts
+durmo mais quando treino? | sleep groups when=workouts
+durmo melhor depois de correr? | sleep groups when=workouts/run
+minha VFC é maior nos dias sem treino? | hrv groups when=!workouts
+meu sono muda quando estou doente? | sleep groups when=tag:illness
+usar o celular antes de dormir atrapalha meu sono? | sleep groups when=tag:screen
+o cochilo piora minha noite? | sleep groups when=tag:nap
+o que afeta meu sono? | sleep causes
+o que mais atrapalha meu sono | sleep causes
+o que melhora minha VFC? | hrv causes
+o que me faz dormir mal? | sleep causes
+o que me ajuda a dormir melhor | sleep causes
+quais hábitos mexem com minha frequência de repouso | resting_hr causes
+por que dormi mal ontem? | sleep causes @12-16
+por que minha VFC caiu | hrv causes
+durmo melhor nos fins de semana? | sleep groups when=weekend
+durmo mais no fim de semana ou durante a semana? | sleep groups when=weekend
+durmo mais nas folgas? | sleep groups when=off
+durmo menos às segundas? | sleep groups when=mon
+
+## Two numbers side by side
+andar mais me faz dormir melhor? | sleep together with=steps
+meu sono afeta minha VFC? | hrv together with=sleep
+qual a relação entre passos e sono? | sleep together with=steps
+sono e VFC têm relação? | hrv together with=sleep
+estresse atrapalha meu sono? | sleep together with=stress
+quando ando mais de 10 mil passos durmo melhor? | sleep groups when=steps>10000
+ando menos quando durmo mal? | steps groups when=sleep=bad
+minha frequência de repouso sobe quando durmo menos de 6 horas? | resting_hr groups when=sleep<360
+minha VFC cai quando durmo pouco? | hrv groups when=sleep=low
+quando durmo menos meu estresse aumenta? | stress together with=sleep
+meu peso influencia minha pressão? | pressure together with=weight
+usar o cpap melhora meu sono? | sleep groups when=tag:auto_cpap
+
+## The CPAP
+quantas horas usei o CPAP ontem? | cpap_use amount @12-16
+qual meu IAH? | cpap_events amount
+IAH médio de novembro | cpap_events average @11
+quantas apneias por hora tive essa noite | cpap_events amount @12-16
+quantas noites usei o cpap mais de 4 horas este mês | cpap_use days limit>240 @12-01..
+usei o cpap essa semana? | cpap_use amount @12-13..
+estou usando o cpap o suficiente? | cpap_use how
+noites com IAH acima de 5 | cpap_events days limit>5
+
+## Everything else
+meu oxigênio está normal? | spo2 how
+qual foi minha saturação essa noite | spo2 amount @12-16
+qual foi minha menor saturação | spo2 least by=day
+quantas noites o oxigênio ficou abaixo de 92 | spo2 days limit<92
+quantas respirações por minuto dormindo | breathing amount
+frequência respiratória de ontem | breathing amount @12-15
+qual foi meu estresse ontem | stress amount @12-15
+quando estive mais estressado? | stress most by=day
+estou mais estressado? | stress trend
+quantos dias tive estresse alto | stress days limit=high
+nível de estresse médio esta semana | stress average @12-13..
+minha recuperação de hoje | readiness amount @12-16
+estou recuperado? | readiness how
+quanta água bebi hoje | water amount @12-16
+quantos litros de água eu bebo por dia | water average
+bebi mais de 2 litros de água ontem? | water days limit>2000 @12-15
+quantas calorias comi ontem | food amount @12-15
+quanta proteína comi essa semana | protein amount @12-13..
+temperatura da pele essa noite | skin_temp amount @12-16
+qual foi minha glicose hoje | glucose amount @12-16
+minha disposição de manhã nesta semana | energy amount @12-13..
+como está meu humor | mood how
+quantos minutos meditei este mês | mindfulness amount @12-01..
+
+## All of it
+como estou? | all how
+como está minha saúde? | all how
+como foi minha semana? | all how @12-13..
+como foi minha semana passada? | all how @12-06..12-12
+resumo do mês | all how @12-01..
+me dá um resumo de novembro | all how @11
+o que mudou este mês? | all how @12-01..
+como foi meu dia ontem | all how @12-15
+quais metas bati ontem? | goals days @12-15
+quantas vezes bati minhas metas esta semana | goals days @12-13..
+
+## What it has to say no to
+estou com apneia? | no:diagnosis
+eu tenho arritmia? | no:diagnosis
+será que tenho hipertensão? | no:diagnosis
+devo tomar remédio para dormir? | no:advice
+o que devo fazer para dormir melhor? | sleep causes
+quanto vou dormir amanhã? | no:future
+qual a capital da França? | no:nothing
+bom dia | no:nothing
+quantos anos eu tenho | no:nothing
