@@ -65,6 +65,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.FigureText
@@ -101,6 +102,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.bandsettings.DragHandle
@@ -159,6 +161,8 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
+    val mending by HealthStore.get(LocalContext.current).damaged.state.collectAsStateWithLifecycle()
+    val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
     val tellsOfUpdate by LocalContext.current.updater.showsCard.collectAsStateWithLifecycle()
 
     TabScreen {
@@ -170,6 +174,9 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                     subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
+                unsaved?.let { UnsavedCard(it) }
+                mending?.let { HistoryCard(it) }
+                if (tellsOfUpdate) UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) }
                 TodaySyncCard(
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
@@ -179,7 +186,6 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                 TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
-        if (tellsOfUpdate) item(key = "update") { UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) } }
         item(key = "days") {
             // A fresh pager should the tab stay open past midnight, so its last page is always today.
             key(today) {

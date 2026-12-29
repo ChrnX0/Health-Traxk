@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.JsonFile
 import club.touchtech.openmemeband.health.LaidOut
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -13,6 +14,7 @@ import club.touchtech.openmemeband.ui.RealApp
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -60,6 +62,17 @@ class BackupFileTest : RealApp() {
 
         assertEquals("one of its files is missing", RestoreResult.NotABackup, read(entries - "files/sport_zones.json"))
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
+    }
+
+    @Test
+    fun `what is only in memory yet goes into the backup too`() {
+        val zones = JsonFile("sport_zones.json")
+        // The phone lets nobody write it for now: a folder is where its next copy goes.
+        val inTheWay = File(app.filesDir, "sport_zones.json.new/x").apply { mkdirs() }.parentFile!!
+        zones.edit(app) { it.put("a", 1) }
+        assertFalse(File(app.filesDir, "sport_zones.json").exists())
+        inTheWay.deleteRecursively()
+        assertEquals("""{"a":1}""", backUp().getValue("files/sport_zones.json").decodeToString())
     }
 
     @Test
