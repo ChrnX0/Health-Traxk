@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.kmText
 import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.today.stateOf
 import club.touchtech.openmemeband.ui.today.weekText
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
@@ -106,6 +107,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -203,7 +205,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
         val page = data ?: return@CardList
         val t = page.trends
         if (page.isEmpty) {
-            item(key = "empty") { EmptyCard() }
+            item(key = "empty") { EmptyCard(stringResource(R.string.trends_empty_title), stringResource(R.string.trends_empty_body)) }
             explore(navigator)
             return@CardList
         }
@@ -268,7 +270,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
 @Composable
 private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, active: ActiveViewModel = viewModel(), onOpen: () -> Unit) {
     val first = Period.WEEK.startOf(end)
-    val page by remember(first) { active.page(first) }.collectAsStateWithLifecycle(remember(first) { active.cached(first) })
+    val page by stateOf(first, { active.cached(first) }) { active.page(first) }
     val says = page?.let { p ->
         val average = if (range == TrendRange.WEEK) null else ActiveWeek.average(p.weeks.filter { !it.days.first().date.isBefore(window.start) })
         when {
@@ -322,17 +324,6 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
             )
         }
         RoundNav(R.drawable.ic_chevron_right, stringResource(R.string.trends_next_period), enabled = back > 0) { onShift(1) }
-    }
-}
-
-@Composable
-private fun EmptyCard() {
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.trends_empty_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.trends_empty_body), style = Omb.text.body, color = Omb.colors.textSecondary)
     }
 }
 

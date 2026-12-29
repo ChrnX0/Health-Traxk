@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -62,7 +63,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
@@ -103,10 +103,11 @@ internal fun LazyListScope.sleepPeriod(
     val nights = data.past.filter { it.main?.nap == false }
     if (counted.isEmpty()) {
         item(key = "empty") {
-            NoDataCard(
-                stringResource(if (nights.isNotEmpty()) R.string.sleep_no_stages_period else if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week),
-                explained = data.noNight.size * 2 >= data.past.size,
-            )
+            if (nights.isNotEmpty()) {
+                EmptyCard(stringResource(R.string.sleep_no_stages_title), stringResource(R.string.sleep_no_stages_period))
+            } else {
+                NoDataCard(stringResource(if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week), explained = data.noNight.size * 2 >= data.past.size)
+            }
         }
         if (data.past.all { it.main == null }) {
             if (data.noNight.isNotEmpty()) missingNights(data, today)
@@ -170,7 +171,6 @@ internal fun LazyListScope.sleepPeriod(
 
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
-            val locale = uiLocale()
             AdaptiveCards(
                 { m -> StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed), m.fillMaxHeight()) },
                 { m -> StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake), m.fillMaxHeight()) },
@@ -183,7 +183,6 @@ internal fun LazyListScope.sleepPeriod(
 
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
-            val side = !largeText
             val hrv: @Composable (Modifier) -> Unit = { m ->
                 StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
                     AveragePlace(usual[NightMetric.HRV], avgHrv)

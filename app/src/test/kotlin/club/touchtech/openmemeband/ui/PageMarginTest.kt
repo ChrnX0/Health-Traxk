@@ -413,7 +413,7 @@ class PageMarginTest : WholeTexts() {
         find("Lembretes para levantar") { SemanticsActions.OnClick in it.config && SemanticsProperties.ToggleableState !in it.config }.config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
         val page = screen()
-        val words = inFront().first { words(it) == "A conexão permite consultar e alterar esta opção." && SemanticsActions.GetTextLayoutResult in it.config }
+        val words = inFront().first { words(it) == "A conexão permite consultar e alterar esta opção" && SemanticsActions.GetTextLayoutResult in it.config }
         val y = words.boundsInRoot.center.y.toInt()
         // The sheet begins its texts and cards at 24 dp.
         assertFalse("the sheet has no card", near(page.getPixel((12 * words.dp).toInt(), y), page.getPixel((30 * words.dp).toInt(), y)))
@@ -435,7 +435,7 @@ class PageMarginTest : WholeTexts() {
         }
     }
 
-    /** "Selecione a pulseira e adicione a chave." went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
+    /** "Selecione a pulseira e adicione a chave" went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
     @Test
     fun `with large text, and no band yet, Hoje and its cards have the same margins`() {
         open(height = 3600, fontScale = 1.5f, width = 384)

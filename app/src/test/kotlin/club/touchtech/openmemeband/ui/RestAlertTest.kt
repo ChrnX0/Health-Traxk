@@ -470,7 +470,7 @@ class RestAlertTest : RealUse() {
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
         session()
         set("Supino reto")
-        assertSees("O celular não mostra as notificações do app: só a pulseira avisa")
+        assertSees("O celular não mostra as notificações do app: só a pulseira avisa.")
         assertRests(90)
         leave()
         over()

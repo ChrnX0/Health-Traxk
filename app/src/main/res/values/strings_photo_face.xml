@@ -71,13 +71,13 @@
     <string name="photo_face_data_note">The numbers in the preview are examples.</string>
     <string name="photo_face_turns_one">With two photos or more, they can take turns on the watch face.</string>
     <string name="photo_face_turns_minute">Every minute</string>
-    <string name="photo_face_turns_minute_sub">Another photo nearly every time you look.</string>
+    <string name="photo_face_turns_minute_sub">Another photo nearly every time you look</string>
     <string name="photo_face_turns_day">Through the day</string>
     <string name="photo_face_turns_day_sub">In the order of the photos, from morning to night. The last one stays until dawn.</string>
     <string name="photo_face_turns_daily">One a day</string>
-    <string name="photo_face_turns_daily_sub">It changes from one day to the next.</string>
+    <string name="photo_face_turns_daily_sub">It changes from one day to the next</string>
     <string name="photo_face_turns_hand">Only when I change it</string>
-    <string name="photo_face_turns_hand_sub">Each photo becomes a style: change it on the band or in Faces &amp; apps.</string>
+    <string name="photo_face_turns_hand_sub">Each photo becomes a style: change it on the band or in Faces &amp; apps</string>
 
     <!-- To the band -->
     <string name="photo_face_install">Put on band</string>
@@ -87,7 +87,7 @@
     <string name="photo_face_first_risk">If it freezes with one, an emergency screen may open: choose restart. At worst the band only comes back with a factory reset, which erases everything on it and undoes the pairing. That’s why the app first brings over what the band has kept.</string>
     <string name="photo_face_first_spare">If you have a spare band, start with that one.</string>
     <string name="photo_face_right">Does the watch face look right on the band?</string>
-    <string name="photo_face_right_sub">Check the photo, the time and the data on your wrist.</string>
+    <string name="photo_face_right_sub">Check the photo, the time and the data on your wrist</string>
     <string name="photo_face_wrong_back">No, bring back the one before</string>
     <string name="photo_face_wrong_other">No, choose another</string>
     <string name="photo_face_back">Go back to the watch face “%1$s”</string>

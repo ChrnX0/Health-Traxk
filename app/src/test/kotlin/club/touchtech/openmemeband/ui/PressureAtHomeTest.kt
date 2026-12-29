@@ -280,10 +280,10 @@ class PressureAtHomeTest : RealPressure() {
         kept(days(200L..203L, morning = 126 to 80, evening = 122 to 78))
         page()
         assertEquals(listOf(span(206, 200), "124/79 mmHg", "Normal"), average().drop(1).take(3))
-        assertSees("Nada gravado neste período.")
+        assertSees("Nada gravado neste período")
         assertGone("Registros")
         tap("1 ano")
-        assertGone("Nada gravado neste período.")
+        assertGone("Nada gravado neste período")
         assertEquals(16, records().count { it.endsWith(" mmHg") })
     }
 
@@ -293,7 +293,7 @@ class PressureAtHomeTest : RealPressure() {
         page()
         assertEquals(listOf(span(506, 500), "124/79 mmHg", "Normal", "16 medidas em 4 dias"), average().drop(1).take(4))
         tap("1 ano")
-        assertSees("Nada gravado neste período.")
+        assertSees("Nada gravado neste período")
     }
 
     // --- who measured ---

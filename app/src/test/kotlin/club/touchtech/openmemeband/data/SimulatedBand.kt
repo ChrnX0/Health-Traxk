@@ -43,6 +43,9 @@ enum class Answers {
 
     /** Says yes and keeps its old value (writes only). */
     YES_BUT_KEEPS,
+
+    /** Does it, and its answer never arrives (writes only). */
+    YES_UNHEARD,
 }
 
 /** Writes protobuf fields; the protocol module's own writer is internal to it. */
@@ -704,6 +707,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         when (if ("$type/$subtype" in refuses) Answers.NO else writes) {
             Answers.NO -> return send(type, subtype, no = true, body = no)
             Answers.SILENCE -> return
+            Answers.YES_UNHEARD -> return change()
             Answers.YES -> change()
             Answers.YES_BUT_KEEPS -> Unit
         }
@@ -767,7 +771,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
             }
             // The answer is the file itself. The band says nothing about one it no longer has.
-            "8/3" -> r.message(10)?.bytes(2)?.let(memory::file)?.let(::sendFile)
+            "8/3" -> r.message(10)?.bytes(2)?.let(memory::asked)?.let(::sendFile)
             "8/5" -> r.message(10)?.bytes(3)?.let { id ->
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
@@ -848,7 +852,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/85" -> read(type, subtype) { it.message(4, Fields().message(54, widgets.all())) }
             "4/0" -> read(type, subtype) { it.message(6, looks.list()) }
             "4/1", "4/2" -> write(type, subtype, ok = { it.message(6, Fields().bool(4, true)) }, no = { it.message(6, Fields().bool(4, false)) }) {
-                r.message(6)?.text(2).let { if (subtype == 1) looks.wear(it) else looks.delete(it) }
+                r.message(6)?.text(2).let { looks.soon { if (subtype == 1) looks.wear(it) else looks.delete(it) } }
             }
             "4/4" -> send(type, subtype) { it.message(6, Fields().int(5, looks.prepare(r.message(6)?.message(6)))) }
             "4/11" -> {
@@ -866,7 +870,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             }
             "20/1" -> send(type, subtype) { it.message(22, Fields().message(3, Fields().int(1, miniApps.prepare(r.message(22)?.message(2))))) }
             // Whether it went is only seen in the list.
-            "20/3" -> if (writes == Answers.YES && "20/3" !in refuses) apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) }
+            "20/3" -> if (writes == Answers.YES && "20/3" !in refuses) miniApps.remove(r.message(22)?.message(5)?.text(1))
             "20/4" -> r.message(22)?.message(6)?.message(1)?.text(1)?.let(miniApps::open)
             "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
             "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }

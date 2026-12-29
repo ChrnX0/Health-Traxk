@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.settings
 
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -24,7 +23,7 @@ import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,10 +112,9 @@ internal fun rememberRestoreBackupAction(): Pair<Boolean, () -> Unit> {
 internal fun RestoreConfirmSheet(summary: AppBackup.Summary, cancel: () -> Unit) {
     val context = LocalContext.current
     OmbSheet(onDismiss = cancel) {
-        val made = dateTimeText(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
         SheetHead(
             stringResource(R.string.restore_confirm_title),
-            stringResource(R.string.restore_confirm_from, made, summary.versionName),
+            stringResource(R.string.restore_confirm_from, whenText(summary.createdAt / 1000, inside = true), summary.versionName),
             stringResource(R.string.restore_confirm_body),
         )
         SheetFoot(stringResource(R.string.restore_confirm_button), { AppBackup.confirmAndRestart(context) }) {

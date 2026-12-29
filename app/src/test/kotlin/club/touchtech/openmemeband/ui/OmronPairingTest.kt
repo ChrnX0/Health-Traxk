@@ -371,7 +371,7 @@ class OmronPairingTest : RealOmron() {
         press(monitor)
         assertOnSheet("O aparelho está pareado com outro app")
         assertOnSheet("Parear o medidor")
-        assertOnSheet("Segure o botão de Bluetooth dele até o “P” piscar no visor.")
+        assertOnSheet("Segure o botão de Bluetooth dele até o “P” piscar no visor")
         tap("Tentar de novo")
         hold(monitor)
         assertClosed()

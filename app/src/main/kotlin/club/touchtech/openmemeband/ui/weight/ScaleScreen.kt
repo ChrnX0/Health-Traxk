@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.ScaleTrend
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.InfoChip
@@ -147,7 +148,7 @@ private fun notes(mine: ScaleReadings, place: Int): String? = listOfNotNull(
 /** Where the trend stands, how it changed over the [reach] and the chart that shows it. */
 @Composable
 private fun TrendCard(kind: String, mine: ScaleReadings, seen: ScaleReadings.Seen, reach: Reach) {
-    if (seen.places.isEmpty()) return SettingsCard(stringResource(R.string.hcx_nothing_here)) {}
+    if (seen.places.isEmpty()) return EmptyCard(stringResource(R.string.hcx_nothing_here))
     SettingsCard(null) {
         CardHeader(stringResource(R.string.wt_trend))
         val now = seen.now

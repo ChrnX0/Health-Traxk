@@ -11,12 +11,12 @@
     <string name="vo2_rating_span">From %1$s to %2$s for your age</string>
     <string name="vo2_rest_share">In about 2\u00A0of every 3\u00A0people, the value measured at full effort falls within this range.</string>
     <!-- %1$s: one of the sentences that follow, about why there is none. -->
-    <string name="vo2_rest_too">The app also estimates it at rest. %1$s</string>
-    <string name="vo2_lacks_profile">It needs your profile: age, sex, height and weight.</string>
-    <string name="vo2_lacks_age">The equation only holds from %1$d\u00A0to\u00A0%2$d\u00A0years of age.</string>
-    <string name="vo2_lacks_exercise">It needs to know how much exercise you do in a usual week.</string>
-    <string name="vo2_lacks_resting">It needs your resting heart rate, which comes from a night with the band.</string>
-    <string name="vo2_lacks_numbers">The equation doesn\'t hold for the height and weight of your profile.</string>
+    <string name="vo2_rest_too">The app also estimates it at rest. %1$s.</string>
+    <string name="vo2_lacks_profile">It needs your profile: age, sex, height and weight</string>
+    <string name="vo2_lacks_age">The equation only holds from %1$d\u00A0to\u00A0%2$d\u00A0years of age</string>
+    <string name="vo2_lacks_exercise">It needs to know how much exercise you do in a usual week</string>
+    <string name="vo2_lacks_resting">It needs your resting heart rate, which comes from a night with the band</string>
+    <string name="vo2_lacks_numbers">The equation doesn\'t hold for the height and weight of your profile</string>
     <string name="vo2_answer">Answer</string>
 
     <!-- The table of ratings. %1$s: "40\u00A0to\u00A049". -->
