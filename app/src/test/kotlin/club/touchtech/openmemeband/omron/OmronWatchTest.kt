@@ -114,7 +114,7 @@ class OmronWatchTest {
             backgroundScope.launch {
                 delay(inMs)
                 ring = null
-                inApp { rested(inMs) }
+                inApp { rested(inMs, wakes) }
             }
         }
     }
@@ -588,6 +588,118 @@ class OmronWatchTest {
 
     // --- it never ends in silence ---
 
+    /** Android says yes to a search and gives it up later, or at once, and then nobody listens any more. */
+    private fun TestScope.androidGivesUp() {
+        air.waits.clear()
+        inApp { failed(OmronError(OmronTrouble.NO_SEARCH, "Android gives the search up")) }
+        runCurrent()
+    }
+
+    @Test
+    fun `a search that Android gives up begins again, and later each time that it does so at once`() = runTest {
+        begin()
+        val waits = mutableListOf<Long>()
+        repeat(7) {
+            androidGivesUp()
+            assertEquals(OmronWatch.State(trouble = OmronTrouble.NO_SEARCH), watch.state.value)
+            assertEquals(false, ring!!.wakes)
+            waits += ring!!.after
+            delay(ring!!.at - currentTime + 1)
+            assertEquals(OmronWatch.State(listening = true), watch.state.value)
+        }
+        assertEquals(listOf(1, 2, 4, 8, 16, 30, 30).map { it * 60_000L }, waits)
+        assertNull("the person can do nothing about it", told)
+
+        // Half an hour of listening, and the next time counts from the beginning.
+        delay(31 * 60_000)
+        androidGivesUp()
+        assertEquals(60_000L, ring!!.after)
+        delay(60_001)
+        androidGivesUp()
+        assertEquals(120_000L, ring!!.after)
+        delay(120_001)
+        weigh(82.1)
+        callsOnce()
+        assertEquals("a device that is heard proves that the search works", listOf(82.1), weights())
+        delay(OmronWatch.SHORT_MS)
+        androidGivesUp()
+        assertEquals(60_000L, ring!!.after)
+    }
+
+    /** How long a search is waited for has nothing to do with how long a device is left alone. */
+    @Test
+    fun `after a search that Android gave up a device that calls is left alone for a minute as always`() = runTest {
+        begin()
+        repeat(5) {
+            androidGivesUp()
+            delay(ring!!.at - currentTime + 1)
+        }
+        callsOnce()
+        assertEquals(1, visits)
+        assertEquals(60_000L, ring!!.after)
+    }
+
+    @Test
+    fun `the end of a search that nobody counts on any more is no news`() = runTest {
+        begin()
+        callsOnce()
+        val rests = watch.state.value
+        val alarm = ring
+        assertNotNull(rests.again)
+        androidGivesUp()
+        assertEquals(rests, watch.state.value)
+        assertEquals("the phone still wakes to listen again", alarm, ring)
+        reader.readAlone(false)
+        androidGivesUp()
+        assertEquals(OmronWatch.State(), watch.state.value)
+        assertNull(ring)
+    }
+
+    /** Android starts the app to say that it gave up what the app listened for before it was closed. */
+    @Test
+    fun `an app that is started by the end of a search listens again at once or in a minute`() = runTest {
+        for (it in listOf(false, true)) {
+            hasty = it
+            begin()
+            delay(3 * 60 * 60_000)
+            appDies()
+            androidGivesUp()
+            delay(60_001)
+            assertEquals("hasty: $it", OmronWatch.State(listening = true), watch.state.value)
+            weigh(82.1)
+            callsOnce()
+            assertEquals("hasty: $it", 1, visits)
+            reader.forget()
+            runCurrent()
+        }
+    }
+
+    /** Some phones close an app as soon as it is done, and each start of it costs. */
+    @Test
+    fun `an Android that gives every search up is asked less and less often, also when it closes the app each time`() = runTest {
+        for (it in listOf(false, true)) {
+            hasty = it
+            begin()
+            androidGivesUp()
+            val waits = mutableListOf(ring!!.after)
+            air.trouble = OmronTrouble.NO_SEARCH
+            repeat(6) {
+                appDies()
+                delay(ring!!.at - currentTime + 1)
+                waits += ring!!.after
+            }
+            assertEquals("hasty: $it", listOf(1, 2, 4, 8, 16, 30, 30).map { it * 60_000L }, waits)
+            // That has nothing to do with how long the device is left alone.
+            air.trouble = null
+            appDies()
+            delay(ring!!.at - currentTime + 1)
+            callsOnce()
+            assertEquals("hasty: $it", 60_000L, ring!!.after)
+            reader.forget()
+            runCurrent()
+        }
+    }
+
     @Test
     fun `every hour the search begins anew, without waking the phone`() = runTest {
         begin()
@@ -738,8 +850,8 @@ class OmronWatchTest {
 
     /**
      * Days of a phone and a scale, drawn: weighings, calls that end too soon or don't end, readings that fail, Bluetooth off and on, an Android that
-     * takes no search, the app closed at any moment, the switch turned off and on. While it is on something always comes to set it going again,
-     * and once all is well the next time that the scale calls for long enough brings all that it measured.
+     * takes no search or gives one up, the app closed at any moment, the switch turned off and on. While it is on something always comes to set it
+     * going again, and once all is well the next time that the scale calls for long enough brings all that it measured.
      */
     @Test
     fun `whatever comes, it goes on listening, and nothing that was measured is lost`() {
@@ -752,7 +864,7 @@ class OmronWatchTest {
             var kg = 80.0
             val measured = mutableListOf<Double>()
             repeat(40) { act ->
-                val what = draw.nextInt(14)
+                val what = draw.nextInt(15)
                 when (what) {
                     0, 1, 2, 3 -> {
                         if (measured.size < 30) {
@@ -772,6 +884,7 @@ class OmronWatchTest {
                     11 -> if (app != null) watch.look()
                     12 -> SoftwareKeyStore.broken = draw.nextInt(3) == 0
                     13 -> if (app != null && air.radio.value && air.trouble == null) reader.readNow()
+                    14 -> androidGivesUp()
                 }
                 delay(draw.nextLong(0, 20 * 60_000))
                 if (app != null && reader.state.value.step == null) {

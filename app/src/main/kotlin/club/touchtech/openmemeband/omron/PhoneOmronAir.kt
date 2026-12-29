@@ -5,14 +5,21 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
 import android.os.ParcelUuid
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
@@ -22,14 +29,14 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The phone's own Bluetooth. It searches only while a page waits for a device, and with the screen on: Android gives nothing to a search like
- * this one while the screen is off.
+ * The phone's own Bluetooth. It searches for whatever calls only while a page waits for a device, and with the screen on: Android gives nothing to a
+ * search like that one while the screen is off. For one device that it knows, Android goes on listening with the app closed and the phone asleep.
  */
 @SuppressLint("MissingPermission") // Looked at before each search, and a refusal is caught.
 internal class PhoneOmronAir(private val context: Context) : OmronAir {
@@ -76,8 +83,17 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
     override suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit): OmronLink {
         val device = heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off()
+        val known = try {
+            device.bondState == BluetoothDevice.BOND_BONDED
+        } catch (_: SecurityException) {
+            throw refused()
+        }
+        // Android would ask whoever isn't there, and the device would wait for the answer. With Bluetooth off it says that it knows nobody.
+        if (errand == OmronErrand.CALLED && !known) {
+            throw if (PairedDevices.isBluetoothOn(context)) OmronError(OmronTrouble.ASKS, "the phone isn't paired with it any more") else off()
+        }
         // Android asks nothing about a device that it knows, and the device waits for no more than a few seconds.
-        if (errand == OmronErrand.PAIR || device.bondState != BluetoothDevice.BOND_BONDED) askInFront()
+        if (errand == OmronErrand.PAIR || !known) askInFront()
         return GattOmronLink.to(device, context, asking)
     }
 
@@ -98,11 +114,59 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         }
     }
 
-    override fun waitFor(model: OmronModel, address: String) = Unit
+    /** It is asked for by its address alone: whoever were left out later for what it says would wake the phone at each call, for nothing. */
+    override fun waitFor(model: OmronModel, address: String) {
+        // Android passes over a second search for one that it thinks is going on.
+        stopWaiting(model)
+        // It would say nothing about a search that isn't allowed, and hear nobody.
+        ready()
+        // Some phones go on searching with Bluetooth off, to know where they are, but nobody can connect to what they hear.
+        val scanner = adapter?.bluetoothLeScanner?.takeIf { PairedDevices.isBluetoothOn(context) } ?: throw off()
+        val code = try {
+            scanner.startScan(listOf(ScanFilter.Builder().setDeviceAddress(address).build()), ALL_DAY, OmronWake.call(context, model))
+        } catch (_: SecurityException) {
+            throw refused()
+        } catch (_: IllegalStateException) {
+            throw off()
+        } catch (e: RuntimeException) {
+            throw OmronError(OmronTrouble.NO_SEARCH, "Android doesn't search, ${e.javaClass.simpleName}")
+        }
+        if (code != 0) throw OmronError(OmronTrouble.NO_SEARCH, "Android doesn't search, code $code")
+    }
 
-    override fun stopWaiting(model: OmronModel) = Unit
+    override fun stopWaiting(model: OmronModel) {
+        val call = OmronWake.lastCall(context, model) ?: return
+        // With Bluetooth off, or not allowed any more, the search is over already.
+        runCatching { adapter?.bluetoothLeScanner?.stopScan(call) }
+        // Android begins a search a moment after it was asked to, and until then it has none to end. One that has nobody to tell it gives up by itself.
+        call.cancel()
+    }
 
-    override val radio: Flow<Boolean> = emptyFlow()
+    /** Who called, by the [news] that Android woke the app with. Null when nobody did. Throws an [OmronError] when Android gave the search up. */
+    fun called(news: Intent): OmronNear? {
+        val code = news.getIntExtra(BluetoothLeScanner.EXTRA_ERROR_CODE, 0)
+        if (code != 0) throw OmronError(OmronTrouble.NO_SEARCH, "Android gave the search up, code $code")
+        val result = IntentCompat.getParcelableArrayListExtra(news, BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, ScanResult::class.java)?.lastOrNull() ?: return null
+        val device = result.device
+        heard[device.address] = device
+        val record = result.scanRecord
+        return OmronNear(device.address, record?.deviceName?.ifBlank { null }, record?.getManufacturerSpecificData(OmronCall.MAKER)?.let(OmronCall::of))
+    }
+
+    override val radio: Flow<Boolean> = callbackFlow {
+        val changes = object : BroadcastReceiver() {
+            // By what it tells, and not by how things stand: off and on again at once, and yet Android has forgotten what it listened for.
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR) == BluetoothAdapter.STATE_ON)
+            }
+        }
+        send(PairedDevices.isBluetoothOn(context))
+        // Bluetooth is a process of its own, and its news come from outside.
+        ContextCompat.registerReceiver(context, changes, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+        // It may have changed before anybody listened.
+        send(PairedDevices.isBluetoothOn(context))
+        awaitClose { context.unregisterReceiver(changes) }
+    }.distinctUntilChanged()
 
     private fun ready() {
         if (!isAllowed(context)) throw refused()
@@ -139,6 +203,9 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
         /** Somebody is standing there and waiting, and it lasts a minute at the most. */
         private val SETTINGS = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+
+        /** Nobody waits, and it never ends: with the screen off Android then listens for half a second in each ten. */
+        private val ALL_DAY = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_POWER).build()
 
         private const val LOOK_MS = 1_000L
 

@@ -27,7 +27,7 @@ internal class OmronWatch(
     private val reader: OmronReader,
     private val air: OmronAir,
     private val scope: CoroutineScope,
-    /** Calls [rested] after this many milliseconds, which it tells it again, waking the phone for it or not. Null takes back what was set before. */
+    /** Calls [rested] after this many milliseconds, waking the phone for it or not, and tells it both again. Null takes back what was set before. */
     private val alarm: (inMs: Long?, wakes: Boolean) -> Unit,
     /**
      * Tells the person, who may have the app closed, that it is no longer read until they do something about it. Null takes that back. Whoever tells
@@ -57,8 +57,11 @@ internal class OmronWatch(
     /** Until when the device is left alone. Like the other times here, it goes by [elapsed]. */
     private var restsUntil = 0L
 
-    /** The last of the waits in a row, each twice as long as the one before. Zero once something went well. */
+    /** How long it was left alone the last time, twice as long as the time before. Zero once it slept or brought something new. */
     private var pause = 0L
+
+    /** The same for a phone that can't listen, or that gives it up. Zero once it went on for a while or heard something. */
+    private var refusal = 0L
 
     /** Since when it is listened for, however many searches that took. */
     private var since: Long? = null
@@ -90,10 +93,10 @@ internal class OmronWatch(
     /** The person is looking, or something changed that may stand in the way of listening no longer. */
     suspend fun look() = turns.withLock { settle(anew = false) }
 
-    /** The time is up for which the device was to be left alone, or after which the search is to begin anew. */
-    suspend fun rested(after: Long) = turns.withLock {
+    /** The time is up for which the device was to be left alone, which is worth waking the phone, or after which the search is to begin anew. */
+    suspend fun rested(after: Long, woke: Boolean) = turns.withLock {
         // An app that Android closed in the meantime goes on from there, and has already begun a search by itself as it started.
-        if (after in SHORT_MS..LONG_MS) pause = maxOf(pause, after)
+        if (after in SHORT_MS..LONG_MS) if (woke) pause = maxOf(pause, after) else refusal = maxOf(refusal, after)
         settle(anew = !justBegun)
     }
 
@@ -113,10 +116,7 @@ internal class OmronWatch(
         } catch (e: OmronError) {
             return cannot(e)
         }
-        if (_state.value.trouble != null) {
-            pause = 0
-            LogBook.i("$reader: listens for it again")
-        }
+        if (_state.value.trouble != null) LogBook.i("$reader: listens for it again")
         val hurried = justBegun
         began = elapsed()
         if (since == null) since = began
@@ -128,17 +128,23 @@ internal class OmronWatch(
     private fun cannot(e: OmronError) {
         air.stopWaiting(reader.model)
         if (_state.value.trouble != e.trouble) LogBook.w("$reader: can't listen for it (${e.message})")
+        if (_state.value.listening && elapsed() - (began ?: 0) >= LONG_MS) refusal = 0
         since = null
         _state.value = State(trouble = e.trouble)
         // Bluetooth says when it is back, and whoever allows it comes back to the page. Of these two nobody hears when they are over.
         val byItself = e.trouble == OmronTrouble.NO_SEARCH || e.trouble == OmronTrouble.NOT_KEPT
-        if (byItself) pause = longer()
-        alarm(if (byItself) pause else BEAT_MS, false)
+        if (byItself) refusal = longer(refusal)
+        alarm(if (byItself) refusal else BEAT_MS, false)
         // Some phones can't open a key for a moment. Whoever is told at once would pair the device again for nothing.
-        if (e.trouble == OmronTrouble.NOT_KEPT && pause == LONG_MS) tell(e.trouble)
+        if (e.trouble == OmronTrouble.NOT_KEPT && refusal == LONG_MS) tell(e.trouble)
     }
 
-    private fun longer(): Long = (pause * 2).coerceIn(SHORT_MS, LONG_MS)
+    private fun longer(than: Long): Long = (than * 2).coerceIn(SHORT_MS, LONG_MS)
+
+    /** Android gave up a search that it had taken. */
+    suspend fun failed(e: OmronError) = turns.withLock {
+        if (wanted && _state.value.listening) cannot(e)
+    }
 
     /** Android heard the device call. */
     suspend fun heard(near: OmronNear) {
@@ -156,6 +162,7 @@ internal class OmronWatch(
                 }
             }
             since = null
+            refusal = 0
             rest(LOST_MS)
             _state.value = State()
         }
@@ -175,7 +182,7 @@ internal class OmronWatch(
                 return listen()
             }
             retried = false
-            pause = if (waits || (new ?: 0) > 0) SHORT_MS else longer()
+            pause = if (waits || (new ?: 0) > 0) SHORT_MS else longer(pause)
             if (pause > SHORT_MS) LogBook.i("$reader: it calls on with nothing new, and is left alone for ${pause / 60_000} min")
             rest(pause)
             _state.value = State(again = now() + pause)
@@ -192,6 +199,7 @@ internal class OmronWatch(
         alarm(null, false)
         restsUntil = 0
         pause = 0
+        refusal = 0
         since = null
         tried = false
         retried = false
@@ -227,7 +235,7 @@ internal class OmronWatch(
         /** How long a search goes on before it begins anew. */
         const val BEAT_MS = 60 * 60_000L
 
-        /** Android takes five searches in this time, and lets the next one hear nothing without a word about it. */
+        /** Android takes five searches in this time, and some phones let the next one hear nothing, without a word about it. */
         const val HURRY_MS = 31_000L
     }
 }

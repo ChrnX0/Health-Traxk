@@ -5,8 +5,16 @@ import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.IntentFilter
 import android.location.LocationManager
+import android.os.Handler
+import android.os.Looper
 import android.os.Parcel
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.HealthStore
@@ -267,6 +275,258 @@ class PhoneOmronAirTest {
             shadowOf(adapter).setEnabled(false)
             searches.forEach { it.onScanFailed(ScanCallback.SCAN_FAILED_INTERNAL_ERROR) }
         }, this))
+    }
+
+    // --- listening while the app is closed ---
+
+    private val phone: ShadowPhoneListening get() = OmronInReach.listener!!
+
+    /** Whom Android listens for. */
+    private val listening: List<String> get() = OmronInReach.listener?.searches.orEmpty().map { it.filters.single().deviceAddress!! }
+
+    /** What Android woke the app with. */
+    private fun told(): List<Intent> = shadowOf(application).broadcastIntents.filter { it.component?.className == OmronWake::class.java.name }
+
+    private fun troubleWaiting(): OmronTrouble? = try {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        null
+    } catch (e: OmronError) {
+        e.trouble
+    }
+
+    /** It goes on all day, and every call that fits wakes the phone. */
+    @Test
+    fun `Android listens for that one device, in the way that costs least`() {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        assertEquals(listOf(scale.mac), listening)
+        assertEquals(ScanSettings.SCAN_MODE_LOW_POWER, phone.searches.single().settings.scanMode)
+        assertEquals("no search that ends with the app", emptySet<ScanCallback>(), OmronInReach.searches())
+        assertEquals(emptyList<Intent>(), told())
+    }
+
+    @Test
+    fun `whoever calls wakes the app, with its name and what it says`() = runTest {
+        val near = OmronInReach(scale.apply { waitsForApp = true; clockSet = false }, backgroundScope)
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        OmronInReach(monitor, backgroundScope).call()
+        assertEquals("another device", 0, told().size)
+        near.call()
+        near.call()
+        assertEquals(2, told().size)
+        val who = air.called(told().first())!!
+        assertEquals(listOf(scale.mac, scale.airName), listOf(who.address, who.name))
+        assertEquals(OmronCall(waitsForApp = true, clockSet = false, people = 1), who.call)
+    }
+
+    /** Whoever were left out here would wake the phone at each call, and never be read. */
+    @Test
+    fun `it is known by its address alone, whatever it says of itself`() = runTest {
+        val near = OmronInReach(scale, backgroundScope)
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        near.call(emptyList())
+        near.call(maker = 0x004C, name = "BM 85")
+        near.call(says = byteArrayOf(0x55, 1), name = " ")
+        val who = told().map { air.called(it)!! }
+        assertEquals(List(3) { scale.mac }, who.map { it.address })
+        assertEquals(listOf(null, "BM 85", null), who.map { it.name })
+        assertEquals(List(3) { null }, who.map { it.call })
+    }
+
+    @Test
+    fun `the scale and the monitor are listened for apart`() = runTest {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        air.waitFor(OmronModel.PRESSURE, monitor.mac)
+        assertEquals(listOf(scale.mac, monitor.mac), listening)
+        OmronInReach(monitor, backgroundScope).call()
+        OmronInReach(scale, backgroundScope).call()
+        assertEquals("the app is told which", listOf(OmronModel.PRESSURE, OmronModel.SCALE), told().map { OmronWake.model(it) })
+        assertEquals(listOf(monitor.mac, scale.mac), told().map { air.called(it)!!.address })
+        air.stopWaiting(OmronModel.SCALE)
+        assertEquals(listOf(monitor.mac), listening)
+        air.stopWaiting(OmronModel.PRESSURE)
+        assertEquals(emptyList<String>(), listening)
+    }
+
+    @Test
+    fun `another device takes the place of the one before, and the same one begins anew`() = runTest {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        val first = phone.searches.single()
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        assertEquals(listOf(scale.mac), listening)
+        assertTrue("Android may have ended the old one without a word", first !in phone.searches)
+        air.waitFor(OmronModel.SCALE, monitor.mac)
+        assertEquals(listOf(monitor.mac), listening)
+    }
+
+    /** Android finds a search only a moment after it began. Until then nobody can end it. */
+    @Test
+    fun `a search that Android was too slow to end tells nothing, and doesn't stand in the way of the next`() = runTest {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        phone.stops = false
+        air.waitFor(OmronModel.SCALE, monitor.mac)
+        OmronInReach(scale, backgroundScope).call()
+        assertEquals(0, told().size)
+        OmronInReach(monitor, backgroundScope).call()
+        assertEquals(listOf(monitor.mac), told().map { air.called(it)!!.address })
+        air.stopWaiting(OmronModel.SCALE)
+        OmronInReach(monitor, backgroundScope).call()
+        assertEquals("nobody wants it any more", 1, told().size)
+        assertEquals("and Android gives both up", emptyList<String>(), listening)
+    }
+
+    @Test
+    fun `what keeps Android from listening is told, and never passed over`() {
+        for (denied in listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)) {
+            shadowOf(application).denyPermissions(denied)
+            assertEquals(denied, OmronTrouble.NOT_ALLOWED, troubleWaiting())
+            shadowOf(application).grantPermissions(denied)
+        }
+        OmronInReach.radio(on = false)
+        assertEquals(OmronTrouble.BLUETOOTH_OFF, troubleWaiting())
+        OmronInReach.radio(on = true)
+        phone.answers = { ScanCallback.SCAN_FAILED_INTERNAL_ERROR }
+        assertEquals(OmronTrouble.NO_SEARCH, troubleWaiting())
+        phone.answers = { throw SecurityException("Need android.permission.BLUETOOTH_SCAN permission") }
+        assertEquals(OmronTrouble.NOT_ALLOWED, troubleWaiting())
+        phone.answers = { throw IllegalStateException("BT Adapter is not turned ON") }
+        assertEquals(OmronTrouble.BLUETOOTH_OFF, troubleWaiting())
+        // Whoever waits for it would wait for ever if this one went up instead.
+        phone.answers = { throw NullPointerException("some phone's own") }
+        assertEquals(OmronTrouble.NO_SEARCH, troubleWaiting())
+        assertEquals(emptyList<String>(), listening)
+        phone.answers = { 0 }
+        assertNull(troubleWaiting())
+    }
+
+    @Test
+    fun `to stop listening never fails, and nothing is told after it`() = runTest {
+        val near = OmronInReach(scale, backgroundScope)
+        air.stopWaiting(OmronModel.SCALE)
+        val hindrances = listOf(
+            { shadowOf(adapter).setEnabled(false) } to { shadowOf(adapter).setEnabled(true) },
+            { shadowOf(application).denyPermissions(Manifest.permission.BLUETOOTH_SCAN) } to { shadowOf(application).grantPermissions(Manifest.permission.BLUETOOTH_SCAN) },
+            { phone.answers = { throw SecurityException("Need android.permission.BLUETOOTH_SCAN permission") } } to { phone.answers = { 0 } },
+            { phone.answers = { throw IllegalStateException("BT Adapter is not turned ON") } } to { phone.answers = { 0 } },
+            { phone.answers = { throw NullPointerException("some phone's own") } } to { phone.answers = { 0 } },
+        )
+        hindrances.forEachIndexed { i, (begins, ends) ->
+            air.waitFor(OmronModel.SCALE, scale.mac)
+            begins()
+            air.stopWaiting(OmronModel.SCALE)
+            ends()
+            near.call()
+            assertEquals("$i", 0, told().size)
+        }
+    }
+
+    @Test
+    fun `an Android that gives the search up says so`() = runTest {
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        phone.fails(ScanCallback.SCAN_FAILED_INTERNAL_ERROR)
+        val trouble = try {
+            air.called(told().single())
+            null
+        } catch (e: OmronError) {
+            e.trouble
+        }
+        assertEquals(OmronTrouble.NO_SEARCH, trouble)
+        assertNull("nobody called", air.called(Intent()))
+        assertNull(air.called(Intent().putParcelableArrayListExtra(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, arrayListOf())))
+        assertNull("an error that is none", air.called(Intent().putExtra(BluetoothLeScanner.EXTRA_ERROR_CODE, 0)))
+    }
+
+    /** By the address alone Android would have to guess which of the two kinds of address it is, and the app may have just been started. */
+    @Test
+    fun `it connects to the device as it called`() = runTest {
+        val near = OmronInReach(monitor, backgroundScope).appear()
+        near.heardAs = Parcel.obtain().run {
+            near.android.writeToParcel(this, 0)
+            setDataPosition(0)
+            BluetoothDevice.CREATOR.createFromParcel(this)
+        }
+        near.bond = BluetoothDevice.BOND_BONDED
+        air.waitFor(OmronModel.PRESSURE, monitor.mac)
+        near.call()
+        air.connect(air.called(told().single())!!.address, OmronErrand.CALLED).close()
+        assertSame(near.heardAs, near.links.single().of)
+    }
+
+    /** Android would ask whoever isn't there, and the device would wait for an answer. */
+    @Test
+    fun `one that calls after the phone forgot it isn't connected to`() = runTest {
+        val near = OmronInReach(scale, backgroundScope).appear()
+        var trouble: OmronTrouble? = null
+        try {
+            air.connect(scale.mac, OmronErrand.CALLED).close()
+        } catch (e: OmronError) {
+            trouble = e.trouble
+        }
+        assertEquals(OmronTrouble.ASKS, trouble)
+        assertEquals(listOf(0, 0, null), listOf(near.links.size, near.looked, near.askedInFront))
+        near.bond = BluetoothDevice.BOND_BONDED
+        air.connect(scale.mac, OmronErrand.CALLED).close()
+        assertEquals(listOf(1, 0), listOf(near.links.size, near.looked))
+    }
+
+    /** With Bluetooth off Android says of every device that it isn't paired. Whoever believed it would send the person to pair again for nothing. */
+    @Test
+    fun `Bluetooth that goes off as the device calls isn't taken for a phone that forgot it`() = runTest {
+        val near = OmronInReach(scale, backgroundScope).appear()
+        air.waitFor(OmronModel.SCALE, scale.mac)
+        near.call()
+        val who = air.called(told().single())!!
+        OmronInReach.radio(on = false)
+        var trouble: OmronTrouble? = null
+        try {
+            air.connect(who.address, OmronErrand.CALLED).close()
+        } catch (e: OmronError) {
+            trouble = e.trouble
+        }
+        assertEquals(OmronTrouble.BLUETOOTH_OFF, trouble)
+        assertEquals(0, near.links.size)
+    }
+
+    // --- whether Bluetooth is on ---
+
+    private val lookers get() = shadowOf(application).registeredReceivers.count { it.intentFilter.hasAction(BluetoothAdapter.ACTION_STATE_CHANGED) }
+
+    @Test
+    fun `whether Bluetooth is on is said at once, and each time that it changes`() = runTest {
+        val said = mutableListOf<Boolean>()
+        val listener = launch(UnconfinedTestDispatcher(testScheduler)) { air.radio.collect { said += it } }
+        assertEquals(listOf(true), said)
+        OmronInReach.radio(on = false)
+        assertEquals(listOf(true, false), said)
+        OmronInReach.radio(on = true)
+        assertEquals(listOf(true, false, true), said)
+        // It is on again before the app gets to hear that it went off. What Android listened for is gone all the same.
+        OmronInReach.tellRadio(on = false)
+        OmronInReach.tellRadio(on = true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(true, false, true, false, true), said)
+        assertEquals(1, lookers)
+        listener.cancelAndJoin()
+        assertEquals(0, lookers)
+        shadowOf(adapter).setEnabled(false)
+        val later = mutableListOf<Boolean>()
+        launch(UnconfinedTestDispatcher(testScheduler)) { air.radio.collect { later += it } }.cancelAndJoin()
+        assertEquals(listOf(false), later)
+    }
+
+    @Test
+    fun `Bluetooth that goes off as the app begins to look isn't missed`() = runTest {
+        val slow = object : ContextWrapper(application) {
+            override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?, permission: String?, thread: Handler?, flags: Int): Intent? {
+                OmronInReach.radio(on = false)
+                return super.registerReceiver(receiver, filter, permission, thread, flags)
+            }
+        }
+        val said = mutableListOf<Boolean>()
+        val listener = launch(UnconfinedTestDispatcher(testScheduler)) { PhoneOmronAir(slow).radio.collect { said += it } }
+        assertEquals(false, said.last())
+        OmronInReach.radio(on = true)
+        assertEquals(true, said.last())
+        listener.cancelAndJoin()
     }
 
     // --- from the search to the measurement ---
