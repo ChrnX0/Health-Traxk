@@ -22,7 +22,6 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.OtherApp
 import club.touchtech.openmemeband.data.ShadowBandSocket
 import club.touchtech.openmemeband.data.SimulatedBand
-import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureHub
@@ -178,7 +177,7 @@ abstract class RealUse : RealApp() {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away))
         meanwhile()
         // The same Application object stands for the new process, with nothing in it.
-        for (name in listOf("manager", "features", "lastSeen", "starNudge", "updater")) {
+        for (name in listOf("manager", "features", "lastSeen", "updater")) {
             val field = OpenMemeBandApp::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }
             field.set(app, lazy { fresh(name) })
         }
@@ -198,7 +197,6 @@ abstract class RealUse : RealApp() {
         "manager" -> BandManager(app)
         "features" -> FeatureHub(app, app.manager)
         "lastSeen" -> LastSeenStore(app, app.manager.link, app.manager.connection.batteryReadAt) { app.manager.connection.readyAddress }
-        "starNudge" -> StarNudge(app, app.manager.link)
         else -> AppUpdater(app)
     }
 

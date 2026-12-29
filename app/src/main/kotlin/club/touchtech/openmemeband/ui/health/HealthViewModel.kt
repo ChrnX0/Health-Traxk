@@ -12,7 +12,6 @@ import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.DayExtremes
 import club.touchtech.openmemeband.health.Heard
 import club.touchtech.openmemeband.health.Pulses
-import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
@@ -58,7 +57,6 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
-import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.settings.healthMetricLabel
 import java.time.Instant
@@ -516,8 +514,6 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
         hub.useLocation(on)
         _phoneGpsEnabled.value = on
     }
-
-    val phoneGpsEnabled: Boolean get() = hub.gps.enabled
 
     private fun load(date: LocalDate): DayData {
         val (start, end) = LocalDayWindow.bounds(date, zone)

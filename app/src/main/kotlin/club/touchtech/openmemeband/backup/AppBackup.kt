@@ -104,10 +104,15 @@ object AppBackup {
         "shared_prefs/calendar_feed.xml",
         "shared_prefs/health_connect.xml",
         "shared_prefs/phone_gps.xml",
-        "shared_prefs/star_nudge.xml",
         "shared_prefs/sleep_notes.xml",
         "shared_prefs/sleep_briefing.xml",
     )
+
+    /**
+     * What older versions put in a backup and the app no longer keeps. A path never just leaves [PATHS]: every backup made before would be
+     * taken for one of a newer version, and refused. It comes here, to be checked with the rest and let go of.
+     */
+    internal val FORMER = listOf("shared_prefs/star_nudge.xml")
 
     /** What's in a backup, from its manifest. */
     data class Summary(val createdAt: Long, val versionName: String, val files: Int)
@@ -241,14 +246,11 @@ object AppBackup {
                             manifest = JSONObject(bytes.toString(Charsets.UTF_8.name()))
                         }
                         // Only the known paths, so a crafted file can't write anywhere else.
-                        !entry.isDirectory && covered(name) -> {
+                        !entry.isDirectory && known(name) -> {
                             if (checksums.size >= MAX_FILES || checksums.containsKey(name)) return RestoreResult.NotABackup
-                            val target = File(staging, name)
-                            target.parentFile?.mkdirs()
+                            val target = if (name in FORMER) DISCARD else File(staging, name).apply { parentFile?.mkdirs() }.outputStream().buffered()
                             val digest = MessageDigest.getInstance("SHA-256")
-                            remaining -= DigestOutputStream(target.outputStream().buffered(), digest).use {
-                                copyBounded(zip, it, remaining)
-                            }
+                            remaining -= DigestOutputStream(target, digest).use { copyBounded(zip, it, remaining) }
                             checksums[name] = digest.hex()
                         }
                         else -> remaining -= copyBounded(zip, DISCARD, remaining)
@@ -261,7 +263,7 @@ object AppBackup {
             val dbVersion = m.optInt("databaseVersion")
             if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
             // A newer version may keep more files than this one knows of, in the same format.
-            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !covered(it) }
+            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !known(it) }
             if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION || more) return RestoreResult.TooNew
             if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
                 return RestoreResult.NotABackup
@@ -362,6 +364,9 @@ object AppBackup {
         if (".." in path || path.startsWith("/") || "\\" in path) return false
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }
+
+    /** Whether a backup of this version, or of any before it, may hold it. */
+    private fun known(path: String) = covered(path) || path in FORMER
 
     /** The files a covered path stands for: itself, whether it exists or not, or the files there are in a folder. */
     private fun expand(base: File, path: String): List<String> =
