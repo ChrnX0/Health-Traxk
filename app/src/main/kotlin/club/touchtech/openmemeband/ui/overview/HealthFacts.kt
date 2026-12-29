@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TypedBodyStore
 import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.aggregates
@@ -85,6 +86,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal object OverviewChanges {
     private val said = listOf(
         WellbeingStore.changes, StrengthLogStore.changes, SportZonesStore.changes, FirmwareAnswersStore.changes, GuidancePrefs.changes, ReadinessFeedbackStore.changes,
+        TypedBodyStore.changes,
     )
 
     val flow: Flow<Long> = combine(said + UsualChanges.flow) { it.sum() }.distinctUntilChanged()
@@ -252,6 +254,8 @@ private class FactsReader(
             own(HealthNumbers["mood"], WellbeingStore.moods(context).byDay({ it.at }) { moods -> moods.map { it.level }.average() }),
             own(HealthNumbers["mindfulness"], WellbeingStore.breathing(context).byDay({ it.start }) { sessions -> sessions.sumOf { it.seconds } / 60.0 }),
             own(HealthNumbers["symptoms"], WellbeingStore.symptoms(context).byDay({ it.start }) { it.size.toDouble() }),
+            // The weight of the profile comes with those of the scale.
+            own(HealthNumbers["height"], TypedBodyStore.rows(context, TypedBodyStore.HEIGHT).byDay({ it.start }) { it.last().value }),
         )
     }
 

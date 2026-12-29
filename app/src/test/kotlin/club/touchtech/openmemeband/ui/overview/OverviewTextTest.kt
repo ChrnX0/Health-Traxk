@@ -392,6 +392,7 @@ class OverviewTextTest : RealApp() {
         assertEquals("Do seu diário · média de 5 noites", of(HealthArea.MIND, known("energy", 4.0, 5)))
         assertEquals("Deste app · média de 5 dias", of(HealthArea.MIND, known("mindfulness", 4.0, 5)))
         assertEquals("a weight that was typed", "Do seu perfil · $yesterday", of(HealthArea.BODY, known("weight", 81.3, 1)))
+        assertEquals("Do seu perfil · $yesterday", of(HealthArea.BODY, known("height", 178.0, 1)))
         assertEquals("one of the scale", told { otherAppName("omron:scale") }.common() + " · $yesterday", of(HealthArea.BODY, known("weight", 81.3, 1, app = "omron:scale")))
         assertEquals("com.watch · média de 12 dias", of(HealthArea.MOVEMENT, known("steps", 8_000.0, 12, "com.watch")))
         val readings = readings(4, 118.0, 74.0)

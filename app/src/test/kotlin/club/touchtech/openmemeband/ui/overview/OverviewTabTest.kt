@@ -11,8 +11,10 @@ import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.TypedBodyStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
@@ -113,8 +115,8 @@ class OverviewTabTest : RealOverview() {
         assertEquals(2 + 28, changed().size)
         assertEquals("only of what surely changed it says by how much", changed().take(2 + 3), changed().take(2) + changed().drop(2).filter { ": " in it })
         // All stand on one scale, and its two ends have their names under the last of them.
-        fun lastOne() = parts().filter { words(it) in listOf("menos", "mais") }.map { words(it) to (it.boundsInRoot.top > find(changed().last()) { true }.boundsInRoot.top) }
-        assertEquals(listOf("menos" to true, "mais" to true), lastOne())
+        val last = parts().last { words(it) == changed().last() }.boundsInRoot.bottom
+        assertEquals(listOf("menos" to true, "mais" to true), parts().filter { words(it) in listOf("menos", "mais") }.map { words(it) to (it.boundsInRoot.top > last) })
         rotate()
         assertSees("Mostrar só o que mudou")
         assertEquals(2 + 28, changed().size)
@@ -194,12 +196,23 @@ class OverviewTabTest : RealOverview() {
         assertEquals(Overview.Headline.NOTHING, overview!!.headline)
         // The card at the top has said it for all.
         assertGone("Sem dados nas últimas 4 semanas")
-        // Nor is there a title with nothing under it.
-        assertGone("O que se recomenda a todo adulto")
         assertUnder("Pressão arterial", "Meça em casa com um medidor")
         assertUnder("Bem-estar", "Responda ao diário matinal do app")
         assertEquals(HealthArea.entries.map { plain(app.getString(it.title)) }, names("Sono, Durma com a pulseira", until = "Mais análises"))
         assertOpens(Route.HealthArea(HealthArea.PRESSURE), "a page with nothing") { tap("Pressão arterial") }
+    }
+
+    /** The first minutes: the weight that the first questions ask for, and nothing measured yet. */
+    @Test
+    fun `with only what the profile has there is no title with nothing under it, and nothing typed is said to be lacking`() {
+        openTab()
+        runBlocking { app.features.update { it.copy(weights = Weights(typed = Weighing(78f, System.currentTimeMillis() / 1_000))) } }
+        assertSees("1 de 11 áreas com dados")
+        assertGone("O que se recomenda a todo adulto")
+        openArea(HealthArea.BODY)
+        TypedBodyStore.typed(app, null, 178, System.currentTimeMillis() / 1_000)
+        assertTrue("${said()}", await { said().containsAll(listOf("Peso, 78,0 kg, Do seu perfil · hoje", "Altura, 178 cm, Do seu perfil · hoje")) })
+        assertSees("Gordura corporal, massa magra, água corporal, massa óssea e metabolismo basal. O que for registrado entra aqui sozinho.")
     }
 
     /** Whoever comes back after months: nothing of now, and the way to what there was. */
@@ -252,6 +265,8 @@ class OverviewTabTest : RealOverview() {
         // What the user says of themselves is in none of the tables.
         openArea(HealthArea.MIND)
         assertFalse("${said()}", said().any { it.startsWith("Humor") })
+        // With what came before all worked out, only the mood itself can ask for a new answer.
+        pass(Duration.ofSeconds(5))
         WellbeingStore.save(app, Wellbeing.Mood("a", life.at(0, "09:00"), 4))
         assertTrue("${said()}", await { "Humor, 4,0 de 5, Pulseira · hoje" in said() })
     }

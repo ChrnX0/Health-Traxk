@@ -232,7 +232,7 @@ class OverviewPartsTest {
             "cpap_use" to (Route.Cpap to Route.CpapNight(day.minusDays(1))), "cpap_events" to (Route.Cpap to Route.CpapNight(day.minusDays(1))),
             "steps" to month(Metric.STEPS), "distance" to month(Metric.STEPS), "standing" to month(Metric.STEPS), "active_kcal" to month(Metric.CALORIES),
             "active" to (Route.ActiveMinutes() to Route.ActiveMinutes(day)), "movement" to light, "vo2" to same(Route.Vo2Max), "exercise" to same(Route.TrainingWeeks()),
-            "weight" to same(Route.OtherAppMetric("weight")), "body_fat" to same(Route.OtherAppMetric("body_fat")), "bmr" to same(Route.Omron(OmronModel.SCALE)),
+            "weight" to same(Route.OtherAppMetric("weight")), "height" to same(Route.SettingsSub(SettingsPage.PROFILE)), "body_fat" to same(Route.OtherAppMetric("body_fat")), "bmr" to same(Route.Omron(OmronModel.SCALE)),
             "stress" to month(Metric.STRESS), "stress_alerts" to month(Metric.STRESS), "energy" to sleep, "mood" to same(Route.TraxkBand), "symptoms" to same(Route.Symptoms),
             "mindfulness" to same(Route.Breathing), "effort" to none, "readiness" to none, "protein" to none, "carbs" to none,
         )
@@ -253,6 +253,8 @@ class OverviewPartsTest {
         assertEquals("one that was weighed too", Route.OtherAppMetric("weight"), number("weight", mapOf(4 to 80.0, 9 to 81.0)).page())
         assertEquals(Route.OtherAppMetric("weight"), number("weight", mapOf(4 to 80.0), app = "com.watch").page())
         assertEquals("of long ago, too", Route.SettingsSub(SettingsPage.PROFILE), known("weight", 80.0, 1, before = 90).page())
+        assertEquals("nothing here measures a height", Route.SettingsSub(SettingsPage.PROFILE), number("height", mapOf(4 to 178.0, 9 to 177.0)).page())
+        assertEquals(Route.OtherAppMetric("height"), number("height", mapOf(4 to 178.0), source = "com.watch").page())
     }
 
     @Test

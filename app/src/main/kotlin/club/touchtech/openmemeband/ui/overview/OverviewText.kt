@@ -185,15 +185,15 @@ internal fun amountText(kind: NumberKind, amount: Double): String {
 @Composable
 internal fun sourceName(kind: NumberKind, source: String?, app: String?): String = when {
     source != null -> otherAppName(source)
-    kind.key in OF_OWN_DEVICES -> if (app == null) stringResource(R.string.traxk_weight_typed) else otherAppName(app)
+    kind.key in OF_BODY -> if (app == null) stringResource(R.string.traxk_weight_typed) else otherAppName(app)
     kind.key in OF_CPAP -> stringResource(R.string.cpap_title)
     kind.key in OF_DIARY -> stringResource(R.string.ov_from_diary)
     kind.key == "mindfulness" -> stringResource(R.string.ov_from_app)
     else -> stringResource(R.string.today_band_button)
 }
 
-/** What the own scale and monitor measure, together with other apps or typed by the person. */
-private val OF_OWN_DEVICES = setOf("weight", "body_fat", "bmr", "systolic", "diastolic")
+/** What the own scale and monitor measure, together with other apps, or the person typed. */
+private val OF_BODY = setOf("weight", "height", "body_fat", "bmr", "systolic", "diastolic")
 private val OF_CPAP = setOf("cpap_use", "cpap_events")
 private val OF_DIARY = setOf("rating", "energy", "symptoms")
 private const val DAY_MINUTES = 24 * 60

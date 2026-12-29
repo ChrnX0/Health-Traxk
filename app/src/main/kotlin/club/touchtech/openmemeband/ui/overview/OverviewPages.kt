@@ -45,6 +45,7 @@ private fun pageOf(kind: NumberKind, source: String?, typed: Boolean, day: Local
         // A night goes by the evening it began, and a number by the day it ended.
         "cpap_use", "cpap_events" -> if (day != null) Route.CpapNight(day.minusDays(1)) else Route.Cpap
         "weight" -> if (typed) Route.SettingsSub(SettingsPage.PROFILE) else ofOthers(kind)
+        "height" -> Route.SettingsSub(SettingsPage.PROFILE)
         "body_fat", "systolic", "diastolic" -> ofOthers(kind)
         "bmr" -> Route.Omron(OmronModel.SCALE)
         "vo2" -> Route.Vo2Max
