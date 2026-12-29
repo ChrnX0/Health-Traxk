@@ -264,7 +264,7 @@
     <string name="h_data_body">Os dados ficam no celular. Os arquivos originais são guardados para releitura.</string>
     <string name="h_data_reparse">Ler arquivos novamente</string>
     <string name="h_data_share">Compartilhar arquivos</string>
-    <string name="h_data_csv">Exportar CSV</string>
+    <string name="h_data_csv">Exportar em CSV</string>
     <string name="h_import_title">Importar do Mi Fitness</string>
     <string name="h_import_choose">Selecionar os arquivos</string>
     <string name="h_import_hc">Vão sozinhos para a Conexão Saúde só os últimos 30\u00A0dias. Toque abaixo para enviar todo o histórico.</string>
