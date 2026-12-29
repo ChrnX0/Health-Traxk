@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -24,7 +25,9 @@ class EmptyPagesTest : RealApp() {
         open()
         val places = listOf(
             Tab.TRENDS to "Sem registros neste período",
+            Tab.HEALTH to "Sem dados nas últimas 4 semanas",
             Tab.WORKOUTS to "Sem treinos",
+            Route.HealthArea(HealthArea.HEART) to "Sem dados nas últimas 4 semanas",
             Route.MetricDetail(Metric.HEART_RATE, today) to "Sem registros neste dia",
             Route.LightMovement(today) to "Sem registros neste dia",
             Route.ActiveMinutes(today) to "Sem registros nesta semana",

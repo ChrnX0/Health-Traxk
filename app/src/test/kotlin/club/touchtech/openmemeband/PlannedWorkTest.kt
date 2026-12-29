@@ -365,12 +365,13 @@ class PlannedWorkTest {
         // WorkManager goes by the time of day, and Android's handler by the time since the phone was turned on.
         Thread.sleep(1_100)
         shadowOf(Looper.getMainLooper()).idleFor(1_100, TimeUnit.MILLISECONDS)
-        fun begun() = ShadowLog.getLogs().count { it.tag == "WM-WorkerWrapper" }
-        await("a try") { begun() > 0 }
-        val before = begun()
+        // A try writes another line before this one, its last.
+        fun tries() = ShadowLog.getLogs().count { it.tag == "WM-WorkerWrapper" && it.msg.startsWith("Worker result") }
+        await("a try") { tries() > 0 }
+        val before = tries()
         val end = System.nanoTime() + 1_000_000_000
         await("a second") { System.nanoTime() > end }
-        assertEquals("tries in the next second", 0, begun() - before)
+        assertEquals("tries in the next second", 0, tries() - before)
         assertEquals(listOf(WorkInfo.State.ENQUEUED) to 0, states("soon") to rounds.get())
         FullPlans(own).makeRoom()
         tryAgain()

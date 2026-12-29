@@ -111,13 +111,7 @@ class WholePagesTest : WholeTexts() {
     /** What is wrong with the texts of this page, then with what each of its charts says while a finger is on it: that lies over the chart, and may hide a part of it. */
     private fun wrong(): List<String> {
         val bad = badTexts()
-        val unread = unreadTexts()
-        val held = nextValues().flatMap {
-            it.action()
-            settle(240)
-            badTexts() - bad.toSet()
-        }
-        return bad + unread + held.distinct().map { "with a chart held $it" }
+        return bad + unreadTexts() + badTips(bad)
     }
 
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */

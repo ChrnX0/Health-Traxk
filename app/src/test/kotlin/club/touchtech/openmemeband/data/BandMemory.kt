@@ -4,7 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.TreeMap
+import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -13,7 +13,9 @@ import java.util.concurrent.CopyOnWriteArrayList
  * which a real Band 10 lists with the earlier files. A finished file is gone once the app says that it has it.
  */
 class BandMemory {
-    val minutes = TreeMap<Long, BandMinute>()
+    val minutes = ConcurrentSkipListMap<Long, BandMinute>()
+
+    @Volatile
     var restingHr = 0
 
     /** Whether it was told to measure light and movement (docs/protocol/spec-light-movement.md). The minutes it adds meanwhile have both. */
@@ -21,19 +23,22 @@ class BandMemory {
     var lightAndMovement = false
 
     /** Bit i: stood in hour i of today. */
+    @Volatile
     var standing = 0
 
     /** The night or nap being written; the pieces of one night share a file. */
+    @Volatile
     var sleep = listOf<BandSleep>()
 
     /** What it felt all through that night, 0 for nothing. */
+    @Volatile
     var sleepPulse = 54
 
     /** What it noticed by itself. */
     val kept = CopyOnWriteArrayList<BandOccurrence>()
 
     /** Files as another band made them. They are handed over as they are. */
-    val more = mutableListOf<ActivityFile>()
+    val more = CopyOnWriteArrayList<ActivityFile>()
     private val workouts = CopyOnWriteArrayList<BandWorkout>()
     private val delivered = mutableSetOf<String>()
 
