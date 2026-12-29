@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Place
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -25,6 +26,20 @@ internal data class BalancePage(val tries: List<OneLegTry>, val profile: UserPro
         /** Since the last session with a try of this kind. */
         val change: Change?,
     )
+
+    /** How much the body swayed in the best try of a session, in m/s², and in the one of the day [since], which is the last before it that tells. */
+    data class Swayed(val now: Double, val before: Double?, val since: LocalDate?)
+
+    /** What there is to do. */
+    sealed interface Next {
+        data object Begin : Next
+
+        /** A session was begun and isn't complete. */
+        data object GoOn : Next
+
+        /** It is complete, and a try before the Unix second [until], a full minute, would still be one of it. */
+        data class Rest(val until: Long) : Next
+    }
 
     /** The newest first. */
     val sessions: List<OneLegSession> = OneLegSession.of(tries)
@@ -47,6 +62,21 @@ internal data class BalancePage(val tries: List<OneLegTry>, val profile: UserPro
             unable = if (open && age != null) OneLegStand.unableToHoldTen(age) else null,
             change = change(best, session),
         )
+    }
+
+    fun swayed(session: OneLegSession, eyes: Eyes): Swayed? {
+        val now = session.best(eyes)?.sway ?: return null
+        val before = sessions.filter { it.at < session.at }.firstNotNullOfOrNull { earlier -> earlier.best(eyes)?.takeIf { it.sway != null } }
+        return Swayed(now, before?.sway, before?.let { zone.dayOf(it.at) })
+    }
+
+    fun next(now: Long): Next {
+        val last = tries.maxOfOrNull { it.at } ?: return Next.Begin
+        return when {
+            now - last > OneLegSession.APART_S -> Next.Begin
+            OneLegSession.next(tries, now) != null -> Next.GoOn
+            else -> Next.Rest((last + OneLegSession.APART_S) / 60 * 60 + 60)
+        }
     }
 
     private fun change(best: OneLegTry, session: OneLegSession): Change? {

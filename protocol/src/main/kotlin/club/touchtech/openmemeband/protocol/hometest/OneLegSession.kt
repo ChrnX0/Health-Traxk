@@ -24,8 +24,8 @@ public class OneLegSession private constructor(public val tries: List<OneLegTry>
         /** So many of a kind, unless one of them reached the end of the time. */
         public const val TRIES: Int = 3
 
-        /** After so long without a try the next one begins a new session. */
-        private const val APART_S = 30 * 60L
+        /** After so long without a try the next one begins a new session. In seconds. */
+        public const val APART_S: Long = 30 * 60L
 
         /** The newest first. */
         public fun of(tries: List<OneLegTry>): List<OneLegSession> = tries.inTurns(APART_S) { it.at }.map(::OneLegSession)

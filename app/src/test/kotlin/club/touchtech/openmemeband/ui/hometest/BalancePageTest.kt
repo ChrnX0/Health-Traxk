@@ -22,8 +22,10 @@ class BalancePageTest {
     private val day = LocalDate.of(2026, 12, 25)
 
     /** Late in the evening, when it is another day already in Greenwich. */
-    private fun tried(day: LocalDate, seconds: Double, eyes: OneLegStand.Eyes = OPEN, minute: Int = 0, leg: OneLegStand.Leg = RIGHT) =
-        OneLegTry(day.atTime(22, minute).atZone(zone).toEpochSecond(), eyes, leg, seconds)
+    private fun tried(day: LocalDate, seconds: Double, eyes: OneLegStand.Eyes = OPEN, minute: Int = 0, leg: OneLegStand.Leg = RIGHT, sway: Double? = null) =
+        OneLegTry(at(minute, day), eyes, leg, seconds, sway)
+
+    private fun at(minute: Int, day: LocalDate = this.day) = day.atTime(22, minute).atZone(zone).toEpochSecond()
 
     private fun page(vararg tries: OneLegTry, profile: UserProfile? = man) = BalancePage(tries.toList(), profile, zone)
 
@@ -96,5 +98,33 @@ class BalancePageTest {
     fun `the leg is offered that was stood on last`() {
         assertEquals(LEFT, page(tried(day, 9.0, leg = LEFT), tried(day.minusDays(1), 9.0)).leg)
         assertEquals(RIGHT, page().leg)
+    }
+
+    @Test
+    fun `the swaying is that of the best try, beside the last time that it was told`() {
+        val before = tried(day.minusDays(9), 40.0, sway = 0.114)
+        val another = tried(day.minusDays(3), 41.0)
+        val page = page(before, another, tried(day, 30.0, sway = 0.2), tried(day, 42.0, minute = 3, sway = 0.0951))
+        assertEquals(BalancePage.Swayed(0.0951, 0.114, day.minusDays(9)), page.swayed(page.sessions[0], OPEN))
+        assertNull("nobody held the phone against the chest", page.swayed(page.sessions[1], OPEN))
+        assertEquals(BalancePage.Swayed(0.114, null, null), page.swayed(page.sessions[2], OPEN))
+        assertNull(page.swayed(page.sessions[0], CLOSED))
+    }
+
+    @Test
+    fun `whoever stopped halfway can go on with the test for half an hour`() {
+        val made = arrayOf(tried(day, 20.0), tried(day, 21.0, minute = 2))
+        assertEquals(BalancePage.Next.Begin, page().next(at(0)))
+        assertEquals(BalancePage.Next.GoOn, page(*made).next(at(3)))
+        assertEquals(BalancePage.Next.GoOn, page(*made).next(at(32)))
+        assertEquals(BalancePage.Next.Begin, page(*made).next(at(33)))
+    }
+
+    @Test
+    fun `a test that is complete waits half an hour for the next one`() {
+        val made = Array(6) { tried(day, 20.0, if (it < 3) OPEN else CLOSED, minute = 2 * it) }
+        assertEquals("the last try was at ten past", BalancePage.Next.Rest(until = at(41)), page(*made).next(at(12)))
+        assertEquals(BalancePage.Next.Rest(until = at(41)), page(*made).next(at(40)))
+        assertEquals(BalancePage.Next.Begin, page(*made).next(at(41)))
     }
 }
