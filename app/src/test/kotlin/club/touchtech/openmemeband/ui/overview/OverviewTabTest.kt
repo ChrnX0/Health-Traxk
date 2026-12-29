@@ -2,16 +2,24 @@ package club.touchtech.openmemeband.ui.overview
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Volume
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.FakeHealthConnect
+import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.Overview
+import club.touchtech.openmemeband.ui.TourHealthConnect
 import club.touchtech.openmemeband.ui.nav.Route
-import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Test
 
 /** The tab of the health as a whole: what stands where, what each thing opens, and what it says while there is little or nothing to say. */
@@ -186,5 +194,51 @@ class OverviewTabTest : RealOverview() {
         openTab("en-rUS")
         assertSees("Blood pressure and movement need attention")
         assertEquals(emptyList<String>(), said().filter { Regex("[ãõçáéíóú]").containsMatchIn(it) })
+    }
+}
+
+/** What other apps have written since is asked for when a page of it comes to the front, and not again right away. */
+class OverviewOthersTest : RealOverview() {
+    private fun drank(back: Long, ml: Double) {
+        val at = life.time(back, "09:00").atZone(ZoneId.systemDefault())
+        val glass = HydrationRecord(at.toInstant(), at.offset, at.plusMinutes(1).toInstant(), at.offset, Volume.milliliters(ml), Metadata.manualEntry("w$back", 1))
+        runBlocking { connect!!.from("com.water") { insertRecords(listOf(glass)) } }
+    }
+
+    /** As if so many minutes had gone by since Health Connect was read. */
+    private fun ago(minutes: Int) = store.writableDatabase.execSQL("UPDATE external_reads SET read_at = read_at - ${minutes * 60}")
+
+    @Test
+    fun `it asks Health Connect when it comes to the front, and again only after five minutes`() {
+        TourHealthConnect.turnOn(app)
+        openTab()
+        assertUnder("Água e alimentação", "Traga de outro app pela Conexão Saúde")
+
+        ago(minutes = 6)
+        drank(back = 2, ml = 1_800.0)
+        openArea(HealthArea.FOOD)
+        assertSees("Água 1.800 ml")
+
+        drank(back = 1, ml = 2_200.0)
+        back()
+        openArea(HealthArea.FOOD)
+        settle(1_500)
+        assertSees("Água 1.800 ml")
+
+        ago(minutes = 6)
+        leave()
+        comeBack()
+        assertSees("Água 2.000 ml")
+    }
+
+    companion object {
+        /** One for each test, however many times its app is closed and opened. */
+        private var connect: FakeHealthConnect? = null
+
+        @BeforeClass
+        @JvmStatic
+        fun ownHealthConnect() {
+            HealthConnectAccess.replacement = { connect ?: FakeHealthConnect().also { connect = it } }
+        }
     }
 }
