@@ -125,14 +125,13 @@ class TvPairingWayTest {
     }
 
     @Test
-    fun `a TV that is asked again may show the same code again`() = runTest {
+    fun `the code of before isn't there for a TV that is asked again`() = runTest {
         val way = way()
         way.ask(sala)
         way.code.setTextAndPlaceCursorAtEnd("A1B2C3")
         way.tryCode()
         way.ask(sala)
         assertEquals("", way.code.text.toString())
-        assertNull("it would never be tried", way.tried)
     }
 
     @Test

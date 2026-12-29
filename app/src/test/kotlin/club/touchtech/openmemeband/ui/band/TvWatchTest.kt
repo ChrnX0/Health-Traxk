@@ -77,9 +77,13 @@ class TvWatchTest {
     fun `a network that was gone for a moment isn't what the page goes on saying`() = runTest {
         opened()
         advanceTimeBy(3_000)
-        state = RemoteState.Failed(TvTrouble.NO_NETWORK)
-        advanceTimeBy(2_000)
-        assertEquals(2, asked.size)
+        for ((i, why) in listOf(TvTrouble.NO_NETWORK, TvTrouble.PERMISSION).withIndex()) {
+            state = RemoteState.Failed(why)
+            advanceTimeBy(2_000)
+            assertEquals(2 + i, asked.size, "$why")
+            state = RemoteState.Ready(TvState(on = true))
+            advanceTimeBy(4_000)
+        }
     }
 
     @Test

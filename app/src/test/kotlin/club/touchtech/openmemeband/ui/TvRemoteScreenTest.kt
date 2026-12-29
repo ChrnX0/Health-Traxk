@@ -77,15 +77,20 @@ class TvRemoteScreenTest : RealTv() {
     }
 
     /** What is so in less than a second, by the clock of the screen, didn't wait for the page to look again by itself. */
-    private fun soon(done: () -> Boolean): Boolean {
+    private fun soon(within: Long = 1_000, done: () -> Boolean): Boolean {
         val from = SystemClock.uptimeMillis()
-        return await(done) && SystemClock.uptimeMillis() - from < 1_000
+        return await(done) && SystemClock.uptimeMillis() - from < within
     }
 
     /** Whether a change of [text] is told aloud. */
     private fun isToldAloud(text: String) = nodes().any { SemanticsProperties.LiveRegion in it.config && all(it).any { part -> text in words(part) } }
 
     private fun isOff(button: String) = SemanticsProperties.Disabled in find(button, ::inFront) { SemanticsActions.OnClick in it.config }.config
+
+    /** Only the touch: after it [tap] lets more than half a second go by. */
+    private fun touch(button: String) {
+        find(button, ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+    }
 
     private fun askForItsCode(name: String, tv: SimulatedTv): String {
         tap("Parear")
@@ -167,10 +172,20 @@ class TvRemoteScreenTest : RealTv() {
     fun `while the code is being tried the sheet says so, and can be left`() {
         val sala = sala()
         page()
-        val code = askForItsCode("Sala de estar", sala)
+        askForItsCode("Sala de estar", sala)
         assertOnSheet("Só números, e letras de A a F")
+        tap("Escolher outra TV")
+        val slow = CountDownLatch(1)
+        house.slow = slow
+        tap("Sala de estar")
+        assertOnSheet("Pedindo o código à TV")
+        assertTrue(isToldAloud("Pedindo o código à TV"))
+        assertTrue("the phone goes dark while the TV takes its time", staysOn())
+        slow.countDown()
+        assertOnSheet("Só números, e letras de A a F")
+        assertTrue(await { sala.code != null })
         sala.alive = false
-        type("Código", code)
+        type("Código", sala.code!!)
         assertOnSheet("Conferindo…")
         tap("Cancelar")
         assertClosed()
@@ -231,6 +246,7 @@ class TvRemoteScreenTest : RealTv() {
         tap("Quarto")
         assertOnSheet("A TV não respondeu")
         assertOnSheet("Veja se ela está ligada, e toque nela de novo")
+        assertTrue(isToldAloud("A TV não respondeu"))
         assertOnSheet("Procurando TVs")
         tap("Impressora")
         assertOnSheet("Este aparelho não aceitou o pareamento")
@@ -317,6 +333,11 @@ class TvRemoteScreenTest : RealTv() {
         feature.remote.rest()
         assertSees("O celular está fora do Wi-Fi")
         assertFalse("the state of a TV that nobody can ask", sees("Ligada") || sees("Conectando…"))
+        house.barred = TvTrouble.PERMISSION
+        assertSees("Falta uma permissão")
+        assertFalse("the state of a TV that nobody may ask", sees("Ligada") || sees("Conectando…"))
+        house.barred = TvTrouble.NO_NETWORK
+        assertSees("O celular está fora do Wi-Fi")
         forgetWhatWasOpened()
         tap("Abrir os ajustes de Wi-Fi")
         assertEquals(Settings.ACTION_WIFI_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
@@ -343,11 +364,14 @@ class TvRemoteScreenTest : RealTv() {
         house.barred = null
         tap("Parear uma TV")
         assertTrue("the Wi-Fi is back", soon { !onSheet("O celular está fora do Wi-Fi") })
-        assertOnSheet("Quarto")
-        justLooked()
-        house.barred = TvTrouble.NO_NETWORK
-        tap("Quarto")
-        assertTrue("nothing says why the TV shows no code", soon { onSheet("O celular está fora do Wi-Fi") })
+        for ((trouble, words) in listOf(TvTrouble.NO_NETWORK to "O celular está fora do Wi-Fi", TvTrouble.PERMISSION to "Falta uma permissão")) {
+            assertOnSheet("Quarto")
+            justLooked()
+            house.barred = trouble
+            tap("Quarto")
+            assertTrue("nothing says why the TV shows no code: $trouble", soon { onSheet(words) })
+            house.barred = null
+        }
         assertEquals(0, house.dials)
     }
 
@@ -359,7 +383,7 @@ class TvRemoteScreenTest : RealTv() {
         page()
         tap("Parear uma TV")
         // The question comes up a moment after the touch, and until then the button is there.
-        find("Parear uma TV", ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+        touch("Parear uma TV")
         settle(300)
         assertFalse("a no that nobody said", onSheet("Falta uma permissão"))
         answer(false)
@@ -383,7 +407,7 @@ class TvRemoteScreenTest : RealTv() {
         tap("Cancelar")
         assertClosed()
         forgetWhatWasOpened()
-        find("Parear uma TV", ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+        touch("Parear uma TV")
         answer(false, after = 20)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
         assertOnSheet("Falta uma permissão")
@@ -391,6 +415,18 @@ class TvRemoteScreenTest : RealTv() {
         shadowOf(app).grantPermissions("android.permission.ACCESS_LOCAL_NETWORK")
         assertOffSheet("Falta uma permissão")
         assertOnSheet("Procurando TVs")
+    }
+
+    /** As it is with the band near: that permission is of the same group. */
+    @Test
+    @Config(sdk = [37])
+    fun `a permission that Android gives without a question leads to the TVs, and nowhere else`() {
+        house.announce(FoundTv("Sala de estar", "192.168.0.20"))
+        page()
+        touch("Parear uma TV")
+        answer(true, after = 20)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertOnSheet("Sala de estar")
     }
 
     @Test
@@ -413,6 +449,7 @@ class TvRemoteScreenTest : RealTv() {
         assertEquals(2, saved.list.size)
         tap("Remover Sala de estar")
         tap("Remover")
+        assertTrue("the one that is left isn't asked", soon(within = 10_000) { feature.remote.state.value is RemoteState.Ready })
         assertGone("Sala de estar")
         assertUnder("Quarto", "Ligada")
         assertEquals(listOf("Quarto"), saved.list.map { it.name })
@@ -520,8 +557,8 @@ class TvRemoteScreenTest : RealTv() {
 
     @Test
     fun `the band without the app is offered it, and the one that has it opens it`() {
-        use()
         band.reads = Answers.SILENCE
+        useAtRest()
         go(Route.TvRemote)
         assertNull(app.features.files.apps.value)
         assertSees("Nenhuma TV pareada")
@@ -529,6 +566,7 @@ class TvRemoteScreenTest : RealTv() {
         band.reads = Answers.YES
         back()
         go(Route.TvRemote)
+        assertTrue("the page doesn't ask what is on the band", soon(within = 5_000) { app.features.files.apps.value != null })
         assertSees("Coloque o app TV na pulseira")
         assertFalse(sees("Abrir na pulseira"))
         back()
@@ -548,19 +586,48 @@ class TvRemoteScreenTest : RealTv() {
         tap("Remover da pulseira")
         tap("Remover")
         assertSees("Coloque o app TV na pulseira")
+        band.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
+        app.features.files.refresh()
+        assertSees("Remover da pulseira")
+        assertFalse("it asks once more about the one that was removed", sees("Remover o app TV da pulseira?"))
     }
 
-    /** With the app that this one carries. Whoever runs the tests without building the band apps first has none to put there. */
+    /** The app that this one carries. Whoever runs the tests without building the band apps first has none to put on the band. */
+    private fun carried() = runCatching { RuntimeEnvironment.getApplication().assets.open(BundledApps.TV_ASSET).close() }.isSuccess
+
     @Test
     fun `the app goes to the band from here, and what became of it is told here`() {
-        assumeTrue(runCatching { RuntimeEnvironment.getApplication().assets.open(BundledApps.TV_ASSET).close() }.isSuccess)
+        assumeTrue(carried())
         use()
         go(Route.TvRemote)
+        band.miniApps.installMs = 12_000
         tap("Instalar")
+        assertSees("Instalando na pulseira")
+        assertTrue("it can be sent twice", isOff("Instalar"))
         assertSees("App instalado: TV")
         assertEquals(listOf(TvBandApp.APP), band.apps.map { it.id })
         assertSees("Abrir na pulseira")
         assertGone("Coloque o app TV na pulseira")
+        tap("Limpar")
+        assertGone("App instalado: TV")
+    }
+
+    @Test
+    fun `an older app on the band is brought up to date from here, and left alone while the new one is on its way`() {
+        assumeTrue(carried())
+        band.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV", version = 0)
+        use()
+        go(Route.TvRemote)
+        assertSees("Atualizar")
+        assertFalse(isOff("Abrir na pulseira"))
+        band.miniApps.installMs = 12_000
+        tap("Atualizar")
+        assertSees("Instalando na pulseira")
+        for (button in listOf("Abrir na pulseira", "Remover da pulseira", "Atualizar")) assertTrue("$button, with the file on its way", isOff(button))
+        assertSees("App instalado: TV")
+        assertEquals(listOf(TvBandApp.APP to 1), band.apps.map { it.id to it.version })
+        assertGone("Atualizar")
+        assertFalse(isOff("Abrir na pulseira"))
     }
 
     @Test

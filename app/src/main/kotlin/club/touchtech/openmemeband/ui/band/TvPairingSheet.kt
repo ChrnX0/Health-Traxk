@@ -100,7 +100,7 @@ internal class TvPairingWay(private val pairer: TvPairer) : RetainObserver {
     var code by mutableStateOf(TextFieldState())
         private set
 
-    /** The code that the TV was last asked about. */
+    /** The code that the TV was last asked about: what it says of that one says nothing of another. */
     var tried by mutableStateOf<String?>(null)
         private set
 
@@ -111,7 +111,6 @@ internal class TvPairingWay(private val pairer: TvPairer) : RetainObserver {
     /** Has [tv] show a code, for a sheet that is closed as well. */
     fun ask(tv: FoundTv) {
         code = TextFieldState()
-        tried = null
         open = true
         pairer.begin(tv)
     }
@@ -245,8 +244,7 @@ private fun AddressStep(way: TvPairingWay, failure: PairingTrouble?) {
 @Composable
 private fun CodeStep(way: TvPairingWay, code: Pairing.Code?) {
     val typed = way.code.text.toString()
-    val ready = code?.checking == false && typed.length == TvPairing.CODE_LETTERS && typed != way.tried
-    LaunchedEffect(ready, typed) { if (ready) way.tryCode() }
+    LaunchedEffect(typed) { if (typed.length == TvPairing.CODE_LETTERS) way.tryCode() }
     // The person looks at the TV, and not at a phone that goes dark meanwhile.
     ScreenStaysOn(true)
     SheetHead(stringResource(R.string.tv_code), stringResource(R.string.tv_code_sub))
