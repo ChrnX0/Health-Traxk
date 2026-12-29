@@ -45,6 +45,12 @@ FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health
 MENDED = "O seu histórico foi recuperado"
 # What it says while the phone has no room for what was changed, the pile that fills the phone, and where something always fits: in its memory.
 FULL, PILE, SHELF = "O celular está sem espaço", "/data/local/tmp/pile", "/mnt/walk"
+# What people choose is kept in files of three kinds. On a full phone one choice of each kind is made, by these ways, and lands in these files.
+CHOICES = {
+    "Treinos > Planejar > Planejar treino > Salvar": "files/training_plan.json",
+    "Controle > Clima e música > Mostrar °F na pulseira": "files/datastore/features.preferences_pb",
+    "Controle > Conexão > Economizar bateria ao sincronizar": "shared_prefs/activity_sync.xml",
+}
 # Where what was typed is a secret: Android would write it down.
 SECRETS = {"Conectar à pulseira", "Webhook HTTPS"}
 
@@ -253,29 +259,29 @@ def filled(phone):
 
 def full(phone, out, seconds):
     """
-    Goes through the app on a phone that has no room left. It has to open and to stay open, to say so on its first page, and to write what was
-    changed meanwhile as soon as there is room. Gives back what went wrong.
+    Changes something and goes through the app on a phone that has no room left. It has to open and to stay open, to say so on its first page,
+    and to write what was changed meanwhile as soon as there is room. Gives back what went wrong.
     """
     def kept():
         return set(phone.sh(f"cd {HOME} && md5sum files/*.json files/datastore/* shared_prefs/*").splitlines())
 
     with filled(phone):
         print("opens on a full phone:", phone.open(), flush=True)
-        said = hand(phone, "Walk", None, tabs=",".join(TABS), seconds=seconds)
+        said = hand(phone, "Walk", None, tabs=",".join(TABS), seconds=seconds, choices=";".join(CHOICES))
         phone.sh(f"am start -W --activity-clear-task -n {SCREEN}")
         told, _ = waited(phone, 20, lambda page: FULL in page)
         pictured(phone, out / "full.png")
         before = kept()
     phone.sh(f"input keyevent KEYCODE_HOME; sleep 1; am start -W -n {SCREEN}")
     gone, took = waited(phone, 90, lambda page: TABS[0] in page and FULL not in page)
-    written = sorted(line.split()[-1] for line in kept() - before)
+    written = sorted({line.split()[-1] for line in kept() - before})
     print(f"a full phone: {len(written)} files written within {took:.0f} s of having room again: {', '.join(written)}", flush=True)
     return [wrong for wrong, right in {
         "nobody came to the end of the walk": any(line.startswith("END") for line in said),
         "Hoje doesn't say that there is no room": told,
         "Hoje still says it with room again": gone,
-        "nothing of what was changed was written afterwards": written,
-    }.items() if not right]
+        **{f"what was changed by {way} wasn't written afterwards": file in written for way, file in CHOICES.items()},
+    }.items() if not right] + [line for line in said if line.startswith("NOT PRESSED")]
 
 
 def hand(phone, does, out, **asked):

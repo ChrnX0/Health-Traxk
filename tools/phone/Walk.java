@@ -86,12 +86,12 @@ public class Walk extends Hand {
     @Override
     String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
-        String see = given.getString("see", "").trim();
-        ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
+        ways = ways("see");
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
         long began = SystemClock.elapsedRealtime();
         trees = list("trees.txt");
+        choose();
         if (ways.isEmpty()) walk();
         else see();
         trees.close();
@@ -102,6 +102,23 @@ public class Walk extends Hand {
         }
         return String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d",
                 pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000);
+    }
+
+    private List<String> ways(String of) {
+        String asked = given.getString(of, "").trim();
+        return asked.isEmpty() ? List.of() : List.of(asked.split("\\s*;\\s*"));
+    }
+
+    /** Presses what is at the end of each of these ways before all else, and not again: a second press may take back what the first one changed. */
+    private void choose() throws Exception {
+        for (String way : ways("choices")) {
+            if (reach(List.of(way.split("\\s*>\\s*")))) {
+                say("PRESSED " + way);
+                continue;
+            }
+            lost++;
+            say("NOT PRESSED: " + way);
+        }
     }
 
     private void walk() throws Exception {
@@ -159,6 +176,7 @@ public class Walk extends Hand {
                 unfinished.values().remove(path);
                 return false;
             }
+            pressed.add(name() + " > " + kind(label(node)));
             click(node);
             if (gone(path) || !inApp()) return false;
             if (where() == 0) open.add(name());
