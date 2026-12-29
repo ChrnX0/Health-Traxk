@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
@@ -133,6 +134,8 @@ class OpensOnTheDayTest : LitDays() {
         ).all { it != null }
         while (!there() && System.nanoTime() < limit) Thread.sleep(5)
         assertTrue("nobody reads the day", there())
+        // Whoever read it has yet to hand it over to the screen, whose clock doesn't wait for that by itself.
+        DelayClock.giveTime(5_000)
     }
 
     /**
