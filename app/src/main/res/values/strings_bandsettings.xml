@@ -72,7 +72,7 @@
     <string name="bandsettings_layout_tab_workouts">Workouts</string>
     <string name="bandsettings_layout_save">Save</string>
     <string name="bandsettings_layout_undo">Undo</string>
-    <string name="bandsettings_layout_unsaved">Changes aren’t on the band until you save</string>
+    <string name="bandsettings_layout_unsaved">Changes aren’t on the band until you save.</string>
     <string name="bandsettings_layout_apps">Apps on the band</string>
     <string name="bandsettings_layout_main">Main list</string>
     <string name="bandsettings_layout_rare">Rarely used</string>

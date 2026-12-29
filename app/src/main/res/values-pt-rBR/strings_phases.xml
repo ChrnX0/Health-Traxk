@@ -116,13 +116,13 @@
     <string name="settings_conn_history_row">Conexões recentes</string>
     <string name="settings_conn_history_connected">Conectado</string>
     <string name="settings_conn_history_disconnected">Desconectado</string>
-    <string name="settings_conn_history_empty">Nenhum evento de conexão registrado ainda.</string>
+    <string name="settings_conn_history_empty">Nenhum evento de conexão registrado ainda</string>
 
     <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
     <string name="traxk_morning_notif_title">Notificação matinal do sono</string>
-    <string name="traxk_morning_notif_on">Mostra um resumo quando uma noite nova chega da pulseira.</string>
-    <string name="traxk_morning_notif_need_perm">Permita as notificações para receber o resumo.</string>
-    <string name="traxk_morning_notif_off">Desativada\u00A0· ative para receber um resumo curto de cada noite.</string>
+    <string name="traxk_morning_notif_on">Mostra um resumo quando uma noite nova chega da pulseira</string>
+    <string name="traxk_morning_notif_need_perm">Permita as notificações para receber o resumo</string>
+    <string name="traxk_morning_notif_off">Desativada\u00A0· ative para receber um resumo curto de cada noite</string>
 
     <string name="traxk_sleep_cmp_exclude_atypical">Deixar de fora as noites atípicas</string>
     <string name="traxk_sleep_cmp_include_atypical">Contar também as noites atípicas</string>
@@ -326,10 +326,10 @@
 
     <!-- Fase 10: bloqueio de dados sensíveis (085) e comparação opcional de provedores de IA (053). -->
     <string name="phase10_lock_title">Bloquear dados de saúde</string>
-    <string name="phase10_lock_on">Abrir o app e exportar medições pedem biometria ou o bloqueio de tela.</string>
+    <string name="phase10_lock_on">Abrir o app e exportar medições pedem biometria ou o bloqueio de tela</string>
     <string name="phase10_lock_off">Desligado. Peça biometria ou o bloqueio de tela para abrir o app e exportar medições.</string>
-    <string name="phase10_lock_unavailable">Configure um bloqueio de tela nas configurações do Android para usar isto.</string>
-    <string name="phase10_lock_inactive">Inativo: este celular não tem mais bloqueio de tela.</string>
+    <string name="phase10_lock_unavailable">Configure um bloqueio de tela nas configurações do Android para usar isto</string>
+    <string name="phase10_lock_inactive">Inativo: este celular não tem mais bloqueio de tela</string>
     <string name="phase10_lock_prompt_title">Health-Traxk</string>
     <string name="phase10_lock_prompt_open">Desbloqueie para ver seus dados de saúde</string>
     <string name="phase10_lock_prompt_export">Confirme para exportar suas medições</string>
@@ -358,7 +358,7 @@
     <string name="band_state_off">Fora do corpo</string>
     <string name="band_state_asleep">A pulseira detecta que você está dormindo</string>
     <string name="gaps_screen_on">Acender a tela da pulseira</string>
-    <string name="gaps_screen_on_sub">Liga a tela quando chega um aviso.</string>
+    <string name="gaps_screen_on_sub">Liga a tela quando chega um aviso</string>
     <string name="gaps_goal_shown_title">Meta na tela da pulseira</string>
     <string name="gaps_goal_shown_sub">Escolha qual meta a pulseira mostra junto com as outras</string>
     <string name="gaps_goal_moving">Tempo em movimento</string>
@@ -467,7 +467,7 @@
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">Os cartões que aparecem ao deslizar a tela da pulseira, nesta ordem. Arraste pela alça ou mantenha um deles pressionado para movê-lo.</string>
     <string name="widgets_full">A pulseira já tem os %1$d que cabem. Tire um para pôr outro.</string>
-    <string name="widgets_no_others">Ela não disse que outros widgets tem.</string>
+    <string name="widgets_no_others">Ela não disse que outros widgets tem</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
     <string name="sleep_to_band_section">Sono na pulseira</string>
     <string name="sleep_to_band_title">Enviar a última noite à pulseira</string>
@@ -478,7 +478,7 @@
     <string name="set_hr_irregular_sub">Quem verifica é a pulseira. Não é um diagnóstico.</string>
     <string name="set_spo2_frequency">Frequência</string>
     <string name="set_stand_pause">Pausar os lembretes</string>
-    <string name="set_stand_pause_sub">Todos os dias entre estes horários, por pelo menos uma hora.</string>
+    <string name="set_stand_pause_sub">Todos os dias entre estes horários, por pelo menos uma hora</string>
     <string name="band_shots_section">Capturas de tela</string>
     <string name="band_shots_title">Salvar as capturas da pulseira</string>
     <string name="band_shots_sub">Experimental. Busca as capturas de tela feitas na pulseira e salva na galeria, em Pictures/Health-Traxk.</string>
@@ -515,7 +515,7 @@
     <string name="traxk_zones_max_hr">Frequência máxima</string>
     <string name="traxk_zones_resting_hr">Frequência em repouso</string>
     <string name="traxk_zones_past">Usar também nos treinos anteriores</string>
-    <string name="traxk_zones_past_sub">Desligado: os treinos anteriores mantêm as zonas que tinham.</string>
+    <string name="traxk_zones_past_sub">Desligado: os treinos anteriores mantêm as zonas que tinham</string>
     <string name="traxk_zones_remove">Remover estas zonas</string>
     <string name="traxk_zones_counted_own">Pelas suas zonas, salvas: %1$s</string>
     <string name="traxk_plan_title">Calendário de treino</string>
@@ -604,7 +604,7 @@
     <string name="traxk_symptom_rest">Frequência em repouso</string>
     <string name="traxk_symptom_workout">Tempo de treino</string>
     <string name="traxk_symptom_few">Precisa de %1$d\u00A0dias com ele e %2$d sem, com medição</string>
-    <string name="traxk_symptom_medians">Com ele: %1$s (%2$s). Sem: %3$s (%4$s)</string>
+    <string name="traxk_symptom_medians">Com ele: %1$s (%2$s)\u00A0· sem: %3$s (%4$s)</string>
     <string name="traxk_symptom_compare_note">Cada número é o valor do meio dos últimos %1$d\u00A0dias. Uma diferença aqui não mostra o que causa o quê.</string>
     <string name="traxk_symptom_note">O diário fica neste celular e nos seus backups. Ele não substitui orientação médica: se o sintoma for forte ou persistir, procure um profissional de saúde.</string>
     <string name="traxk_tip_title">Dicas em teste</string>
@@ -866,7 +866,7 @@
     <string name="traxk_band_state_drain">Consumo da bateria</string>
     <string name="traxk_band_state_rate">Consumo médio</string>
     <string name="traxk_band_state_rate_sub">%1$s%% por dia, em %2$s\u00A0dias de uso</string>
-    <string name="traxk_band_state_rate_none">Ainda faltam dados: é preciso um dia de uso e 5% de bateria.</string>
+    <string name="traxk_band_state_rate_none">Ainda faltam dados: é preciso um dia de uso e 5% de bateria</string>
     <string name="traxk_band_state_left">Tempo restante nesse ritmo</string>
     <string name="traxk_band_state_left_sub">Cerca de %1$s\u00A0dias</string>
     <string name="traxk_band_state_charged">Última recarga vista</string>
@@ -1125,7 +1125,7 @@
     <string name="traxk_file_upload_other">A pulseira respondeu a outro envio</string>
     <string name="traxk_file_sending">Enviando</string>
     <string name="traxk_file_going_on">Continuando de onde parou</string>
-    <string name="traxk_file_busy">A pulseira está ocupada. Tente de novo daqui a pouco</string>
+    <string name="traxk_file_busy">A pulseira está ocupada. Tente de novo daqui a pouco.</string>
     <string name="traxk_file_no_room_one">Não há espaço na pulseira. Exclua um mostrador e tente de novo.</string>
     <string name="traxk_file_no_room">Não há espaço na pulseira. Exclua alguns mostradores e tente de novo.</string>
     <string name="traxk_file_low_battery">A bateria da pulseira está fraca demais</string>

@@ -5,7 +5,7 @@
         <item quantity="other">%1$,d\u00A0pontos de localização no arquivo</item>
     </plurals>
     <string name="traxk_band_morning_sync">Sincronizar perto do horário de acordar</string>
-    <string name="traxk_band_morning_off">Agenda uma sincronização extra com a pulseira conectada.</string>
+    <string name="traxk_band_morning_off">Agenda uma sincronização extra com a pulseira conectada</string>
     <string name="traxk_band_morning_time">Por volta de %1$s\u00A0· toque para alterar o horário</string>
     <string name="traxk_diary_tags">Contexto da noite</string>
     <string name="traxk_diary_add_tag">Adicionar etiqueta no diário</string>
@@ -69,8 +69,8 @@
     <string name="traxk_sleep_diary_rested">Com disposição</string>
     <string name="traxk_sleep_briefing_section">Neste celular</string>
     <string name="traxk_sleep_briefing_title">Resumo matinal do sono</string>
-    <string name="traxk_sleep_briefing_subtitle">Receba uma notificação entre 7h e 14h quando o sono da noite estiver sincronizado.</string>
-    <string name="traxk_sleep_briefing_permission">Permita as notificações do Health-Traxk nas configurações do Android.</string>
+    <string name="traxk_sleep_briefing_subtitle">Receba uma notificação entre 7h e 14h quando o sono da noite estiver sincronizado</string>
+    <string name="traxk_sleep_briefing_permission">Permita as notificações do Health-Traxk nas configurações do Android</string>
     <string name="traxk_sleep_briefing_ready">Seu resumo do sono</string>
     <string name="traxk_sleep_briefing_duration">Sono registrado\u00A0· %1$s</string>
     <string name="traxk_sleep_bedtime">Seu sono costuma começar às %1$s\u00A0· %2$s</string>
@@ -135,9 +135,9 @@
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
-    <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular.</string>
+    <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular</string>
     <string name="traxk_google_system">Backup da Conexão Saúde</string>
-    <string name="traxk_google_system_sub">Abra a Conexão Saúde para conferir se o celular oferece exportação agendada e destino na nuvem.</string>
+    <string name="traxk_google_system_sub">Abra a Conexão Saúde para conferir se o celular oferece exportação agendada e destino na nuvem</string>
     <string name="traxk_personal_patterns">Seu padrão</string>
     <string name="traxk_pattern_sleep_short">Você registrou %1$s de sono a menos que o seu normal. Se isso se repetir, veja se consegue reservar mais tempo para dormir.</string>
     <string name="traxk_pattern_rest_high">Sua frequência cardíaca em repouso ficou acima do seu normal. Compare alguns dias e observe mudanças no sono, nos treinos ou na rotina.</string>
@@ -193,7 +193,7 @@
     <string name="traxk_weight">Último peso</string>
     <string name="traxk_weight_typed">Do seu perfil</string>
     <string name="traxk_hc_disabled">Sincronização desativada</string>
-    <string name="traxk_hc_permissions">Autorize o envio de dados de saúde.</string>
+    <string name="traxk_hc_permissions">Autorize o envio de dados de saúde</string>
     <string name="traxk_band_connected">Pulseira conectada</string>
     <string name="traxk_sync_now">Sincronizar</string>
     <string name="traxk_sync_interrupted">Última sincronização incompleta</string>

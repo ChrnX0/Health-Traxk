@@ -6,8 +6,8 @@
     <!-- Enquanto a pulseira não contou nada -->
     <string name="band_use_what">O que a pulseira anota</string>
     <string name="band_use_what_sub">Quanto tempo a tela ficou acesa e por quê, quando você pôs e tirou a pulseira, e cada carga.</string>
-    <string name="band_use_connect_sub">A pulseira entrega as anotações quando está conectada.</string>
-    <string name="band_use_not_offered_sub">Esta pulseira não conta o próprio uso ao celular.</string>
+    <string name="band_use_connect_sub">A pulseira entrega as anotações quando está conectada</string>
+    <string name="band_use_not_offered_sub">Esta pulseira não conta o próprio uso ao celular</string>
     <string name="band_use_waiting">Esperando as anotações da pulseira</string>
     <string name="band_use_waiting_sub">No primeiro pedido ela pode só preparar o que anotou. O app pede de novo em alguns minutos.</string>
 

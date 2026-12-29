@@ -87,7 +87,7 @@ class SaidInSentencesTest : RealUse() {
         for (back in 1L..3L) WellbeingStore.save(app, Wellbeing.Symptom("s$back", "Dor de cabeça", at(15, back), 3, null))
         open(height = 5000)
         go(Route.Symptoms)
-        said("Com ele: 60 bpm (3 dias). Sem: 55 bpm (9 dias)")
+        said("Com ele: 60 bpm (3 dias) · sem: 55 bpm (9 dias)")
     }
 
     @Test
@@ -122,7 +122,7 @@ class SaidInSentencesTest : RealUse() {
     fun `the backup's row is short, and what stays out of it is said under the group`() {
         open(height = 7000)
         go(Route.SettingsSub(SettingsPage.DATA_BACKUPS))
-        assertSees("Um ZIP com os dados de saúde, os códigos QR, as fotos do seu mostrador e quase todas as configurações.")
+        assertSees("Um ZIP com os dados de saúde, os códigos QR, as fotos do seu mostrador e quase todas as configurações")
         assertEquals("the note is in the row", 1, parts().count { "O ZIP está sem senha" in words(it) && SemanticsActions.GetTextLayoutResult in it.config && !words(it).startsWith("Um ZIP") })
     }
 }

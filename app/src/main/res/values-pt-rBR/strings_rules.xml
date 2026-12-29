@@ -2,7 +2,7 @@
 <resources>
     <!-- Rules: sentences with words to tap. The words must fit in the middle of the sentence. -->
     <string name="rules_title">Suas regras</string>
-    <string name="rules_sub">Toque nas palavras para trocar.</string>
+    <string name="rules_sub">Toque nas palavras para trocar</string>
     <string name="rules_empty">Uma regra é uma frase: quando algo acontece, o app decide o que chega à pulseira. Comece por uma pronta e troque as palavras.</string>
     <string name="rules_add">Nova regra</string>
     <string name="rules_add_sub">Escolha uma. Dá para trocar as palavras depois.</string>

@@ -196,6 +196,9 @@ internal fun String.insideText(): String = if (substringBefore(' ').drop(1).any(
 /** The name of a day or a month where a text begins with it: "Qua. 23 dez.", "Dezembro de 2026". Portuguese writes them small anywhere else, so Android gives them small. */
 internal fun String.firstInText(): String = replaceFirstChar(Char::titlecase)
 
+/** Whole sentences as the note or the title of a row: one alone has no period there, and several keep theirs. */
+internal fun List<String>.asNote(): String = singleOrNull()?.removeSuffix(".") ?: joinToString(" ")
+
 /** The first end of a range, without its unit where the last says the same one after it: "53 a 61 bpm", but "94% a 97%" and "1h 26m a 2h 05m". */
 internal fun startOfRange(first: String, last: String): String {
     val (number, unit) = ONE_AMOUNT.matchEntire(first)?.destructured ?: return first

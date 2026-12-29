@@ -88,8 +88,8 @@
     <string name="err_timeout">The band stopped answering partway through. Try again.</string>
     <string name="err_wrong_key">The band rejected the auth key. Check it\'s the key for this band.</string>
     <string name="err_not_bound">The band isn\'t paired to any account. Pair it with Mi Fitness first, then get its key.</string>
-    <string name="err_unsupported">This band uses an older connection protocol that Health-Traxk doesn\'t support yet.</string>
-    <string name="err_rejected">The band refused the login.</string>
+    <string name="err_unsupported">This band uses an older connection protocol that Health-Traxk doesn\'t support yet</string>
+    <string name="err_rejected">The band refused the login</string>
     <string name="err_protocol">The band sent something unexpected. The log has details.</string>
 
     <string name="import_working">Looking for the key…</string>
@@ -152,12 +152,12 @@
     <!-- Health tab and band settings -->
     <string name="set_reading">Reading from the band…</string>
     <string name="set_try_again">Try again</string>
-    <string name="set_unsupported_plain">Your band doesn\'t offer this.</string>
+    <string name="set_unsupported_plain">Your band doesn\'t offer this</string>
     <string name="set_sleep_tracking_title">Sleep tracking</string>
     <string name="set_sleep_advanced">Advanced sleep monitoring</string>
-    <string name="set_sleep_advanced_sub">More detailed sleep stages; uses more battery.</string>
+    <string name="set_sleep_advanced_sub">More detailed sleep stages; uses more battery</string>
     <string name="set_sleep_breathing">Sleep breathing quality</string>
-    <string name="set_sleep_breathing_sub">Checks breathing (blood oxygen) while you sleep.</string>
+    <string name="set_sleep_breathing_sub">Checks breathing (blood oxygen) while you sleep</string>
     <string name="set_sleep_resp_rate">Sleep respiratory rate</string>
     <string name="set_lock">Lock when taken off</string>
     <string name="prof_title">Profile and goals</string>
@@ -183,7 +183,7 @@
     <string name="set_hr_smart">Smart</string>
     <string name="set_minutes">%1$d\u00A0min</string>
     <string name="set_hr_high">Alert on high heart rate</string>
-    <string name="set_hr_high_sub">When resting above the limit below.</string>
+    <string name="set_hr_high_sub">When resting above the limit below</string>
     <string name="set_hr_workout_sub">During a workout, above this rate</string>
     <string name="set_hr_low">Alert on low heart rate</string>
     <string name="set_hr_alerts_stopped">Alerts stopped</string>
@@ -205,7 +205,7 @@
     <string name="set_stress_title">Stress</string>
     <string name="set_stress_all_day">Measure stress all day</string>
     <string name="set_stress_relax">Relax reminders</string>
-    <string name="set_stress_relax_sub">A breathing nudge when stress stays high.</string>
+    <string name="set_stress_relax_sub">A breathing nudge when stress stays high</string>
     <string name="set_stand_title">Stand-up reminders</string>
     <string name="set_stand_on">Remind me to move</string>
     <string name="set_stand_on_sub">After an hour sitting still, between these times.</string>
@@ -278,10 +278,10 @@
     <string name="h_hc_switch_sub">Sends what the band, the scale and the blood pressure monitor measured and reads what other apps recorded, in the background</string>
     <string name="h_hc_export_all">Send all history</string>
     <string name="h_hc_open">Open Health Connect</string>
-    <string name="h_hc_missing">Health Connect isn\'t available on this phone.</string>
+    <string name="h_hc_missing">Health Connect isn\'t available on this phone</string>
     <string name="h_hc_get">Get Health Connect</string>
     <string name="h_gps_title">Phone GPS for workouts</string>
-    <string name="h_gps_need_location">Needs location permission.</string>
+    <string name="h_gps_need_location">Needs location permission</string>
     <string name="h_data_title">Synced data</string>
     <string name="h_data_body">Everything synced stays on this phone. The band\'s original files are kept so a newer version of the app can read them again.</string>
     <string name="h_data_reparse">Re-read files</string>

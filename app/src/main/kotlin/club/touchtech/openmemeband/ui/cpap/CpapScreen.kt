@@ -162,7 +162,7 @@ private fun TroubleBanner(trouble: MyAirTrouble, state: MyAirSyncer.State, signI
     }
     StatusBanner(
         Tone.WARN, if (state.running) Indicator.SPINNER else Indicator.ATTENTION, stringResource(trouble.title),
-        if (trouble.stops) why else stringResource(R.string.cpap_by_itself, why), action, act, under = true,
+        if (trouble.stops) why else stringResource(R.string.cpap_by_itself, why.removeSuffix(".")), action, act, under = true,
     )
 }
 

@@ -13,7 +13,7 @@
     <string name="begin_gps_off">Off: the route isn’t recorded</string>
     <string name="begin_gps_permission">Needs the location permission</string>
     <string name="begin_gps_precise">Needs the precise location permission</string>
-    <string name="begin_gps_phone_off">Location is off on this phone. Tap to turn it on</string>
+    <string name="begin_gps_phone_off">Location is off on this phone. Tap to turn it on.</string>
     <string name="begin_gps_looking">Looking for the signal…</string>
     <string name="begin_gps_ready">Ready, accurate to %1$d\u00A0m</string>
     <string name="begin_gps_failed">This phone gave no location</string>
@@ -29,7 +29,7 @@
     <!-- After it is over. -->
     <string name="begin_too_short">Under 1\u00A0minute long, the workout wasn’t kept.</string>
     <string name="begin_cut_title">Workout ended without notice</string>
-    <string name="begin_cut_sub">Kept until %1$s, when it was last heard of.</string>
+    <string name="begin_cut_sub">Kept until %1$s, when it was last heard of</string>
     <string name="begin_cut_open">View</string>
 
     <!-- One that ended on the band, until its record is here. %1$s: the sport; or a time of day, with the date if it isn't today. -->

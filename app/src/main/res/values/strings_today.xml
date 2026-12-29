@@ -16,7 +16,7 @@
 
     <!-- One-time GitHub star card -->
     <string name="star_nudge_title">Enjoying Health-Traxk?</string>
-    <string name="star_nudge_sub">A star on GitHub helps others find it.</string>
+    <string name="star_nudge_sub">A star on GitHub helps others find it</string>
     <string name="star_nudge_action">Star</string>
     <string name="star_nudge_close">Don’t show again</string>
 

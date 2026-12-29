@@ -219,7 +219,7 @@ class BandUseScreenTest : RealUse() {
         assertSees("Esperando as anotações da pulseira")
         band.disconnect()
         assertSees("Conecte a pulseira")
-        assertSees("A pulseira entrega as anotações quando está conectada.")
+        assertSees("A pulseira entrega as anotações quando está conectada")
     }
 
     @Test

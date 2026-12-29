@@ -199,10 +199,10 @@
     <string name="today_spo2_meta">Mínima de %1$d%% às %2$s</string>
     <string name="today_goals_swap">Trocar %1$s por</string>
     <string name="today_goals_send_sub">Metas de passos, calorias e tempo em pé</string>
-    <string name="today_goals_send_no_profile">Configure o perfil primeiro.</string>
+    <string name="today_goals_send_no_profile">Configure o perfil primeiro</string>
     <string name="today_goals_buzz">Vibrar ao atingir uma meta</string>
-    <string name="today_goals_buzz_sub">A pulseira vibra quando a meta é atingida.</string>
-    <string name="today_goals_buzz_connect">Conecte a pulseira para alterar.</string>
+    <string name="today_goals_buzz_sub">A pulseira vibra quando a meta é atingida</string>
+    <string name="today_goals_buzz_connect">Conecte a pulseira para alterar</string>
     <string name="today_goals_buzz_reading">Consultando a pulseira…</string>
     <string name="today_goals_sent">Metas salvas e enviadas à pulseira</string>
     <string name="today_goals_less">Menos</string>

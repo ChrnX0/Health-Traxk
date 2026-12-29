@@ -279,8 +279,8 @@ class BandWidgetsScreenTest : RealApp() {
     }
 
     private companion object {
-        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar"
+        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar."
         const val FULL = "A pulseira já tem os 8 que cabem. Tire um para pôr outro."
-        const val NO_OTHERS = "Ela não disse que outros widgets tem."
+        const val NO_OTHERS = "Ela não disse que outros widgets tem"
     }
 }

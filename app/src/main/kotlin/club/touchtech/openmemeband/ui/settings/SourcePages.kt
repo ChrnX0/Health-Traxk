@@ -255,7 +255,7 @@ internal fun CompareSourcesPage(health: HealthViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.traxk_sources_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_sources_body)) }
         if (!available) {
-            item { Footnote(stringResource(R.string.h_hc_missing)) }
+            item { NoHealthConnect() }
             return@PushedScreen
         }
         item {

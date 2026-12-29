@@ -105,18 +105,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
 
     PushedScreen(stringResource(R.string.h_hc_title), onBack = { navigator.back() }) {
         if (!available) {
-            item {
-                SettingsCard(null) {
-                    BandStateRow(
-                        BandState.NOT_OFFERED, stringResource(R.string.h_hc_missing), null,
-                        if (HealthConnectExport.builtIn) null else stringResource(R.string.h_hc_get),
-                    ) {
-                        context.openSafely(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-            }
+            item { NoHealthConnect() }
             return@PushedScreen
         }
         if (allowed == null) return@PushedScreen
@@ -371,4 +360,20 @@ internal fun healthMetricLabel(key: String): Int = when (key) {
     "bmr" -> R.string.hcx_k_bmr
     "pressure" -> R.string.hcx_k_pressure
     else -> error(key)
+}
+
+/** All that a page which needs Health Connect can say on a phone without it: that, and where it comes from. */
+@Composable
+internal fun NoHealthConnect() {
+    val context = LocalContext.current
+    SettingsCard(null) {
+        BandStateRow(
+            BandState.NOT_OFFERED, stringResource(R.string.h_hc_missing), null,
+            if (HealthConnectExport.builtIn) null else stringResource(R.string.h_hc_get),
+        ) {
+            context.openSafely(
+                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
 }
