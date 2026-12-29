@@ -267,6 +267,7 @@ class DamagedHistoryTest {
         val before = everything()
         // Version 18 empties the breathing for it to be worked out again.
         assertEquals(3, before.getValue("breathing").size)
+        store.writableDatabase.before18()
         store.writableDatabase.version = 17
         store.close()
         val (page, rows) = someOf("minutes")

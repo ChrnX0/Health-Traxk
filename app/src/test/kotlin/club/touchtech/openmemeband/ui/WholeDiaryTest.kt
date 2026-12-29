@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Entry
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,7 +65,7 @@ class WholeDiaryTest : WholeTexts() {
         val start = at(23, day = day.minusDays(1))
         val end = start + (80 + 90 + 10 + light) * 60
         put("sleep", "start" to start, "end_ts" to end, "deep_min" to 80, "light_min" to light, "rem_min" to 90, "awake_min" to 10, "is_nap" to 0)
-        put("hrv", "start" to start, "end_ts" to end, "rmssd" to hrv, "windows" to 90, "used" to 90)
+        put("hrv", "start" to start, "end_ts" to end, "rmssd" to hrv, "windows" to 90, "used" to 90, "account" to NightlyHrv.ACCOUNT)
         put("summaries", "ts" to at(0, day = day), "steps" to 6_300, "resting_hr" to heart, "updated_at" to at(8, day = day))
     }
 

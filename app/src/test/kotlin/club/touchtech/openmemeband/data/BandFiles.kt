@@ -141,15 +141,17 @@ object BandFiles {
      * All-day sleep v5, one 0x10/0x11 pair for each of [sleeps]. The band still says "not finished" long after the person got up, so
      * this does too. [pulse] is one reading every [PULSE_EVERY_S] seconds from the first sleep on. Without a [motion] it is the file of a
      * band that keeps no record of movement, and without [breaths], how many a minute the person took at each second, of one that keeps no
-     * beats: 0 is a night whose beats don't tell. [pauses] says, for each second too, how many seconds there were from one pause in the
-     * breathing to the next, or 0 for none.
+     * beats: 0 is a night whose beats don't tell, and null a second at which the light found none. [pauses] says, for each second too, how
+     * many seconds there were from one pause in the breathing to the next, or 0 for none. A [subtype] of 7 is another kind of it, which no Band 10
+     * is known to send.
      */
     fun sleep(
         sleeps: List<BandSleep>,
         pulse: Int = 54,
         motion: BandMotion? = null,
         pauses: ((Long) -> Double)? = null,
-        breaths: ((Long) -> Double)? = null,
+        subtype: Int = 8,
+        breaths: ((Long) -> Double?)? = null,
     ): ActivityFile {
         val first = sleeps.first()
         val last = sleeps.last()
@@ -167,15 +169,17 @@ object BandFiles {
             }
             packet(body, 0x11, s.start) { s.stages.forEach { (stage, minutes) -> be(((stage shl 12) or minutes).toLong(), 2) } }
         }
-        return file(id(first.start, version = 5, type = 0, subtype = 8, detail = 1), body)
+        return file(id(first.start, version = 5, type = 0, subtype = subtype, detail = 1), body)
     }
 
     /**
-     * The time between the beats (0x01), in tens of milliseconds: a packet for every ten minutes, with the time they begin, in nanoseconds.
+     * The time between the beats (0x01), in tens of milliseconds: a packet for every ten minutes, with the time they begin, in milliseconds.
      * The heart quickens as the person breathes in and slows as they breathe out, and sways by itself too, unless the file tells of [pauses]:
-     * then it slows down through each and hurries once the air is back. A sensor on the wrist places each beat some 10 ms early or late.
+     * then it slows down through each and hurries once the air is back. The light places each beat some 10 ms early or late, and is looked at
+     * 25 times a second, so every interval is a multiple of 40 ms. Where it found no beat, nothing tells how long that was: the next one it
+     * finds is written down right after the last one.
      */
-    private fun beats(body: Body, from: Long, to: Long, pulse: Int, breaths: (Long) -> Double, pauses: ((Long) -> Double)?) {
+    private fun beats(body: Body, from: Long, to: Long, pulse: Int, breaths: (Long) -> Double?, pauses: ((Long) -> Double)?) {
         val error = Random(from)
         val packets = TreeMap<Long, ArrayList<Long>>()
         var at = 0.0
@@ -183,7 +187,8 @@ object BandFiles {
         var pause = 0.0
         var told = 0L
         while (from + at < to) {
-            val rate = breaths(from + at.toLong())
+            val found = breaths(from + at.toLong())
+            val rate = found ?: 0.0
             val apart = pauses?.invoke(from + at.toLong())
             val packet = from + at.toLong() / MOTION_S * MOTION_S
             val sway = when {
@@ -195,11 +200,11 @@ object BandFiles {
             at += interval
             air += rate / 60 * interval
             pause = if (apart != null && apart > 0) (pause + interval / apart) % 1.0 else 0.0
-            val next = ((at + 0.01 * error.nextGaussian()) * 100).roundToLong()
-            packets.getOrPut(packet) { ArrayList() } += next - told
+            val next = ((at + 0.01 * error.nextGaussian()) * 25).roundToLong() * 4
+            if (found != null) packets.getOrPut(packet) { ArrayList() } += next - told
             told = next
         }
-        for ((begin, intervals) in packets) packet(body, 0x01, begin * 1_000_000_000L) { intervals.forEach { be(it, 1) } }
+        for ((begin, intervals) in packets) packet(body, 0x01, begin * 1000) { intervals.forEach { be(it, 1) } }
     }
 
     /**

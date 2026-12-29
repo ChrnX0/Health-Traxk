@@ -77,17 +77,19 @@ class ReadinessFeedbackStoreTest {
 
     @Test
     fun `what was said of a score worked out in another way tells nothing of today's weights`() {
-        shortNightsFelt()
-        assertNotNull(outcome.offer)
-        val file = File(context.filesDir, "readiness_feedback.json")
-        // As the version before wrote them: with nothing on how the parts were worked out.
-        val root = JSONObject(file.readText())
-        val answers = root.getJSONArray("answers")
-        (0 until answers.length()).forEach { answers.getJSONObject(it).remove("account") }
-        file.writeText(root.toString())
-        assertNull(outcome.offer)
-        assertEquals(14, outcome.missing)
-        assertEquals("it is still the answer of that day", Felt.WORSE, ReadinessFeedbackStore.answer(context, 13))
+        // As earlier versions wrote it: with nothing on how the parts were worked out, and then from a variability with the band's own error in it.
+        for (account in listOf(null, 2)) {
+            shortNightsFelt()
+            assertNotNull(outcome.offer)
+            val file = File(context.filesDir, "readiness_feedback.json")
+            val root = JSONObject(file.readText())
+            val answers = root.getJSONArray("answers")
+            (0 until answers.length()).forEach { answers.getJSONObject(it).put("account", account) }
+            file.writeText(root.toString())
+            assertNull(outcome.offer)
+            assertEquals(14, outcome.missing)
+            assertEquals("it is still the answer of that day", Felt.WORSE, ReadinessFeedbackStore.answer(context, 13))
+        }
     }
 
     @Test
