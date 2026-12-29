@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -213,6 +214,9 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         leaveNothing()
+        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
+        // for among the files of the first test.
+        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.

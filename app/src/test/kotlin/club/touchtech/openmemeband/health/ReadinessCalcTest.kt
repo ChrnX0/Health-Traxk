@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
@@ -16,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -48,10 +51,10 @@ class ReadinessCalcTest {
         assertEquals(FitnessFatigue.Zone.NEUTRAL, ReadinessCalc.days(store, listOf(today), zone).single().formZone)
     }
 
-    /** The night that ended [back] days ago, 23:00 to 07:00, with its [hrv] and the [resting] heart rate of that day. */
-    private fun night(back: Long, hrv: Double, resting: Int) {
+    /** The night that ended [back] days ago, 23:00 to 07:00, with its [hrv], the [resting] heart rate of that day and the minutes [asleep]. */
+    private fun night(back: Long, hrv: Double, resting: Int, asleep: Int = 450) {
         val day = today.minusDays(back).atStartOfDay(zone).toEpochSecond()
-        val sleep = HealthStore.Sleep(day - 3_600, day + 25_200, 0, 60, 300, 90, 30, null, null, null, false)
+        val sleep = HealthStore.Sleep(day - 3_600, day + 25_200, 0, 60, asleep - 150, 90, 480 - asleep, null, null, null, false)
         store.putSleep(sleep, listOf(HealthStore.Stage(sleep.start, sleep.end, SleepStage.LIGHT)), "night$back")
         store.putHrv(HealthStore.Hrv(sleep.start, sleep.end, 0, hrv, 60, 50), "night$back")
         store.putSummary(DailySummary(day + 80_000, 0, restingHr = resting), day + 80_000)
@@ -68,6 +71,7 @@ class ReadinessCalcTest {
         val day = morning()
         assertEquals(history.usual(NightMetric.HRV, today.toEpochDay()).told(), day.hrvUsual.told())
         assertEquals(history.usual(NightMetric.RESTING_HR, today.toEpochDay()).told(), day.restingUsual.told())
+        assertEquals(history.usual(NightMetric.SLEEP_MINUTES, today.toEpochDay()).told(), day.sleepUsual.told())
         assertEquals("six weeks but for the four nights ill", 38, day.hrvUsual?.typical?.nights)
         assertEquals("and so does each morning of a chart", day.score, ReadinessCalc.days(store, (9L downTo 0).map { today.minusDays(it) }, zone).last().score)
     }
@@ -91,6 +95,47 @@ class ReadinessCalcTest {
         assertEquals(54.0, marked.restingUsual!!.typical.value, 0.01)
         assertTrue("${unmarked.hrvUsual?.typical}", unmarked.hrvUsual!!.typical.value < 45.0)
         assertTrue("an ordinary night looked like a splendid one", unmarked.score!!.value > marked.score!!.value)
+    }
+
+    private fun ReadinessDay.part(factor: Readiness.Factor) = score!!.parts.singleOrNull { it.factor == factor }?.score
+
+    @Test
+    fun `a night is held against one's own nights, not against eight hours`() {
+        // Somebody who sleeps five hours and a half, give or take ten minutes.
+        for (back in 1L..42) night(back, 45.0, 55, asleep = 320 + (back * 5 % 3).toInt() * 10)
+        night(0, 45.0, 55, asleep = 330)
+        val usual = morning()
+        assertEquals(330, usual.sleepMinutes)
+        assertEquals("as long as ever", 75, usual.part(Readiness.Factor.SLEEP))
+        assertNull(usual.score!!.reason)
+        night(0, 45.0, 55, asleep = 270)
+        val short = morning()
+        assertTrue("an hour less: ${short.score}", short.part(Readiness.Factor.SLEEP)!! < Readiness.LOW_PART)
+        assertEquals(Readiness.Factor.SLEEP, short.score!!.reason)
+        night(0, 45.0, 55, asleep = 390)
+        assertEquals("an hour more", 100, morning().part(Readiness.Factor.SLEEP))
+    }
+
+    @Test
+    fun `a night before a day off is held against nights before days off`() {
+        // Nearly eight hours on the weekend, and six and a half before work.
+        fun off(back: Long) = today.minusDays(back).dayOfWeek >= DayOfWeek.SATURDAY
+        for (back in 0L..80) night(back, 45.0, 55, asleep = if (off(back)) 470 else 390)
+        assertEquals("today is a Sunday", DayKind.OFF, morning().sleepUsual?.of)
+        assertEquals(75, morning().part(Readiness.Factor.SLEEP))
+        assertEquals(DayKind.WORK, morning(back = 2).sleepUsual?.of)
+        assertEquals(75, morning(back = 2).part(Readiness.Factor.SLEEP))
+    }
+
+    @Test
+    fun `a night with no stages has no sleep part, and none is made up`() {
+        for (back in 1L..20) night(back, 45.0, 55)
+        val day = today.atStartOfDay(zone).toEpochSecond()
+        store.putSleep(HealthStore.Sleep(day - 3_600, day + 25_200, 0, null, null, null, null, null, null, null, false), emptyList(), "bare")
+        store.putHrv(HealthStore.Hrv(day - 3_600, day + 25_200, 0, 45.0, 60, 50), "bare")
+        assertNull(morning().sleepMinutes)
+        assertNull(morning().part(Readiness.Factor.SLEEP))
+        assertNotNull(morning().score)
     }
 
     @Test
