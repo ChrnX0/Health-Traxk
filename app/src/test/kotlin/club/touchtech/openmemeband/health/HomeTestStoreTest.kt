@@ -64,10 +64,19 @@ class HomeTestStoreTest {
         HomeTestStore.save(context, tried.copy(at = 1_798_000_090))
         HomeTestStore.save(context, everything)
         HomeTestStore.save(context, little)
-        HomeTestStore.deleteTry(context, tried.at)
+        HomeTestStore.deleteTries(context, setOf(tried.at))
         HomeTestStore.deleteWalk(context, little.at)
         assertEquals(listOf(1_798_000_090L), HomeTestStore.tries(context).map { it.at })
         assertEquals(listOf(everything), HomeTestStore.walks(context))
+    }
+
+    @Test
+    fun `a whole test goes at once`() {
+        listOf(1_798_000_000, 1_798_000_090, 1_798_000_180).forEach { HomeTestStore.save(context, tried.copy(at = it.toLong())) }
+        val before = HomeTestStore.changes.value
+        HomeTestStore.deleteTries(context, setOf(1_798_000_000, 1_798_000_180))
+        assertEquals(listOf(1_798_000_090L), HomeTestStore.tries(context).map { it.at })
+        assertEquals("a page never sees it half gone", before + 1, HomeTestStore.changes.value)
     }
 
     @Test

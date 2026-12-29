@@ -93,6 +93,27 @@ internal fun runs(points: List<ExternalDays.Point?>): List<List<Int>> = points.i
 
 private val HEIGHT = 180.dp
 
+/** A [chart] of a [span] of some scale: the numbers that it draws a line for stand at its end, each at its height, and [under] it goes what tells its places. */
+@Composable
+internal fun BesideNumbers(span: ChartSpan, under: @Composable (Modifier) -> Unit, chart: @Composable (Modifier, List<Double>) -> Unit) {
+    val line = lineHeight(axisStyle)
+    val marks = span.marks(edge = line / 4 / HEIGHT)
+    val numbers = marks.numbers.map { number(it, marks.decimals) }
+    val gutter = labelWidth(numbers, axisStyle) + 6.dp
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            chart(Modifier.weight(1f).height(HEIGHT), marks.numbers)
+            Box(Modifier.width(gutter).height(HEIGHT)) {
+                marks.numbers.forEachIndexed { i, mark ->
+                    val from = (HEIGHT * span.down(mark) - line / 2).coerceIn(0.dp, HEIGHT - line)
+                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = axisStyle, color = Omb.colors.textSecondary)
+                }
+            }
+        }
+        under(Modifier.padding(end = gutter))
+    }
+}
+
 private const val DOT_ALPHA = 0.4f
 
 /**
@@ -103,54 +124,41 @@ private const val DOT_ALPHA = 0.4f
 internal fun ScaleChart(kind: String, points: List<ExternalDays.Point?>, hasTrend: Boolean, each: String) {
     val c = Omb.colors
     val span = ChartSpan.of(kind, points)
-    val line = lineHeight(axisStyle)
-    val marks = span.marks(edge = line / 4 / HEIGHT)
-    val numbers = marks.numbers.map { number(it, marks.decimals) }
-    val gutter = labelWidth(numbers, axisStyle) + 6.dp
     val runs = if (hasTrend) runs(points) else emptyList()
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row {
-            ChartScrub(
-                slots = points.size,
-                name = externalName(kind),
-                tip = { i ->
-                    points[i]?.let { p ->
-                        val trend = p.second?.takeIf { hasTrend }?.let { stringResource(R.string.wt_tip_trend, externalText(kind, ScaleTrend.tenths(it), null)) }
-                        listOfNotNull(daysText(p), externalText(kind, ScaleTrend.tenths(p.value), null), trend).joinToString(DOT)
-                    }
-                },
-                modifier = Modifier.weight(1f).height(HEIGHT),
-                guide = c.text,
-            ) { picked ->
-                Canvas(Modifier.fillMaxSize()) {
-                    val slot = size.width / points.size
-                    fun x(i: Int) = slot * (i + 0.5f)
-                    fun y(value: Double) = size.height * span.down(value)
-                    marks.numbers.forEach { drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, y(it)), Offset(size.width, y(it)), 1f) }
-                    val dot = if (hasTrend) c.primary.copy(alpha = DOT_ALPHA) else c.primary
-                    points.forEachIndexed { i, p ->
-                        if (p != null) drawCircle(dot.dimmedUnless(picked == i, picked != null), (if (picked == i) 5.dp else 3.dp).toPx(), Offset(x(i), y(p.value)))
-                    }
-                    val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    for (run in runs) {
-                        val on = run.mapNotNull { i -> points[i]?.second?.let { Offset(x(i), y(it)) } }
-                        // What stands alone is a short stroke, wider than its dot, which is at the same height or close to it.
-                        val half = Offset(6.dp.toPx(), 0f)
-                        val ends = on.singleOrNull()?.let { listOf(it - half, it + half) } ?: on
-                        val path = Path().apply { ends.forEachIndexed { i, at -> if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) } }
-                        drawPath(path, c.primary, style = stroke)
-                    }
-                    picked?.let(points::getOrNull)?.second?.takeIf { hasTrend }?.let { drawCircle(c.primary, 4.dp.toPx(), Offset(x(picked), y(it))) }
+    BesideNumbers(span, under = { ChartDays(points, it) }) { place, marks ->
+        ChartScrub(
+            slots = points.size,
+            name = externalName(kind),
+            tip = { i ->
+                points[i]?.let { p ->
+                    val trend = p.second?.takeIf { hasTrend }?.let { stringResource(R.string.wt_tip_trend, externalText(kind, ScaleTrend.tenths(it), null)) }
+                    listOfNotNull(daysText(p), externalText(kind, ScaleTrend.tenths(p.value), null), trend).joinToString(DOT)
                 }
-            }
-            Box(Modifier.width(gutter).height(HEIGHT)) {
-                marks.numbers.forEachIndexed { i, mark ->
-                    val from = (HEIGHT * span.down(mark) - line / 2).coerceIn(0.dp, HEIGHT - line)
-                    Text(numbers[i], Modifier.align(Alignment.TopEnd).offset(y = from).forTheEye(), style = axisStyle, color = c.textSecondary)
+            },
+            modifier = place,
+            guide = c.text,
+        ) { picked ->
+            Canvas(Modifier.fillMaxSize()) {
+                val slot = size.width / points.size
+                fun x(i: Int) = slot * (i + 0.5f)
+                fun y(value: Double) = size.height * span.down(value)
+                marks.forEach { drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, y(it)), Offset(size.width, y(it)), 1f) }
+                val dot = if (hasTrend) c.primary.copy(alpha = DOT_ALPHA) else c.primary
+                points.forEachIndexed { i, p ->
+                    if (p != null) drawCircle(dot.dimmedUnless(picked == i, picked != null), (if (picked == i) 5.dp else 3.dp).toPx(), Offset(x(i), y(p.value)))
                 }
+                val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                for (run in runs) {
+                    val on = run.mapNotNull { i -> points[i]?.second?.let { Offset(x(i), y(it)) } }
+                    // What stands alone is a short stroke, wider than its dot, which is at the same height or close to it.
+                    val half = Offset(6.dp.toPx(), 0f)
+                    val ends = on.singleOrNull()?.let { listOf(it - half, it + half) } ?: on
+                    val path = Path().apply { ends.forEachIndexed { i, at -> if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) } }
+                    drawPath(path, c.primary, style = stroke)
+                }
+                picked?.let(points::getOrNull)?.second?.takeIf { hasTrend }?.let { drawCircle(c.primary, 4.dp.toPx(), Offset(x(picked), y(it))) }
             }
         }
-        ChartDays(points, Modifier.padding(end = gutter))
     }
     if (hasTrend) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

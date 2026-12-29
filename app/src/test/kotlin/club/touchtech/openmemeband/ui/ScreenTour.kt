@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HomeTestStore
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.PretendMyAir
@@ -63,6 +64,9 @@ import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg
+import club.touchtech.openmemeband.protocol.hometest.OneLegTry
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -230,6 +234,8 @@ class ScreenTour {
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
+                step == "stood" -> stood(app)
+                step.startsWith("age:") -> app.features.update { it.copy(profile = it.profile?.copy(birthday = LocalDate.now().minusYears(step.drop(4).toLong()).minusDays(100))) }
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
                 step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
@@ -391,6 +397,17 @@ class ScreenTour {
         val now = System.currentTimeMillis() / 1000
         app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
         app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
+    }
+
+    /** Seven tests of the balance on one leg in the last half year, the last one yesterday. In one of them nobody closed the eyes. */
+    private fun stood(app: OpenMemeBandApp) = listOf(
+        Triple(171L, 22.4, 4.1), Triple(140L, 31.0, 5.0), Triple(96L, 28.7, null), Triple(63L, 36.2, 6.3), Triple(41L, 44.9, 7.9), Triple(15L, 41.3, 7.2), Triple(1L, 52.6, 9.4),
+    ).forEachIndexed { nth, (daysAgo, open, closed) ->
+        val at = LocalDate.now().minusDays(daysAgo).atTime(9, 12).atZone(ZoneId.systemDefault()).toEpochSecond()
+        listOf(0.7, 1.0, 0.8).forEachIndexed { i, share ->
+            HomeTestStore.save(app, OneLegTry(at + 90 * i, Eyes.OPEN, if (i == 0) Leg.LEFT else Leg.RIGHT, (open * share * 10).toInt() / 10.0, 0.061 - 0.003 * nth))
+            if (closed != null) HomeTestStore.save(app, OneLegTry(at + 90 * (3 + i), Eyes.CLOSED, Leg.RIGHT, (closed * share * 10).toInt() / 10.0, 0.142 - 0.004 * nth))
+        }
     }
 
     /** The strength workout of yesterday at noon with its heart rate, and the session of its nine sets. Around the sixth one the band read nothing. */

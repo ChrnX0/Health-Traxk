@@ -26,25 +26,29 @@ internal object HomeTestStore {
     /** The walks of six minutes, in the order they were kept. */
     val walks: (Context) -> List<WalkDone> = file.kept { root -> root.objects(WALKS) { it.walk() } }
 
-    fun save(context: Context, tried: OneLegTry) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, tried.at) + tried.entry())) }
+    fun save(context: Context, tried: OneLegTry) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, setOf(tried.at)) + tried.entry())) }
 
-    fun save(context: Context, walk: WalkDone) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, walk.at) + walk.entry())) }
+    fun save(context: Context, walk: WalkDone) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, setOf(walk.at)) + walk.entry())) }
 
     /** Makes the walk begun [at] another. One that was deleted meanwhile doesn't come back. */
     fun change(context: Context, at: Long, change: (WalkDone) -> WalkDone) {
         if (walks(context).none { it.at == at }) return
         file.edit(context) { root ->
             val now = root.objects(WALKS) { it.walk() }.firstOrNull { it.at == at } ?: return@edit
-            root.put(WALKS, JSONArray(root.others(WALKS, at) + change(now).entry()))
+            root.put(WALKS, JSONArray(root.others(WALKS, setOf(at)) + change(now).entry()))
         }
     }
 
-    fun deleteTry(context: Context, at: Long) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, at))) }
+    /** Those that were begun at one of these seconds. */
+    fun deleteTries(context: Context, begun: Set<Long>) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, begun))) }
 
-    fun deleteWalk(context: Context, at: Long) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, at))) }
+    fun deleteWalk(context: Context, at: Long) = file.edit(context) { it.put(WALKS, JSONArray(it.others(WALKS, setOf(at)))) }
 
     /** Every other entry as it is in the file, also the ones this version can't read. */
-    private fun JSONObject.others(key: String, at: Long): List<JSONObject> = objects(key) { o -> o.takeIf { it.optString(ID) != at.toString() } }
+    private fun JSONObject.others(key: String, begun: Set<Long>): List<JSONObject> {
+        val these = begun.map(Long::toString)
+        return objects(key) { o -> o.takeIf { it.optString(ID) !in these } }
+    }
 
     private fun OneLegTry.entry() = JSONObject().put(ID, at.toString()).put("at", at)
         .put("eyes", eyes.name).put("leg", leg.name).put("seconds", seconds).putOpt("sway", sway)

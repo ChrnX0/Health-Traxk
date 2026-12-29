@@ -1,5 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The name of the page with all of the tests, and of the channel of their notifications. -->
+    <string name="home_tests">Home tests</string>
+    <string name="home_tests_latest">Latest test</string>
+    <string name="home_tests_do">Take the test</string>
+    <string name="home_tests_go_on">Go on with the test</string>
+    <!-- "1.2 s more than in the previous test (Mon Dec 21)" -->
+    <string name="home_tests_more">%1$s more than in the previous test (%2$s)</string>
+    <string name="home_tests_less">%1$s less than in the previous test (%2$s)</string>
+    <string name="home_tests_same">The same as in the previous test (%1$s)</string>
+    <string name="home_tests_results">Your results</string>
+    <string name="home_tests_all">All tests</string>
+    <string name="home_tests_delete">Delete the test</string>
+
+    <!-- Balance on one leg. -->
+    <string name="balance_title">One-leg balance</string>
+    <string name="balance_try">Balance test</string>
+    <string name="balance_none">No test yet</string>
+    <string name="balance_none_about">There are 3\u00A0tries with your eyes open and 3 with them closed, of up to 1\u00A0minute each. The phone keeps the time.</string>
+    <string name="balance_profile">With your profile, the app tells how your time compares with people your age.</string>
+    <string name="balance_open">Eyes open</string>
+    <string name="balance_closed">Eyes closed</string>
+    <string name="balance_left">Left leg</string>
+    <string name="balance_right">Right leg</string>
+    <string name="balance_seconds">%1$s\u00A0s</string>
+    <string name="balance_seconds_unit">s</string>
+    <string name="balance_men">men</string>
+    <string name="balance_women">women</string>
+    <!-- The last one is "men" or "women". -->
+    <string name="balance_place">Longer than about %1$d in 100 %2$s your age</string>
+    <!-- "10 to 20" -->
+    <string name="balance_place_range">Longer than %1$s in 100 %2$s your age</string>
+    <string name="balance_place_lowest">More than %1$d in 100 %2$s your age hold it for longer</string>
+    <string name="balance_place_whole">The whole time, which %1$s in 100 %2$s your age can\'t do</string>
+    <!-- "Average at 40 to 49 years: 12.7 s" -->
+    <string name="balance_average">Average at %1$s\u00A0years: %2$s</string>
+    <string name="balance_average_stopped">Average at %1$s\u00A0years: %2$s, in tests that stopped at %3$d\u00A0s</string>
+    <string name="balance_ten_over">Held for 10\u00A0seconds, which %1$d in 100 people your age can\'t do</string>
+    <string name="balance_ten_under">Under 10\u00A0seconds, like %1$d in 100 people your age. It is worth telling a doctor.</string>
+    <string name="balance_by_chance">A difference of up to 24\u00A0seconds may come from chance alone</string>
+    <!-- A time of day. -->
+    <string name="balance_complete">The test is complete. You can take another one from %1$s.</string>
+    <string name="balance_sway">Body sway</string>
+    <string name="balance_sway_value">%1$s\u00A0cm/s²</string>
+    <string name="balance_sway_before">Before: %1$s (%2$s)</string>
+    <string name="balance_sway_about">Measured by the phone against your chest. The less, the steadier.</string>
+    <string name="balance_chart">Balance in each test</string>
+    <!-- Of one test: "Eyes open 41.2 s · closed 12.3 s". -->
+    <string name="balance_both">Eyes open\u00A0%1$s\u00A0· closed\u00A0%2$s</string>
+    <string name="balance_open_only">Eyes open\u00A0%1$s</string>
+    <string name="balance_closed_only">Eyes closed\u00A0%1$s</string>
+    <string name="balance_try_sway">sway\u00A0%1$s</string>
+    <string name="balance_try_delete">Delete the try of %1$s</string>
+    <string name="balance_try_delete_q">Delete the try of %1$s?</string>
+    <string name="balance_delete_q">Delete this test, with all of its tries?</string>
+    <string name="balance_how_what">Standing on one leg asks at once of the legs, the eyes, the inner ear and the brain. The time gets shorter with age, and more so with the eyes closed.</string>
+    <string name="balance_how_tries">There are 3\u00A0tries with open eyes and 3 with closed ones, of up to 60\u00A0seconds, and the best of each counts. It is the test of Springer and others (2007), who took open and closed eyes in turns, with 5\u00A0minutes of rest between the pairs.</string>
+    <string name="balance_how_place">With open eyes, from 45 to 85\u00A0years, your time is compared with that of people of your sex and age, among 25,470 in Canada (Mayhew and others, 2023). At other ages and with closed eyes, with the average of 549\u00A0people (Springer and others, 2007).</string>
+    <string name="balance_how_ten">In another study, of 1,702\u00A0people from 51\u00A0to\u00A075\u00A0years, those who couldn\'t stand on one leg for 10\u00A0seconds were at a higher risk of dying in the years that followed (Araújo and others, 2022). That shows a link, not a cause.</string>
+    <string name="balance_how_sway">The body sway comes from the phone\'s accelerometer, held against the chest. Measured so, it goes with that of a laboratory\'s force plate (Hsieh and others, 2019). Compare it only with your own: every phone and every grip gives another number.</string>
+    <string name="balance_how_chance">Chance changes the time from one test to the next. In 25\u00A0people from 60\u00A0to\u00A089\u00A0years, only a difference of more than 24\u00A0seconds went beyond it (Goldberg and others, 2011). We found no such number for younger people.</string>
+    <string name="balance_how_limits">It isn\'t a medical exam. Dizziness and falls call for a doctor. Loss of balance that comes on suddenly may be a stroke: call the emergency services.</string>
+
     <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
     <!-- The language that a voice has to read these in. -->
     <string name="home_walk_voice_language">en-US</string>
@@ -19,7 +81,6 @@
     <string name="home_walk_say_untapped">Done. No tap was counted, so the distance could not be measured.</string>
 
     <!-- The walk in Android's notifications, for whoever takes the phone out of the pocket. -->
-    <string name="home_tests_channel">Home tests</string>
     <string name="home_walk_notice">6-minute walk</string>
     <string name="home_walk_notice_short">Walk</string>
     <string name="home_walk_notice_ready">Get ready</string>

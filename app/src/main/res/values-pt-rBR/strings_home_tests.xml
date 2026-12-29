@@ -1,5 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- O nome da página com todos os testes, e do canal das notificações deles. -->
+    <string name="home_tests">Testes em casa</string>
+    <string name="home_tests_latest">Último teste</string>
+    <string name="home_tests_do">Fazer o teste</string>
+    <string name="home_tests_go_on">Continuar o teste</string>
+    <!-- "1,2 s a mais que no teste anterior (seg. 21 dez.)" -->
+    <string name="home_tests_more">%1$s a mais que no teste anterior (%2$s)</string>
+    <string name="home_tests_less">%1$s a menos que no teste anterior (%2$s)</string>
+    <string name="home_tests_same">Igual ao teste anterior (%1$s)</string>
+    <string name="home_tests_results">Seus resultados</string>
+    <string name="home_tests_all">Todos os testes</string>
+    <string name="home_tests_delete">Excluir o teste</string>
+
+    <!-- Equilíbrio num pé só. -->
+    <string name="balance_title">Equilíbrio num pé só</string>
+    <string name="balance_try">Teste de equilíbrio</string>
+    <string name="balance_none">Nenhum teste ainda</string>
+    <string name="balance_none_about">São 3\u00A0tentativas de olhos abertos e 3 de olhos fechados, de até 1\u00A0minuto cada. O celular marca o tempo.</string>
+    <string name="balance_profile">Com o seu perfil, o app diz como o seu tempo fica entre as pessoas da sua idade.</string>
+    <string name="balance_open">Olhos abertos</string>
+    <string name="balance_closed">Olhos fechados</string>
+    <string name="balance_left">Perna esquerda</string>
+    <string name="balance_right">Perna direita</string>
+    <string name="balance_seconds">%1$s\u00A0s</string>
+    <string name="balance_seconds_unit">s</string>
+    <string name="balance_men">homens</string>
+    <string name="balance_women">mulheres</string>
+    <!-- O último é "homens" ou "mulheres". -->
+    <string name="balance_place">Mais tempo que cerca de %1$d em cada 100 %2$s da sua idade</string>
+    <!-- "10 a 20" -->
+    <string name="balance_place_range">Mais tempo que %1$s em cada 100 %2$s da sua idade</string>
+    <string name="balance_place_lowest">Mais de %1$d em cada 100 %2$s da sua idade seguram por mais tempo</string>
+    <string name="balance_place_whole">O tempo inteiro, o que %1$s em cada 100 %2$s da sua idade não conseguem</string>
+    <!-- "Média de 40 a 49 anos: 12,7 s" -->
+    <string name="balance_average">Média de %1$s\u00A0anos: %2$s</string>
+    <string name="balance_average_stopped">Média de %1$s\u00A0anos: %2$s, em testes que paravam aos %3$d\u00A0s</string>
+    <string name="balance_ten_over">Chegou aos 10\u00A0segundos, o que %1$d em cada 100 pessoas da sua idade não conseguem</string>
+    <string name="balance_ten_under">Menos de 10\u00A0segundos, como %1$d em cada 100 pessoas da sua idade. Vale contar a um médico.</string>
+    <string name="balance_by_chance">Uma diferença de até 24\u00A0segundos pode vir do acaso</string>
+    <!-- Uma hora do dia. -->
+    <string name="balance_complete">Teste completo. Dá para fazer outro a partir de %1$s.</string>
+    <string name="balance_sway">Balanço do corpo</string>
+    <string name="balance_sway_value">%1$s\u00A0cm/s²</string>
+    <string name="balance_sway_before">Antes: %1$s (%2$s)</string>
+    <string name="balance_sway_about">Medido pelo celular contra o peito. Quanto menos, mais firme.</string>
+    <string name="balance_chart">Equilíbrio em cada teste</string>
+    <!-- De um teste: "Olhos abertos 41,2 s · fechados 12,3 s", e dentro de outra frase "olhos abertos". -->
+    <string name="balance_both">Olhos abertos\u00A0%1$s\u00A0· fechados\u00A0%2$s</string>
+    <string name="balance_open_only">Olhos abertos\u00A0%1$s</string>
+    <string name="balance_closed_only">Olhos fechados\u00A0%1$s</string>
+    <string name="balance_try_sway">balanço\u00A0%1$s</string>
+    <string name="balance_try_delete">Excluir a tentativa de %1$s</string>
+    <string name="balance_try_delete_q">Excluir a tentativa de %1$s?</string>
+    <string name="balance_delete_q">Excluir este teste, com todas as tentativas?</string>
+    <string name="balance_how_what">Ficar num pé só exige ao mesmo tempo das pernas, da visão, do ouvido interno e do cérebro. O tempo cai com a idade, e cai ainda mais de olhos fechados.</string>
+    <string name="balance_how_tries">São 3\u00A0tentativas de olhos abertos e 3 de olhos fechados, de até 60\u00A0segundos, e vale a melhor de cada. É o teste de Springer e outros (2007), que alternavam olhos abertos e fechados e davam 5\u00A0minutos de descanso entre os pares.</string>
+    <string name="balance_how_place">De olhos abertos, dos 45 aos 85\u00A0anos, seu tempo é comparado com o de pessoas do seu sexo e da sua idade, entre 25.470\u00A0do Canadá (Mayhew e outros, 2023). Nas outras idades e de olhos fechados, com a média de 549\u00A0pessoas (Springer e outros, 2007).</string>
+    <string name="balance_how_ten">Em outro estudo, com 1.702\u00A0pessoas de 51\u00A0a\u00A075\u00A0anos, quem não conseguiu ficar 10\u00A0segundos num pé só teve mais risco de morrer nos anos seguintes (Araújo e outros, 2022). Isso mostra uma ligação, não uma causa.</string>
+    <string name="balance_how_sway">O balanço do corpo vem do acelerômetro do celular, contra o peito. Medido assim, ele acompanha o de uma plataforma de laboratório (Hsieh e outros, 2019). Compare só com os seus: cada celular e cada jeito de segurar dá outro número.</string>
+    <string name="balance_how_chance">O acaso muda o tempo de um teste para o outro. Em 25\u00A0pessoas de 60\u00A0a\u00A089\u00A0anos, só uma diferença maior que 24\u00A0segundos passava dele (Goldberg e outros, 2011). Não achamos essa conta para gente mais nova.</string>
+    <string name="balance_how_limits">Não é um exame. Tontura e quedas pedem um médico. Falta de equilíbrio que vem de repente pode ser um AVC: ligue 192 (SAMU).</string>
+
     <!-- Dito em voz alta a quem caminha por seis minutos. As frases dos minutos são as do próprio teste (Holland e outros, 2014). -->
     <!-- A língua em que uma voz tem de ler estas frases. -->
     <string name="home_walk_voice_language">pt-BR</string>
@@ -19,7 +81,6 @@
     <string name="home_walk_say_untapped">Pronto. Nenhum toque foi contado e não deu para medir a distância.</string>
 
     <!-- A caminhada nas notificações do Android, para quem tira o celular do bolso. -->
-    <string name="home_tests_channel">Testes em casa</string>
     <string name="home_walk_notice">Caminhada de 6 minutos</string>
     <string name="home_walk_notice_short">Caminhada</string>
     <string name="home_walk_notice_ready">Prepare-se</string>

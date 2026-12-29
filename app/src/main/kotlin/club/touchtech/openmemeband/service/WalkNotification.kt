@@ -45,7 +45,7 @@ internal class WalkNotification(private val context: Context) {
 
     fun build(shown: Shown, swiped: PendingIntent): Notification {
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.home_tests_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            NotificationChannel(CHANNEL, context.getString(R.string.home_tests), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
