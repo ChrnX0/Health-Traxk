@@ -11,7 +11,9 @@ import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronTrouble
+import club.touchtech.openmemeband.omron.OmronWatch
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.omron.ShadowPhoneListening
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -26,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -100,6 +103,28 @@ abstract class RealOmron : InTheMorning() {
         reader(device).readNow()
         assertTrue("still reading", await { reader(device).state.value.step == null })
         return reader(device).state.value.trouble
+    }
+
+    /** What Android listens for with the app closed. */
+    internal fun searches(): List<ShadowPhoneListening.Search> = OmronInReach.listener?.searches.orEmpty()
+
+    internal fun assertListens(vararg devices: PretendOmron) = assertComes(devices.map { it.mac }.toSet()) { searches().map { it.filters.single().deviceAddress }.toSet() }
+
+    internal fun watch(device: PretendOmron): OmronWatch.State = app.features.health.omronWatch.getValue(device.model).state.value
+
+    /** [devices] are paired and from now on read by themselves, and the phone is put away. */
+    internal fun alone(vararg devices: PretendOmron) {
+        devices.forEach {
+            paired(it)
+            reader(it).readAlone(true)
+        }
+        assertListens(*devices)
+    }
+
+    /** What came of [now] in the end is what a failure tells of. */
+    protected fun <T> assertComes(expected: T, now: () -> T) {
+        await { now() == expected }
+        assertEquals(expected, now())
     }
 
     protected fun assertOnSheet(text: String) {

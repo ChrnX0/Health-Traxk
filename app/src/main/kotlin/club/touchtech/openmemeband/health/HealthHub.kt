@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.omron.OmronNotice
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronWake
 import club.touchtech.openmemeband.omron.OmronWatch
@@ -68,7 +69,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Has each of them read when it calls, if the person wants that. */
     internal val omronWatch: Map<OmronModel, OmronWatch> = omron.mapValues { (model, reader) ->
-        OmronWatch(reader, omronAir, scope, alarm = { inMs, wakes -> OmronWake.ring(context, model, inMs, wakes) }, tell = {})
+        OmronWatch(
+            reader, omronAir, scope,
+            alarm = { inMs, wakes -> OmronWake.ring(context, model, inMs, wakes) },
+            tell = { OmronNotice.tell(context, model, it) },
+        )
     }
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */

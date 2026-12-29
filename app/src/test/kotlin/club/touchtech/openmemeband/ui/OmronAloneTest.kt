@@ -18,7 +18,6 @@ import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.OmronWake
 import club.touchtech.openmemeband.omron.PretendOmron
-import club.touchtech.openmemeband.omron.ShadowPhoneListening
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import org.junit.Assert.assertEquals
@@ -43,30 +42,10 @@ class OmronAloneTest : RealOmron() {
     @Before
     fun exactAlarms() = ShadowAlarmManager.setCanScheduleExactAlarms(true) // as from Android 13 on
 
-    /** What came of [now] in the end is what a failure tells of. */
-    private fun <T> assertComes(expected: T, now: () -> T) {
-        await { now() == expected }
-        assertEquals(expected, now())
-    }
-
     /** The newest first. */
     private fun kilos() = store.bodyReadings(0, Long.MAX_VALUE).map { it.reading.kg }
 
     private fun pressures() = store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic }
-
-    /** What Android listens for with the app closed. */
-    private fun searches(): List<ShadowPhoneListening.Search> = OmronInReach.listener?.searches.orEmpty()
-
-    private fun assertListens(vararg devices: PretendOmron) = assertComes(devices.map { it.mac }.toSet()) { searches().map { it.filters.single().deviceAddress }.toSet() }
-
-    /** [devices] are paired and from now on read by themselves, and the phone is put away. */
-    private fun alone(vararg devices: PretendOmron) {
-        devices.forEach {
-            paired(it)
-            reader(it).readAlone(true)
-        }
-        assertListens(*devices)
-    }
 
     private fun alarm(device: PretendOmron): ShadowAlarmManager.ScheduledAlarm? = alarms.scheduledAlarms.singleOrNull {
         val news = shadowOf(it.operation).savedIntent
@@ -94,8 +73,6 @@ class OmronAloneTest : RealOmron() {
 
     /** The visit to [device] is over, and it is left alone for a while. */
     private fun assertVisited(device: PretendOmron) = assertTrue("still at it", await { watch(device).again != null })
-
-    private fun watch(device: PretendOmron) = health.omronWatch.getValue(device.model).state.value
 
     /** Android hears [device] call, tells the app and waits for it to be done with that. Gives when it was, by the clock that all in the app goes by. */
     private fun assertAnswered(device: PretendOmron): Long {

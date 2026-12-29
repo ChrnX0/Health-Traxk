@@ -118,6 +118,17 @@
     <string name="omron_forget_question">Esquecer este aparelho? Para ler de novo será preciso parear outra vez. As medidas que já vieram continuam aqui.</string>
     <string name="omron_forget_do">Esquecer</string>
 
+    <!-- O aviso de que ele não é mais lido sozinho -->
+    <string name="omron_told_channel">Balança e medidor de pressão</string>
+    <string name="omron_told_scale">Balança sem leitura</string>
+    <string name="omron_told_monitor">Medidor sem leitura</string>
+    <string name="omron_told_pair">Pareie de novo na página do aparelho para o app voltar a ler sozinho.</string>
+    <string name="omron_told_not_paired">O Android não pareou com ele.</string>
+    <string name="omron_told_bond_lost">O Android guarda um pareamento que ele não reconhece mais.</string>
+    <string name="omron_told_another_key">Ele está pareado com outro app, e só abre para um por vez.</string>
+    <string name="omron_told_not_kept">O celular não conseguiu guardar a chave dele.</string>
+    <string name="omron_told_asks">Toque em “Ler agora” na página do aparelho e aceite quando o Android perguntar. O celular perdeu o pareamento com ele, e com o app fechado ninguém veria a pergunta.</string>
+
     <!-- O que ele mediu -->
     <string name="omron_muscle">Músculo esquelético</string>
     <string name="omron_visceral">Gordura visceral</string>

@@ -114,6 +114,17 @@
     <string name="omron_forget_question">Forget this device? To read it again you will have to pair it once more. The measurements that already came stay here.</string>
     <string name="omron_forget_do">Forget</string>
 
+    <!-- The notice that it is no longer read by itself -->
+    <string name="omron_told_channel">Scale and blood pressure monitor</string>
+    <string name="omron_told_scale">Scale not read</string>
+    <string name="omron_told_monitor">Monitor not read</string>
+    <string name="omron_told_pair">Pair it again on the device’s page for the app to go on reading by itself.</string>
+    <string name="omron_told_not_paired">Android didn’t pair with it.</string>
+    <string name="omron_told_bond_lost">Android keeps a pairing that the device no longer knows.</string>
+    <string name="omron_told_another_key">It is paired with another app, and opens to only one at a time.</string>
+    <string name="omron_told_not_kept">The phone couldn’t keep its key.</string>
+    <string name="omron_told_asks">Tap “Read now” on the device’s page and accept when Android asks. The phone lost its pairing with it, and with the app closed nobody would see the question.</string>
+
     <!-- What it measured -->
     <string name="omron_muscle">Skeletal muscle</string>
     <string name="omron_visceral">Visceral fat</string>
