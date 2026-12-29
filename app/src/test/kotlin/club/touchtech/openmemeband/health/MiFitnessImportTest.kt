@@ -94,6 +94,22 @@ class MiFitnessImportTest {
         assertEquals(81, store.sleeps(day, day + 200_000).single().score)
     }
 
+    /** The export has every night there was, also the false one that its owner took out of the app. */
+    @Test
+    fun `a night deleted here doesn't come back with the export, as the preview says`() {
+        val bed = day + 80_000
+        val file = zip(
+            "hlth_center_fitness_data",
+            "Uid,Sid,Key,Time,Value,UpdateTime\n" +
+                "1,2,sleep,$bed,${json("bedtime" to bed, "wake_up_time" to bed + 20_000, "duration" to 333, "sleep_deep_duration" to 90, "sleep_light_duration" to 243)},$bed\n",
+        )
+        run { start(listOf(file), CharArray(0)) {} }
+        assertEquals(1, store.deleteSleepRange(day, day + 200_000))
+        assertFalse(run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+        assertEquals("nothing left to add", app.getString(R.string.traxk_import_empty), run { start(listOf(file), CharArray(0)) {} }.result)
+        assertEquals(emptyList<HealthStore.Sleep>(), store.sleeps(day, day + 200_000))
+    }
+
     @Test
     fun `the preview offers a day the file knows more of`() {
         val file = zip(
@@ -106,5 +122,87 @@ class MiFitnessImportTest {
         run { start(listOf(file), CharArray(0)) {} }
         assertEquals(8_412, store.summary(day, day + 86_400)!!.steps)
         assertFalse(run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+    }
+
+    @Test
+    fun `a day that only has its resting pulse is offered the others of the day`() {
+        val file = zip(
+            "hlth_center_aggregated_fitness_data",
+            "Uid,Sid,Tag,Key,Time,Value,UpdateTime\n" +
+                "1,2,daily_report,heart_rate,$day,${json("avg_hr" to 70, "min_hr" to 48, "max_hr" to 140, "avg_rhr" to 55)},$day\n",
+        )
+        store.putSummary(DailySummary(day, 0, restingHr = 52), day + 40_000)
+        assertTrue("the file knows more of the day", run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+        run { start(listOf(file), CharArray(0)) {} }
+        val stored = store.summary(day, day + 86_400)!!
+        assertEquals(listOf(52, 70, 48, 140), listOf(stored.restingHr, stored.avgHr, stored.minHr, stored.maxHr))
+        assertFalse(run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+    }
+
+    private fun sleep(start: Long, end: Long, vararg more: Pair<String, Number>) =
+        "1,2,sleep,$start,${json("bedtime" to start, "wake_up_time" to end, "sleep_light_duration" to (end - start) / 60, *more)},$start\n"
+
+    private fun nights(vararg rows: String) = zip("hlth_center_fitness_data", "Uid,Sid,Key,Time,Value,UpdateTime\n" + rows.joinToString(""))
+
+    @Test
+    fun `of two records of one night the longer stays, however often and in whatever order they come`() {
+        val bed = day + 80_000
+        val rows = arrayOf(sleep(bed, bed + 20_000), sleep(bed + 1_800, bed + 19_000))
+        for (file in listOf(nights(*rows), nights(*rows.reversedArray()))) {
+            close()
+            open()
+            val promised = run { audit(listOf(file), CharArray(0)) }.audit!!
+            assertEquals("one night of the two rows", 1 to 1, promised.pendingRecords to promised.duplicateRecords)
+            val told = run { start(listOf(file), CharArray(0)) {} }.result!!
+            assertTrue(told, told.contains(app.resources.getQuantityString(R.plurals.traxk_import_nights, 1, 1)))
+            assertEquals(listOf(bed to bed + 20_000), store.sleeps(day, day + 200_000).map { it.start to it.end })
+            assertFalse("nothing left to add", run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+        }
+    }
+
+    @Test
+    fun `scores for nights already here are told as brought`() {
+        val bed = day + 80_000
+        run { start(listOf(nights(sleep(bed, bed + 20_000))), CharArray(0)) {} }
+        val scores = zip(
+            "hlth_center_aggregated_fitness_data",
+            "Uid,Sid,Tag,Key,Time,Value,UpdateTime\n1,2,daily_report,sleep,$day,\"{\"\"sleep_score\"\":81,\"\"segment_details\"\":[{\"\"bedtime\"\":$bed,\"\"duration\"\":333}]}\",$day\n",
+        )
+        assertTrue(run { audit(listOf(scores), CharArray(0)) }.audit!!.hasPending)
+        val told = run { start(listOf(scores), CharArray(0)) {} }.result
+        assertEquals(listOf(81), store.sleeps(day, day + 200_000).map { it.score })
+        assertFalse("it brought a score, and it said \"$told\"", told == app.getString(R.string.traxk_import_empty))
+
+        // A longer record of the same night takes over its score, so there is only the night to bring.
+        val longer = listOf(scores, nights(sleep(bed, bed + 21_000)))
+        assertEquals(1, run { audit(longer, CharArray(0)) }.audit!!.pendingRecords)
+        run { start(longer, CharArray(0)) {} }
+        assertEquals(listOf(bed + 21_000 to 81), store.sleeps(day, day + 200_000).map { it.end to it.score })
+    }
+
+    /** The band was set to another zone when it began that day. */
+    @Test
+    fun `a day that began at another hour for the band is still the same one`() {
+        val file = zip(
+            "hlth_center_aggregated_fitness_data",
+            "Uid,Sid,Tag,Key,Time,Value,UpdateTime\n1,2,daily_report,steps,$day,${json("steps" to 8_412)},$day\n",
+        )
+        store.putSummary(DailySummary(day + 3_600, 0, steps = 8_412), day + 40_000)
+        assertFalse(run { audit(listOf(file), CharArray(0)) }.audit!!.hasPending)
+        assertEquals(app.getString(R.string.traxk_import_empty), run { start(listOf(file), CharArray(0)) {} }.result)
+    }
+
+    @Test
+    fun `a workout deleted here isn't told as one of the history`() {
+        val start = day + 30_000
+        val file = zip(
+            "hlth_center_sport_record",
+            "Uid,Sid,Key,Time,Category,Value,UpdateTime\n" +
+                "1,2,outdoor_running,$start,running,${json("start_time" to start, "end_time" to start + 1_800, "duration" to 1_800, "sport_type" to 1)},$start\n",
+        )
+        run { start(listOf(file), CharArray(0)) {} }
+        assertTrue(run { start(listOf(file), CharArray(0)) {} }.result!!.contains(app.getString(R.string.traxk_import_duplicates, 1)))
+        store.deleteWorkoutsRange(day, day + 86_400)
+        assertEquals(app.getString(R.string.traxk_import_empty), run { start(listOf(file), CharArray(0)) {} }.result)
     }
 }

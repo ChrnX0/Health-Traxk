@@ -78,15 +78,10 @@
     <string name="mode_ends_alarms">Your band alarms are still off. Tap to turn them back on.</string>
     <string name="mode_ends_sensors">What the band measures is still changed. Tap to put it back.</string>
     <string name="sentinel_morning_title">Warn me in the morning</string>
-    <string name="sentinel_morning_sub">Only after a night far from your usual, once for each stretch. It says what changed, not why.</string>
-    <string name="sentinel_morning_nights">The morning warning needs %2$d checked nights. You have %1$d.</string>
-    <string name="sentinel_morning_unanswered">To turn on the morning warning, first say whether each past warning had a reason.</string>
-    <string name="sentinel_morning_wrong">More than half of the past warnings had no reason, so the morning warning stays off.</string>
+    <string name="sentinel_morning_sub">Only after a night far from your usual, or two in a row, and once for each stretch. It says what changed, not why.</string>
     <string name="sentinel_morning_heading">An unusual night</string>
-    <plurals name="sentinel_morning_body">
-        <item quantity="one">%1$d signal of your body moved. Take the day as you feel, and see what changed.</item>
-        <item quantity="other">%1$d signals of your body moved together. Take the day as you feel, and see what changed.</item>
-    </plurals>
+    <string name="sentinel_morning_heading_two">Two unusual nights</string>
+    <string name="sentinel_morning_ending">Go at your pace today.</string>
     <string name="live_workout_no_pulse_since">No heart rate since\u00A0%1$s</string>
     <string name="live_workout_lost_since">Out of touch with the band since\u00A0%1$s</string>
     <string name="live_workout_lost_since_short">No contact since\u00A0%1$s</string>

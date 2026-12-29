@@ -568,7 +568,6 @@
     <string name="traxk_strength_load">Carga em kg</string>
     <string name="traxk_strength_add">Adicionar série</string>
     <string name="traxk_strength_rested">descanso\u00A0%1$s</string>
-    <string name="traxk_strength_no_heart">sem leitura de batimentos</string>
     <string name="traxk_strength_estimated">horário estimado: o relógio da pulseira estava errado</string>
     <string name="traxk_strength_remove_set">Remover série</string>
     <string name="traxk_strength_recorded">Registrado no mesmo horário</string>
@@ -577,7 +576,6 @@
     <string name="traxk_strength_delete_body">As séries anotadas serão removidas deste celular. Os treinos gravados pela pulseira ficam.</string>
     <string name="traxk_strength_rest">Descanso: %1$s</string>
     <string name="traxk_strength_rest_over">Pronto: %1$s de descanso</string>
-    <string name="traxk_strength_heart_note">Toque em uma série para corrigir. Os batimentos são a leitura da pulseira perto de cada uma, depois de sincronizar.</string>
     <string name="traxk_widget_battery">Bateria da pulseira</string>
     <string name="traxk_widget_battery_about">O último nível de bateria lido da pulseira</string>
     <string name="traxk_widget_sleep">Último sono</string>
@@ -1269,9 +1267,14 @@
         <item quantity="other">%1$,d\u00A0totais diários</item>
     </plurals>
     <plurals name="traxk_import_nights">
-        <item quantity="one">%1$,d\u00A0registro de sono (%2$,d\u00A0com pontuação)</item>
-        <item quantity="many">%1$,d\u00A0registros de sono (%2$,d\u00A0com pontuação)</item>
-        <item quantity="other">%1$,d\u00A0registros de sono (%2$,d\u00A0com pontuação)</item>
+        <item quantity="one">%1$,d\u00A0registro de sono</item>
+        <item quantity="many">%1$,d\u00A0registros de sono</item>
+        <item quantity="other">%1$,d\u00A0registros de sono</item>
+    </plurals>
+    <plurals name="traxk_import_scores">
+        <item quantity="one">%1$,d\u00A0pontuação de sono</item>
+        <item quantity="many">%1$,d\u00A0pontuações de sono</item>
+        <item quantity="other">%1$,d\u00A0pontuações de sono</item>
     </plurals>
     <plurals name="traxk_import_workouts">
         <item quantity="one">%1$,d\u00A0treino</item>
