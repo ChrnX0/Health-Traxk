@@ -41,3 +41,48 @@ public data class CpapMinute(
     /** The air breathed, litres. */
     val ventilation: Double?,
 )
+
+/** For how many minutes the leak was at the limit or over it, and the middle of the half hour that had most of them, when it had more than half. */
+public data class LeakOver(val minutes: Int, val near: Long?)
+
+private const val HALF_HOUR_S = 1_800L
+
+/** The minutes with the leak at [limit] litres a minute or more. Null when nobody told the leak of any minute. */
+public fun List<CpapMinute>.over(limit: Double): LeakOver? {
+    if (none { it.leak != null }) return null
+    val over = filter { (it.leak ?: -1.0) >= limit }.map { it.time }.sorted()
+    var best = 0
+    var from = 0
+    var near: Long? = null
+    for (to in over.indices) {
+        while (over[to] - over[from] >= HALF_HOUR_S) from++
+        if (to - from + 1 > best) {
+            best = to - from + 1
+            near = (over[from] + over[to]) / 2
+        }
+    }
+    return LeakOver(over.size, near.takeIf { best * 2 > over.size })
+}
+
+/** How far above the middle of the night a pressure has to get for its moment to be worth telling, in cmH₂O. */
+private const val PEAK_ABOVE = 1.0
+
+/** The first minute with the highest pressure. Null when it barely left the middle of the night, or nobody told it. */
+public fun List<CpapMinute>.highestPressure(): CpapMinute? {
+    val top = filter { it.pressure != null }.maxByOrNull { it.pressure!! } ?: return null
+    return top.takeIf { it.pressure!! - middle(mapNotNull { minute -> minute.pressure })!! >= PEAK_ABOVE }
+}
+
+/** The middle of each measure in each hour of the clock that is [ahead] seconds from UTC, oldest first. [CpapMinute.time] is when the hour begins. */
+public fun List<CpapMinute>.byHour(ahead: Int): List<CpapMinute> = groupBy { Math.floorDiv(it.time + ahead, 3_600L) }.toSortedMap().map { (hour, minutes) ->
+    CpapMinute(
+        time = hour * 3_600L - ahead,
+        pressure = middle(minutes.mapNotNull { it.pressure }),
+        expiratory = middle(minutes.mapNotNull { it.expiratory }),
+        leak = middle(minutes.mapNotNull { it.leak }),
+        breaths = middle(minutes.mapNotNull { it.breaths }),
+        ventilation = middle(minutes.mapNotNull { it.ventilation }),
+    )
+}
+
+private fun middle(values: List<Double>): Double? = values.sorted().let { if (it.isEmpty()) null else (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }
