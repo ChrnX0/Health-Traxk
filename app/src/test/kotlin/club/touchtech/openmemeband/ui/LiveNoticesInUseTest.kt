@@ -1,0 +1,372 @@
+package club.touchtech.openmemeband.ui
+
+import android.app.Notification
+import android.app.NotificationManager
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.SimulatedBand.Telling
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.rules.Action
+import club.touchtech.openmemeband.protocol.rules.AppRule
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationLog.Event
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Trigger
+import java.time.Duration
+import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The phone's notices that change in place, as an order on its way, with the whole app in use and Android's part played as on a phone. */
+class LiveNoticesInUseTest : ShadeInUse() {
+    /** All that the wrist shows: a card of theirs as it is read there, and any other as "title: text". */
+    private val wrist get() = band.notices.values.map { it.live?.toString() ?: "${it.title}: ${it.body}" }.sorted()
+
+    private fun wristShows(vararg what: String) {
+        val fine = await { wrist == what.toList() }
+        assertTrue("the wrist has $wrist, was sent ${band.commands.takeLast(20)}", fine)
+    }
+
+    private fun buzzes() = band.popUps.toList()
+
+    /** An app that keeps the order in the shade, renews it in silence and takes it back once it is there. */
+    private fun order(percent: Int, text: String = "Chega em 12 min", news: Boolean = false, from: String = FOOD) = comes(
+        Notification.Builder(app, "c").setContentTitle("Pedido a caminho").setContentText(text).setProgress(100, percent, false)
+            .setOngoing(true).setOnlyAlertOnce(!news).build(),
+        from, ORDER,
+    )
+
+    /** One that the phone never sounds for and that a finger can clear. */
+    private fun download(percent: Int) = comes(
+        Notification.Builder(app, "c").setContentTitle("Mapa do Brasil").setContentText("$percent de 100 MB").setProgress(100, percent, false).build(),
+        FOOD, DOWNLOAD, NotificationManager.IMPORTANCE_LOW,
+    )
+
+    private fun start(on: Boolean = true, apps: Set<String> = setOf(FOOD)) {
+        useAtRest() // after the login all cards are renewed
+        app.features.update { it.copy(notificationsOn = true, liveNotices = on, allowedApps = apps) }
+        assertTrue(await { app.features.state.value.run { notificationsOn && liveNotices == on } })
+        listen()
+        // What was in the shade before that comes quietly.
+        assertTrue("the shade was never read", await { "the shade is read: true" in app.features.live.report().single() })
+    }
+
+    /** For another thread to be done, or to wait for a lock. */
+    private fun until(done: () -> Boolean) = repeat(5_000) { if (!done()) Thread.sleep(1) }
+
+    private fun outOfReach() {
+        band.carryAway()
+        assertTrue("the phone never noticed", await { app.bandManager.link.value !is LinkState.Connected })
+    }
+
+    private fun inReachAgain() {
+        band.turnOn()
+        connected()
+    }
+
+    @Test
+    fun `an order on its way has one card, which is renewed without vibrating until the order is there`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        order(45)
+        wristShows("Pedido a caminho | Chega em 12 min | 45% | bar at 45 | quiet")
+        assertEquals(listOf("Pedido a caminho"), buzzes())
+        goes(ORDER)
+        wristShows()
+    }
+
+    /** Only Android knows what the person allows each kind of notice of an app to do. */
+    @Test
+    fun `one that the phone shows in silence waits a while and goes in silence too`() {
+        start()
+        download(5)
+        settle(1_500)
+        wristShows()
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
+        assertEquals(emptyList<String>(), buzzes())
+    }
+
+    @Test
+    fun `dismissed on the wrist it stays away until the phone sounds for news`() {
+        start()
+        order(20)
+        download(5)
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertTrue(PhoneSettings.LIVE_NOTICES !in app.features.settingMemory.records.value.proven)
+        band.notices.keys.toList().forEach(band::clear)
+        assertTrue("what can be cleared is still on the phone", await { clears() })
+        assertEquals("an app keeps its order there", listOf(ORDER), inShade.values.map { it.id })
+        assertTrue("it was on the wrist, or nobody could have dismissed it", await { PhoneSettings.LIVE_NOTICES in app.features.settingMemory.records.value.proven })
+        order(45)
+        pass(Duration.ofSeconds(45))
+        wristShows()
+        order(60, "O entregador chegou", news = true)
+        wristShows("Pedido a caminho | O entregador chegou | 60% | bar at 60")
+        assertEquals(listOf("Pedido a caminho", "Pedido a caminho"), buzzes())
+    }
+
+    @Test
+    fun `it goes on in the same card after Android closed the app`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        val card = band.notices.keys.single()
+        restart { order(45) }
+        wristShows("Pedido a caminho | Chega em 12 min | 45% | bar at 45 | quiet")
+        assertEquals(card, band.notices.keys.single())
+        assertEquals("it left the wrist and came back", 0, band.commands.count { it == "7/1" })
+        assertEquals(listOf("Pedido a caminho"), buzzes())
+        restart { goes(ORDER) }
+        wristShows()
+    }
+
+    /** Before the app has read the shade it doesn't know what is new there, and a download writes every second. */
+    @Test
+    fun `what has a card doesn't come as a message while the shade is being read`() {
+        start()
+        download(5)
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
+        letGo()
+        onABusyPhone {
+            listen()
+            download(6)
+            download(7)
+            settle(600)
+            assertEquals(1, wrist.size)
+        }
+        wristShows("Mapa do Brasil | 7 de 100 MB | 7% | bar at 7 | quiet")
+        letGo()
+        closedByAndroid()
+        onABusyPhone {
+            listen()
+            download(20)
+            download(21)
+        }
+        open()
+        connected()
+        wristShows("Mapa do Brasil | 21 de 100 MB | 21% | bar at 21 | quiet")
+        assertEquals(emptyList<String>(), buzzes())
+    }
+
+    @Test
+    fun `one that comes while the shade is being read has one place on the wrist`() {
+        start()
+        letGo()
+        onABusyPhone {
+            listen()
+            order(20)
+            download(5)
+        }
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        settle(1_500)
+        assertEquals(2, wrist.size)
+    }
+
+    /** The shade is read on a thread of its own, and may be read between the two questions that each notice is put to: is it one of these, and if not, does it go as a message. */
+    @Test
+    fun `one that comes at the very moment has one place on the wrist too`() {
+        start()
+        letGo()
+        val live = app.features.live
+        val told = Thread.currentThread()
+        val holds = CountDownLatch(1)
+        val reads = Thread {
+            synchronized(app.features.notifications) {
+                holds.countDown()
+                until { told.state == Thread.State.BLOCKED } // it is none of these, and waits to go as a message
+                val asks = Thread { synchronized(live) { } }.apply { start() }
+                until { !asks.isAlive || asks.state == Thread.State.BLOCKED }
+                if (!asks.isAlive) live.onShade(inShade.values.toList()) // nobody keeps the two questions together
+            }
+            live.onShade(inShade.values.toList())
+        }
+        onABusyPhone {
+            listen()
+            reads.start()
+            holds.await()
+            download(5)
+            reads.join()
+        }
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
+    }
+
+    /** Each part of the app asks for the shade by itself, and what one of them holds may be a moment old. */
+    @Test
+    fun `one that comes as the shade is handed over stays on the wrist`() {
+        start()
+        for (round in 1..4) {
+            var asked = 0
+            val comesNow = Thread { order(20 + round) }
+            app.features.onShade {
+                val shade = inShade.values.toList()
+                if (++asked == round) {
+                    comesNow.start()
+                    until { !comesNow.isAlive || comesNow.state == Thread.State.BLOCKED }
+                }
+                shade
+            }
+            assertTrue("it was asked for $asked times", await { asked >= 4 && !comesNow.isAlive })
+            settle(1_500)
+            assertEquals("asked for the ${round}th time", 1, wrist.size)
+            goes(ORDER)
+            wristShows()
+        }
+    }
+
+    @Test
+    fun `without the access to the phone's notices nothing of them stays on the wrist`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        letGo()
+        pass(Duration.ofSeconds(30))
+        assertEquals("Android may let go for a moment", 1, wrist.size)
+        wristShows()
+    }
+
+    @Test
+    fun `what the person changes holds at once for what is on the wrist`() {
+        start(on = false)
+        download(5)
+        order(20)
+        wristShows("Mapa do Brasil: 5 de 100 MB")
+        app.features.update { it.copy(liveNotices = true) }
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        app.features.update { it.copy(appRules = mapOf(FOOD to AppRule(titleOnly = true))) }
+        wristShows("Mapa do Brasil |  | 5% | bar at 5 | quiet", "Pedido a caminho |  | 20% | bar at 20 | quiet")
+        app.features.update { it.copy(allowedApps = emptySet()) }
+        wristShows()
+        app.features.update { it.copy(allowedApps = setOf(FOOD), appRules = emptyMap()) }
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        app.features.update { it.copy(notificationsOn = false) }
+        wristShows()
+        app.features.update { it.copy(notificationsOn = true) }
+        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        app.features.update { it.copy(liveNotices = false) }
+        wristShows()
+        assertEquals("only the message, before they were asked for", listOf("Mapa do Brasil"), buzzes())
+    }
+
+    @Test
+    fun `a band that isn't known to have such cards gets the messages it always got`() {
+        band.model = SimulatedBand.ANOTHER
+        start()
+        order(20)
+        download(5)
+        wristShows("Mapa do Brasil: 5 de 100 MB")
+        pass(Duration.ofSeconds(15))
+        wristShows("Mapa do Brasil: 5 de 100 MB")
+    }
+
+    /** They have a switch of their own, and an app of their own on the wrist. */
+    @Test
+    fun `the directions of Google Maps are none of these`() {
+        start(apps = setOf(MAPS))
+        app.features.update { it.copy(navOn = false) }
+        assertTrue(await { !app.features.state.value.navOn })
+        fun directions(road: String) = comes(
+            Notification.Builder(app, "c").setCategory(Notification.CATEGORY_NAVIGATION).setOngoing(true).setContentTitle("200 m").setContentText(road)
+                .setSubText("13 min · 4,6 km · 11:55").setProgress(100, 20, false).build(),
+            MAPS,
+        )
+        directions("Rua das Flores")
+        letGo()
+        listen()
+        directions("Rua do Sol")
+        pass(Duration.ofSeconds(15))
+        wristShows()
+        app.features.update { it.copy(navOn = true) }
+        directions("Rua da Lua")
+        letGo()
+        listen()
+        pass(Duration.ofSeconds(15))
+        wristShows()
+    }
+
+    @Test
+    fun `a rule that begins takes it off the wrist, and as it ends it is there again`() {
+        start()
+        fun rules() = app.features.automations // of the app that runs: another one after the restart
+        fun done() = rules().view.value?.log.orEmpty().map { it.event }
+        assertTrue("the rules weren't read", await { rules().view.value != null })
+        rules().edit { listOf(AutomationRule("workout", Trigger.WorkoutStarted, Action.LetThrough(Audience.CALLS))) }
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        band.startWorkout(STRENGTH, Telling.NUMBERS)
+        assertTrue("the rule didn't begin: ${done()}", await { done() == listOf(Event.ACTED) })
+        wristShows()
+        order(45)
+        pass(Duration.ofSeconds(45))
+        wristShows()
+        assertTrue("asked again each minute, it isn't one more that was held: ${rules().report()}", rules().report().any { "notifications 0" in it })
+        restart()
+        pass(Duration.ofSeconds(15))
+        wristShows()
+        band.finishWorkout()
+        assertTrue("the rule goes on: ${done()}", await { done() == listOf(Event.ACTED, Event.ENDED) })
+        wristShows("Pedido a caminho | Chega em 12 min | 45% | bar at 45 | quiet")
+        assertEquals(listOf("Pedido a caminho"), buzzes())
+    }
+
+    @Test
+    fun `days in which nothing of the apps reaches the wrist hold it too`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        val today = LocalDate.now().toEpochDay()
+        LifeModeStore.save(app, LifeModes.Period("sick", LifeMode.SICK, today, today + 1, silence = true))
+        wristShows()
+        LifeModeStore.delete(app, "sick")
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+    }
+
+    @Test
+    fun `out of reach nothing is lost, and the wrist learns how it stands once the band is back`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        outOfReach()
+        order(45)
+        inReachAgain()
+        wristShows("Pedido a caminho | Chega em 12 min | 45% | bar at 45 | quiet")
+        outOfReach()
+        order(60, "O entregador chegou", news = true)
+        inReachAgain()
+        wristShows("Pedido a caminho | O entregador chegou | 60% | bar at 60")
+        outOfReach()
+        goes(ORDER)
+        inReachAgain()
+        wristShows()
+        assertEquals(listOf("Pedido a caminho", "Pedido a caminho"), buzzes())
+    }
+
+    /** The diagnostic is made to be sent to somebody. */
+    @Test
+    fun `the diagnostic counts them and nothing of the app writes down what they say`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        val report = runBlocking { app.bandManager.featureReport() }.joinToString("\n")
+        assertTrue(report, "Live notifications: true, the band has them: true, the shade is read: true, on the phone: 1, on the band: 1, held back: 0;" in report)
+        val written = LogBook.fileContents() + report
+        for (word in listOf("Pedido", "Chega", "12 min")) assertTrue("'$word' is written down", word !in written)
+    }
+
+    private companion object {
+        const val FOOD = "com.food"
+        const val MAPS = "com.google.android.apps.maps"
+        const val ORDER = 1
+        const val DOWNLOAD = 2
+        const val STRENGTH = 308
+    }
+}

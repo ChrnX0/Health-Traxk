@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,11 @@ class BandSupport(
     /** Feature key → true (offered) or false (refused) for the saved band; missing means never answered. */
     val known: StateFlow<Map<String, Boolean>> = _known.asStateFlow()
 
+    private val read = CompletableDeferred<Unit>()
+
+    /** Returns once [known] tells of the saved band. When the app has just started it is empty, as for a band that never answered. */
+    suspend fun bandRead() = read.await()
+
     init {
         scope.launch {
             // Together, so what one model never offers isn't left behind when another band takes its place.
@@ -49,6 +55,7 @@ class BandSupport(
                 band = a
                 bandModel = m
                 _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false } + UNTOLD.of(m).associateWith { true }
+                read.complete(Unit)
             }
         }
     }
@@ -102,6 +109,9 @@ class BandSupport(
         /** Locking by having a PIN, which the phone may give it, change and take away ([BandPins]). Any other band has a switch for that. */
         const val PIN = "pin"
 
+        /** Having cards for the phone's notices that change in place, each renewed without vibrating ([LiveNotices]). On any other band a renewal could be one more notice. */
+        const val LIVE_NOTICES = "live_notices"
+
         fun setting(kind: SettingKind): String = "setting_" + kind.name.lowercase()
 
         /** False for what a change to [key] did to a band, as far as it is [known], and nothing sent to it would undo: a switch can take a [PIN] away and has none to give back. */
@@ -131,7 +141,7 @@ class BandSupport(
         )
 
         /** Per model, what the band has and no answer of its will ever tell. By the program of a Band 10, fw 3.2.7: not yet seen on one. */
-        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM, OWN_MENU, PIN))
+        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM, OWN_MENU, PIN, LIVE_NOTICES))
 
         /** A Band 10 is "Xiaomi Smart Band 10 1A2B"; Pro and other names say nothing we know. */
         private val BAND_10 = Regex("Xiaomi Smart Band 10( [0-9A-Fa-f]{4})?")

@@ -99,6 +99,7 @@ class LiveReadingTest : PhoneNotices() {
         assertNull(read(notice { setOngoing(true).setCategory(Notification.CATEGORY_LOCATION_SHARING) }))
         assertNull(read(notice { setOngoing(true).setCategory(Notification.CATEGORY_SERVICE) }))
         assertNull(read(notice { setProgress(0, 0, true) }))
+        assertNull("an app that begins with a bar of nothing", read(notice { setProgress(100, 0, true) }))
     }
 
     @Test
@@ -147,6 +148,8 @@ class LiveReadingTest : PhoneNotices() {
         )
         assertEquals("Android's own bar first", 45, wordsOf(notice { setProgress(100, 45, false).samsung("progress" to 1, "progressMax" to 4) })?.percent)
         assertNull(read(notice { setOngoing(true).samsung("style" to 0, "primaryInfo" to "Entregador a caminho") }))
+        val notShown = notice { setProgress(100, 45, false).samsung("style" to 0, "primaryInfo" to "Entregador a caminho", "progress" to 1, "progressMax" to 4) }
+        assertEquals("words that Samsung wouldn't show", LiveWords("Pedido a caminho", "Chega em 12 min", percent = 45), wordsOf(notShown))
     }
 
     @Test
@@ -158,7 +161,7 @@ class LiveReadingTest : PhoneNotices() {
         assertEquals("the night before is no other day", listOf("desde 23:05"), clock(at(23, 5, day = 15), down = false)?.extras)
         assertEquals("a clock that ended", emptyList<String>(), clock(at(9, 59), down = true)?.extras)
         assertEquals("one that didn't begin", emptyList<String>(), clock(at(10, 1), down = false)?.extras)
-        assertEquals("nobody says when", emptyList<String>(), clock(0, down = true)?.extras)
+        assertEquals("nobody says when", emptyList<String>(), clock(0, down = false)?.extras)
         assertNull("it doesn't stay on the phone", read(notice { setUsesChronometer(true).setWhen(at(9, 40)) }))
     }
 
@@ -191,6 +194,8 @@ class LiveReadingTest : PhoneNotices() {
         val distance = Metric(Metric.FixedFloat(3.25f, "km", 1, 2), "Distância")
         val run = figures(distance, Metric(Metric.FixedInt(1979), "Passos"), Metric(Metric.FixedText("5:12", "/km"), "Ritmo"), Metric(Metric.FixedInt(142), "bpm"))
         assertEquals("three, as many as Android shows", LiveWords("Corrida", "", listOf("Distância: 3,25\u00A0km", "Passos: 1.979", "Ritmo: 5:12\u00A0/km")), wordsOf(run))
+        val round = figures(Metric(Metric.FixedFloat(3f, "km", 1, 2), "Distância"), Metric(Metric.FixedFloat(5.678f, "km", 1, 2), "Falta"), Metric(Metric.FixedInt(1979, "kcal"), "Gasto"))
+        assertEquals(listOf("Distância: 3,0\u00A0km", "Falta: 5,68\u00A0km", "Gasto: 1.979\u00A0kcal"), wordsOf(round)?.extras)
         assertNull("a report, which doesn't stay", read(figures(distance, stays = false)))
         val chip = figures(Metric(Metric.FixedInt(142), "bpm")) { setShortCriticalText("142") }
         assertEquals("the figure says more than the status bar", "Bpm: 142", wordsOf(chip)?.lines?.text)
@@ -257,6 +262,8 @@ class LiveReadingTest : PhoneNotices() {
     fun `the longest text goes, and the one beside the app's name only when there is no other`() {
         val long = Notification.BigTextStyle().bigText("Chega em 12 min pela Rua das Flores")
         assertEquals("Chega em 12 min pela Rua das Flores", wordsOf(notice { setStyle(long).setProgress(100, 45, false) })?.text)
+        val leftBehind = notice { setProgress(100, 45, false).addExtras(Bundle().apply { putCharSequence(Notification.EXTRA_BIG_TEXT, "Rua das Flores, 12") }) }
+        assertEquals("nothing on the phone shows it", "Chega em 12 min", wordsOf(leftBehind)?.text)
         val lines = Notification.InboxStyle().addLine("Saiu do restaurante").addLine("Chega em 12 min")
         assertEquals("Chega em 12 min", wordsOf(notice(text = null) { setStyle(lines).setProgress(100, 45, false) })?.text)
         assertEquals("Chega em 12 min", wordsOf(notice { setSubText("Rua das Flores").setProgress(100, 45, false) })?.text)

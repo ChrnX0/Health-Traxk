@@ -146,16 +146,17 @@ class Automations(
 
     /**
      * Whether a [call] or a notification titled [name] goes to the band now. [nameKnown]: false when
-     * the app isn't allowed to see who calls.
+     * the app isn't allowed to see who calls. [counts]: false when it is asked over and over about the
+     * same one, which isn't held once more each time.
      */
     @Synchronized
-    fun lets(call: Boolean, name: String?, nameKnown: Boolean = true): Boolean {
+    fun lets(call: Boolean, name: String?, nameKnown: Boolean = true, counts: Boolean = true): Boolean {
         val rules = _view.value?.rules.orEmpty()
         if (rules.none { it.enabled && it.action is Action.LetThrough }) return true
         // The minute tick stops while the phone sleeps.
         on(Signal.Tick)
         val passes = AutomationEngine.lets(AutomationEngine.filters(state, rules), call, name, nameKnown)
-        if (!passes) if (call) heldCalls++ else heldNotifications++
+        if (!passes && counts) if (call) heldCalls++ else heldNotifications++
         return passes
     }
 

@@ -5,7 +5,13 @@ import android.content.Context
 import club.touchtech.openmemeband.data.PairedDevices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +23,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** What can be told about a band from its name, before it says anything itself. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class WhatTheBandIsTest {
@@ -50,10 +57,29 @@ class WhatTheBandIsTest {
         assertEquals(false, support.known.value[BandSupport.SOS])
         assertEquals(true, support.known.value[BandSupport.OWN_MENU])
         assertEquals(true, support.known.value[BandSupport.PIN])
+        assertEquals(true, support.known.value[BandSupport.LIVE_NOTICES])
         address.value = "AA:BB:CC:DD:EE:02"
         model.value = "M9999"
         assertNull(support.known.value[BandSupport.SOS])
         assertNull(support.known.value[BandSupport.OWN_MENU])
         assertNull(support.known.value[BandSupport.PIN])
+        assertNull(support.known.value[BandSupport.LIVE_NOTICES])
+    }
+
+    /** Before that it says the same as of a band that never answered, and what it has would be taken off it. */
+    @Test
+    fun `who has to know which band it is waits for the settings to be read`() = runTest {
+        val address = MutableSharedFlow<String?>()
+        val support = BandSupport(RuntimeEnvironment.getApplication(), backgroundScope, address, flowOf("M2459B1"))
+        val known = async { support.bandRead(); support.known.value }
+        runCurrent()
+        assertFalse(known.isCompleted)
+        address.emit("AA:BB:CC:DD:EE:01")
+        assertEquals(true, known.await()[BandSupport.LIVE_NOTICES])
+    }
+
+    @Test
+    fun `nor does it wait forever for a phone without a band`() = runTest {
+        BandSupport(RuntimeEnvironment.getApplication(), backgroundScope, flowOf(null), flowOf(null)).bandRead()
     }
 }

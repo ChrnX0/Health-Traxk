@@ -207,6 +207,18 @@ class AutomationsTest {
         assertFalse(report, "Ana" in report || "Bruno" in report)
     }
 
+    /** One that stays on the phone, as an order on its way, is asked about every minute. */
+    @Test
+    fun `asked over and over about the same one it isn't held once more each time`() = runTest {
+        val rules = automations(workout)
+        assertTrue(rules.lets(call = false, name = "Pedido", counts = false))
+        rules.on(Signal.Workout(true))
+        assertFalse(rules.lets(call = false, name = "Ana"))
+        repeat(3) { assertFalse(rules.lets(call = false, name = "Pedido", counts = false)) }
+        val report = rules.report().joinToString()
+        assertTrue(report, "notifications 1, calls 0" in report)
+    }
+
     // --- calls ---
 
     private fun ring(state: String, number: String? = null) {

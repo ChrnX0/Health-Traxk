@@ -90,32 +90,42 @@ class MapsNavigation(
         if (navKey == null) shade.forEach(::onPosted)
     }
 
+    /** What Maps writes in its notifications. */
+    private class Words(n: Notification) {
+        private val e = n.extras
+        val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
+        val text = e.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().trim()
+        val sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty().replace(' ', ' ').trim()
+        val chip = e.getCharSequence(EXTRA_CHIP)?.toString().orEmpty().trim()
+        val dotted = sub.split('·').map { it.trim() }.filter { it.isNotEmpty() }
+        val guides = (n.category == Notification.CATEGORY_NAVIGATION || dotted.size >= 3) && (title.isNotEmpty() || text.isNotEmpty())
+    }
+
+    /** Whether this is a Maps navigation notification, which goes to the band from here or, without directions there, not at all. */
+    fun isGuidance(sbn: StatusBarNotification): Boolean = sbn.packageName == MAPS && Words(sbn.notification).guides
+
     /** True if this was a Maps navigation notification (handled here, not forwarded). */
     fun onPosted(sbn: StatusBarNotification): Boolean {
         if (sbn.packageName != MAPS) return false
         val n = sbn.notification
         val e = n.extras
         logLayout(sbn)
-        val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
-        val text = e.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().trim()
-        val sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty().replace(' ', ' ').trim()
-        val chip = e.getCharSequence(EXTRA_CHIP)?.toString().orEmpty().trim()
-        val dotted = sub.split('·').map { it.trim() }.filter { it.isNotEmpty() }
-
-        val isNav = n.category == Notification.CATEGORY_NAVIGATION || dotted.size >= 3
-        if (!isNav || (title.isEmpty() && text.isEmpty())) return false
+        val words = Words(n)
+        if (!words.guides) return false
         if (!settings().navOn) {
             stop() // directions stay off the band (and out of the notification feed)
             return true
         }
 
-        val parsed = if (text.isEmpty()) {
-            liveUpdateLayout++
-            val (lead, rest) = leadingDistance(title)
-            Triple(chip.ifEmpty { lead }, if (chip.isEmpty() && lead.isNotEmpty()) rest else title, listOfNotNull(sub.ifEmpty { null }))
-        } else {
-            olderLayout++
-            Triple(title, text, if (dotted.size >= 2) dotted else listOfNotNull(sub.ifEmpty { null }))
+        val parsed = with(words) {
+            if (text.isEmpty()) {
+                liveUpdateLayout++
+                val (lead, rest) = leadingDistance(title)
+                Triple(chip.ifEmpty { lead }, if (chip.isEmpty() && lead.isNotEmpty()) rest else title, listOfNotNull(sub.ifEmpty { null }))
+            } else {
+                olderLayout++
+                Triple(title, text, if (dotted.size >= 2) dotted else listOfNotNull(sub.ifEmpty { null }))
+            }
         }
         val max = e.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
         val progress = if (max > 0) (e.getInt(Notification.EXTRA_PROGRESS, 0) * 100 / max).coerceIn(0, 100) else -1

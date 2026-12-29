@@ -36,6 +36,7 @@ class LivePaceTest {
         assertEquals(60_000L, after(shown.copy(percent = 40)), "back too")
         assertNull(after(shown.copy(percent = 41)))
         assertEquals(60_000L, after(shown.copy(percent = 100), from = shown.copy(percent = 97)), "the end is worth telling")
+        assertNull(after(shown.copy(percent = 100), from = shown.copy(percent = 100)), "once")
         assertEquals(60_000L, after(shown.copy(text = "Chega em 11 min", percent = 46)))
     }
 

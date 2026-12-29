@@ -34,7 +34,7 @@ public data class LiveWords(val title: String, val text: String, val extras: Lis
         val first = line(0)
         val second = line(1)
         val rest = parts.drop(2)
-        if (percent == null) return Lines(first, (listOf(second) + rest).filter { it.isNotEmpty() }.joinToString(BETWEEN), "")
+        if (percent == null) return Lines(first, (listOf(second) + rest).joinToString(BETWEEN), "")
         val share = "$percent%"
         val shares = Regex("(?<![\\p{L}\\p{N}.,])$percent([.,]\\d+)?\\s?%")
         val told = shares.containsMatchIn(first) || shares.containsMatchIn(second)

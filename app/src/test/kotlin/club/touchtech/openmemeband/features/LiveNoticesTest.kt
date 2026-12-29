@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.PowerManager
 import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.StatusBarNotification
@@ -63,9 +64,14 @@ class LiveNoticesTest : PhoneNotices() {
     private var state = FeatureState(notificationsOn = true, allowedApps = setOf(FOOD, OTHER), liveNotices = true)
     private var offered = true
     private var ruleLets = true
-    private var asked = 0
+
+    /** The titles that the person's rules were asked about. */
+    private val askedOf = mutableListOf<String>()
+    private val asked get() = askedOf.size
+    private var whenAsked: () -> Unit = {}
     private var proofs = 0
     private var searches = 0
+    private var looks = 0
     private lateinit var ordinary: NotificationForwarder
     private lateinit var live: LiveNotices
 
@@ -77,11 +83,20 @@ class LiveNoticesTest : PhoneNotices() {
 
     /** The app starts, or starts again, and hasn't seen the phone's shade yet. */
     private fun TestScope.start() {
-        val lets = { _: String -> ruleLets.also { asked++ } }
+        val lets = { title: String ->
+            askedOf += title
+            whenAsked()
+            ruleLets
+        }
         ordinary = NotificationForwarder(context, link, { state }, lets, wakeAt = {}, registered = { true }) { testScheduler.currentTime }
         live = LiveNotices(
             context, backgroundScope, link, { state }, ordinary, lets,
-            offered = { offered }, proved = { proofs++ }, seek = { searches++ }, clock = { testScheduler.currentTime }, wait = { delay(it) },
+            offered = { offered }, proved = { proofs++ }, seek = { searches++ }, clock = { testScheduler.currentTime },
+            wait = {
+                // Without a rest between two looks no time would go by here, and the test would never end.
+                check(++looks < 2_000) { "it looks again and again" }
+                delay(it)
+            },
         )
     }
 
@@ -125,14 +140,22 @@ class LiveNoticesTest : PhoneNotices() {
 
     /** An order with its bar, which stays in the shade until it arrives. */
     private fun order(
-        text: String? = "Chega em 12 min", percent: Int = 20, id: Int = 1, title: String? = "Pedido a caminho", app: String = FOOD, change: Notification.Builder.() -> Unit = {},
-    ) = posted(notice(title, text) { setOngoing(true).setProgress(100, percent, false).change() }, app, id)
+        text: String? = "Chega em 12 min", percent: Int = 20, id: Int = 1, title: String? = "Pedido a caminho", app: String = FOOD, at: Long = now,
+        change: Notification.Builder.() -> Unit = {},
+    ) = posted(notice(title, text) { setOngoing(true).setProgress(100, percent, false).change() }, app, id, at)
 
-    /** One that the person may clear, so that without a card it would be on the wrist as a notice like any other. */
-    private fun download(percent: Int) = posted(notice("Mapa do Brasil", "Baixando") { setProgress(100, percent, false) })
+    /** One that the person may clear. Without a card it would be on the wrist as a notice like any other, which has to be from the last hour. */
+    private fun download(percent: Int, id: Int = 1) =
+        posted(notice("Mapa do Brasil", "Baixando") { setProgress(100, percent, false) }, id = id, at = System.currentTimeMillis())
 
     /** One that has no bar, only words. */
-    private fun score(text: String, title: String = "Final") = posted(notice(title, text) { setOngoing(true) })
+    private fun score(text: String, title: String = "Final", id: Int = 1) = posted(notice(title, text) { setOngoing(true) }, id = id)
+
+    /** The few letters that Android 16 puts in the status bar. */
+    private fun short(text: String) = Bundle().apply { putString("android.shortCriticalText", text) }
+
+    /** What an app of the first sound only says of each one that it posts. */
+    private val once: Notification.Builder.() -> Unit = { setOnlyAlertOnce(true) }
 
     private fun assertWrist(vararg cards: String) = assertEquals(cards.toList(), wrist.cards.values.toList())
 
@@ -141,6 +164,22 @@ class LiveNoticesTest : PhoneNotices() {
         begin()
         post(order())
         assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+        assertEquals("the band is there", 0, searches)
+    }
+
+    /** A weather app or a VPN has one there all day. */
+    @Test
+    fun `one that has only words and stays goes once the phone sounds for it`() = runTest {
+        begin(score("Conectado"))
+        post(score("Conectado há 5 min"), silent)
+        after(600)
+        assertEquals(emptyList<String>(), link.commands)
+        post(score("1 a 0"))
+        assertWrist("Final | 1 a 0")
+        after(60)
+        post(score("1 a 0, intervalo"), silent)
+        assertWrist("Final | 1 a 0, intervalo")
         assertEquals(1, wrist.buzzes)
     }
 
@@ -206,6 +245,42 @@ class LiveNoticesTest : PhoneNotices() {
         assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
         after(1)
         assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    /** Two that change soon after each other, with [between] a moment later. Each is told half a minute after it was last. */
+    private fun TestScope.twoThatChange(between: () -> Unit) {
+        fun first(text: String) = "Pedido a caminho | $text | 20% | bar at 20"
+        begin()
+        post(order("Em preparo", id = 1))
+        after(20)
+        post(order("Na fila", id = 2))
+        post(order("Saiu para entrega", id = 1), silent)
+        post(order("Em preparo", id = 2), silent)
+        after(5)
+        between()
+        after(5)
+        assertEquals(listOf("Saiu para entrega", "Na fila").map(::first), wrist.cards.values.take(2))
+        after(19)
+        assertEquals(listOf("Saiu para entrega", "Na fila").map(::first), wrist.cards.values.take(2))
+        after(1)
+        assertEquals(listOf("Saiu para entrega", "Em preparo").map(::first), wrist.cards.values.take(2))
+    }
+
+    @Test
+    fun `of two that change each has its turn in time`() = runTest { twoThatChange { } }
+
+    @Test
+    fun `of two that change each has its turn in time though another one comes between`() = runTest { twoThatChange { post(order("Outro", id = 3)) } }
+
+    @Test
+    fun `what the wrist says already is no news when the phone sounds for it`() = runTest {
+        begin()
+        post(order(), silent)
+        after(20)
+        post(order())
+        assertEquals(0, wrist.buzzes)
+        post(order("Chegou"))
         assertEquals(1, wrist.buzzes)
     }
 
@@ -353,6 +428,9 @@ class LiveNoticesTest : PhoneNotices() {
         assertWrist("Pedido a caminho | Chegou | 90% | bar at 90")
         assertEquals(2, wrist.buzzes)
         assertNotEquals("what is still on its way for the old card is not for this one", first, wrist.cards.keys.single())
+        after(30)
+        post(order("Entregue", percent = 100), silent)
+        assertWrist("Pedido a caminho | Entregue | 100% | bar at 100")
     }
 
     /** The band puts a card again that is renewed at the moment when it is swiped away, and nobody could take it off. */
@@ -455,6 +533,21 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `swiped away and with news that a rule held it comes back quietly when the rule ends`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        swipeAway()
+        ruleLets = false
+        after(60)
+        post(order("Saiu para entrega"))
+        assertWrist()
+        ruleLets = true
+        after(60)
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
     fun `while a rule holds it the phone's sounds are lost, and don't ask the rule each second`() = runTest {
         ruleLets = false
         begin()
@@ -483,6 +576,19 @@ class LiveNoticesTest : PhoneNotices() {
         post(order("Pedido cancelado"), silent)
         after(1)
         assertWrist()
+    }
+
+    @Test
+    fun `the rules see all that it says, and the person's know its title`() = runTest {
+        state = state.copy(appRules = mapOf(FOOD to AppRule(neverIf = listOf("reembolso", "cupom"))))
+        begin()
+        post(order("Já está na conta", title = "Reembolso"))
+        post(order(id = 2) { addExtras(short("Cupom")) })
+        assertEquals(emptyList<String>(), link.commands)
+        assertEquals("what the rule of the app holds back needs no other", emptyList<String>(), askedOf)
+        post(order(id = 3) { addExtras(short("Porta 3")) })
+        assertWrist("Pedido a caminho | Chega em 12 min | 20%\u00A0· Porta 3 | bar at 20")
+        assertEquals(setOf("Pedido a caminho"), askedOf.toSet())
     }
 
     @Test
@@ -526,6 +632,19 @@ class LiveNoticesTest : PhoneNotices() {
         after(3_600)
         assertEquals("no more than what changed", 5, wrist.cards.size)
         assertEquals(7, wrist.messages)
+    }
+
+    @Test
+    fun `one of an app that isn't picked any more leaves with the next that it says, and is forgotten`() = runTest {
+        begin()
+        post(download(20))
+        assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20")
+        state = state.copy(allowedApps = setOf(OTHER))
+        post(download(40), silent)
+        assertWrist()
+        begin()
+        after(600)
+        assertEquals("nothing else is taken off", listOf("7/0", "7/1"), link.commands)
     }
 
     @Test
@@ -583,12 +702,98 @@ class LiveNoticesTest : PhoneNotices() {
     @Test
     fun `before the shade was read it is a notice like any other`() = runTest {
         start()
-        assertFalse(live.onPosted(order(), loud))
+        assertFalse(live.onPosted(order(), silent))
         after(600)
         assertEquals(emptyList<String>(), link.commands)
         live.onShade(listOf(order()))
         assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
-        assertEquals("nobody knows any more whether it sounded", 0, wrist.buzzes)
+        assertEquals(0, wrist.buzzes)
+    }
+
+    @Test
+    fun `one that the phone sounds for just before the shade was read vibrates once it is`() = runTest {
+        start()
+        post(order("Em preparo"))
+        post(order("Outro pedido", id = 2, change = once))
+        after(1)
+        assertWrist()
+        reads(order("Em preparo"), order("Outro pedido", id = 2, change = once))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20", "Pedido a caminho | Outro pedido | 20% | bar at 20")
+        assertEquals("the second one may have been there long before, and only its first sound is one", 1, wrist.buzzes)
+        after(600)
+        assertEquals(2, wrist.messages)
+    }
+
+    @Test
+    fun `what sounded before the shade was read counts once, however often it is read`() = runTest {
+        start()
+        post(order("Em preparo"))
+        live.onShade(null) // not yet
+        after(5)
+        reads(order("Em preparo"))
+        assertEquals(1, wrist.buzzes)
+        after(300)
+        live.onBlind() // Android begins again
+        post(order("Saiu para entrega"), silent)
+        reads(order("Saiu para entrega"))
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals("that came quietly", 1, wrist.buzzes)
+    }
+
+    /** Whatever the person changes has the shade read again, and what has just come may be in it before the app is told of it. */
+    @Test
+    fun `one that is found in the shade before the app is told of it is a new one all the same`() = runTest {
+        begin()
+        reads(order(change = once), download(5, id = 2))
+        assertWrist()
+        post(order(change = once))
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+        reads(order(change = once), download(5, id = 2), score("1 a 0", id = 3))
+        post(score("1 a 0", id = 3))
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20", "Final | 1 a 0")
+        assertEquals(2, wrist.buzzes)
+    }
+
+    @Test
+    fun `one that is found in the shade and that nobody ever tells the app of goes when it is there for a while, and quietly`() = runTest {
+        begin()
+        reads(order())
+        after(19)
+        reads(order())
+        assertWrist()
+        after(1)
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(0, wrist.buzzes)
+    }
+
+    @Test
+    fun `what is in the shade comes in the order in which it was posted`() = runTest {
+        begin(order("Segundo", id = 2, at = now + 2), order("Terceiro", id = 3, at = now + 3), order("Primeiro", id = 1, at = now + 1))
+        assertWrist(*listOf("Primeiro", "Segundo", "Terceiro").map { "Pedido a caminho | $it | 20% | bar at 20" }.toTypedArray())
+    }
+
+    @Test
+    fun `one that was told as any other just before the shade was read doesn't vibrate again`() = runTest {
+        start()
+        post(download(20))
+        assertWrist("Mapa do Brasil: Baixando")
+        reads(download(20))
+        assertWrist("Mapa do Brasil | Baixando | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    /** The sound of long ago says nothing of what is there by then. */
+    @Test
+    fun `what the phone sounded for while it had no way to tell the app of the shade comes quietly`() = runTest {
+        start()
+        live.onShade(null)
+        after(120)
+        post(order("Em preparo"))
+        after(10)
+        reads(order("Em preparo"))
+        assertWrist("Pedido a caminho | Em preparo | 20% | bar at 20")
+        assertEquals(0, wrist.buzzes)
     }
 
     /** The access to the phone's notices was taken from the app, and "in 12 min" would stand there for days. */
@@ -597,11 +802,27 @@ class LiveNoticesTest : PhoneNotices() {
         begin()
         post(order())
         live.onBlind()
-        after(119)
+        after(60)
+        live.onBlind() // Android tried again, in vain
+        after(59)
         assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
         after(60)
         assertWrist()
         assertEquals(emptySet<String>(), live.keys)
+    }
+
+    @Test
+    fun `what was swiped away stays away though nobody told the app of the shade for long`() = runTest {
+        begin()
+        post(order("Em preparo"))
+        swipeAway()
+        post(order("Outro pedido", id = 2))
+        live.onBlind()
+        after(180)
+        assertWrist()
+        reads(order("Em preparo", percent = 60), order("Outro pedido", id = 2))
+        after(600)
+        assertWrist("Pedido a caminho | Outro pedido | 20% | bar at 20")
     }
 
     @Test
@@ -630,7 +851,6 @@ class LiveNoticesTest : PhoneNotices() {
 
     @Test
     fun `an app that sounds only the first time doesn't sound for what was there`() = runTest {
-        val once: Notification.Builder.() -> Unit = { setOnlyAlertOnce(true) }
         begin(order("Em preparo", change = once))
         post(order("Saiu para entrega", change = once))
         after(30)
@@ -654,11 +874,38 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `after a restart no rule judges it by words that nobody read yet`() = runTest {
+        state = state.copy(appRules = mapOf(FOOD to AppRule(onlyIf = listOf("chega"))))
+        begin()
+        post(order())
+        start()
+        live.onReady() // the band was quicker than Android
+        after(60)
+        reads(order())
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals("it was never taken off", 0, link.count("7/1"))
+    }
+
+    @Test
+    fun `after a restart a new one takes the place of no other`() = runTest {
+        val ana = posted(notice("Ana", "Cheguei"), id = 5)
+        begin()
+        post(order())
+        post(ana)
+        start()
+        reads(order(), ana)
+        post(order("Outro pedido", id = 2))
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20", "Ana: Cheguei", "Pedido a caminho | Outro pedido | 20% | bar at 20")
+    }
+
+    @Test
     fun `after a restart with the band away it leaves the wrist when it is back`() = runTest {
         begin()
         post(order())
         link.isReady = false
         begin()
+        start() // and once more, before the band is there
+        live.onShade(emptyList())
         comesBack()
         assertWrist()
     }
@@ -714,8 +961,21 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `an app that sounds only the first time sounds again for a new one`() = runTest {
+        begin()
+        post(order(change = once))
+        clear(order())
+        post(order(change = once))
+        assertEquals("after it was cleared", 2, wrist.buzzes)
+        live.onBlind()
+        after(10)
+        reads()
+        post(order(change = once))
+        assertEquals("after it went while nobody told the app", 3, wrist.buzzes)
+    }
+
+    @Test
     fun `an app that sounds only the first time doesn't sound again after a restart`() = runTest {
-        val once: Notification.Builder.() -> Unit = { setOnlyAlertOnce(true) }
         begin()
         post(order("Em preparo", change = once))
         start()
@@ -785,7 +1045,27 @@ class LiveNoticesTest : PhoneNotices() {
         val told = (files + link.labels + LogBook.tail.value + live.report()).joinToString("\n")
         assertEquals(emptyList<String>(), listOf("secreto", "Ana", "Flores").filter { it in told })
         assertTrue("which one it is has to be", files.any { order().key in it })
-        assertTrue("the report tells how many", live.report().single().contains("1"))
+    }
+
+    @Test
+    fun `the report tells how they stand`() = runTest {
+        fun assertSays(what: String) = assertEquals("Live notifications: $what", live.report().single())
+        start()
+        assertSays("true, the band has them: true, the shade is read: false, on the phone: 0, on the band: 0, held back: 0; since start, cards: 0, renewed: 0, buzzed: 0, dismissed on the band: 0")
+        live.onShade(emptyList())
+        post(order(id = 1))
+        post(order(id = 2))
+        state = state.copy(appRules = mapOf(OTHER to AppRule(neverIf = listOf("chega"))))
+        post(order(id = 3, app = OTHER))
+        after(30)
+        post(order("Chegou", id = 1))
+        swipeAway(wrist.cards.keys.last())
+        assertSays("true, the band has them: true, the shade is read: true, on the phone: 3, on the band: 1, held back: 1; since start, cards: 2, renewed: 1, buzzed: 3, dismissed on the band: 1")
+        live.onBlind()
+        state = state.copy(liveNotices = false)
+        offered = false
+        live.onShade(null)
+        assertSays("false, the band has them: false, the shade is read: false, on the phone: 0, on the band: 0, held back: 0; since start, cards: 2, renewed: 1, buzzed: 3, dismissed on the band: 1")
     }
 
     @Test
@@ -858,6 +1138,61 @@ class LiveNoticesTest : PhoneNotices() {
     }
 
     @Test
+    fun `lost on the way it counts from when the phone sounded`() = runTest {
+        begin()
+        link.gone = true
+        post(order())
+        after(90)
+        link.lose()
+        after(511)
+        comesBack()
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(0, wrist.buzzes)
+    }
+
+    @Test
+    fun `lost on the way a later sound counts more`() = runTest {
+        begin()
+        link.gone = true
+        post(order("Em preparo"))
+        after(80)
+        link.isReady = false
+        post(order("Saiu para entrega"))
+        after(10)
+        link.lose() // what was lost is told a moment after the link went down
+        after(511)
+        comesBack()
+        assertWrist("Pedido a caminho | Saiu para entrega | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `lost on the way the same words are news when the phone sounds for them again`() = runTest {
+        begin()
+        link.gone = true
+        post(order())
+        after(90)
+        link.lose()
+        after(500)
+        post(order())
+        after(100)
+        comesBack()
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
+    fun `a band that goes out of reach at that very moment was told nothing`() = runTest {
+        begin()
+        whenAsked = { link.isReady = false }
+        post(order())
+        whenAsked = { }
+        after(60)
+        comesBack()
+        assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        assertEquals(1, wrist.buzzes)
+    }
+
+    @Test
     fun `lost on the way and cleared since it is gone`() = runTest {
         begin()
         link.gone = true
@@ -871,13 +1206,18 @@ class LiveNoticesTest : PhoneNotices() {
 
     @Test
     fun `emojis go as in the other notices`() = runTest {
+        fun ofAMotorbike(id: Int) = order("Chegou 🛵 na portaria 🎉", title = "🍔 Pedido", id = id) { addExtras(short("🛵 Ana")) }
         begin()
-        post(order("Chegou 🛵 na portaria 🎉", title = "🍔 Pedido"))
-        val card = wrist.cards.values.single()
+        post(ofAMotorbike(1))
         ordinary.onPosted(posted(notice("🍔 Pedido", "Chegou 🛵 na portaria 🎉"), id = 2))
-        val (title, text) = wrist.cards.values.last().split(": ")
-        assertEquals("$title | $text | 20% | bar at 20", card)
-        assertFalse("the band draws no such letter", "🛵" in card)
+        assertWrist("Pedido | Chegou [motoneta] na portaria $PARTY | 20%\u00A0· [motoneta] Ana | bar at 20", "Pedido: Chegou [motoneta] na portaria $PARTY")
+        state = state.copy(emojiNames = false)
+        post(ofAMotorbike(3))
+        ordinary.onPosted(posted(notice("🍔 Pedido", "Chegou 🛵 na portaria 🎉"), id = 4))
+        assertEquals(
+            listOf("Pedido | Chegou na portaria $PARTY | 20%\u00A0· Ana | bar at 20", "Pedido: Chegou na portaria $PARTY"),
+            wrist.cards.values.drop(2),
+        )
     }
 
     @Test
@@ -895,15 +1235,14 @@ class LiveNoticesTest : PhoneNotices() {
         after(120)
         assertTrue("asked $asked times", asked in 2..4)
         link.isReady = false
-        live.onDisconnected()
         val before = asked
         after(3_600)
         assertEquals("with the band away", before, asked)
         comesBack()
         clear(order())
-        val left = asked
+        val left = asked to looks
         after(3_600)
-        assertEquals(left, asked)
+        assertEquals("and the phone sleeps on", left, asked to looks)
     }
 
     @Test
@@ -917,5 +1256,8 @@ class LiveNoticesTest : PhoneNotices() {
 
     private companion object {
         const val OTHER = "com.other"
+
+        /** The band's own picture of 🎉. */
+        const val PARTY = "\uA045"
     }
 }

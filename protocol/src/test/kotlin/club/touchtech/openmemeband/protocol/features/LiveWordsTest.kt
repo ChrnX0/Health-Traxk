@@ -34,6 +34,14 @@ class LiveWordsTest {
             lines(LiveWords("Chega às 19:25", "Carro a 3 MIN", listOf("3\u00A0min", "19:25"))),
             "with other spaces and capitals it is the same",
         )
+        assertEquals(listOf("Carro", "A 3\u00A0min", ""), lines(LiveWords("Carro", "A 3\u00A0min", listOf("3 min"))))
+        assertEquals(listOf("Baixando", "45,3% de mapa.zip", "3 min"), lines(LiveWords("Baixando", "45,3% de mapa.zip", listOf("3 min"), 45)))
+    }
+
+    @Test
+    fun `an extra with nothing in it isn't told`() {
+        assertEquals(listOf("Pedido", "Chega já", ""), lines(LiveWords("Pedido", "Chega já", listOf("", " "))))
+        assertEquals(listOf("Pedido", "Chega já", "45%"), lines(LiveWords("Pedido", "Chega já", listOf(""), 45)))
     }
 
     @Test
@@ -42,7 +50,9 @@ class LiveWordsTest {
             listOf("Linha 145", "Faltam 13 minutos", "45%\u00A0· 3 min\u00A0· 1"),
             lines(LiveWords("Linha 145", "Faltam 13 minutos", listOf("3 min", "1"), 45)),
         )
-        assertEquals(listOf("Lote 145%", "x", "45%"), lines(LiveWords("Lote 145%", "x", percent = 45)))
+        assertEquals(listOf("Carro", "A 13 min\u00A0· 3 min", ""), lines(LiveWords("Carro", "A 13 min", listOf("3 min"))))
+        assertEquals(listOf("Lote 145%", "x", "45%\u00A0· agora"), lines(LiveWords("Lote 145%", "x", listOf("agora"), 45)))
+        assertEquals(listOf("Taxa de 4,5%", "x", "5%\u00A0· agora"), lines(LiveWords("Taxa de 4,5%", "x", listOf("agora"), 5)))
     }
 
     @Test
@@ -68,6 +78,7 @@ class LiveWordsTest {
         assertEquals(listOf("mapa.zip", "Agora", ""), lines(LiveWords("mapa.zip", "", listOf("agora"))))
         assertEquals(listOf("mapa.zip", "iFood", ""), lines(LiveWords("mapa.zip", "", listOf("iFood"))), "a name with a capital of its own")
         assertEquals(listOf("mapa.zip", "7 min", ""), lines(LiveWords("mapa.zip", "", listOf("7 min"))))
+        assertEquals(listOf("mapa.zip", "De São Paulo", ""), lines(LiveWords("mapa.zip", "", listOf("de São Paulo"))), "a capital further on is another word's")
     }
 
     @Test
