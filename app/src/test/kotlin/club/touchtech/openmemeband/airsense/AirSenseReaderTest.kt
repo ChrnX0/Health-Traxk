@@ -792,6 +792,28 @@ class AirSenseReaderTest {
         assertTrue(goes(Duration.ofMinutes(1)))
     }
 
+    /** The day of the machine is over at noon: a nap after that is of the next one, and may be half read with last night long since whole. */
+    @Test
+    fun `what a link that fell left behind comes within the hour, whatever the hour is`() = runTest {
+        began = Instant.parse("2026-12-29T16:30:00Z")
+        start(machine().apply { sleep(last) })
+        pair()
+        assertFalse("16:30, with nothing left to come", goes(Duration.ofHours(3), opened = true))
+        machine.sleep(last.plusDays(1), LocalTime.of(14, 0) to 60)
+        machine.mishap = { if (it == "pieces of ${AirSensePages.EVENTS}") Mishap.GONE_HALFWAY else null }
+        assertEquals(AirSenseTrouble.LOST, read())
+        assertEquals(1, reader.state.value.left)
+        machine.mishap = { null }
+        air.near.clear()
+        assertTrue(goes(Duration.ofMinutes(5), opened = true))
+        assertEquals("why there is still something to come", AirSenseTrouble.NOT_FOUND, reader.state.value.trouble)
+        air.near += machine
+        assertFalse(goes(Duration.ofMinutes(58)))
+        assertTrue(goes(Duration.ofMinutes(2)))
+        assertEquals(0, reader.state.value.left)
+        assertFalse(goes(Duration.ofHours(3), opened = true))
+    }
+
     @Test
     fun `whoever asks during a reading gets that one, and one that is stopped writes nothing more`() = runTest {
         start(machine().apply { sleep(last) })
