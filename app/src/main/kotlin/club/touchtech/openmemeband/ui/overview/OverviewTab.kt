@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.HeaderButton
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.LabelsAlong
@@ -102,11 +103,16 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
     var all by rememberSaveable { mutableStateOf(false) }
+    var report by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val open = { area: HealthArea -> navigator.push(Route.HealthArea(area)) }
     TabScreen(gap = 0.dp) {
-        item(key = "header") { TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) }
         val s = state
+        item(key = "header") {
+            TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) {
+                if (s?.overview?.areas?.any { it.hasAny } == true) HeaderButton(stringResource(R.string.ov_rep_open), R.drawable.ic_ios_share) { report = true }
+            }
+        }
         if (s == null) {
             card("reading") { Reading() }
             return@TabScreen
@@ -152,6 +158,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             )
         }
     }
+    if (report) state?.let { OverviewReportSheet(it) { report = false } }
 }
 
 /** Asks Health Connect for what other apps have written since, each time that the page comes to the front. */

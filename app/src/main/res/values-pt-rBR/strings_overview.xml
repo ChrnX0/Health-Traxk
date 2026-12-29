@@ -174,6 +174,7 @@
     <string name="ov_links">Mais análises</string>
 
     <!-- O relatório em PDF -->
+    <string name="ov_rep_open">Relatório</string>
     <string name="ov_rep_title">Health-Traxk | %1$s</string>
     <string name="ov_rep_intro">Escolha as partes e revise o texto antes de compartilhar.</string>
     <string name="ov_rep_intro_area">Revise o texto antes de compartilhar.</string>
@@ -212,6 +213,9 @@
     <string name="ov_how_cpap">Uso regular, de 4\u00A0horas ou mais em 7\u00A0de cada 10\u00A0noites, é o que o sistema de saúde dos Estados Unidos pede de quem usa CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">Febre aqui é 37,8\u00A0°C ou mais, o limite para a axila.</string>
     <string name="ov_how_glucose">Os limites da glicose, 54 e 250\u00A0mg/\uFEFFdL, são os da American Diabetes Association (2026).</string>
+    <string name="ov_how_unworn">Sem a pulseira no pulso nada é contado. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento.</string>
+    <string name="ov_how_vo2" formatted="false">A classe do seu VO₂ máximo vem da tabela do Cooper Institute. Entre pessoas do mesmo sexo e da mesma idade, Regular começa acima de 40% delas, Bom acima de 60%, Excelente acima de 80% e Superior acima de 95%.</string>
+    <string name="ov_how_night">O aviso da manhã compara cada noite só com as anteriores a ela. Contam juntos o coração em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. Com doença marcada, ele não vem.</string>
     <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 </resources>

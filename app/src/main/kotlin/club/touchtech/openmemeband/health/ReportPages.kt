@@ -21,9 +21,16 @@ internal class Report(val title: String, val period: String, val about: List<Str
 
     /**
      * A [text], said of a day or of a measure where [of] names one. In small letters, a [note] on that name stands under it and what [more] there is to say under
-     * the text. A [drawing] stands at the end of the line.
+     * the text. A [drawing] stands at the end of the line. A text that is a [figure] is bold: by itself, one that something is said about.
      */
-    class Line(val text: String, val of: String? = null, val note: String? = null, val more: String? = null, val drawing: Drawing? = null)
+    class Line(
+        val text: String,
+        val of: String? = null,
+        val note: String? = null,
+        val more: String? = null,
+        val drawing: Drawing? = null,
+        val figure: Boolean = more != null || drawing != null,
+    )
 
     /** Something that is drawn from its upper left corner on, so many points wide and high. On the page alone: the words beside it say what there is to it. */
     class Drawing(val width: Int, val height: Int, val draw: (Canvas) -> Unit)
@@ -72,6 +79,7 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
     private val big = paint(23f, green, bold = true)
     private val heading = paint(15f, green, bold = true)
     private val name = paint(11f, green)
+    private val fineName = paint(9f, green)
     private val figure = paint(12f, Color.rgb(26, 37, 32), bold = true)
     private val body = paint(11f, Color.DKGRAY)
     private val small = paint(9f, Color.DKGRAY)
@@ -124,11 +132,11 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         report.parts.forEach { part ->
             // The names of a part have a column of their own, so that what is said of each begins at the same place.
             val drawn = part.lines.maxOfOrNull { it.drawing?.width ?: 0 } ?: 0
-            val names = part.lines.filter { it.of != null }.maxOfOrNull { maxOf(wide(it.of.orEmpty(), name), wide(it.note.orEmpty(), small)) }
+            val names = part.lines.filter { it.of != null }.maxOfOrNull { maxOf(wide(it.of.orEmpty(), if (part.fine) fineName else name), wide(it.note.orEmpty(), small)) }
                 ?.coerceAtMost(if (drawn > 0) NAMES_BESIDE else NAMES) ?: 0
             // Lines that are themselves of several need more between them.
             val between = if (part.lines.any { it.note != null || it.more != null || it.drawing != null }) 9 else 3
-            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, if (part.fine) small else body, before = if (i > 0) between else 6) }
+            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, part.fine, before = if (i > 0) between else 6) }
             val all = listOf(Row(listOf(Cell(text(part.title, heading))), before = 18, stays = lines.isNotEmpty())) + lines
             // One longer than a page can't be kept on one.
             val whole = part.whole && all.sumOf { it.before + it.height } <= BOTTOM - TOP
@@ -136,8 +144,8 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         }
     }
 
-    /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide, in the letters that are [plain] there. */
-    private fun row(line: Report.Line, names: Int, drawn: Int, plain: TextPaint, before: Int): Row {
+    /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide. */
+    private fun row(line: Report.Line, names: Int, drawn: Int, fine: Boolean, before: Int): Row {
         val cells = mutableListOf<Cell>()
         fun column(left: Int, width: Int, large: Pair<String, TextPaint>, under: String?) {
             val first = text(large.first, large.second, width)
@@ -145,10 +153,10 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
             under?.let { cells += Cell(text(it, small, width), left, first.height + 1) }
         }
         val from = if (line.of != null) names + GAP else 0
-        line.of?.let { column(0, names, it to name, line.note) }
+        line.of?.let { column(0, names, it to if (fine) fineName else name, line.note) }
         // A sentence that nothing stands beside has the whole line.
         val to = if (line.of != null && drawn > 0) LINE - drawn - GAP else LINE
-        column(from, to - from, line.text to if (line.more != null || line.drawing != null) figure else plain, line.more)
+        column(from, to - from, line.text to if (fine) small else if (line.figure) figure else body, line.more)
         return Row(cells, before, stays = false, line.drawing)
     }
 
