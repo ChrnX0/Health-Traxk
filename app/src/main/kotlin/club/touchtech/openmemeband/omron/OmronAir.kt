@@ -12,6 +12,18 @@ internal class OmronNear(
     val call: OmronCall?,
 )
 
+/** Why the phone goes to a device. What Android may ask of the person goes by it. */
+internal enum class OmronErrand {
+    /** Somebody is pairing it, even if the phone already knows it. */
+    PAIR,
+
+    /** Somebody waits for what it has. */
+    READ,
+
+    /** It called, and nobody is looking. */
+    CALLED,
+}
+
 /** What the readers want of the phone's Bluetooth. */
 internal interface OmronAir {
     /**
@@ -21,8 +33,8 @@ internal interface OmronAir {
     fun calls(): Flow<OmronNear>
 
     /**
-     * Throws an [OmronError] when it can't be reached. [pairs]: it is about to be paired, even if the phone already knows it. [asking] is told
-     * when Android begins to ask the person whether to pair, and when that is over.
+     * Throws an [OmronError] when it can't be reached. [asking] is told when Android begins to ask the person whether to pair, and when that is
+     * over.
      */
-    suspend fun connect(address: String, pairs: Boolean = false, asking: (Boolean) -> Unit = {}): OmronLink
+    suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit = {}): OmronLink
 }

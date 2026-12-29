@@ -79,6 +79,8 @@
     <string name="omron_not_kept">O celular não conseguiu guardar a chave do aparelho</string>
     <string name="omron_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. É preciso parear de novo.</string>
     <string name="omron_not_stored">Não foi possível guardar as medidas</string>
+    <string name="omron_asks">O Android precisa perguntar a você</string>
+    <string name="omron_asks_sub">O celular perdeu o pareamento com o aparelho, e com o app fechado ninguém veria a pergunta. Toque em “Ler agora” e aceite quando o Android perguntar.</string>
 
     <!-- A página de um aparelho pareado -->
     <string name="omron_no_person_sub">O aparelho está pareado e guarda as medidas de cada um separadas. Enquanto você não disser qual é você, nada entra no app.</string>

@@ -372,8 +372,8 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
     @Volatile var listened = 0
     val links = CopyOnWriteArrayList<PretendOmronLink>()
 
-    /** Of each connection, whether it was one to pair. */
-    val pairings = CopyOnWriteArrayList<Boolean>()
+    /** What for, of each connection. */
+    val errands = CopyOnWriteArrayList<OmronErrand>()
 
     override fun calls(): Flow<OmronNear> = flow {
         listened++
@@ -384,8 +384,8 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink {
-        pairings += pairs
+    override suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit): OmronLink {
+        errands += errand
         delay(400)
         val device = calling.firstOrNull { it.mac == address } ?: throw OmronError(OmronTrouble.LOST, "it went away")
         check(links.none { it.up && it.device === device }) { "two links with one device, whose answers would mix" }

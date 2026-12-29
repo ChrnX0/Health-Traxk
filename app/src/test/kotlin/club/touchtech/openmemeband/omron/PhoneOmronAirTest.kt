@@ -152,13 +152,13 @@ class PhoneOmronAirTest {
             BluetoothDevice.CREATOR.createFromParcel(this)
         }
         heard { near.call() }
-        air.connect(monitor.mac).close()
+        air.connect(monitor.mac, OmronErrand.READ).close()
         assertSame(near.heardAs, near.links.single().of)
     }
 
     // --- Android's question ---
 
-    private suspend fun pairing(near: OmronInReach) = air.connect(near.device.mac, pairs = true).use { it.listen(OmronEar.FIRST, true) }
+    private suspend fun pairing(near: OmronInReach) = air.connect(near.device.mac, OmronErrand.PAIR).use { it.listen(OmronEar.FIRST, true) }
 
     /** Among the notifications it ends after half a minute, and whoever has the device in the hand and the app in front may not see it. */
     @Test
@@ -182,11 +182,11 @@ class PhoneOmronAirTest {
         val near = OmronInReach(scale, backgroundScope).appear()
         near.bond = BluetoothDevice.BOND_BONDED
         near.knowsThePhone = true
-        air.connect(scale.mac).use { it.listen(OmronEar.FIRST, true) }
+        air.connect(scale.mac, OmronErrand.READ).use { it.listen(OmronEar.FIRST, true) }
         assertEquals(listOf(0, null), listOf(near.looked, near.askedInFront))
         // In the phone's settings anybody can take a device out.
         near.bond = BluetoothDevice.BOND_NONE
-        air.connect(scale.mac).use { it.listen(OmronEar.FIRST, true) }
+        air.connect(scale.mac, OmronErrand.READ).use { it.listen(OmronEar.FIRST, true) }
         assertEquals(true, near.askedInFront)
     }
 

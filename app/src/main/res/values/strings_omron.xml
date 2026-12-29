@@ -78,6 +78,8 @@
     <string name="omron_not_kept">The phone couldn’t keep the device’s key</string>
     <string name="omron_not_kept_sub">It is protected by a key of Android’s, and that key failed. The device has to be paired again.</string>
     <string name="omron_not_stored">The measurements couldn’t be stored</string>
+    <string name="omron_asks">Android has to ask you</string>
+    <string name="omron_asks_sub">The phone lost its pairing with the device, and with the app closed nobody would see the question. Tap “Read now” and accept when Android asks.</string>
 
     <!-- The page of a paired device -->
     <string name="omron_no_person_sub">The device is paired and keeps each person’s measurements apart. Until you say which one is you, nothing enters the app.</string>

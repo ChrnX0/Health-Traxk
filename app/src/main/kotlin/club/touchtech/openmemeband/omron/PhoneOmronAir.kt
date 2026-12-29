@@ -73,10 +73,10 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink {
+    override suspend fun connect(address: String, errand: OmronErrand, asking: (Boolean) -> Unit): OmronLink {
         val device = heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off()
         // Android asks nothing about a device that it knows, and the device waits for no more than a few seconds.
-        if (pairs || device.bondState != BluetoothDevice.BOND_BONDED) askInFront()
+        if (errand == OmronErrand.PAIR || device.bondState != BluetoothDevice.BOND_BONDED) askInFront()
         return GattOmronLink.to(device, context, asking)
     }
 

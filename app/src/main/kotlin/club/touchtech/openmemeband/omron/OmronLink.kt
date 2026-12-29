@@ -40,6 +40,13 @@ internal enum class OmronTrouble(val unpaired: Boolean = false) {
     /** The phone couldn't seal the key. */
     NOT_KEPT(unpaired = true),
     NOT_STORED,
+
+    /** Android would have to ask the person about it, and it was read with nobody looking. Read by hand it asks, and all is well again. */
+    ASKS,
+    ;
+
+    /** Whether it stays in the way until the person does something about it. */
+    val waitsForPerson: Boolean get() = unpaired || this == ASKS
 }
 
 /**
