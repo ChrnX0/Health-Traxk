@@ -177,6 +177,22 @@ class HealthFactsTest {
     }
 
     @Test
+    fun `of two tests in a day the later one counts, as on the test's page`() {
+        val morning = today.atStartOfDay(zone).toEpochSecond() - 14 * 3_600
+        fun walked(at: Long, metres: Double) = HomeTestStore.save(
+            context,
+            WalkDone(at, Walked(metres, List(6) { metres / 6 }, null, null, null, MetricQuality(Grade.GOOD, 300, 98)), WalkBody.Told(before = null, end = null, highest = null, drop = null, steps = null), null, null),
+        )
+        walked(morning, 600.0)
+        walked(morning + 8 * 3_600, 450.0)
+        HomeTestStore.save(context, OneLegTry(morning, Eyes.OPEN, Leg.RIGHT, 45.0, null))
+        HomeTestStore.save(context, OneLegTry(morning + 8 * 3_600, Eyes.OPEN, Leg.RIGHT, 20.0, null))
+        val told = facts().now().areas.flatMap { it.numbers }.associateBy { it.kind.key }
+        assertEquals(450.0, told.getValue("walk6").newest!!.value, 0.5)
+        assertEquals(20.0, told.getValue("balance_open").newest!!.value, 0.01)
+    }
+
+    @Test
     fun `the numbers of the band are those that the explorer has`() {
         for (back in 0L..70) life.night(back, asleep = 400 + (back * 7 % 60).toInt(), resting = 53 + (back % 4).toInt(), hrv = 40.0 + back % 9, breaths = 14.0 + back % 3 * 0.5, spo2 = 95 + (back % 3).toInt())
         for (back in 1L..70) life.worn(back)

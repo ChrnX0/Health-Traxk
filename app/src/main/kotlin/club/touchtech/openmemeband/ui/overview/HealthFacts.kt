@@ -52,7 +52,9 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
+import club.touchtech.openmemeband.protocol.hometest.OneLegSession
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
+import club.touchtech.openmemeband.protocol.hometest.WalkSession
 import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
 import club.touchtech.openmemeband.protocol.overview.HealthArea
@@ -246,14 +248,15 @@ private class FactsReader(
         return listOf(own(HealthNumbers.VO2, byDay)?.copy(newest = Newest(last.time, dayOf(last.time), last.value.toDouble())))
     }
 
-    /** What the tests done at home last said: of a day, the longest walk and the longest stand. */
+    /** What the tests done at home last said, by the sessions of their own pages. Of a day the later one, and of a session its best. */
     private fun homeTests(): List<Known?> {
-        fun best(key: String, all: List<Pair<Long, Double>>) = own(HealthNumbers[key], all.groupBy({ dayOf(it.first) }, { it.second }).mapValues { it.value.max() })
-        val tries = HomeTestStore.tries(context)
-        fun stood(eyes: Eyes) = tries.filter { it.eyes == eyes }.map { it.at to it.seconds }
+        fun latest(key: String, sessions: List<Pair<Long, Double?>>) =
+            own(HealthNumbers[key], sessions.mapNotNull { (at, value) -> value?.let { dayOf(at) to it } }.distinctBy { it.first }.toMap())
+        val stood = OneLegSession.of(HomeTestStore.tries(context))
+        fun stood(eyes: Eyes) = stood.map { it.at to it.best(eyes)?.seconds }
         return listOf(
-            best("walk6", HomeTestStore.walks(context).map { it.at to it.walked.metres }),
-            best("balance_open", stood(Eyes.OPEN)), best("balance_closed", stood(Eyes.CLOSED)),
+            latest("walk6", WalkSession.of(HomeTestStore.walks(context)).map { it.at to it.best.walked.metres }),
+            latest("balance_open", stood(Eyes.OPEN)), latest("balance_closed", stood(Eyes.CLOSED)),
         )
     }
 
