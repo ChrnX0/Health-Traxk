@@ -1,0 +1,306 @@
+package club.touchtech.openmemeband.protocol.discovery
+
+import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** What goes along with a faster or a calmer heart, on made-up days. On those of real people it was measured apart: docs/motor-de-descobertas.md. */
+class HeartMoversTest {
+    /** Every Monday from 10:00 to 11:00. */
+    private fun MadeUpPulse.mondays(start: String = "10:00", end: String = "11:00") = (0 until days step 7).map { span(it, start, end) }
+
+    @Test
+    fun `a meeting that raises the pulse does, and one that calms it does`() {
+        for ((more, answer) in listOf(8.0 to Answer.HIGHER, -8.0 to Answer.LOWER)) {
+            val life = MadeUpPulse(84)
+            val found = life.raise(life.mondays(), more).of(life.mondays())
+            assertEquals(answer, found.answer)
+            assertEquals(12, found.days)
+            val by = assertNotNull(found.by)
+            assertEquals(more, by.value, 0.2)
+            assertTrue(more in by.low..by.high && by.high - by.low < 3, "$by")
+            assertEquals(12, by.nights)
+        }
+    }
+
+    @Test
+    fun `it is found among the days of a life that has odd ones, as large as it is`() {
+        var found = 0
+        val apart = List(20) { seed ->
+            val life = MadeUpPulse(112, Random(seed))
+            val told = life.raise(life.mondays(), 10.0).of(life.mondays())
+            if (told.answer == Answer.HIGHER) found++
+            told.by!!.value
+        }
+        assertTrue(found >= 16, "$found of 20")
+        assertEquals(10.0, apart.average(), 0.8)
+    }
+
+    @Test
+    fun `what is done at the hour of the highest pulse doesn't raise it`() {
+        // From 14:30 to 15:30 the pulse of every day is 16 beats above that of the morning, and still rising just before.
+        val life = MadeUpPulse(84)
+        val found = life.of((0 until 84 step 7).map { life.span(it, "14:30", "15:30") })
+        assertEquals(Answer.ALIKE, found.answer)
+        assertEquals(0.0, found.by!!.value, 0.5)
+    }
+
+    @Test
+    fun `luck alone hardly ever tells anything on a whole page`() {
+        val pages = 60
+        val wrong = (0 until pages).count { seed ->
+            val chance = Random(500 + seed)
+            val life = MadeUpPulse(90, Random(9000 + seed))
+            val things = (0 until 20).associate { thing ->
+                "$thing" to when (thing % 4) {
+                    0 -> (thing / 4 until 90 step 7).map { day -> life.span(day, "%02d:00".format(9 + thing / 2), "%02d:00".format(10 + thing / 2)) }
+                    1 -> List(40) { life.at(chance.nextInt(90), "08:00") + chance.nextInt(14 * 60) * 60L }.map { Span(it, it + 20 * 60) }
+                    2 -> List(25) { life.at(chance.nextInt(90), "08:00") + chance.nextInt(14 * 60) * 60L }.map { Span(it, it + chance.nextInt(6, 45) * 60L) }
+                    else -> List(15) { life.at(chance.nextInt(90), "09:00") + chance.nextInt(9 * 60) * 60L }.map { Span(it, it + chance.nextInt(60, 240) * 60L) }
+                }
+            }
+            life.of(things) { it.toInt() % 4 }.values.any { it.answer == Answer.HIGHER || it.answer == Answer.LOWER }
+        }
+        assertTrue(wrong <= 6, "$wrong of $pages pages of 20 things that do nothing say that one does")
+    }
+
+    @Test
+    fun `with four days nothing is told, with five it is`() {
+        val life = MadeUpPulse(84)
+        life.raise(life.mondays(), 20.0)
+        val four = life.of(life.mondays().take(4))
+        assertEquals(Answer.UNKNOWN, four.answer)
+        assertNull(four.by)
+        assertEquals(4, four.days)
+        assertEquals(20.0, four.moments.first().by!!, 0.5, "each of them is told all the same")
+        assertEquals(Answer.HIGHER, life.of(life.mondays().take(5)).answer)
+    }
+
+    @Test
+    fun `twice on the same day is one day`() {
+        val life = MadeUpPulse(28)
+        val found = life.of(listOf(0, 2, 4).flatMap { listOf(life.span(it, "09:00", "09:30"), life.span(it, "16:00", "16:30")) })
+        assertEquals(3, found.days)
+        assertEquals(6, found.moments.size)
+        assertNull(found.by)
+    }
+
+    @Test
+    fun `a day counts by the minutes of its moments`() {
+        val life = MadeUpPulse(84)
+        val short = life.mondays("09:00", "09:20")
+        val long = life.mondays("16:00", "17:00")
+        life.raise(short, 12.0)
+        assertEquals(12.0 / 4, life.of(short + long).by!!.value, 0.4, "20 minutes at 12 above and 60 at none")
+    }
+
+    @Test
+    fun `days off are held against days off only`() {
+        // At weekends the pulse of 10:00 is 10 lower, every weekend: a brunch on some of them isn't what makes it so.
+        val life = MadeUpPulse(84)
+        val weekend = (0 until 84).filter { it % 7 >= 5 }
+        life.raise(weekend.map { life.span(it, "08:00", "13:00") }, -10.0)
+        val found = life.of(weekend.filterIndexed { i, _ -> i % 3 == 0 }.map { life.span(it, "10:00", "11:00") })
+        assertEquals(Answer.ALIKE, found.answer)
+        assertEquals(0.0, found.by!!.value, 0.3)
+    }
+
+    @Test
+    fun `what is there on every day of work can't be told, and says why`() {
+        val life = MadeUpPulse(56)
+        val found = life.of((0 until 56).filter { it % 7 < 5 }.map { life.span(it, "09:00", "18:00") })
+        assertEquals(Answer.UNKNOWN, found.answer)
+        assertNull(found.by)
+        assertEquals(0, found.days)
+        assertEquals(40, found.alone)
+        assertTrue(found.moments.all { it.pulse != null && it.by == null && it.range == null && !it.counts })
+    }
+
+    @Test
+    fun `its own minutes on the other days, and those right after them, don't say what is usual`() {
+        // On three of the five days of work it raises the pulse, and for half an hour more. The two others tell how it is without it.
+        val life = MadeUpPulse(84)
+        val moments = (0 until 84).filter { it % 7 in listOf(0, 2, 4) }.map { life.span(it, "10:00", "11:00") }
+        life.raise(moments, 9.0).raise(moments.map { Span(it.end, it.end + 1_800) }, 9.0)
+        assertEquals(9.0, life.of(moments).by!!.value, 0.2)
+        // One right after it every week doesn't look calm beside them.
+        assertEquals(9.0, life.of((1 until 84 step 7).map { life.span(it, "11:00", "11:30") } + moments).by!!.value, 1.0)
+    }
+
+    @Test
+    fun `a day that is odd from the morning on isn't put down to it`() {
+        // A cold on four of the twelve Mondays: 15 beats more all day long.
+        val life = MadeUpPulse(84)
+        life.raise((0 until 84 step 21).map { life.span(it, "07:00", "23:00") }, 15.0)
+        val found = life.of(life.mondays("16:00", "16:30"))
+        val cold = found.moments.filter { it.by!! > 1 }
+        assertEquals(4, cold.size)
+        // 85 in 100 of the hour before it is still there right after it, and a little less half an hour later.
+        assertTrue(cold.all { it.by!! in 2.0..5.0 }, "${cold.map { it.by }}")
+        assertTrue(abs(found.by!!.value) < 1.5, "${found.by}")
+    }
+
+    @Test
+    fun `days marked as unusual count neither with nor without it`() {
+        val life = MadeUpPulse(84)
+        val ill = (0 until 84 step 7).take(6).map(life::date).toSet()
+        life.raise(life.mondays().take(6), 30.0)
+        val found = life.of(life.mondays(), ill)
+        assertEquals(6, found.days)
+        assertEquals(0.0, found.by!!.value, 0.3)
+        assertEquals(listOf(true, false), found.moments.map { it.counts }.distinct(), "newest first")
+        assertEquals(30.0, found.moments.last().by!!, 0.5, "but how each of them was is told")
+        // Nor do they tell how an hour usually is.
+        val tuesdays = (1 until 84 step 7).map { life.span(it, "10:00", "11:00") }
+        assertEquals(0.0, life.of(tuesdays, ill).moments.first { it.counts }.by!!, 0.3)
+    }
+
+    @Test
+    fun `a walk to the meeting isn't the meeting`() {
+        val life = MadeUpPulse(84)
+        life.walk(life.mondays().map { Span(it.start - 600, it.start) }, 100)
+        // Of a walk at other times too, or nobody could tell what the steps of this person add.
+        life.walk((0 until 84).filter { it % 3 == 1 }.map { life.span(it, "18:00", "18:30") }, 100)
+        val found = life.of(life.mondays())
+        assertEquals(0.0, found.by!!.value, 1.0)
+        assertEquals(Answer.ALIKE, found.answer)
+    }
+
+    @Test
+    fun `a moment off the wrist, asleep or in a workout says nothing`() {
+        val life = MadeUpPulse(84)
+        val moments = life.mondays()
+        life.lose(moments[0]).train(moments[1])
+        val found = life.of(moments + life.span(3, "02:00", "03:00"))
+        assertEquals(10, found.days)
+        assertEquals(3, found.moments.count { it.pulse == null && it.by == null && !it.counts })
+        assertEquals(0, found.alone)
+    }
+
+    @Test
+    fun `each moment has what was read in it and what is usual at its hour`() {
+        val life = MadeUpPulse(84)
+        val monday = life.mondays().last()
+        life.raise(listOf(monday), 12.0)
+        val told = life.of(life.mondays()).moments.first()
+        assertEquals(monday, told.span)
+        // The pulse of 10:00 to 11:00 is 67 on average, on every other day too.
+        assertEquals(79.0, told.pulse!!, 0.6)
+        assertEquals(12.0, told.by!!, 0.4)
+        val range = assertNotNull(told.range)
+        assertTrue(67.0 in range && range.endInclusive - range.start < 5, "$range")
+        assertEquals(Position.ABOVE, told.position)
+        assertEquals(Position.WITHIN, life.of(life.mondays()).moments[3].position)
+    }
+
+    @Test
+    fun `about nine in ten common moments are within what is usual, however short`() {
+        for (minutes in listOf(10, 30, 120)) {
+            var within = 0
+            var all = 0
+            repeat(12) { seed ->
+                val life = MadeUpPulse(90, Random(70 + seed))
+                val chance = Random(seed)
+                val found = life.of(List(60) { life.at(chance.nextInt(90), "08:30") + chance.nextInt(12 * 60) * 60L }.map { Span(it, it + minutes * 60L) })
+                found.moments.mapNotNull { it.position }.let { of -> within += of.count { it == Position.WITHIN }; all += of.size }
+            }
+            assertTrue(within.toDouble() / all in 0.84..0.95, "$minutes minutes: $within of $all")
+        }
+    }
+
+    @Test
+    fun `those that touch are one, and one that goes on for days is one for each`() {
+        val life = MadeUpPulse(84)
+        val messages = listOf(life.span(0, "10:00", "10:20"), life.span(0, "10:12", "10:32"), life.span(0, "10:32", "10:52"), life.span(0, "11:30", "11:50"))
+        assertEquals(listOf(life.span(0, "11:30", "11:50"), life.span(0, "10:00", "10:52")), life.of(messages).moments.map { it.span })
+        val stay = life.of(listOf(Span(life.at(4, "18:00"), life.at(7, "09:00"))))
+        assertEquals(listOf(life.span(7, "04:00", "09:00"), Span(life.at(6, "04:00"), life.at(7, "04:00")), Span(life.at(5, "04:00"), life.at(6, "04:00")), Span(life.at(4, "18:00"), life.at(5, "04:00"))), stay.moments.map { it.span })
+        assertEquals(4, stay.days, "each held against days of its own kind")
+    }
+
+    @Test
+    fun `a long moment is held against the other days hour by hour`() {
+        // Of a stay from 8:00 to 18:00 only the hours until 11:00 were read, when the pulse is lower than later on.
+        val life = MadeUpPulse(84)
+        val stays = (0 until 84 step 7).map { life.span(it, "08:00", "18:00") }
+        stays.forEach { life.lose(Span(it.start + 3 * 3_600, it.end)) }
+        assertEquals(0.0, life.of(stays).by!!.value, 0.5)
+    }
+
+    @Test
+    fun `what luck brings among many things of one kind has to be surer than the only one of another`() {
+        val life = MadeUpPulse(112, Random(3))
+        val meeting = life.mondays()
+        life.raise(meeting, 4.5)
+        val chance = Random(4)
+        val apps = (0 until 30).associate { app -> "app $app" to List(20) { life.at(chance.nextInt(112), "08:00") + chance.nextInt(14 * 60) * 60L }.map { Span(it, it + 900) } }
+        val alone = life.of(apps + ("meeting" to meeting)) { it.take(3) }.getValue("meeting")
+        val among = life.of(apps + ("meeting" to meeting)) { null }.getValue("meeting")
+        assertEquals(alone.by, among.by)
+        assertEquals(Answer.HIGHER, alone.answer)
+        assertEquals(Answer.UNKNOWN, among.answer)
+    }
+
+    @Test
+    fun `nothing read, nothing there, and what lies outside of what was read`() {
+        val life = MadeUpPulse(30)
+        assertEquals(HeartMovers.Found(Answer.UNKNOWN, null, 0, 0, emptyList()), life.of(emptyList()))
+        assertEquals(emptyList(), life.of(listOf(life.span(-20, "10:00", "11:00"), life.span(40, "10:00", "11:00"))).moments)
+        val nothing = PulseWithoutSteps.of(club.touchtech.openmemeband.protocol.activity.HeartRates.of(emptyList()), emptyList(), emptyList(), emptyList(), life.zone)
+        assertEquals(emptyList(), HeartMovers.of(nothing, mapOf(1 to life.mondays()), emptySet(), life.calendar) { null }.getValue(1).moments)
+        assertEquals(emptyMap(), HeartMovers.of(nothing, emptyMap<Int, List<Span>>(), emptySet(), life.calendar) { null })
+        assertTrue(HeartMovers.course(nothing, life.mondays(), emptySet(), life.calendar).let { it.before + it.during + it.after }.all { it == null })
+    }
+
+    @Test
+    fun `the course tells when it begins and how long it lasts`() {
+        val life = MadeUpPulse(84)
+        life.raise(life.mondays().map { Span(it.start - 900, it.start) }, 4.0).raise(life.mondays(), 10.0).raise(life.mondays().map { Span(it.end, it.end + 1_800) }, 6.0)
+        val course = life.course(life.mondays())
+        assertEquals(60, course.minutes)
+        assertEquals(listOf(4, 4, 4), listOf(course.before.size, course.during.size, course.after.size))
+        fun List<Estimate?>.told() = map { it!!.value }
+        listOf(0.0, 0.0, 0.0, 4.0).zip(course.before.told()).forEach { (more, told) -> assertEquals(more, told, 0.6) }
+        course.during.told().forEach { assertEquals(10.0, it, 0.6) }
+        listOf(6.0, 6.0, 0.0, 0.0).zip(course.after.told()).forEach { (more, told) -> assertEquals(more, told, 0.6) }
+    }
+
+    @Test
+    fun `the course of moments of any length has its beginning and its end in place`() {
+        val life = MadeUpPulse(84)
+        // Longer each week. The first half raises the pulse, the second doesn't.
+        val moments = (0 until 12).map { week -> life.at(week * 7, "10:00").let { Span(it, it + (30 + 10 * week) * 60L) } }
+        life.raise(moments.map { Span(it.start, it.start + it.seconds / 2) }, 10.0)
+        val course = life.course(moments)
+        assertEquals(90, course.minutes)
+        assertEquals(6, course.during.size)
+        assertEquals(listOf(10, 10, 10, 0, 0, 0), course.during.map { (it!!.value / 10).let(Math::round).toInt() * 10 })
+        // The next one within the hour after it is no part of that hour.
+        val again = life.course(life.mondays() + life.mondays("11:20", "11:50"))
+        assertTrue(again.after.all { it != null })
+    }
+
+    @Test
+    fun `what else was there in half of its moments or more`() {
+        val life = MadeUpPulse(84)
+        val meetings = life.mondays()
+        val things = mapOf(
+            "meeting" to meetings,
+            "coffee" to meetings.take(9).map { Span(it.start - 600, it.start + 600) },
+            "messages" to meetings.take(6).map { Span(it.start + 1_200, it.start + 2_400) } + life.span(1, "10:00", "11:00"),
+            "a minute" to meetings.map { Span(it.start, it.start + 60) },
+            "seldom" to meetings.take(5),
+            "after" to meetings.map { Span(it.end, it.end + 3_600) },
+        )
+        assertEquals(listOf("coffee" to 0.75, "messages" to 0.5), HeartMovers.along(things, "meeting"))
+        assertEquals("meeting" to 6 / 7.0, HeartMovers.along(things, "messages").first())
+        assertEquals(emptyList(), HeartMovers.along(mapOf("it" to emptyList(), "other" to meetings), "it"))
+    }
+}

@@ -1,13 +1,10 @@
 package club.touchtech.openmemeband.protocol.discovery
 
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.CARRY
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.MARGIN
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.PULLED_IN_SD
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.WITHOUT_FIFTHS
 import kotlin.math.IEEErem
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -329,16 +326,12 @@ public object Habits {
 
     private class Point(val night: Night, val source: String?, var value: Double, val length: Double)
 
-    private class Compared(val measure: Measure, val with: Double, val apart: Double, val chance: Double, val free: Double, val nights: Int) {
-        /** Wallace's way from Student's curve with few nights to the normal one. */
-        private val shrink = (8 * free + 1.0) / (8 * free + 3)
-
+    private class Compared(val measure: Measure, val with: Double, val apart: Double, private val luck: Luck, val nights: Int) {
         /** How often luck alone brings nights so far apart. */
-        val byLuck: Double = (apart / chance).let { t -> tails(shrink * sqrt(free * ln(1 + t * t / free))) }
+        val byLuck: Double = luck.brings(apart)
 
         fun told(limit: Double): Difference {
-            // The same way back, so that the margin leaves out "nothing" when luck does.
-            val margin = chance * sqrt(free * (exp((MARGIN / shrink).pow(2) / free) - 1))
+            val margin = luck.margin
             val middle = measure.unscaled(with)
             fun by(apart: Double) = middle - measure.unscaled(with - apart)
             val by = Estimate(by(apart), by(apart - margin), by(apart + margin), nights)
@@ -401,7 +394,7 @@ public object Habits {
         // other day they would tell more, but how much more goes by a guess, and that is left out.
         val alone = together(pulls, 0.0)
         val carried = maxOf(alone, together(pulls, carry(measure, here.mapValues { it.value / own } + there.mapValues { it.value / other })))
-        return Compared(measure, middle, apart, WITHOUT_FIFTHS * sqrt(carried + slope), (free * alone / carried).coerceAtLeast(2.0), held.size)
+        return Compared(measure, middle, apart, Luck(WITHOUT_FIFTHS * sqrt(carried + slope), (free * alone / carried).coerceAtLeast(2.0)), held.size)
     }
 
     private fun points(measure: Measure, nights: List<Night>): List<Point> = nights.mapNotNull { night ->
@@ -461,12 +454,5 @@ public object Habits {
             }
             if (both.size < sides.least) null else Other(other, both.count { it.first }.toDouble() / both.size, both.map { it.second }.average())
         }.filter { abs(it.with - it.without) >= NOTABLE_SHARE }.sortedByDescending { abs(it.with - it.without) }
-    }
-
-    /** The share of a normal curve further from its middle than [z] on either side. Abramowitz and Stegun 7.1.26. */
-    private fun tails(z: Double): Double {
-        val x = abs(z) / sqrt(2.0)
-        val t = 1 / (1 + 0.3275911 * x)
-        return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * exp(-x * x)
     }
 }
