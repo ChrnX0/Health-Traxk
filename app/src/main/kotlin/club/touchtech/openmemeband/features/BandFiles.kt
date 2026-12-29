@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.annotation.StringRes
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.whyNotSent
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
@@ -327,7 +328,7 @@ class BandFiles(
         if (busy) return
         val install = first.install
         if (!connection.isReady) {
-            _job.value = FileJob.Failed(text(R.string.band_not_connected), install)
+            _job.value = FileJob.Failed(text(connection.state.value.whyNotSent), install)
             return
         }
         _job.value = first
@@ -373,7 +374,7 @@ class BandFiles(
         val answer = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(timeoutMs) { replies.mapNotNull(pick).first() } }
         if (!connection.send(bytes, label)) {
             answer.cancel()
-            throw Stop(text(R.string.band_not_connected))
+            throw Stop(text(connection.state.value.whyNotSent))
         }
         answer.await()
     }
@@ -414,7 +415,7 @@ class BandFiles(
             onProgress = { sent, total -> _job.value = FileJob.Working(sending, (there + (1 - there) * sent / total) * 0.98f) },
             onDone = { done.complete(it) },
         )
-        if (!started) throw Stop(text(R.string.band_not_connected))
+        if (!started) throw Stop(text(connection.state.value.whyNotSent))
         done.await()?.let {
             LogBook.w("Sending the $what stopped: $it")
             throw Stop(text(R.string.traxk_file_stopped))

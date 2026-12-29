@@ -106,14 +106,12 @@ private fun TryRow(vm: PhoneAlarmViewModel) {
     val end = tried?.end
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            stringResource(
-                when {
-                    rings -> R.string.phonealarm_try_ringing
-                    end != null -> end.tried
-                    connected -> R.string.phonealarm_try_sub
-                    else -> R.string.phonealarm_try_offline
-                },
-            ),
+            when {
+                rings -> stringResource(R.string.phonealarm_try_ringing)
+                end != null -> stringResource(end.tried)
+                connected -> stringResource(R.string.phonealarm_try_sub)
+                else -> awayText(R.string.phonealarm_try_offline)
+            },
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = Omb.text.rowSub,
             color = if (end in FAILED) Omb.colors.error else Omb.colors.textSecondary,
