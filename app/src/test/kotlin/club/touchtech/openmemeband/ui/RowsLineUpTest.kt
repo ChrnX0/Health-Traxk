@@ -54,7 +54,7 @@ class RowsLineUpTest : WholeTexts() {
         show()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         assertOnItsOwn("Resumo matinal", "Tempo de sono", "Horário de dormir", "Qualidade do registro", "Só a linha principal")
-        assertOnItsOwn("O que conta na sua recuperação", "VFC da noite", "Pontuação do sono")
+        assertOnItsOwn("O que conta na sua recuperação", "VFC da noite", "Horas de sono")
         assertOnItsOwn("Alertas pessoais", "VFC baixa para você")
         tap("VFC baixa para você")
         assertOnItsOwn("Alertas pessoais", "Das", "Até")

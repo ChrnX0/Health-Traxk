@@ -14,6 +14,7 @@ import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
@@ -84,7 +85,7 @@ class HealthConnectHistoryTest {
         StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
         TrainingPlanStore.sessions(app).forEach { TrainingPlanStore.delete(app, it.id) }
         WellbeingStore.breathing(app).forEach { WellbeingStore.deleteBreathing(app, it.start) }
-        listOf("sleep_marks.json", "sleep_adjustments.json").forEach { File(app.filesDir, it).delete() }
+        listOf("sleep_marks.json", "sleep_adjustments.json", "typed_body.json").forEach { File(app.filesDir, it).delete() }
         store = HealthStore(app)
         connect = FakeHealthConnect()
         export = opened().apply { enabled = true }
@@ -224,6 +225,9 @@ class HealthConnectHistoryTest {
                     PressureReading(at, 121 + place, 78, 61, moved = false, irregular = false, cuffWell = true, wristWell = true),
                 )
             }
+            some(every = 35, hours = 5).reversed().forEachIndexed { place, at -> TypedBodyStore.typed(app, 78f + place, (170 + place).takeIf { place % 2 == 0 }, at) }
+            // Mi Fitness told of a VO2 max with no workout, on days when no run here has that number.
+            some(every = 25, hours = 7).forEach { store.writableDatabase.execSQL("INSERT INTO vo2max (ts, value, level) VALUES (?, ?, NULL)", arrayOf<Any>(it, 39)) }
             store.putOmron(measured.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte()), it) }, OmronOwner("5f1c09aa", 0), ZoneOffset.ofHours(-3))
         }
 
@@ -692,7 +696,7 @@ class HealthConnectHistoryTest {
             StepsRecord::class, DistanceRecord::class, ActiveCaloriesBurnedRecord::class, HeartRateRecord::class, RestingHeartRateRecord::class, OxygenSaturationRecord::class,
             SleepSessionRecord::class, ExerciseSessionRecord::class, Vo2MaxRecord::class, HeartRateVariabilityRmssdRecord::class, SpeedRecord::class, StepsCadenceRecord::class,
             CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class, RespiratoryRateRecord::class, ActivityIntensityRecord::class, MindfulnessSessionRecord::class,
-            WeightRecord::class, BodyFatRecord::class, BasalMetabolicRateRecord::class, BloodPressureRecord::class,
+            WeightRecord::class, HeightRecord::class, BodyFatRecord::class, BasalMetabolicRateRecord::class, BloodPressureRecord::class,
         )
 
         /** What the names of the records of each kind begin with. */
@@ -700,7 +704,7 @@ class HealthConnectHistoryTest {
             "steps" to setOf("steps"), "distance" to setOf("dist"), "active kcal" to setOf("kcal"), "heart rate" to setOf("hr", "hrm"), "resting HR" to setOf("rhr"),
             "SpO2" to setOf("spo2", "spo2m"), "sleep" to setOf("sleep"), "workout" to setOf("workout", "strength"), "VO₂ max" to setOf("vo2"), "HRV" to setOf("hrv"),
             "speed" to setOf("speed"), "cadence" to setOf("cadence", "pedals"), "climb" to setOf("climb"), "breathing" to setOf("breathing"), "intensity" to setOf("intensity"),
-            "mindfulness" to setOf("breath"), "weight" to setOf("weight"), "body_fat" to setOf("body_fat"), "bmr" to setOf("bmr"),
+            "mindfulness" to setOf("breath"), "weight" to setOf("weight"), "height" to setOf("height"), "body_fat" to setOf("body_fat"), "bmr" to setOf("bmr"),
             "pressure" to setOf("pressure"),
         )
     }

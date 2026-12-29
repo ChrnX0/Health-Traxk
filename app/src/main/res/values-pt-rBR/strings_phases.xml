@@ -204,7 +204,7 @@
     <string name="traxk_delete_body">Escolha o que apagar deste celular e de quando.</string>
     <string name="traxk_delete_cat_sleep">Sono</string>
     <string name="traxk_delete_cat_workouts">Treinos</string>
-    <string name="traxk_delete_cat_omron">Balança e pressão</string>
+    <string name="traxk_delete_cat_omron">Peso, altura e pressão</string>
     <string name="traxk_delete_cat_diary">Diário matinal</string>
     <string name="traxk_delete_cat_conn">Histórico de conexão</string>
     <string name="traxk_delete_range_7d">Últimos 7\u00A0dias</string>
@@ -219,6 +219,11 @@
     <string name="traxk_delete_none">Nenhum registro para apagar nesta escolha.</string>
     <string name="traxk_delete_confirm_warning">Só o que está neste celular é apagado, e não dá para desfazer. O que já foi enviado à Conexão Saúde ou ao backup do Google Drive precisa ser apagado lá.</string>
     <string name="traxk_delete_confirm_button">Apagar deste celular</string>
+    <string name="traxk_delete_choice_warning">O que for apagado não volta. O que já foi ao backup do Google Drive precisa ser apagado lá.</string>
+    <string name="traxk_delete_there">Apagar também da Conexão Saúde</string>
+    <string name="traxk_delete_there_on">O que este app enviou destes registros sai de lá também. Os registros de outros apps ficam.</string>
+    <string name="traxk_delete_there_off">O que este app já enviou continua lá</string>
+    <string name="traxk_delete_both_button">Apagar dos dois lugares</string>
     <string name="traxk_delete_done_count">Registros apagados: %1$,d.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
@@ -800,12 +805,12 @@
     <string name="traxk_mark_hidden_body">Eles não contam em nenhum lugar do app. Traga de volta o que tiver ocultado por engano.</string>
     <string name="traxk_mark_restore">Trazer de volta</string>
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
-    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há nota.</string>
+    <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há pontuação.</string>
     <string name="traxk_ready_hrv">VFC da noite</string>
-    <string name="traxk_ready_sleep">Pontuação do sono</string>
+    <string name="traxk_ready_sleep">Horas de sono</string>
     <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
-    <string name="traxk_ready_weight">%1$d%% da nota com os ajustes atuais</string>
+    <string name="traxk_ready_weight">%1$d%% da pontuação com os ajustes atuais</string>
     <string name="traxk_ready_out">Fora da conta</string>
     <string name="traxk_alert_channel">Alertas pessoais</string>
     <string name="traxk_alert_title">Alertas pessoais</string>

@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,11 +24,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
-import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.onDays
+import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.LEVEL_HEIGHT
@@ -38,14 +39,12 @@ import club.touchtech.openmemeband.ui.trends.MetricInfo
 import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.TopWithLevel
-import kotlin.math.roundToInt
 
 /**
- * The morning's readiness: score, level, the reason it isn't higher, and a chip per input (rose when
- * that input is low). Until it is known what HRV is usual, a line saying how far that has got. The caller
+ * The morning's readiness: score, level, the reason it isn't higher, and what each input was ([ReadinessParts]).
+ * Until it is known what HRV is usual, a line saying how far that has got. The caller
  * hides it when there's no HRV at all ([ReadinessDay.hasHrv]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReadinessCard(r: ReadinessDay) {
     val c = Omb.colors
@@ -70,40 +69,33 @@ fun ReadinessCard(r: ReadinessDay) {
             }
             Text(text, style = Omb.text.body, color = c.textSecondary)
         } else {
-            Text(readinessReason(score.reason), style = Omb.text.body, color = c.text)
+            Text(readinessReason(r), style = Omb.text.body, color = c.text)
             if (r.hrvNights < Readiness.SETTLED_NIGHTS) {
                 val few = pluralStringResource(R.plurals.readiness_few_nights, r.hrvNights, r.hrvNights, Readiness.SETTLED_NIGHTS)
                 Text(few, style = Omb.text.rowSub, color = c.textSecondary)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                score.parts.forEach { part ->
-                    val text = chipText(r, part.factor)
-                    val low = part.score < Readiness.LOW_PART
-                    if (text != null) InfoChip(text, container = if (low) c.sunContainer else c.surface, content = if (low) c.onSunContainer else c.text)
-                }
-            }
-            ReadinessParts(score)
+            ReadinessParts(score) { measured(r, it) }
             ReadinessFeedbackRow(r.date, score)
         }
     }
     if (showInfo) MetricInfoDialog(MetricInfo.READINESS) { showInfo = false }
 }
 
+/** What an input was this morning, beside what is usual for it. Null for a recovery that is over. */
 @Composable
-private fun chipText(r: ReadinessDay, factor: Readiness.Factor): String? = when (factor) {
-    Readiness.Factor.HRV -> {
-        val hrv = r.hrvMs
-        val usual = r.hrvUsual
-        if (hrv != null && usual != null) stringResource(R.string.readiness_chip_hrv, hrv.roundToInt(), usual.low.roundToInt(), usual.high.roundToInt()) else null
-    }
-    Readiness.Factor.SLEEP -> r.sleepScore?.let { stringResource(R.string.readiness_chip_sleep, it) }
-    Readiness.Factor.RESTING_HR -> {
-        val rhr = r.restingHr
-        val usual = r.restingUsual
-        if (rhr != null && usual != null) stringResource(R.string.readiness_chip_resting_hr, rhr, usual.low.roundToInt(), usual.high.roundToInt()) else null
-    }
-    Readiness.Factor.LOAD -> r.formZone?.let { stringResource(R.string.readiness_chip_form, stringResource(formZoneLabel(it))) }
-        ?: r.recoveryHours?.let(Readiness::recoveryShown)?.let { stringResource(R.string.readiness_chip_recovery, it) }
+private fun measured(r: ReadinessDay, factor: Readiness.Factor): String? = when (factor) {
+    Readiness.Factor.HRV -> besideUsual(NightMetric.HRV, r.hrvMs, r.hrvUsual)
+    Readiness.Factor.SLEEP -> besideUsual(NightMetric.SLEEP_MINUTES, r.sleepMinutes?.toDouble(), r.sleepUsual)
+    Readiness.Factor.RESTING_HR -> besideUsual(NightMetric.RESTING_HR, r.restingHr?.toDouble(), r.restingUsual)
+    Readiness.Factor.LOAD -> r.formZone?.let { stringResource(R.string.ready_form, stringResource(formZoneLabel(it))) }
+        ?: r.recoveryHours?.let(Readiness::recoveryShown)?.let { stringResource(R.string.ready_recovery_left, it) }
+}
+
+/** "6h 40m · seu normal 7h 00m a 7h 50m em dias de trabalho". */
+@Composable
+private fun besideUsual(metric: NightMetric, value: Double?, usual: PersonalRange?): String? {
+    if (value == null || usual == null) return null
+    return stringResource(R.string.ready_measured, amount(metric, value), onDays(rangeText(amount(metric, usual.low), amount(metric, usual.high)), usual.of))
 }
 
 @StringRes
@@ -117,10 +109,14 @@ private fun formZoneLabel(zone: FitnessFatigue.Zone): Int = when (zone) {
 
 /** The one-line reason: what pulled the score down most, or that nothing did. */
 @Composable
-internal fun readinessReason(reason: Readiness.Factor?): String = stringResource(
-    when (reason) {
+internal fun readinessReason(r: ReadinessDay): String = stringResource(
+    when (r.score?.reason) {
         Readiness.Factor.HRV -> R.string.readiness_reason_hrv
-        Readiness.Factor.SLEEP -> R.string.readiness_reason_sleep
+        Readiness.Factor.SLEEP -> when (r.sleepUsual?.of) {
+            null -> R.string.readiness_reason_sleep
+            DayKind.WORK -> R.string.readiness_reason_sleep_work
+            DayKind.OFF -> R.string.readiness_reason_sleep_off
+        }
         Readiness.Factor.RESTING_HR -> R.string.readiness_reason_resting_hr
         Readiness.Factor.LOAD -> R.string.readiness_reason_load
         null -> R.string.readiness_reason_none

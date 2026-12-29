@@ -100,8 +100,7 @@ internal object PersonalAlertNotifier {
         val result = LinkedHashMap<Kind, List<Boolean?>>()
         val over by lazy { store.nightIsOver(today, zone) }
         if (Kind.RESTING_HR_UP in kinds || Kind.HRV_DOWN in kinds) {
-            // The scores aren't needed here, only the values and what is usual for them.
-            val readiness = ReadinessCalc.days(store, days, zone, sleepScores = emptyMap())
+            val readiness = ReadinessCalc.days(store, days, zone)
             if (Kind.RESTING_HR_UP in kinds) result[Kind.RESTING_HR_UP] = readiness.map { PersonalAlerts.restingUp(it.restingHr, it.restingUsual) }
             if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { if (it.date == today && !over) null else PersonalAlerts.hrvDown(it.hrvMs, it.hrvUsual) }
         }
