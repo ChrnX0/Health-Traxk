@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -52,8 +53,6 @@ import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -61,7 +60,6 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -362,7 +360,7 @@ private fun AlarmEditorSheet(
                         },
                     ),
                 )
-                PillButton(stringResource(R.string.daysoff_see), onSeeDaysOff, Modifier.inLine(), style = PillStyle.TEXT)
+                LineButton(stringResource(R.string.daysoff_see), onSeeDaysOff)
             }
         }
         RowGroup { row { SwitchListRow(stringResource(R.string.alarms_smart), stringResource(R.string.band_smart_sub), checked = smart) { smart = it } } }

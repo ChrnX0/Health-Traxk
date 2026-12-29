@@ -888,6 +888,8 @@ fun PillButton(
     @DrawableRes icon: Int? = null,
     container: Color? = null,
     content: Color? = null,
+    // Counts only for words that take more than one line.
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     val c = Omb.colors
     val bg = when (style) {
@@ -921,7 +923,7 @@ fun PillButton(
         }
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
         // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
-        WholeText(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
+        WholeText(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = textAlign)
     }
 }
 

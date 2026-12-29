@@ -11,7 +11,6 @@ import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -97,6 +96,7 @@ import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
@@ -115,8 +115,6 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -497,7 +495,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                 }
             }
         }
-        PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_coverage_more), { more = !more }, Modifier.inLine(), style = PillStyle.TEXT)
+        LineButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_coverage_more), { more = !more })
         if (more) {
             val singleReadingHours = counts.values.count { it == 1 }
             if (singleReadingHours > 0) {

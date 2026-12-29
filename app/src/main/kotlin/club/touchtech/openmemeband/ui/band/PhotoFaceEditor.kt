@@ -73,14 +73,13 @@ import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WideSegmented
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -141,7 +140,7 @@ private fun Tools(photos: List<FacePhoto>, photo: FacePhoto?, vm: PhotoFaceViewM
             Step(R.drawable.ic_chevron_right, R.string.photo_face_later, photo != photos.last()) { vm.move(photo.file, 1) },
         )
     }
-    PillButton(stringResource(R.string.photo_face_remove), { vm.remove(photo.file) }, Modifier.inLine(), style = PillStyle.TEXT, icon = R.drawable.ic_delete_outline)
+    LineButton(stringResource(R.string.photo_face_remove), { vm.remove(photo.file) }, icon = R.drawable.ic_delete_outline)
 }
 
 private class Step(@DrawableRes val icon: Int, @StringRes val name: Int, val enabled: Boolean, val onClick: () -> Unit)

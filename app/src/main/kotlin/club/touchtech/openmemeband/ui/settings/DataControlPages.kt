@@ -63,16 +63,15 @@ import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -307,11 +306,9 @@ internal fun DiagnosticsPage() {
                         ) { on -> chosen = if (on) chosen + part else chosen - part }
                     }
                     if (text != null) {
-                        PillButton(
+                        LineButton(
                             stringResource(if (open == part) R.string.traxk_report_hide else R.string.traxk_report_show),
                             { open = if (open == part) null else part },
-                            Modifier.inLine(),
-                            style = PillStyle.TEXT,
                         )
                         if (open == part) {
                             if (text.length > PREVIEW) BodyNote(stringResource(R.string.traxk_report_tail))
@@ -464,7 +461,7 @@ internal fun GuidancePage() {
                         )
                     }
                     if (choices.isNotEmpty()) {
-                        PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, Modifier.inLine(), style = PillStyle.TEXT)
+                        LineButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) })
                     }
                 }
             }
@@ -505,7 +502,7 @@ internal fun GuidancePage() {
             row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
-        item { PillButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT) }
+        item { LineButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, Modifier.onPage()) }
     }
     if (resetting) {
         ConfirmDialog(
@@ -549,10 +546,10 @@ private fun ReadinessChoiceCard() {
             }
         }
         if (weights != Readiness.DEFAULT_WEIGHTS) {
-            PillButton(stringResource(R.string.ready_original), {
+            LineButton(stringResource(R.string.ready_original), {
                 ReadinessFeedbackStore.setWeights(context, null, LocalDate.now().toEpochDay())
                 HealthStore.get(context).notifyChanged()
-            }, Modifier.inLine(), style = PillStyle.TEXT)
+            })
         }
     }
 }

@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -257,7 +258,7 @@ private fun Device(model: OmronModel, state: OmronReader.State, onPerson: () -> 
     }
     if (state.future > 0) Footnote(counted(R.plurals.omron_future, state.future))
     if (state.spoiled > 0) Footnote(counted(R.plurals.omron_spoiled, state.spoiled))
-    Ways { WayOut(stringResource(R.string.omron_forget), onClick = onForget) }
+    LineButton(stringResource(R.string.omron_forget), onForget, Modifier.onPage())
     Footnote(stringResource(R.string.omron_forget_sub))
 }
 
