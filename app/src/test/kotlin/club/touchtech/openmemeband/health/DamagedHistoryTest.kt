@@ -5,12 +5,14 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.health.DamagedHistory.Copy
 import club.touchtech.openmemeband.health.DamagedHistory.State
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,7 +57,7 @@ class DamagedHistoryTest {
     private fun <T> Cursor.each(read: Cursor.() -> T): List<T> = generateSequence { if (moveToNext()) read() else null }.toList()
 
     /** Every value of every row, as a page that shows them reads them: a count alone could be taken from an index. */
-    private fun content(table: String): List<String> = store.readableDatabase.rawQuery("SELECT * FROM $table", null).use { all ->
+    private fun content(table: String, db: SQLiteDatabase = store.readableDatabase): List<String> = db.rawQuery("SELECT * FROM $table", null).use { all ->
         all.each {
             (0 until columnCount).joinToString("|") {
                 when (getType(it)) {
@@ -68,7 +70,7 @@ class DamagedHistoryTest {
     }
 
     /** As a screen does that is open when the damage is found: it gets nothing this once, and asks again. */
-    private fun everything() = runCatching { tables().associateWith(::content) }.getOrElse { tables().associateWith(::content) }
+    private fun everything() = runCatching { tables().associateWith { content(it) } }.getOrElse { tables().associateWith { content(it) } }
 
     /** Rows of every kind in every table. */
     private fun fill(minutes: Int, files: Int, others: Int, random: Random = Random(7)) = store.tx { db ->
@@ -133,6 +135,81 @@ class DamagedHistoryTest {
     }
 
     private fun total(content: Map<String, List<String>>) = content.values.sumOf { it.size }
+
+    /** The history of a backup, that waits to take the place of the one here. */
+    private val copy by lazy { File(context.cacheDir, "waits/health.db").apply { parentFile!!.mkdirs() } }
+
+    private fun rescue(version: Int = HealthStore.SCHEMA_VERSION) = DamagedHistory(context) { room }.rescue(copy, version)
+
+    private fun inCopy() = SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db -> tables(db).associateWith { content(it, db) } }
+
+    @Test
+    fun `a page that is damaged in a backup costs what was on it and nothing else`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val before = everything()
+        store.close()
+        val good = file.readBytes()
+        val laid = LaidOut(file)
+        val rows = before.keys.map(laid::rows).fold(emptyMap<Int, Int>()) { all, more -> all + more }
+        val names = (2..laid.pages).filter { "CREATE " in String(good, (it - 1) * laid.size, laid.size, Charsets.ISO_8859_1) }
+        for (page in (1..laid.pages step 3) + names) {
+            copy.writeBytes(good)
+            LaidOut(copy).damage(page)
+            val found = rescue()
+            assertEquals("page $page: nothing is left beside it", listOf("health.db"), copy.parentFile!!.list()!!.toList())
+            // Where a table's name is lost nobody can say which one the app would miss.
+            if (page in names) assertEquals("page $page", Copy.NONE, found) else {
+                val after = inCopy()
+                val lost = total(before) - total(after)
+                rows[page]?.let { assertEquals("rows of page $page", it, lost) } ?: assertTrue("page $page took $lost", lost in 0..1)
+                assertEquals("page $page: $lost rows", if (lost == 0) Copy.WHOLE else Copy.PARTLY, found)
+                assertEquals("page $page: nothing that wasn't there", emptyList<String>(), after.flatMap { (table, rows) -> rows - before.getValue(table).toSet() })
+                assertTrue("page $page: it is whole again", DamagedHistory.sound(copy))
+                assertEquals("page $page: of the version it was", HealthStore.SCHEMA_VERSION, SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version })
+            }
+        }
+        assertTrue("$names", names.isNotEmpty())
+        assertNull("what is here has nothing to do with it", again().also { store = it }.damaged.state.value)
+        assertEquals(before, everything())
+    }
+
+    @Test
+    fun `a backup that is whole stays as it is, and one of something else is none`() {
+        fill(minutes = 700, files = 14, others = 12)
+        store.close()
+        val good = file.readBytes()
+        copy.writeBytes(good)
+        assertEquals(Copy.WHOLE, rescue())
+        assertArrayEquals(good, copy.readBytes())
+        val older = HealthStore.SCHEMA_VERSION - 1
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = older }
+        LaidOut(copy).run { damage(rows("minutes").keys.last()) }
+        assertEquals(Copy.PARTLY, rescue(older))
+        assertEquals("the app brings it up to date", older, SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { it.version })
+        copy.writeBytes(good)
+        assertEquals("it says that it is of another version", Copy.NONE, rescue(HealthStore.SCHEMA_VERSION - 1))
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL("DROP TABLE workouts") }
+        assertEquals("a table is missing", Copy.NONE, rescue())
+        copy.writeBytes(ByteArray(100_000) { 0x5A })
+        assertEquals("no history at all", Copy.NONE, rescue())
+        copy.writeBytes(ByteArray(0))
+        assertEquals("nothing", Copy.NONE, rescue())
+    }
+
+    @Test
+    fun `without room to mend a backup nothing is touched`() {
+        fill(minutes = 700, files = 14, others = 12)
+        val page = someOf("minutes").first
+        store.close()
+        file.copyTo(copy)
+        LaidOut(copy).damage(page)
+        val damaged = copy.readBytes()
+        room = damaged.size.toLong()
+        assertEquals(Copy.NO_ROOM, rescue())
+        assertArrayEquals(damaged, copy.readBytes())
+        room = Long.MAX_VALUE
+        assertEquals(Copy.PARTLY, rescue())
+    }
 
     @Test
     fun `a file damaged before anything was noted of it gives what it names itself`() {

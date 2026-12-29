@@ -92,6 +92,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
+import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Unsaved
@@ -195,6 +196,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -724,6 +726,12 @@ private fun SnackbarBridge(messages: AppMessages) {
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.messages.collect { messages.show(it, resources) } }
+    LaunchedEffect(Unit) {
+        AppBackup.undone.filterNotNull().collect { why ->
+            messages.show(context.failed(why, R.string.restore_undone, R.string.no_room_to_restore), resources)
+            AppBackup.undone.value = null
+        }
+    }
     // Only from now on: of what was waiting before, the card on Today tells.
     LaunchedEffect(Unit) {
         Unsaved.state.drop(1).collectLatest { state ->

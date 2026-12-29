@@ -10,7 +10,6 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
-import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -113,6 +112,7 @@ internal object PreferencesTransfer {
             files.forEach { (path, bytes) ->
                 File(staging, path).withFolder().writeBytes(bytes)
             }
+            File(staging, AppBackup.WAITING).writeText("1")
             return RestoreResult.Staged(AppBackup.Summary(m.optLong("createdAt"), m.optString("versionName"), files.size))
         } catch (e: IOException) {
             LogBook.w("Preferences: unreadable file", e)
@@ -128,12 +128,7 @@ internal object PreferencesTransfer {
         staging(context).deleteRecursively()
     }
 
-    fun confirmAndRestart(context: Context) {
-        val staging = staging(context)
-        if (!staging.isDirectory) return
-        markConfirmed(context)
-        context.startOver()
-    }
+    fun confirmAndRestart(context: Context) = AppBackup.confirmAndRestart(context, staging(context))
 
     /** Puts confirmed settings in place. Call at startup, before any setting is read. */
     fun applyPending(context: Context) {
@@ -142,14 +137,10 @@ internal object PreferencesTransfer {
         if (!staging.exists() && !rollback.exists()) return
         // Only what the archive holds: a setting it lacks stays as it is on this phone.
         val paths = AppBackup.withCopies(PATHS.filter { File(staging, it).isFile || File(rollback, it).isFile })
-        when (RestoreFiles(context.dataDir, staging, rollback, paths).applyPending()) {
-            RestoreFiles.Result.INSTALLED -> LogBook.i("Preferences restored")
-            RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Preferences rolled back")
-            RestoreFiles.Result.NONE -> Unit
-        }
+        AppBackup.install("Preferences", RestoreFiles(context.dataDir, staging, rollback, paths))
     }
 
-    internal fun markConfirmed(context: Context) = File(staging(context), READY).writeText("1")
+    internal fun markConfirmed(context: Context) = AppBackup.confirm(staging(context))
 
     private fun staging(context: Context) = File(context.noBackupFilesDir, "restore-preferences")
 

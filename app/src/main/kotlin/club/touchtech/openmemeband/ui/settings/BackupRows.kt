@@ -121,6 +121,7 @@ internal fun RestoreConfirmSheet(summary: AppBackup.Summary, cancel: () -> Unit)
             stringResource(R.string.restore_confirm_from, whenText(summary.createdAt / 1000, inside = true), summary.versionName),
             stringResource(R.string.restore_confirm_body),
         )
+        if (summary.lacks) BodyNote(stringResource(R.string.restore_confirm_lacks), error = true)
         SheetFoot(stringResource(R.string.restore_confirm_button), { AppBackup.confirmAndRestart(context) }) {
             WayOut(stringResource(R.string.perm_not_now), onClick = cancel)
         }

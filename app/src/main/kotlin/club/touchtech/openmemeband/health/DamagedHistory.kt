@@ -136,7 +136,7 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         try {
             PARTS.forEach { File(made.path + it).delete() }
             val lost = open(made).use { db ->
-                lay(db, olds.last(), create)
+                lay(db, plan(olds.last()), create)
                 olds.sumOf { bring(it, db) }
             }
             if (!sound(made)) throw IOException("What was brought over isn't sound")
@@ -173,10 +173,46 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         aside.delete()
     }
 
-    /** A restored backup is in the place of all that was here. For the start of the app, before anything opens the history. */
-    fun replaced() {
+    /** A restored backup is in the place of all that was here, maybe one that [lacks] some of what it had. For the start of the app, before anything opens the history. */
+    fun replaced(lacks: Boolean = false) {
         aside.deleteRecursively()
-        prefs.edit().clear().commit()
+        prefs.edit().clear().apply { if (lacks) putString(STATE, State.SOME_LOST.name).putBoolean(REREAD, true).putBoolean(LACKING, true) }.commit()
+    }
+
+    /** What there is of the history in a backup. */
+    enum class Copy { WHOLE, PARTLY, NO_ROOM, NONE }
+
+    /**
+     * Looks at [copy], the history of a backup, which says that its tables are of this [version]. One from before the app checked what it copied
+     * may have a damaged page. It isn't worth less for that: all that can still be read is brought into a new file, which takes its place.
+     */
+    fun rescue(copy: File, version: Int): Copy {
+        val told = unlessDamaged { open(copy).use { Plan(it.version, it.tables()) } }
+        // Without the first page SQLite knows of nothing, but the names are on others. One that is missing would be missed by the app later.
+        val plan = told ?: try {
+            SqlitePages(copy).use(::named).let { (tables, gone) -> Plan(version, tables).takeIf { gone == 0 } }
+        } catch (_: IOException) {
+            null
+        }
+        if (plan == null || plan.version != version || !plan.tables.map { it.name }.containsAll(ALWAYS)) return Copy.NONE
+        if (told != null && sound(copy)) return Copy.WHOLE
+        if (free(copy.absoluteFile.parentFile!!) < copy.length() + SPARE) return Copy.NO_ROOM
+        val made = File(copy.path + ".mending")
+        return try {
+            val lost = open(made).use { db ->
+                lay(db, plan) { }
+                bring(copy, db)
+            }
+            if (!used(made) || !sound(made)) return Copy.NONE
+            (PARTS - "").forEach { File(copy.path + it).delete() }
+            if (!made.renameTo(copy)) throw IOException("The new file doesn't go to its place")
+            LogBook.w("The history of a backup is damaged: $lost places can't be read")
+            if (lost == 0) Copy.WHOLE else Copy.PARTLY
+        } catch (_: SQLiteFullException) {
+            Copy.NO_ROOM
+        } finally {
+            PARTS.forEach { File(made.path + it).delete() }
+        }
     }
 
     private class Table(val name: String, val root: Int, val sql: String) {
@@ -203,9 +239,18 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
     /** The tables of [old]. SQLite itself first: it also puts back what a change cut in the middle left in the log beside the file. */
     private fun plan(old: File): Plan? = unlessDamaged { open(old).use { Plan(it.version, it.tables()) } } ?: noted(old)
 
+    /** The tables as the pages themselves name them, where SQLite can't tell any more; and in how many places there may be more of them. */
+    private fun named(pages: SqlitePages): Pair<List<Table>, Int> {
+        val tables = mutableListOf<Table>()
+        val gone = pages.rows(1) { _, (type, name, _, root, sql) ->
+            if (type == "table" && isOurs(name as String)) tables += Table(name, (root as Long).toInt(), sql as String)
+            true
+        }
+        return tables to gone
+    }
+
     /** The new file has the tables that the last one has, for an update of the app to find what it expects. If they can't be told they are this version's. */
-    private fun lay(made: SQLiteDatabase, last: File, create: (SQLiteDatabase) -> Unit) = made.inOne {
-        val plan = plan(last)
+    private fun lay(made: SQLiteDatabase, plan: Plan?, create: (SQLiteDatabase) -> Unit) = made.inOne {
         if (plan == null || plan.tables.isEmpty()) create(made) else {
             plan.tables.forEach { made.execSQL(it.sql) }
             made.version = plan.version
@@ -220,15 +265,8 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         val plan = plan(old)
         return try {
             SqlitePages(old).use { pages ->
-                var gone = if (pages.cutShort) 1 else 0
-                val tables = plan?.tables ?: buildList {
-                    gone += pages.rows(1) { _, (type, name, _, root, sql) ->
-                        if (type == "table" && isOurs(name as String)) add(Table(name, (root as Long).toInt(), sql as String))
-                        true
-                    }
-                }
-                for (table in tables) gone += copy(table, pages, made)
-                gone
+                val (tables, unnamed) = plan?.let { it.tables to 0 } ?: named(pages)
+                (if (pages.cutShort) 1 else 0) + unnamed + tables.sumOf { copy(it, pages, made) }
             }
         } catch (e: IOException) {
             LogBook.w("Nothing can be read in the damaged history", e)
@@ -299,6 +337,9 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         private const val JUST_NOW = 60_000L
         private const val SPARE = 20_000_000L
         private val PARTS = listOf("", "-wal", "-journal", "-shm")
+
+        /** The tables that every version of the app has had. */
+        private val ALWAYS = listOf("sleep", "minutes", "workouts", "raw_files")
 
         @Volatile private var foundAt = Long.MIN_VALUE / 2
 
