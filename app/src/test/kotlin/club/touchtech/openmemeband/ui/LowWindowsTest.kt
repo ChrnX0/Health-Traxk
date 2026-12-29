@@ -258,7 +258,7 @@ class LowWindowsTest : WholeTexts() {
         reach("sábado")
         tap("Salvar")
         assertGone("Escolha os dias")
-        assertSees("6 de 7 dias selecionados")
+        assertSees("6 de 7 dias escolhidos")
         reach("Conexões recentes")
         assertSees("· Conectado")
         tap("Apagar histórico")

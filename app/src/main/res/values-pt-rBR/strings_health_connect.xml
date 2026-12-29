@@ -54,7 +54,7 @@
     </plurals>
     <string name="hcx_state_empty">Permitido\u00A0· sem registros</string>
     <string name="hcx_records">Registros guardados: %1$s</string>
-    <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto, e Enviar, ao lado de um tipo, manda só o que há dele. Se você fechar o app, o envio continua de onde parou.</string>
+    <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico leva o resto, e Enviar, ao lado de um tipo, leva só o que há dele. Se você fechar o app, o envio continua de onde parou.</string>
     <string name="hcx_why_twice">O treino, a noite ou a medida que outro app já gravou não vai de novo. Passos, distância e calorias vão: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
     <string name="hcx_why_devices">Da balança vão o peso, a gordura corporal e o metabolismo basal e, do medidor, a pressão, sempre desde a primeira medida. O peso e a altura que você digita no perfil vão como digitados, com a hora em que você os salvou. Músculo, gordura visceral, IMC, pulso e os avisos do medidor ficam só aqui.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100\u00A0por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>

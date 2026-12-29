@@ -265,7 +265,7 @@ class TurnedPhoneTest : RealApp() {
     fun `the password of a file of Mi Fitness survives turning, but is never written to disk`() {
         open()
         go(Route.SettingsSub(SettingsPage.IMPORT_MI_FITNESS))
-        tap("Selecionar os arquivos")
+        tap("Escolher os arquivos")
         val asked = shadowOf(activity).nextStartedActivityForResult.intent
         shadowOf(activity).receiveResult(asked, Activity.RESULT_OK, Intent().setData(Uri.parse("content://files/export.zip")))
         type("Senha", "segredo-do-arquivo")

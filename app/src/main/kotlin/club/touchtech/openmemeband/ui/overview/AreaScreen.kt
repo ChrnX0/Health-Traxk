@@ -64,7 +64,6 @@ import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.trends.TileTitle
-import club.touchtech.openmemeband.ui.trends.tileFigure
 import java.time.LocalDate
 
 /** One part of the user's health in the last four weeks: what there is to say of it first, then each of its numbers day by day, with the way to the page that has all of it. */
@@ -161,7 +160,7 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
     ) {
         TileTitle(kind.icon, numberName(kind), ink, c.text, opens = page != null)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FigureText(number.figure(), tileFigure, c.text, told = true)
+            FigureText(number.figure(), Omb.text.figureL, c.text, told = true)
             WholeText(number.origin(period), Omb.text.meta, c.textSecondary)
             rating?.let { WholeText(ratingText(it), Omb.text.rowSub, c.text) }
         }

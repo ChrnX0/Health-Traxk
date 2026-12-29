@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -181,7 +180,6 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
                 (resting ?: avg)?.toString(),
                 stringResource(if (resting != null) R.string.today_bpm_resting_avg else R.string.today_bpm_avg),
                 c.onRoseContainer,
-                size = 64,
             )
             AveragePlace(x.vitals?.usual, resting?.toDouble(), style = Omb.text.rowSub, ink = c.onRoseContainer)
             HeroStats(
@@ -200,13 +198,13 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         val bars = x.days.map { d ->
             val marks = listOfNotNull(d.avgHr?.let { it.toFloat() to c.onRoseContainer }, d.restingHr?.let { it.toFloat() to c.primary })
             if (d.minHr != null && d.maxHr != null) {
-                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), rangeColor(), marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
+                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), c.pulseRange(), marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
             } else {
                 ChartBar(
                     d.date,
                     null,
                     null,
-                    rangeColor(),
+                    c.pulseRange(),
                     marks,
                     tip = d.avgHr?.let { stringResource(R.string.today_bpm_value, it) } ?: d.restingHr?.let { stringResource(R.string.today_resting_label, it) },
                 )
@@ -216,7 +214,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             CardHeader(stringResource(R.string.today_each_day))
             PeriodChart(bars, lo, hi, if (x.month) 140.dp else 160.dp, stringResource(R.string.today_hr_per_day), x)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                LegendItem(rangeColor(), stringResource(R.string.h_range))
+                LegendItem(c.pulseRange(), stringResource(R.string.h_range))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_average))
                 LegendItem(c.primary, stringResource(R.string.h_resting))
             }
@@ -332,7 +330,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             val said = d.avgStress?.let { "$it\u00A0· " + stressLevel(it) }
             val position = x.stress[d.date]?.position
             ChartBar(
-                d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary,
+                d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color(c) } ?: c.primary,
                 tip = if (said != null && position != null) stringResource(R.string.today_sub, said, stringResource(position.place)) else said,
                 place = position,
             )
@@ -342,7 +340,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             if (judged.isNotEmpty()) DaysOut(judged.count { it.out }, judged.size)
             PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.today_stress_per_day), x)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StressBand.entries.forEach { LegendItem(it.color(), stringResource(it.label)) }
+                StressBand.entries.forEach { LegendItem(it.color(c), stringResource(it.label)) }
                 PersonalRange.Position.entries.filter { it.out && it in judged }.forEach { ArrowItem(it) }
             }
             if (judged.isNotEmpty()) StressReason()
@@ -549,7 +547,7 @@ private fun ArrowItem(place: PersonalRange.Position) {
     val c = Omb.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.size(12.dp)) { arrow(place, center, 10.dp.toPx(), c.text) }
-        Text(stringResource(place.place), style = noteStyle(), color = c.textSecondary)
+        Text(stringResource(place.place), style = Omb.text.note, color = c.textSecondary)
     }
 }
 
@@ -601,7 +599,7 @@ private fun PeriodChart(
                 val strong = b.date == x.selected
                 Text(
                     label,
-                    style = Omb.text.meta.copy(fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = if (strong) Omb.text.tag else Omb.text.meta,
                     color = if (strong) c.primary else c.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

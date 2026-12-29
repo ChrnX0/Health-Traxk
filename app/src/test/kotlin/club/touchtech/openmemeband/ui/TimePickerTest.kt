@@ -69,6 +69,16 @@ class TimePickerTest : WholeTexts() {
         return found.joinToString("\n")
     }
 
+    /** The app says "escolher" everywhere, and the clock asked to "selecionar". */
+    @Test
+    fun `the clock speaks the words of the app`() {
+        open(width = 384, height = 832)
+        ask(19, 35, twelve = true)
+        val said = inFront().map { words(it) }
+        assertEquals("$said", listOf("Escolha AM ou PM", "Escolha a hora", "Escolha os minutos"), said.flatMap { Regex("Escolha (?:AM ou PM|a hora|os minutos)").findAll(it) }.map { it.value }.distinct().sorted())
+        assertEquals("of Material's own", emptyList<String>(), said.filter { "selec" in it.lowercase() })
+    }
+
     /** As Android makes it, and not as the Android of the tests does by itself. */
     @Test
     fun `the window of a question is as narrow as on a phone`() {
