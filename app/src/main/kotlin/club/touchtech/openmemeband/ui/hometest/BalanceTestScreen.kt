@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.hometest
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
@@ -124,7 +126,9 @@ internal fun BalanceTestScreen(vm: HomeTestsViewModel = viewModel()) {
                 modifier = Modifier.onPage(),
             )
         }
-        titledRows("tests", R.string.home_tests_all, p.sessions) { _, session -> ListRow(whenText(session.at, zone), bestText(session), onClick = { shown = session.at }) }
+        titledRows("tests", R.string.home_tests_all, p.sessions) { _, session ->
+            ListRow(whenText(session.at, zone), bestText(session), onClick = { shown = session.at }, trailing = { Chevron() })
+        }
     }
     val session = page?.sessions?.firstOrNull { s -> s.tries.any { it.at == shown } } ?: return
     SessionSheet(session, zone, onDismiss = { shown = null }) { begun ->
@@ -147,7 +151,7 @@ private fun LatestBalance(p: BalancePage, session: OneLegSession) = Card {
 private fun HeldResult(held: Held, sex: Int?) = Column(Modifier.fillMaxWidth().saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     val c = Omb.colors
     val eyes = held.tried.eyes
-    TextWithIcon(if (eyes == Eyes.OPEN) R.drawable.ic_visibility else R.drawable.ic_visibility_off, c.textSecondary, stringResource(eyes.label()), Omb.text.rowSub, c.textSecondary)
+    TextWithIcon(eyes.icon(), c.textSecondary, stringResource(eyes.label()), Omb.text.rowSub, c.textSecondary)
     Amount(figure(held.tried.seconds), stringResource(R.string.balance_seconds_unit))
     standing(held, sex)?.let { WholeText(it, style = Omb.text.body, color = c.text) }
     // Of the whole minute it would say nothing new.
@@ -214,7 +218,7 @@ private fun SessionSheet(session: OneLegSession, zone: ZoneId, onDismiss: () -> 
 @Composable
 private fun TryRow(tried: OneLegTry, onDelete: () -> Unit) {
     val time = secondsText(tried.seconds)
-    val leg = stringResource(if (tried.leg == Leg.LEFT) R.string.balance_left else R.string.balance_right)
+    val leg = stringResource(tried.leg.label())
     val sway = tried.sway?.let { stringResource(R.string.balance_try_sway, swayText(it)) }
     ListRow(
         time, if (sway == null) leg else stringResource(R.string.today_sub, leg, sway),
@@ -227,8 +231,14 @@ private fun TryRow(tried: OneLegTry, onDelete: () -> Unit) {
 @StringRes
 internal fun Eyes.label(): Int = if (this == Eyes.OPEN) R.string.balance_open else R.string.balance_closed
 
+@DrawableRes
+internal fun Eyes.icon(): Int = if (this == Eyes.OPEN) R.drawable.ic_visibility else R.drawable.ic_visibility_off
+
+@StringRes
+internal fun Leg.label(): Int = if (this == Leg.LEFT) R.string.balance_left else R.string.balance_right
+
 /** "23,4", and "60" for the whole minute: where the test ends there are no tenths. */
-private fun figure(seconds: Double): String = if (seconds >= OneLegStand.LONGEST_S) count(OneLegStand.LONGEST_S) else oneDecimal(seconds)
+internal fun figure(seconds: Double): String = if (seconds >= OneLegStand.LONGEST_S) count(OneLegStand.LONGEST_S) else oneDecimal(seconds)
 
 @Composable
 internal fun secondsText(seconds: Double): String = stringResource(R.string.balance_seconds, figure(seconds))

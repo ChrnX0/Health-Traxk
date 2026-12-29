@@ -15,6 +15,7 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -282,4 +283,17 @@ internal fun Context.vibrator(): Vibrator = if (Build.VERSION.SDK_INT >= Build.V
 } else {
     @Suppress("DEPRECATION")
     getSystemService(Vibrator::class.java)
+}
+
+/**
+ * Shakes the phone for whoever isn't looking at it. As an alarm: it is felt with the sound off and with touches that don't shake, and of an app that isn't seen
+ * Android lets nothing less through.
+ */
+internal fun Context.shake(rhythm: VibrationEffect) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        vibrator().vibrate(rhythm, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    } else {
+        @Suppress("DEPRECATION")
+        vibrator().vibrate(rhythm, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+    }
 }

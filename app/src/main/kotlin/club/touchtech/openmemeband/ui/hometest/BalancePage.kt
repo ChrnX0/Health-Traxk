@@ -13,7 +13,13 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /** Everything that the page of the balance on one leg is told by. */
-internal data class BalancePage(val tries: List<OneLegTry>, val profile: UserProfile?, val zone: ZoneId) {
+internal data class BalancePage(
+    val tries: List<OneLegTry>,
+    val profile: UserProfile?,
+    val zone: ZoneId,
+    /** Whether somebody else taps the time of the tries, as it was chosen last. */
+    val tapped: Boolean? = null,
+) {
     /** The best try of a session, held against people of the age that the person had then. */
     data class Held(
         val tried: OneLegTry,
@@ -40,6 +46,9 @@ internal data class BalancePage(val tries: List<OneLegTry>, val profile: UserPro
         /** It is complete, and a try before the Unix second [until], a full minute, would still be one of it. */
         data class Rest(val until: Long) : Next
     }
+
+    /** The [number]th of [OneLegSession.TRIES] with these eyes. */
+    data class Turn(val number: Int, val eyes: Eyes)
 
     /** The newest first. */
     val sessions: List<OneLegSession> = OneLegSession.of(tries)
@@ -78,6 +87,19 @@ internal data class BalancePage(val tries: List<OneLegTry>, val profile: UserPro
             else -> Next.Rest((last + OneLegSession.APART_S) / 60 * 60 + 60)
         }
     }
+
+    /** The try that comes next, or null when the test is complete. */
+    fun turn(now: Long): Turn? {
+        val eyes = OneLegSession.next(tries, now) ?: return null
+        val going = if (next(now) == Next.GoOn) sessions.first().tries else emptyList()
+        return Turn(going.count { it.eyes == eyes } + 1, eyes)
+    }
+
+    /** Which one it is of those with the same eyes in its session. */
+    fun number(tried: OneLegTry): Int = sessions.first { tried in it.tries }.tries.filter { it.eyes == tried.eyes }.indexOf(tried) + 1
+
+    /** With one that was just made, whether the file has it already or not. */
+    fun with(made: OneLegTry): BalancePage = copy(tries = tries.filter { it.at != made.at } + made)
 
     private fun change(best: OneLegTry, session: OneLegSession): Change? {
         val before = sessions.filter { it.at < session.at }.firstNotNullOfOrNull { it.best(best.eyes) } ?: return null

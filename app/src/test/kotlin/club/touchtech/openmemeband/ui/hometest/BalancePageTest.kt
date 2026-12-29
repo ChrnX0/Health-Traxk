@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg.LEFT
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg.RIGHT
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Place
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.ui.hometest.BalancePage.Turn
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -126,5 +127,36 @@ class BalancePageTest {
         assertEquals("the last try was at ten past", BalancePage.Next.Rest(until = at(41)), page(*made).next(at(12)))
         assertEquals(BalancePage.Next.Rest(until = at(41)), page(*made).next(at(40)))
         assertEquals(BalancePage.Next.Begin, page(*made).next(at(41)))
+    }
+
+    @Test
+    fun `the tries of a test are counted for each kind of eyes`() {
+        val now = at(20)
+        assertEquals("nobody has begun", Turn(1, OPEN), page().turn(now))
+        assertEquals("the last test is over", Turn(1, OPEN), page(tried(day.minusDays(1), 20.0), tried(day.minusDays(1), 20.0, minute = 2)).turn(now))
+        val open = listOf(tried(day, 20.0), tried(day, 25.0, minute = 2), tried(day, 22.0, minute = 4))
+        assertEquals(Turn(3, OPEN), page(*open.take(2).toTypedArray()).turn(now))
+        assertEquals(Turn(1, CLOSED), page(*open.toTypedArray()).turn(now))
+        assertEquals("after a whole minute there is nothing left to try", Turn(1, CLOSED), page(tried(day, 60.0)).turn(now))
+        val closed = List(3) { tried(day, 5.0, CLOSED, minute = 6 + it) }
+        assertEquals(Turn(3, CLOSED), page(*open.toTypedArray(), *closed.take(2).toTypedArray()).turn(now))
+        assertNull(page(*open.toTypedArray(), *closed.toTypedArray()).turn(now))
+    }
+
+    @Test
+    fun `a try is told by its number among those of its kind`() {
+        val open = List(3) { tried(day, 20.0, minute = it) }
+        val closed = List(2) { tried(day, 5.0, CLOSED, minute = 6 + it) }
+        val page = page(tried(day.minusDays(1), 20.0), *closed.toTypedArray(), *open.toTypedArray())
+        assertEquals(listOf(1, 2, 3), open.map(page::number))
+        assertEquals(listOf(1, 2), closed.map(page::number))
+    }
+
+    @Test
+    fun `a try counts before the file has it, and once when it does`() {
+        val before = page(tried(day, 20.0))
+        val made = tried(day, 25.0, minute = 2)
+        assertEquals(Turn(3, OPEN), before.with(made).turn(at(3)))
+        assertEquals(before.with(made), before.with(made).with(made))
     }
 }

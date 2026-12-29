@@ -774,6 +774,7 @@ abstract class RealApp {
     /** Turns a screen reader on, for [spoken] to have what it says from here on. */
     protected fun withScreenReader() {
         screenReader.setEnabled(true)
+        screenReader.setTouchExplorationEnabled(true)
         screenReader.setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
     }
 

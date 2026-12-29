@@ -56,11 +56,50 @@
     <string name="balance_delete_q">Delete this test, with all of its tries?</string>
     <string name="balance_how_what">Standing on one leg asks at once of the legs, the eyes, the inner ear and the brain. The time gets shorter with age, and more so with the eyes closed.</string>
     <string name="balance_how_tries">There are 3\u00A0tries with open eyes and 3 with closed ones, of up to 60\u00A0seconds, and the best of each counts. It is the test of Springer and others (2007), who took open and closed eyes in turns, with 5\u00A0minutes of rest between the pairs.</string>
-    <string name="balance_how_place">With open eyes, from 45 to 85\u00A0years, your time is compared with that of people of your sex and age, among 25,470 in Canada (Mayhew and others, 2023). At other ages and with closed eyes, with the average of 549\u00A0people (Springer and others, 2007).</string>
+    <string name="balance_how_place">With open eyes, from 45\u00A0to\u00A085\u00A0years, your time is compared with that of people of your sex and age, among 25,470 in Canada (Mayhew and others, 2023). At other ages and with closed eyes, with the average of 549\u00A0people (Springer and others, 2007).</string>
     <string name="balance_how_ten">In another study, of 1,702\u00A0people from 51\u00A0to\u00A075\u00A0years, those who couldn\'t stand on one leg for 10\u00A0seconds were at a higher risk of dying in the years that followed (Araújo and others, 2022). That shows a link, not a cause.</string>
     <string name="balance_how_sway">The body sway comes from the phone\'s accelerometer, held against the chest. Measured so, it goes with that of a laboratory\'s force plate (Hsieh and others, 2019). Compare it only with your own: every phone and every grip gives another number.</string>
     <string name="balance_how_chance">Chance changes the time from one test to the next. In 25\u00A0people from 60\u00A0to\u00A089\u00A0years, only a difference of more than 24\u00A0seconds went beyond it (Goldberg and others, 2011). We found no such number for younger people.</string>
     <string name="balance_how_limits">It isn\'t a medical exam. Dizziness and falls call for a doctor. Loss of balance that comes on suddenly may be a stroke: call the emergency services.</string>
+
+    <!-- The screen on which the test is made. "Try 1 of 3 · eyes open" -->
+    <string name="balance_try_of">Try %1$d of %2$d\u00A0· %3$s</string>
+    <string name="balance_leg">Leg to stand on</string>
+    <string name="balance_leg_left">Left</string>
+    <string name="balance_leg_right">Right</string>
+    <string name="balance_timer">Who keeps the time</string>
+    <string name="balance_timer_thumb">My thumb</string>
+    <string name="balance_timer_other">Someone else</string>
+    <string name="balance_step_place">Take your shoes off and stand on firm ground, next to a wall or a counter.</string>
+    <string name="balance_step_hold">With one hand, hold the phone against your chest, its screen facing out. Cross your other arm below it.</string>
+    <string name="balance_step_arms">Cross your arms over your chest.</string>
+    <string name="balance_step_look">Look at a spot on the wall, at the height of your eyes.</string>
+    <string name="balance_step_close">Close your eyes before your foot leaves the floor.</string>
+    <!-- "left" or "right" -->
+    <string name="balance_step_touch">Lift your %1$s foot close to the other ankle, without touching it, and put your thumb on the screen at the same moment.</string>
+    <string name="balance_step_tap">Lift your %1$s foot close to the other ankle, without touching it. At the same moment, the other person taps the screen.</string>
+    <string name="balance_foot_left">left</string>
+    <string name="balance_foot_right">right</string>
+    <string name="balance_step_let_go">Keep your thumb on the screen. Let go when the lifted foot touches anything, the standing foot moves or your crossed arm opens.</string>
+    <string name="balance_step_let_go_closed">Keep your thumb on the screen. Let go when your eyes or your crossed arm open, the lifted foot touches anything or the standing foot moves.</string>
+    <string name="balance_step_tap_again">They tap again when the lifted foot touches anything, the standing foot moves or your arms open.</string>
+    <string name="balance_step_tap_again_closed">They tap again when your eyes or your arms open, the lifted foot touches anything or the standing foot moves.</string>
+    <string name="balance_step_whole">After 60\u00A0seconds the phone vibrates and the try ends by itself.</string>
+    <string name="balance_safe">Do it safely</string>
+    <string name="balance_safe_body">If you feel dizzy, leave it for another day. If you often lose your balance, have someone close by.</string>
+    <string name="balance_cover_touch">Put your thumb here as your foot leaves the floor</string>
+    <string name="balance_cover_tap">Tap when the foot leaves the floor</string>
+    <string name="balance_cover_let_go">Let go to stop</string>
+    <string name="balance_cover_tap_again">Tap to stop</string>
+    <string name="balance_too_short">Less than 1\u00A0second doesn\'t count. Try again.</string>
+    <string name="balance_lost">The touch was lost. Try again.</string>
+    <string name="balance_best_so_far">Best so far: %1$s</string>
+    <string name="balance_longest">The longest time there is. This part needs no other try.</string>
+    <string name="balance_rest">Rest as long as you like before the next one.</string>
+    <string name="balance_next_try">Next try</string>
+    <string name="balance_next_closed">Now with closed eyes</string>
+    <string name="balance_see">See the result</string>
+    <string name="balance_try_delete_this">Delete this try</string>
 
     <!-- Said aloud to whoever walks for six minutes. The phrases of the minutes are those of the test itself (Holland and others, 2014). -->
     <!-- The language that a voice has to read these in. -->

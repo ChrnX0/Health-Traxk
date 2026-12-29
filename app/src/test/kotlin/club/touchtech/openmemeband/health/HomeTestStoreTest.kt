@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.hometest.Walked
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -119,6 +120,17 @@ class HomeTestStoreTest {
         assertEquals("""[{"id":"500","metres":500}]""", root.getJSONArray("walks").toString())
         assertTrue(root.getJSONArray("balance").toString(), """{"id":"200","at":200,"eyes":"HALF"""" in root.getJSONArray("balance").toString())
         assertEquals("""[{"id":"1"}]""", root.getJSONArray("jumps").toString())
+    }
+
+    @Test
+    fun `who keeps the time is remembered, and nothing is lost by it`() {
+        assertNull("nobody has chosen", HomeTestStore.tapped(context))
+        HomeTestStore.save(context, tried)
+        listOf(true, false).forEach {
+            HomeTestStore.setTapped(context, it)
+            assertEquals(it, HomeTestStore.tapped(context))
+        }
+        assertEquals(listOf(tried), HomeTestStore.tries(context))
     }
 
     @Test

@@ -16,6 +16,7 @@ import org.json.JSONObject
 internal object HomeTestStore {
     private const val BALANCE = "balance"
     private const val WALKS = "walks"
+    private const val TAPPED = "tapped"
     private const val ID = "id"
     private val file = JsonFile("home_tests.json")
     val changes: StateFlow<Long> = file.changes
@@ -25,6 +26,11 @@ internal object HomeTestStore {
 
     /** The walks of six minutes, in the order they were kept. */
     val walks: (Context) -> List<WalkDone> = file.kept { root -> root.objects(WALKS) { it.walk() } }
+
+    /** Whether somebody else taps the time of whoever stands on one leg, as it was chosen last. Null before anybody did. */
+    val tapped: (Context) -> Boolean? = file.kept { root -> if (root.has(TAPPED)) root.optBoolean(TAPPED) else null }
+
+    fun setTapped(context: Context, tapped: Boolean) = file.edit(context) { it.put(TAPPED, tapped) }
 
     fun save(context: Context, tried: OneLegTry) = file.edit(context) { it.put(BALANCE, JSONArray(it.others(BALANCE, setOf(tried.at)) + tried.entry())) }
 

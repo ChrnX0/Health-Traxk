@@ -5,15 +5,13 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Build
-import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
-import club.touchtech.openmemeband.features.vibrator
+import club.touchtech.openmemeband.features.shake
 import club.touchtech.openmemeband.protocol.features.Vibration
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -189,14 +187,7 @@ internal class SpokenWalk(
     }
 
     private fun shake(word: WalkWord) {
-        val rhythm = VibrationEffect.createWaveform(longArrayOf(0) + word.beats.map(Int::toLong), -1)
-        // As an alarm: of an app that isn't seen, Android lets nothing less shake the phone.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.vibrator().vibrate(rhythm, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
-        } else {
-            @Suppress("DEPRECATION")
-            context.vibrator().vibrate(rhythm, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-        }
+        context.shake(VibrationEffect.createWaveform(longArrayOf(0) + word.beats.map(Int::toLong), -1))
         // Three messages in three seconds would come late to the wrist, and count wrong.
         if (word != WalkWord.COUNT) band.send(Vibration.play(Vibration.alternating(word.beats)), "walk cue", quiet = true)
     }
