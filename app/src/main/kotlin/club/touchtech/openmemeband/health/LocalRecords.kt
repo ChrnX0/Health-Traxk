@@ -53,7 +53,9 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         }
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
         RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last) + TypedBodyStore.countRange(context, it.first, it.last)) }
-        RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
+        RecordKind.DIARY -> time.today().let {
+            RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last) + IntakeStore.countRange(context, time.now()))
+        }
         RecordKind.MOMENTS -> RecordCount(MomentLog.get(context).count(time.now()))
         RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
@@ -82,7 +84,9 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             }
         }
         RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) + TypedBodyStore.deleteRange(context, it.first, it.last) }
-        RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
+        RecordKind.DIARY -> time.today().let {
+            SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) + IntakeStore.deleteRange(context, time.now())
+        }
         RecordKind.MOMENTS -> MomentLog.get(context).let { log ->
             val now = System.currentTimeMillis() / 1000
             if (time == RecordTime.ALL) log.noted().all.also { log.erase(now) } else log.erase(now, time.seconds(now))

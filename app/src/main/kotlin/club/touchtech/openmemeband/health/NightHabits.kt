@@ -22,6 +22,9 @@ internal object NightHabits {
     const val LATE_BED = "auto_late_bed"
     const val CPAP = "auto_cpap"
 
+    /** A meal noted close to bed, against a dinner noted earlier. It is written down, so it is judged with the diary's. */
+    const val LATE_MEAL = "intake_late_meal"
+
     /** The nights one woke up rested from, against those one woke up tired from. No habit: it comes after the night. */
     const val RESTED = "rested"
 
@@ -70,7 +73,7 @@ internal object NightHabits {
 
     /** What can change the answer with nothing new in the store. A mode that is on reaches as far as today. */
     private fun saysMore(context: Context, zone: ZoneId): List<Any?> =
-        listOf(zone, LocalDate.now(zone), UsualChanges.now, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
+        listOf(zone, LocalDate.now(zone), UsualChanges.now, IntakeStore.changes.value, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
 
     /** The nights that ended on [date] and the days before it, [days] in all. */
     private fun read(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> {

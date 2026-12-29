@@ -295,7 +295,7 @@ internal fun NewTodayTab(
         }
         item(key = "tools") {
             ToolShortcuts(
-                onBreathe = { navigator.push(Route.Breathing) }, onSymptom = { navigator.push(Route.Symptoms) },
+                onNote = { navigator.push(Route.Intake) }, onBreathe = { navigator.push(Route.Breathing) }, onSymptom = { navigator.push(Route.Symptoms) },
                 onRest = { sheet = TodaySheet.RESTING }, onAll = { sheet = TodaySheet.TOOLS },
             )
         }

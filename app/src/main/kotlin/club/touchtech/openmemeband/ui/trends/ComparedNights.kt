@@ -340,6 +340,7 @@ private val WORDS = mapOf(
     NightHabits.STRESS to Words(R.string.traxk_exp_stress, Groups.MORE, how = listOf(R.string.traxk_exp_how_thirds, R.string.traxk_exp_how_stress)),
     NightHabits.LATE_BED to Words(R.string.traxk_exp_late_bed, Groups.LATER, how = listOf(R.string.traxk_exp_how_thirds)),
     NightHabits.CPAP to Words(R.string.traxk_exp_cpap, source = R.string.traxk_exp_cpap_note),
+    NightHabits.LATE_MEAL to Words(R.string.intake_late_meal, source = R.string.intake_late_meal_note),
     NightHabits.RESTED to Words(R.string.traxk_exp_rested, Groups.RESTED, source = R.string.traxk_exp_rested_note),
 )
 

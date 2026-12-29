@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intake_title">Anotar</string>
+    <string name="intake_coffee">Café</string>
+    <string name="intake_drink">Bebida</string>
+    <string name="intake_meal">Refeição</string>
+    <string name="intake_medicine">Remédio</string>
+    <string name="intake_saved">%1$s anotado às %2$s</string>
+    <string name="intake_saved_many">%1$d anotações salvas</string>
+    <string name="intake_undo">Desfazer</string>
+    <string name="intake_say">Escreva ou fale</string>
+    <string name="intake_example">duas cervejas às 20h</string>
+    <string name="intake_read">Entender</string>
+    <string name="intake_mic">Falar</string>
+    <string name="intake_no_mic">Este celular não tem ditado aqui. Use o microfone do teclado.</string>
+    <string name="intake_not_read">Não entendi. Diga o que foi: café, bebida, refeição ou remédio.</string>
+    <string name="intake_confirm">Salvar</string>
+    <string name="intake_understood">É isso?</string>
+    <string name="intake_times">%1$d× %2$s</string>
+    <string name="intake_named">%1$s: %2$s</string>
+    <string name="intake_empty">Nada anotado ainda</string>
+    <string name="intake_empty_sub">Um toque acima anota com a hora de agora.</string>
+    <string name="intake_medicines">Seus remédios</string>
+    <string name="intake_change_time">Mudar a hora</string>
+    <string name="intake_one_more">Mais um</string>
+    <string name="intake_one_less">Menos um</string>
+    <string name="intake_delete">Apagar esta anotação</string>
+    <string name="intake_feeds">Os horários entram nas comparações das suas noites: café até 8 horas antes de deitar, bebida, e refeição até 3 horas antes de deitar. O que você não anotar não conta nem a favor nem contra.</string>
+    <string name="intake_widget">Anotar</string>
+    <string name="intake_widget_about">Café, bebida, refeição ou remédio com um toque</string>
+    <string name="intake_shortcut">Anotar</string>
+    <string name="intake_late_meal">Refeição tarde</string>
+    <string name="intake_late_meal_note">Refeição anotada até 3 horas antes de deitar, contra um jantar anotado mais cedo.</string>
+    <string name="control_words_intake">café bebida cerveja refeição jantar remédio comprimido anotar registrar</string>
+    <string name="intake_row_sub">Café, bebida, refeição e remédio</string>
+</resources>

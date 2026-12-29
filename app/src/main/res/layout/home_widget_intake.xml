@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="horizontal"
+    android:paddingHorizontal="4dp">
+
+    <TextView
+        android:id="@+id/widget_coffee"
+        style="@style/WidgetText.Title"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackground"
+        android:drawableTop="@drawable/ic_local_cafe"
+        android:drawableTint="@color/widget_text"
+        android:gravity="center"
+        android:paddingVertical="6dp"
+        android:text="@string/intake_coffee" />
+
+    <TextView
+        android:id="@+id/widget_drink"
+        style="@style/WidgetText.Title"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackground"
+        android:drawableTop="@drawable/ic_local_bar"
+        android:drawableTint="@color/widget_text"
+        android:gravity="center"
+        android:paddingVertical="6dp"
+        android:text="@string/intake_drink" />
+
+    <TextView
+        android:id="@+id/widget_meal"
+        style="@style/WidgetText.Title"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackground"
+        android:drawableTop="@drawable/ic_restaurant"
+        android:drawableTint="@color/widget_text"
+        android:gravity="center"
+        android:paddingVertical="6dp"
+        android:text="@string/intake_meal" />
+
+    <TextView
+        android:id="@+id/widget_medicine"
+        style="@style/WidgetText.Title"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackground"
+        android:drawableTop="@drawable/ic_medication"
+        android:drawableTint="@color/widget_text"
+        android:gravity="center"
+        android:paddingVertical="6dp"
+        android:text="@string/intake_medicine" />
+</LinearLayout>

@@ -68,6 +68,7 @@ object AppBackup {
         "files/qr_codes.json",
         "files/cycle.json",
         "files/sleep_diary.json",
+        "files/intake.json",
         "files/sleep_adjustments.json",
         "files/sleep_marks.json",
         "files/personal_alerts.json",

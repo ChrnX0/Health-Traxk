@@ -323,6 +323,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
                 row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { go(Route.HomeTests) } }
             }
             RowGroup {
+                row { NavRow(stringResource(R.string.intake_title), icon = R.drawable.ic_local_cafe) { go(Route.Intake) } }
                 row { NavRow(stringResource(R.string.traxk_symptom_title), icon = R.drawable.ic_event_note) { go(Route.Symptoms) } }
                 row { NavRow(stringResource(R.string.wrist_title), icon = R.drawable.ic_watch) { go(Route.WristQuestions) } }
                 row { NavRow(stringResource(R.string.phase9_report_title), icon = R.drawable.ic_ios_share) { onSheet(TodaySheet.REPORT) } }

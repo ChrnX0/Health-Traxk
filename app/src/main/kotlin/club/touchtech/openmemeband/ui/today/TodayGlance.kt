@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.QualityMark
@@ -396,9 +398,10 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
 
 /** The tools used most, one tap away, and the way to the rest. */
 @Composable
-internal fun ToolShortcuts(onBreathe: () -> Unit, onSymptom: () -> Unit, onRest: () -> Unit, onAll: () -> Unit) {
+internal fun ToolShortcuts(onNote: () -> Unit, onBreathe: () -> Unit, onSymptom: () -> Unit, onRest: () -> Unit, onAll: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.ux_tools))
+        RowGroup { row { NavRow(stringResource(R.string.intake_title), stringResource(R.string.intake_row_sub), R.drawable.ic_local_cafe, onClick = onNote) } }
         Shortcuts(
             listOf(
                 Triple(R.drawable.ic_self_improvement, R.string.ux_tool_breathe, onBreathe),
