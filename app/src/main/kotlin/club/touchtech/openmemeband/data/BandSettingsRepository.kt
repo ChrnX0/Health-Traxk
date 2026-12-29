@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -17,7 +16,7 @@ data class SavedBand(val address: String, val name: String?)
 /** [keepConnected]: the user turned the background connection on and hasn't turned it off. */
 data class BandSettings(val band: SavedBand?, val authKey: AuthKey?, val keepConnected: Boolean = false)
 
-private val Context.bandDataStore: DataStore<Preferences> by preferencesDataStore(name = "band")
+internal val Context.bandDataStore: DataStore<Preferences> by keptSettings("band")
 
 /** Persists the chosen band and its auth key. The key is stored encrypted via [KeyVault]. */
 class BandSettingsRepository(private val context: Context) {

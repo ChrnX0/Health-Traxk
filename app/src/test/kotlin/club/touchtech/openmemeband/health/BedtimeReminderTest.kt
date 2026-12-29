@@ -3,8 +3,6 @@ package club.touchtech.openmemeband.health
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
-import androidx.work.Configuration
-import androidx.work.WorkManager
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -18,7 +16,7 @@ import java.time.ZonedDateTime
 
 /** The reminder rings once a night, unless its time is moved ahead. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [34])
+@Config(sdk = [34])
 class BedtimeReminderTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val notifications get() = shadowOf(app.getSystemService(NotificationManager::class.java))
@@ -28,7 +26,6 @@ class BedtimeReminderTest {
     @Before
     fun setUp() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build())
         BedtimeReminder.set(app, true, 21 * 60, at(20, 0))
         BedtimeReminder.deliver(app, at(21, 5))
         assertEquals(1, notifications.size())

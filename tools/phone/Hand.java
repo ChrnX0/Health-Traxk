@@ -16,6 +16,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,7 +27,7 @@ abstract class Hand extends Instrumentation {
     Bundle given;
     String app;
     UiAutomation ui;
-    /** Where walk.py takes from what is written for it. */
+    /** Where walk.py takes from what is written for it. Null on a full phone, which has no room for it. */
     File out;
     /** What the screen shows, as of the last look at it. */
     List<AccessibilityNodeInfo> shown = new ArrayList<>();
@@ -49,8 +51,10 @@ abstract class Hand extends Instrumentation {
             AccessibilityServiceInfo info = ui.getServiceInfo();
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             ui.setServiceInfo(info);
-            out = new File(getContext().getExternalFilesDir(null), "walk");
-            out.mkdirs();
+            if (!"false".equals(given.getString("keep"))) {
+                out = new File(getContext().getExternalFilesDir(null), "walk");
+                out.mkdirs();
+            }
             end.putString(REPORT_KEY_STREAMRESULT, work() + "\n");
             finish(Activity.RESULT_OK, end);
         } catch (Throwable error) {
@@ -180,9 +184,14 @@ abstract class Hand extends Instrumentation {
         sendStatus(0, said);
     }
 
+    /** A list that is written beside the pictures. */
+    PrintWriter list(String name) throws Exception {
+        return out == null ? new PrintWriter(Writer.nullWriter()) : new PrintWriter(new File(out, name), "UTF-8");
+    }
+
     void write(Bitmap picture, String name) throws Exception {
         if (picture == null) return;
-        try (FileOutputStream to = new FileOutputStream(new File(out, name + ".webp"))) {
+        if (out != null) try (FileOutputStream to = new FileOutputStream(new File(out, name + ".webp"))) {
             picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 60, to);
         }
         picture.recycle();
