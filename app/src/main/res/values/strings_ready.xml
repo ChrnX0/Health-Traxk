@@ -2,12 +2,24 @@
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
     <string name="ready_part">%1$d out of 100\u00A0· %2$d%% of the score</string>
+    <!-- "48 ms · your usual 45 to 62 ms", "6h 40m · your usual 7h 00m to 7h 50m on working days" -->
+    <string name="ready_measured">%1$s\u00A0· your usual %2$s</string>
+    <string name="ready_form">Form the day before: %1$s</string>
+    <string name="ready_recovery_left">Recovery %1$d\u00A0h left</string>
     <string name="ready_ask">Does this match how you feel?</string>
     <string name="ready_better">I feel better</string>
     <string name="ready_same">It matches</string>
     <string name="ready_worse">I feel worse</string>
-    <string name="ready_offer">You disagreed on %1$d of %2$d mornings</string>
-    <string name="ready_offer_why">Moving %1$s of weight from “%2$s” to “%3$s” would have come closer to what you said. Past days are worked out again with the new weights.</string>
+    <plurals name="ready_left">
+        <item quantity="one">%1$d\u00A0more answer and the app checks whether other weights match you better.</item>
+        <item quantity="other">%1$d\u00A0more answers and the app checks whether other weights match you better.</item>
+    </plurals>
+    <plurals name="ready_looked">
+        <item quantity="one">The score matched on %2$d of %3$d\u00A0mornings, and other weights would do no better than chance. %1$d\u00A0more answer until the next check.</item>
+        <item quantity="other">The score matched on %2$d of %3$d\u00A0mornings, and other weights would do no better than chance. %1$d\u00A0more answers until the next check.</item>
+    </plurals>
+    <string name="ready_offer">You disagreed on %1$d of %2$d\u00A0mornings</string>
+    <string name="ready_offer_why">Moving %1$s of weight from “%2$s” to “%3$s” would have come closer to what you said, and by more than chance explains. Past days are worked out again with the new weights.</string>
     <string name="ready_apply">Change the weights</string>
     <string name="ready_not_now">Not now</string>
     <string name="ready_applied">Recovery weights changed</string>

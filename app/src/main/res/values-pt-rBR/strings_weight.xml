@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A página do peso e a da gordura: a tendência, quanto ela mudou, do que o peso é feito e como se pesar. De onde vêm os números está em ScaleTrend. -->
 <resources>
+    <!-- A página sem pesagem nenhuma: de onde elas vêm -->
+    <string name="wt_none_from">Elas vêm da balança Omron pareada em Controle, ou de outro app pela Conexão Saúde.</string>
+
     <!-- A tendência e quanto ela mudou -->
     <string name="wt_trend">Tendência</string>
     <string name="wt_down">Caiu</string>
