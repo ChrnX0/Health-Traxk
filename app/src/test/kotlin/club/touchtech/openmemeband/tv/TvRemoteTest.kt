@@ -398,6 +398,18 @@ class TvRemoteTest {
     }
 
     @Test
+    fun `a key pressed right after one that is held doesn't overtake it`() = house { house ->
+        house.remote.press(TvKey.HOME)
+        house.got.clear()
+        // With no time between them, as when the band's words come in a bunch.
+        val held = hold(house, TvKey.DOWN)
+        val tapped = press(house, TvKey.OK)
+        assertEquals(listOf(null, null), listOf(held.await(), tapped.await()))
+        advanceTimeBy(5_000)
+        assertEquals(listOf("DOWN", "OK"), house.keys)
+    }
+
+    @Test
     fun `a held OK is one long press, from the first word to the last`() = house { house ->
         house.remote.press(TvKey.HOME)
         house.got.clear()
