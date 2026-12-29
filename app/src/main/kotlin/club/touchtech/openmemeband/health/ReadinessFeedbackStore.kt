@@ -8,30 +8,43 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * How the recovery score matched what the user felt, and the weights they agreed to
- * (`files/readiness_feedback.json`, in backups).
+ * How the recovery score matched what the user felt, and the weights they agreed to (`files/readiness_feedback.json`, in backups).
+ * Every answer is kept: it is something the user said. Which of them tell of today's weights is [Read.answers].
  */
 internal object ReadinessFeedbackStore {
     private val file = JsonFile("readiness_feedback.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun weights(context: Context): Map<Readiness.Factor, Int> = weightsOf(file.read(context).optJSONObject("weights")) ?: Readiness.DEFAULT_WEIGHTS
+    private class Read(root: JSONObject) {
+        val weights = weightsOf(root.optJSONObject("weights")) ?: Readiness.DEFAULT_WEIGHTS
+        val felt = root.objects("answers") { it.getLong("day") to feltOf(it) }.toMap()
 
-    fun answer(context: Context, day: Long): ReadinessFeedback.Felt? = answers(context).lastOrNull { it.day == day }?.felt
+        /** Those about a score worked out as it is now, given since the weights last changed or an offer was turned down. */
+        val answers = (root.longOrNull("since") ?: Long.MIN_VALUE).let { since ->
+            root.objects("answers") { o -> if (o.getLong("day") > since && o.getInt("account") == Readiness.ACCOUNT) answerOf(o) else null }
+        }
+    }
+
+    private val read = file.kept(::Read)
+
+    fun weights(context: Context): Map<Readiness.Factor, Int> = read(context).weights
+
+    fun answer(context: Context, day: Long): ReadinessFeedback.Felt? = read(context).felt[day]
+
+    /** What the answers bring so far, with the inputs that count today. It takes a thousand draws: call off the main thread. */
+    fun outcome(context: Context): ReadinessFeedback.Outcome {
+        val leftOut = GuidancePrefs.leftOut(context)
+        return read(context).let { said -> ReadinessFeedback.look(said.answers.map { it.copy(parts = it.parts - leftOut) }, said.weights) }
+    }
 
     /** Saves how [day] felt; null takes the answer back. */
     fun setAnswer(context: Context, day: Long, score: Readiness.Score, felt: ReadinessFeedback.Felt?) = file.edit(context) { root ->
-        val kept = root.objects("answers") { it }.filter { it.optLong("day") != day }.takeLast(KEPT - 1)
+        val others = root.objects("answers") { it }.filter { it.optLong("day") != day }
         val added = felt?.let {
-            JSONObject().put("day", day).put("felt", it.name).put("parts", JSONObject().apply { score.parts.forEach { p -> put(p.factor.name, p.score) } })
+            JSONObject().put("day", day).put("felt", it.name).put("account", Readiness.ACCOUNT)
+                .put("parts", JSONObject().apply { score.parts.forEach { p -> put(p.factor.name, p.score) } })
         }
-        root.put("answers", JSONArray(kept + listOfNotNull(added)))
-    }
-
-    /** A change worth offering, from the answers given since the weights last changed or an offer was turned down. */
-    fun proposal(context: Context): ReadinessFeedback.Proposal? {
-        val since = file.read(context).longOrNull("since") ?: Long.MIN_VALUE
-        return ReadinessFeedback.propose(answers(context).filter { it.day > since }, weights(context))
+        root.put("answers", JSONArray(others + listOfNotNull(added)))
     }
 
     /** Sets the weights, or goes back to the standard ones with null. The answers so far were about the old ones. */
@@ -43,13 +56,11 @@ internal object ReadinessFeedbackStore {
     /** "Not now": the same mornings aren't brought up again. */
     fun turnDown(context: Context, today: Long) = file.edit(context) { it.put("since", today) }
 
-    private fun answers(context: Context): List<ReadinessFeedback.Answer> = file.read(context).objects("answers") { o ->
+    private fun feltOf(o: JSONObject) = ReadinessFeedback.Felt.valueOf(o.getString("felt"))
+
+    private fun answerOf(o: JSONObject): ReadinessFeedback.Answer {
         val parts = o.getJSONObject("parts")
-        ReadinessFeedback.Answer(
-            o.getLong("day"),
-            Readiness.Factor.entries.mapNotNull { f -> parts.intOrNull(f.name)?.let { f to it } }.toMap(),
-            ReadinessFeedback.Felt.valueOf(o.getString("felt")),
-        )
+        return ReadinessFeedback.Answer(o.getLong("day"), Readiness.Factor.entries.mapNotNull { f -> parts.intOrNull(f.name)?.let { f to it } }.toMap(), feltOf(o))
     }
 
     /** Null unless every input has a sensible weight: a half-read file must not bend the score. */
@@ -58,6 +69,4 @@ internal object ReadinessFeedbackStore {
         val weights = Readiness.Factor.entries.associateWith { o.intOrNull(it.name) ?: return null }
         return weights.takeIf { w -> w.values.all { it in 1..100 } }
     }
-
-    private const val KEPT = 60
 }
