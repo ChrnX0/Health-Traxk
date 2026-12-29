@@ -1,8 +1,14 @@
 package club.touchtech.openmemeband.update
 
+import android.content.pm.PackageInfo
+import android.content.pm.Signature
+import android.content.pm.SigningInfo
+import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.random.Random
 import okhttp3.Interceptor
 import okhttp3.MediaType
 import okhttp3.OkHttpClient
@@ -13,7 +19,13 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.ForwardingSource
 import okio.buffer
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.rules.ExternalResource
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowSigningInfo
 
 /** GitHub for a test: it holds our releases and gives them away as the real one does. */
 class PretendReleases : ExternalResource() {
@@ -47,7 +59,36 @@ class PretendReleases : ExternalResource() {
     @Volatile
     var refusal: Int? = null
 
+    private var installed = 0L
     private lateinit var real: OkHttpClient
+
+    /** The phone has version [code] of the app, published and signed by us. */
+    fun install(code: Long) {
+        installed = code
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).apply {
+            longVersionCode = code
+            versionName = "build.$code+${commit(code)}-debug"
+            signingInfo = signedBy("us")
+        }
+    }
+
+    /** Version [code] comes out, with [changes] that the one installed lacks. Its file holds [bytes], and [within] is what Android finds in it. */
+    fun publish(code: Long, vararg changes: String, bytes: ByteArray = Random(code).nextBytes(100_000), sum: String = bytes.sum(), within: PackageInfo.() -> Unit = {}) {
+        val app = RuntimeEnvironment.getApplication()
+        val url = "${AT}debug-${commit(code)}/Health-Traxk-debug.apk"
+        files[url] = bytes
+        val since = changes.mapIndexed { i, text -> commit(code + i * 1_000_000) to text }
+        val commits = JSONArray((since + (commit(installed) to "O que já está instalado")).map { (id, text) -> JSONObject().put("id", id).put("text", text) })
+        newest = JSONObject().put("versionCode", code).put("versionName", "build.$code+${commit(code)}").put("url", url).put("sha256", sum).put("size", bytes.size)
+            .put("commits", commits).toString()
+        val inside = PackageInfo().apply { packageName = app.packageName; longVersionCode = code; signingInfo = signedBy("us") }
+        shadowOf(app.packageManager).setPackageArchiveInfo(File(app.cacheDir, "updates/$code.apk").path, inside.apply(within))
+    }
+
+    fun signedBy(who: String) = SigningInfo().also { Shadow.extract<ShadowSigningInfo>(it).setSignatures(arrayOf(Signature(who.toByteArray()))) }
+
+    private fun commit(code: Long) = "%07x".format(code)
 
     override fun before() {
         real = Releases.http
@@ -94,6 +135,9 @@ class PretendReleases : ExternalResource() {
     }
 
     private companion object {
-        const val NEWEST = "${Releases.AT}latest-debug/update.json"
+        const val AT = Releases.AT
+        const val NEWEST = "${AT}latest-debug/update.json"
+
+        fun ByteArray.sum() = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
     }
 }
