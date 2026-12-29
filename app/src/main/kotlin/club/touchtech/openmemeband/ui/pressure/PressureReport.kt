@@ -34,14 +34,14 @@ internal class PressureReport(private val context: Context, private val resource
 
     private class Taken(val row: ExternalRow, val reading: HomePressure.Reading, val out: LeftOut?)
 
-    /** Of these [rows], which are all that there is of the [days] days up to [until]. */
-    fun part(rows: List<ExternalRow>, until: LocalDate, days: Int, phone: ZoneId): Report.Part {
+    /** Of these [rows], which are all that there is of the [days] days up to [until]. A report that tells the [limit] in another place leaves it out here. */
+    fun part(rows: List<ExternalRow>, until: LocalDate, days: Int, phone: ZoneId, limit: Boolean = true): Report.Part {
         val read = rows.map { it to it.pressure(phone) }.sortedBy { (_, reading) -> reading.at }
         val out = HomePressure.leftOut(read.map { it.second })
         val taken = read.mapIndexed { i, (row, reading) -> Taken(row, reading, out[i]) }
         val period = HomePressure.period(read.map { it.second }, until, days)
         val lines = if (taken.isEmpty()) listOf(Report.Line(text(R.string.bp_report_none)))
-        else averages(period) + takenWith(rows) + taken.groupBy { HomePressure.day(it.reading.at) }.map { (day, all) -> ofDay(day, all) } + notes(period, taken)
+        else averages(period) + takenWith(rows) + taken.groupBy { HomePressure.day(it.reading.at) }.map { (day, all) -> ofDay(day, all) } + notes(period, taken, limit)
         return Report.Part(text(R.string.hcx_k_pressure), lines)
     }
 
@@ -85,10 +85,10 @@ internal class PressureReport(private val context: Context, private val resource
         if (one.out != null) add(text(R.string.bp_out))
     }.joinToString(", ")
 
-    private fun notes(period: HomePressure.Period, taken: List<Taken>): List<Report.Line> = listOfNotNull(
+    private fun notes(period: HomePressure.Period, taken: List<Taken>, limit: Boolean): List<Report.Line> = listOfNotNull(
         period.leftOut[LeftOut.BADLY_TAKEN]?.let { resources.counted(R.plurals.bp_out_badly, it) },
         period.leftOut[LeftOut.UNLIKELY]?.let { resources.counted(R.plurals.bp_out_unlikely, it) },
         if (taken.any { it.reading.at.toLocalTime() < HomePressure.DAY_STARTS }) text(R.string.bp_report_before, HomePressure.DAY_STARTS.format(clock)) else null,
-        if ((period.all?.readings ?: 0) > 1) text(R.string.bp_report_limit) else null,
+        if (limit && (period.all?.readings ?: 0) > 1) text(R.string.bp_report_limit) else null,
     ).map { Report.Line(it) }
 }

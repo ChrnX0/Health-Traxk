@@ -116,6 +116,7 @@
     <string name="ov_earlier_than">%1$s earlier than in the 4\u00A0weeks before.</string>
     <string name="ov_more_in">%1$s more in %2$s.</string>
     <string name="ov_less_in">%1$s less in %2$s.</string>
+    <string name="ov_in">%1$s in %2$s</string>
     <string name="ov_alike">No difference worth noticing.</string>
     <string name="ov_unknown">It varies too much to tell whether it changed.</string>
     <string name="ov_few">Too few days to compare.</string>
@@ -182,6 +183,7 @@
     <string name="ov_rep_range">From lowest to highest: %1$s</string>
     <string name="ov_rep_range_clock">From earliest to latest: %1$s</string>
     <string name="ov_rep_unusual">Days marked as unusual</string>
+    <string name="ov_rep_pressures">Every blood pressure reading</string>
 
     <!-- What brings the data of a part that has none -->
     <string name="ov_bring_sleep">Sleep with the band.</string>
@@ -198,7 +200,7 @@
     <string name="ov_how_all">This page puts together all that the app has: the band, the scale, the blood pressure monitor, the CPAP, what you write, and what other apps send through Health Connect. A new kind of data finds its part by itself.</string>
     <string name="ov_how_lead">When several measure the same thing, the one with the most days counts, and this app’s own devices come first from %1$s on. Nothing is added up between them.</string>
     <string name="ov_how_attention">A part needs attention when something is surely below what is recommended to every adult, or when a measurement can’t wait.</string>
-    <string name="ov_how_mean">The averages take every day that was measured in the last 4\u00A0weeks, and today only once it’s over where a number adds up all day.</string>
+    <string name="ov_how_mean">The averages take every day that was measured in the last 4\u00A0weeks. Where a number adds up all day, the current day only enters once it’s over.</string>
     <string name="ov_how_change">What changed is held against the 4\u00A0weeks before, work days against work days and days off against days off, without the days you marked as unusual. Each period needs at least %1$s.</string>
     <string name="ov_how_drawing">Each drawing has the days of the last 8\u00A0weeks. The light ground marks the last 4, and the solid line is the average.</string>
     <string name="ov_how_sleep">The American Academy of Sleep Medicine advises adults to sleep 7\u00A0hours or more a night (Watson and colleagues, 2015).</string>

@@ -129,14 +129,19 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
     private fun rows(report: Report): List<Row> = buildList {
         add(Row(listOf(Cell(text(report.title, big))), before = 0, stays = true))
         (listOf(report.period) + report.about).forEach { add(Row(listOf(Cell(text(it, body))), before = 4, stays = false)) }
+        // The names of a part have a column of their own, so that what is said of each begins at the same place. Where there are drawings it is the same in all parts.
+        fun names(part: Report.Part) = part.lines.filter { it.of != null }.maxOfOrNull { maxOf(wide(it.of.orEmpty(), if (part.fine) fineName else name), wide(it.note.orEmpty(), small)) } ?: 0
+        fun drawn(part: Report.Part) = part.lines.maxOfOrNull { it.drawing?.width ?: 0 } ?: 0
+        val beside = report.parts.filter { drawn(it) > 0 }.maxOfOrNull(::names)?.coerceAtMost(NAMES_BESIDE) ?: 0
         report.parts.forEach { part ->
-            // The names of a part have a column of their own, so that what is said of each begins at the same place.
-            val drawn = part.lines.maxOfOrNull { it.drawing?.width ?: 0 } ?: 0
-            val names = part.lines.filter { it.of != null }.maxOfOrNull { maxOf(wide(it.of.orEmpty(), if (part.fine) fineName else name), wide(it.note.orEmpty(), small)) }
-                ?.coerceAtMost(if (drawn > 0) NAMES_BESIDE else NAMES) ?: 0
+            val names = if (drawn(part) > 0) beside else names(part).coerceAtMost(NAMES)
             // Lines that are themselves of several need more between them.
-            val between = if (part.lines.any { it.note != null || it.more != null || it.drawing != null }) 9 else 3
-            val lines = part.lines.mapIndexed { i, line -> row(line, names, drawn, part.fine, before = if (i > 0) between else 6) }
+            val between = if (part.lines.any { it.note != null || it.more != null || it.drawing != null }) 9 else if (part.fine) 5 else 3
+            val lines = part.lines.mapIndexed { i, line ->
+                // A sentence over what it is of isn't left behind by it, as a title isn't.
+                val leads = i == 0 && line.of == null && part.lines.getOrNull(1)?.of != null
+                row(line, names, drawn(part), part.fine, before = if (i > 0) between else 6, stays = leads)
+            }
             val all = listOf(Row(listOf(Cell(text(part.title, heading))), before = 18, stays = lines.isNotEmpty())) + lines
             // One longer than a page can't be kept on one.
             val whole = part.whole && all.sumOf { it.before + it.height } <= BOTTOM - TOP
@@ -145,7 +150,7 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
     }
 
     /** One [line] of a part whose names are [names] wide and whose drawings are [drawn] wide. */
-    private fun row(line: Report.Line, names: Int, drawn: Int, fine: Boolean, before: Int): Row {
+    private fun row(line: Report.Line, names: Int, drawn: Int, fine: Boolean, before: Int, stays: Boolean): Row {
         val cells = mutableListOf<Cell>()
         fun column(left: Int, width: Int, large: Pair<String, TextPaint>, under: String?) {
             val first = text(large.first, large.second, width)
@@ -157,7 +162,7 @@ internal class ReportPages(report: Report, number: (page: Int, of: Int) -> Strin
         // A sentence that nothing stands beside has the whole line.
         val to = if (line.of != null && drawn > 0) LINE - drawn - GAP else LINE
         column(from, to - from, line.text to if (fine) small else if (line.figure) figure else body, line.more)
-        return Row(cells, before, stays = false, line.drawing)
+        return Row(cells, before, stays, line.drawing)
     }
 
     /** Draws a [page] of [pages]. */

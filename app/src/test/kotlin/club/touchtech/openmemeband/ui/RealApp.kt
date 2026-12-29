@@ -40,6 +40,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.core.graphics.luminance
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -655,13 +656,35 @@ abstract class RealApp {
     }
 
     /** The report for the doctor as it is read before it's shared: each of its texts on a line, with an empty one before a title. */
-    protected fun reviewedReport(): String {
+    protected fun reviewedReport(title: String = "Relatório de saúde"): String {
         assertSees("Revise antes de compartilhar")
         val all = nodes()
-        val first = all.indexOfFirst { words(it) == "Health-Traxk | Relatório de saúde" }
+        val first = all.indexOfFirst { words(it) == "Health-Traxk | $title" }
         assertTrue("no report: ${texts()}", first >= 0)
         return all.subList(first, all.indexOfFirst { words(it) == "Compartilhar PDF" })
             .joinToString("\n") { if (it.config.contains(SemanticsProperties.Heading)) "\n${words(it)}" else words(it) }.trim()
+    }
+
+    /** The file that was handed to Android to be shared. Before that it may still be half written. */
+    protected fun sharedFile(extension: String): File {
+        var file: File? = null
+        assertTrue("no .$extension file: ${texts()}", await {
+            val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
+            val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
+            file = name?.let { File(app.cacheDir, "shared").walk().single { f -> f.name == it } }
+            file != null
+        })
+        return file!!.also { assertEquals(extension, it.extension) }
+    }
+
+    /** How many pages were shared as a PDF, each with something written on it. The test needs `ShadowPdf`. */
+    protected fun sharedPages(): Int {
+        val all = BitmapFactory.decodeFile(sharedFile("pdf").path)
+        assertEquals("the width of an A4", 595, all.width)
+        val dots = IntArray(all.width * all.height).also { all.getPixels(it, 0, all.width, 0, 0, all.width, all.height) }
+        val pages = dots.toList().chunked(595 * 842)
+        pages.forEachIndexed { i, page -> assertTrue("nothing on page ${i + 1} of ${pages.size}", page.count { it.luminance < 0.4f } > 100) }
+        return pages.size
     }
 
     /** The colour in which [text], or the first one that has it, is written. */

@@ -158,7 +158,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             )
         }
     }
-    if (report) state?.let { OverviewReportSheet(it) { report = false } }
+    if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
 }
 
 /** Asks Health Connect for what other apps have written since, each time that the page comes to the front. */

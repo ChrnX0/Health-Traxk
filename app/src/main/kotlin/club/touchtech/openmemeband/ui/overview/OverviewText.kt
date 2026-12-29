@@ -233,7 +233,7 @@ internal fun changeText(change: Change): String {
     }
     val said = stringResource(phrase, numberName(change.kind), amountText(change.kind, change.by.value))
     return when {
-        change.ofScale -> stringResource(R.string.occ_times_in_days, said, counted(R.plurals.count_days, change.by.nights))
+        change.ofScale -> stringResource(R.string.ov_in, said, counted(R.plurals.count_days, change.by.nights))
         change.forLength -> stringResource(R.string.ov_for_length, said)
         else -> said
     }

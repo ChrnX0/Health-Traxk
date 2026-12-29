@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -18,6 +19,7 @@ import club.touchtech.openmemeband.health.Report
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.whyUnusual
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.overview.AreaView
@@ -28,6 +30,7 @@ import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Reason
+import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Labelled
@@ -42,7 +45,10 @@ import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.pressure.DOT
+import club.touchtech.openmemeband.ui.pressure.PressureReport
+import club.touchtech.openmemeband.ui.pressure.pressures
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.ReviewedReport
@@ -54,9 +60,11 @@ import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.rangeText
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import club.touchtech.openmemeband.ui.workouts.timeOfDay
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,6 +80,8 @@ private class Asked(
     val symptoms: List<Wellbeing.Symptom>,
     /** The days that no comparison counts, and why. */
     val unusual: Map<Long, Set<String>>,
+    /** Each reading that the average of the blood pressure is of. */
+    val pressures: Report.Part?,
     val note: String,
 ) {
     val overview: Overview get() = state.overview
@@ -91,8 +101,10 @@ internal val AreaView.hasAny: Boolean get() = state != AreaView.State.MISSING ||
  * it is of that [only].
  */
 @Composable
-internal fun OverviewReportSheet(state: OverviewViewModel.State, only: HealthArea? = null, onDismiss: () -> Unit) {
+internal fun OverviewReportSheet(state: OverviewViewModel.State, health: HealthViewModel, only: HealthArea? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = uiLocale()
     val scope = retainScope()
     var leftOut by rememberSaveable { mutableStateOf<Set<HealthArea>>(emptySet()) }
     var drawn by rememberSaveable { mutableStateOf(true) }
@@ -125,13 +137,24 @@ internal fun OverviewReportSheet(state: OverviewViewModel.State, only: HealthAre
             {
                 preparing = true
                 scope.launch {
-                    asked = withContext(Dispatchers.IO) { Asked(state, chosen, only, drawn, WellbeingStore.symptoms(context), whyUnusual(context), note.trim()) }
+                    val pressures = state.overview.standings.firstNotNullOfOrNull { it as? Standing.Pressure }?.let { of ->
+                        val title = resources.getString(R.string.ov_rep_pressures)
+                        PressureReport(context, resources, locale).each(title, of, health)
+                    }
+                    asked = withContext(Dispatchers.IO) { Asked(state, chosen, only, drawn, WellbeingStore.symptoms(context), whyUnusual(context), pressures, note.trim()) }
                     preparing = false
                 }
             },
             enabled = !preparing && chosen.isNotEmpty(),
         ) { Cancel(onDismiss) }
     }
+}
+
+/** Every reading of the days that the average [of] the blood pressure is of, as the guidelines want a doctor to get them. From where on it is high is told with the rest. */
+private suspend fun PressureReport.each(title: String, of: Standing.Pressure, health: HealthViewModel): Report.Part {
+    val zone = ZoneId.systemDefault()
+    val until = of.period.to
+    return Report.Part(title, part(health.pressures(of.source, until, HomePressure.WEEK, zone), until, HomePressure.WEEK, zone, limit = false).lines)
 }
 
 /** By itself, so that it is written once and not each time that something is measured behind it. */
@@ -158,7 +181,8 @@ private fun written(asked: Asked): Report {
             // On the pages of one area each number says so itself.
             if (asked.only == null) changed(asked) else null,
             advised(asked),
-        ) + asked.views.map { area(asked, it) } + listOfNotNull(symptoms(asked), unusual(asked), explained(asked)),
+        ) + asked.views.flatMap { listOfNotNull(area(asked, it), if (it.area == HealthArea.PRESSURE) asked.pressures else null) } +
+            listOfNotNull(symptoms(asked), unusual(asked), explained(asked)),
     )
 }
 
@@ -184,7 +208,7 @@ private fun summary(asked: Asked): Report.Part {
 @Composable
 private fun urgent(asked: Asked, view: AreaView): List<Report.Line> = view.reasons.mapNotNull { (it as? Reason.Now)?.urgent }.map { urgent ->
     val night = (urgent as? Urgent.Night)?.alert?.worst?.day
-    Report.Line(urgentFact(urgent, asked.state.history, ReadOn.PAPER), of = urgentTitle(urgent), note = night?.let { ReadOn.PAPER.day(LocalDate.ofEpochDay(it)) })
+    Report.Line(urgentFact(urgent, asked.state.history, ReadOn.PAPER).removeSuffix("."), of = urgentTitle(urgent), note = night?.let { ReadOn.PAPER.day(LocalDate.ofEpochDay(it)) }, figure = true)
 }
 
 /** The numbers that surely changed, the furthest first, and how many didn't. */
@@ -242,14 +266,15 @@ private fun area(asked: Asked, view: AreaView): Report.Part {
     return Report.Part(stringResource(view.area.title), lines)
 }
 
-/** From where to where the days go that a number is of. Null where there are no two of them, or where they are only counted. */
+/** From where to where the days go that a number is of. Null where they are all alike, or only counted. */
 @Composable
 private fun reach(number: NumberView, plot: DayPlot): String? {
     val kind = number.kind
     val days = plot.days.filterKeys { it in plot.averaged }.values
     if (kind.told == NumberKind.Told.DAYS || days.size < 2) return null
-    val said = rangeText(numberText(kind, days.min(), number.source), numberText(kind, days.max(), number.source))
-    return stringResource(if (kind.ofClock) R.string.ov_rep_range_clock else R.string.ov_rep_range, said)
+    val low = numberText(kind, days.min(), number.source)
+    val high = numberText(kind, days.max(), number.source)
+    return if (low == high) null else stringResource(if (kind.ofClock) R.string.ov_rep_range_clock else R.string.ov_rep_range, rangeText(low, high))
 }
 
 /** What the user wrote down in the four weeks, oldest first. */

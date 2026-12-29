@@ -1,9 +1,6 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
-import android.content.Intent
-import android.graphics.BitmapFactory
-import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +25,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Instant
@@ -56,18 +52,6 @@ class ExportsTest : InTheMorning() {
         return start
     }
 
-    /** The file that was handed to Android to be shared. Before that it may still be half written. */
-    private fun shared(extension: String): File {
-        var file: File? = null
-        assertTrue("no .$extension file: ${texts()}", await {
-            val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
-            val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
-            file = name?.let { File(app.cacheDir, "shared").walk().single { f -> f.name == it } }
-            file != null
-        })
-        return file!!.also { assertEquals(extension, it.extension) }
-    }
-
     /** What the page says that will be in the file. */
     private fun promised(format: String): String {
         tap("Exportar GPX, TCX ou FIT")
@@ -84,7 +68,7 @@ class ExportsTest : InTheMorning() {
         assertSees("média 135 · máx. 150")
         val said = promised("TCX")
         tap("Compartilhar como TCX")
-        val file = shared("tcx").readText()
+        val file = sharedFile("tcx").readText()
         assertEquals("the pulse of each minute", (120..150).toList(), Regex("<HeartRateBpm><Value>(\\d+)<").findAll(file).map { it.groupValues[1].toInt() }.toList())
         assertTrue(said, "batimentos ao longo do treino" in said && "batimento médio e máximo" in said)
     }
@@ -98,7 +82,7 @@ class ExportsTest : InTheMorning() {
         assertFalse("${texts()}", sees("350") || sees("0,35"))
         val said = promised("TCX")
         tap("Compartilhar como TCX")
-        assertEquals(listOf("0"), Regex("<DistanceMeters>([^<]*)<").findAll(shared("tcx").readText()).map { it.groupValues[1] }.toList())
+        assertEquals(listOf("0"), Regex("<DistanceMeters>([^<]*)<").findAll(sharedFile("tcx").readText()).map { it.groupValues[1] }.toList())
         assertFalse(said, "distância" in said)
     }
 
@@ -240,29 +224,19 @@ class ExportsTest : InTheMorning() {
         )
     }
 
-    /** How many pages were shared, each with something written on it. */
-    private fun pages(): Int {
-        val all = BitmapFactory.decodeFile(shared("pdf").path)
-        assertEquals("the width of an A4", 595, all.width)
-        val dots = IntArray(all.width * all.height).also { all.getPixels(it, 0, all.width, 0, 0, all.width, all.height) }
-        val pages = dots.toList().chunked(595 * 842)
-        pages.forEachIndexed { i, page -> assertTrue("nothing on page ${i + 1} of ${pages.size}", page.count { Color.luminance(it) < 0.4f } > 100) }
-        return pages.size
-    }
-
     @Test
     @Config(shadows = [ShadowPdf::class])
     fun `the report for the doctor is shared as a PDF of as many pages as it needs`() {
         open()
         report("Leituras diárias")
         tap("Compartilhar PDF")
-        assertEquals("a week", 1, pages())
+        assertEquals("a week", 1, sharedPages())
         tap("Editar")
         tap("30 dias")
         tap("Revisar relatório")
         reviewedReport()
         tap("Compartilhar PDF")
-        assertTrue("a month", pages() > 1)
+        assertTrue("a month", sharedPages() > 1)
         assertGone("Não foi possível criar ou compartilhar o PDF")
     }
 
@@ -277,7 +251,7 @@ class ExportsTest : InTheMorning() {
         assertSees("Não foi possível criar ou compartilhar o PDF")
         folder.delete()
         tap("Compartilhar PDF")
-        assertEquals(1, pages())
+        assertEquals(1, sharedPages())
         assertGone("Não foi possível criar ou compartilhar o PDF")
     }
 
@@ -289,7 +263,7 @@ class ExportsTest : InTheMorning() {
         go(Route.Sleep())
         tap("Semana")
         tap("Compartilhar PDF do sono")
-        assertEquals(1, pages())
+        assertEquals(1, sharedPages())
     }
 
     /** All in one text, a screen reader went through a month of days with no way to stop at one. */
@@ -353,7 +327,7 @@ class ExportsTest : InTheMorning() {
     private fun sheets(): Map<String, List<Map<String, String>>> {
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
         tap("Exportar em CSV")
-        return ZipFile(shared("zip")).use { zip ->
+        return ZipFile(sharedFile("zip")).use { zip ->
             zip.entries().asSequence().associate { e ->
                 val lines = zip.getInputStream(e).bufferedReader().readText().split("\r\n").dropLast(1).map { it.split(",") }
                 e.name.removeSuffix(".csv") to lines.drop(1).map { lines.first().zip(it).toMap() }

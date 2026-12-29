@@ -104,7 +104,7 @@ internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel()
         if (view.hasAny) card("report") { PillButton(stringResource(R.string.bp_report), { report = true }, style = PillStyle.TONAL, icon = R.drawable.ic_ios_share) }
         card("how") { How(view) }
     }
-    if (report) state?.let { OverviewReportSheet(it, area) { report = false } }
+    if (report) state?.let { OverviewReportSheet(it, health, area) { report = false } }
 }
 
 // ---------------------------------------------------------------- What there is to say
