@@ -27,10 +27,10 @@ class WholeHrvTest : WholeTexts() {
                 assertSees(told(R.string.hrv_scale_title))
                 still().forEach { found += "Hoje${if (classic) ", as cards" else ""}: $it" }
                 tap(told(R.string.ux_explain))
-                assertSees(told(R.string.trends_hrv_title))
+                assertSees(told(R.string.info_hrv_what))
                 still().forEach { found += "how it is worked out: $it" }
                 tap("OK")
-                assertGone(told(R.string.trends_hrv_title))
+                assertGone(told(R.string.info_hrv_what))
             }
             found
         }
