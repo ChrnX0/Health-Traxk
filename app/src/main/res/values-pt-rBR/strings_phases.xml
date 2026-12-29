@@ -780,8 +780,8 @@
     <string name="traxk_patterns_wake">Despertar</string>
     <string name="traxk_patterns_later">%1$s: %2$s mais tarde</string>
     <string name="traxk_patterns_earlier">%1$s: %2$s mais cedo</string>
-    <string name="traxk_patterns_more">%1$s: %2$s a mais</string>
-    <string name="traxk_patterns_less">%1$s: %2$s a menos</string>
+    <string name="traxk_patterns_more">%1$s: %2$s a\u00A0mais</string>
+    <string name="traxk_patterns_less">%1$s: %2$s a\u00A0menos</string>
     <string name="traxk_patterns_from_to">de %1$s para %2$s</string>
     <string name="traxk_contrast">Alto contraste</string>
     <string name="traxk_contrast_sub">Texto e cores mais fortes, no claro e no escuro</string>

@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.countedInTenths
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
@@ -57,7 +57,6 @@ import club.touchtech.openmemeband.ui.settings.TOGETHER
 import club.touchtech.openmemeband.ui.settings.dateText
 import club.touchtech.openmemeband.ui.settings.externalName
 import club.touchtech.openmemeband.ui.settings.externalText
-import club.touchtech.openmemeband.ui.settings.number
 import club.touchtech.openmemeband.ui.settings.otherAppName
 import club.touchtech.openmemeband.ui.settings.whyApart
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -196,7 +195,7 @@ private fun Change(kind: String, now: ScaleTrend.Day, seen: ScaleReadings.Seen) 
         stringResource(R.string.wt_from_to, told(kind, change.from.trend), told(kind, now.trend), since)
     }
     Text(says, style = Omb.text.body, color = c.text)
-    val margin = if (weight) told(kind, seen.margin) else pluralStringResource(R.plurals.wt_points, seen.margin.toInt(), number(seen.margin, if (seen.margin % 1 == 0.0) 0 else 1))
+    val margin = if (weight) told(kind, seen.margin) else countedInTenths(R.plurals.wt_points, seen.margin)
     val why = when {
         weight -> if (seen.changed) R.string.wt_more_than_water else R.string.wt_may_be_water
         else -> if (seen.changed) R.string.wt_more_than_error else R.string.wt_may_be_error
