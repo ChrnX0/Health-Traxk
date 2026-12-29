@@ -51,7 +51,7 @@
     <string name="perm_nearby_body">The app uses Bluetooth to find your band and keep it connected in the background.</string>
     <string name="perm_nearby_why1">Sync steps, sleep and heart rate</string>
     <string name="perm_nearby_why2">Send alerts and settings to the band</string>
-    <string name="perm_nearby_privacy">The app doesn’t use your location from this</string>
+    <string name="perm_nearby_privacy">The app doesn’t use your location from this.</string>
     <string name="snackbar_dismiss">Dismiss</string>
     <string name="sheet_handle">Sheet handle</string>
 </resources>

@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
-import android.text.format.DateUtils
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -24,8 +23,8 @@ import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,8 +62,7 @@ internal fun SyncIntegrationsPage() {
             SettingsCard(null) {
                 BodyNote(stringResource(R.string.traxk_integrations_privacy))
                 status.lastDelivery?.let { time ->
-                    val formatted = dateTimeText(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
-                    BodyNote(stringResource(R.string.traxk_integrations_sent, formatted))
+                    BodyNote(stringResource(R.string.traxk_integrations_sent, momentText(time)))
                 }
                 if (status.failure) BodyNote(stringResource(R.string.traxk_integrations_failed), error = true)
             }

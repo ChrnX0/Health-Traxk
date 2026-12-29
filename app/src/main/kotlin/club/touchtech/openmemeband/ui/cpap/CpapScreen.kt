@@ -113,7 +113,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
             card("account") { Account(state, onRead = { vm.readNow() }, onSignOut = { vm.signOut() }) }
         } else {
             if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
-            card("risk") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
+            card("risk") { StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
             card("sign-in") { PillButton(stringResource(R.string.cpap_sign_in), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
             if (nights.isNotEmpty()) card("erase") { Ways { WayOut(stringResource(R.string.cpap_erase), erases = true) { erasing = true } } }
         }
@@ -161,8 +161,8 @@ private fun TroubleBanner(trouble: MyAirTrouble, state: MyAirSyncer.State, signI
         else -> stringResource(R.string.band_retry) to onRetry
     }
     StatusBanner(
-        Tone.WARN, if (state.running) Indicator.SPINNER else Indicator.DOT, stringResource(trouble.title),
-        if (trouble.stops) why else stringResource(R.string.cpap_by_itself, why), action, act, under = true,
+        Tone.WARN, if (state.running) Indicator.SPINNER else Indicator.ATTENTION, stringResource(trouble.title),
+        if (trouble.stops) why else stringResource(R.string.cpap_by_itself, why.removeSuffix(".")), action, act, under = true,
     )
 }
 
@@ -170,7 +170,7 @@ private fun TroubleBanner(trouble: MyAirTrouble, state: MyAirSyncer.State, signI
 @Composable
 private fun Late(sent: Long?) {
     val why = if (sent == null) stringResource(R.string.cpap_late_sub) else stringResource(R.string.cpap_late_sent, momentText(sent * 1000))
-    StatusBanner(Tone.INFO, Indicator.DOT, stringResource(R.string.cpap_late), why, null, {})
+    StatusBanner(Tone.INFO, Indicator.CLOCK, stringResource(R.string.cpap_late), why, null, {})
 }
 
 @Composable

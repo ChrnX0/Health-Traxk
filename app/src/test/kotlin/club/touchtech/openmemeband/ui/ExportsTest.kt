@@ -8,9 +8,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.font.FontWeight
 import club.touchtech.openmemeband.data.ShadowPdf
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepMarksStore
+import club.touchtech.openmemeband.health.importBatch
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.sleeps
@@ -19,6 +21,7 @@ import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
@@ -190,6 +193,50 @@ class ExportsTest : InTheMorning() {
                     "Movimento e batidas fora de hora também podem aparecer aqui.",
             ),
             part(report("Ocorrências notadas pela pulseira"), "Ocorrências notadas pela pulseira"),
+        )
+    }
+
+    /** Each night's line said "origem: sincronização da pulseira", thirty times over in a month. */
+    @Test
+    fun `the report says once where its nights come from`() {
+        night(0, "23:00" to "07:00")
+        night(1, "23:00" to "06:00")
+        open()
+        val sleep = part(report(), "Sono")
+        assertEquals("$sleep", listOf("${day(1)}: 7h 00m", "${day(0)}: 8h 00m"), sleep.filter { "h 00m" in it && "Média" !in it })
+        assertEquals("$sleep", listOf("Origem: registro da pulseira."), sleep.filter { "rigem" in it })
+    }
+
+    @Test
+    fun `the report marks the nights that came from Mi Fitness among those of the band`() {
+        night(0, "23:00" to "07:00")
+        importedNight(1)
+        open()
+        val sleep = part(report(), "Sono")
+        assertTrue("$sleep", "${day(1)}: 7h 40m · do Mi Fitness" in sleep && "${day(0)}: 8h 00m" in sleep)
+        assertEquals("$sleep", listOf("Origem: registro da pulseira, menos nas noites marcadas “do Mi Fitness”."), sleep.filter { "rigem" in it })
+    }
+
+    @Test
+    fun `the report of nights that all came from Mi Fitness marks none of them`() {
+        importedNight(1)
+        open()
+        val sleep = part(report(), "Sono")
+        assertTrue("$sleep", "${day(1)}: 7h 40m" in sleep)
+        assertEquals("$sleep", listOf("Origem: importação do Mi Fitness."), sleep.filter { "rigem" in it })
+    }
+
+    @Test
+    fun `the report of no night says nothing of where they come from`() {
+        open()
+        val sleep = part(report(), "Sono")
+        assertEquals("$sleep", emptyList<String>(), sleep.filter { "rigem" in it })
+    }
+
+    private fun importedNight(back: Long) = store.importBatch {
+        it.sleep(
+            HealthStore.Sleep(at("23:00", back), at("07:00", back), offset, 60, 300, 100, 20, 77, 55, 96, nap = false, source = MiFitnessExport.SLEEP_SOURCE),
+            emptyList(),
         )
     }
 

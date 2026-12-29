@@ -2,10 +2,8 @@ package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,8 +84,8 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.code
 import club.touchtech.openmemeband.ui.today.readinessFactorName
 import club.touchtech.openmemeband.ui.today.formatMinutes
-import club.touchtech.openmemeband.ui.today.dateTimeText
 import club.touchtech.openmemeband.ui.today.startOfRange
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -144,7 +142,7 @@ internal fun PermissionHistoryPage() {
                         val level = levelLabel(entry.access, entry.level)
                         ListRow(
                             title = accessLabel(entry.access),
-                            subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level}\u00A0· ${dateTime(context, entry.at)}",
+                            subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level}\u00A0· ${whenText(entry.at / 1000, inside = true)}",
                         )
                     }
                 }
@@ -193,9 +191,6 @@ private fun levelLabel(access: Access, level: Level) = stringResource(
         Level.ON -> R.string.traxk_perm_on
     },
 )
-
-internal fun dateTime(context: Context, millis: Long): String =
-    dateTimeText(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
 
 /** Asks before something that can't be taken back. */
 @Composable
@@ -671,7 +666,7 @@ internal fun PreferencesImportRow() {
         OmbSheet(onDismiss = cancel) {
             SheetHead(
                 stringResource(R.string.traxk_prefs_import),
-                stringResource(R.string.restore_confirm_from, dateTime(context, summary.createdAt), summary.versionName),
+                stringResource(R.string.restore_confirm_from, whenText(summary.createdAt / 1000, inside = true), summary.versionName),
                 stringResource(R.string.traxk_prefs_confirm),
             )
             SheetFoot(stringResource(R.string.restore_confirm_button), { PreferencesTransfer.confirmAndRestart(context) }) { Cancel(cancel) }

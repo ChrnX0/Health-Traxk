@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -99,7 +100,7 @@ internal fun ExercisesScreen() {
     PushedScreen(stringResource(R.string.lift_exercises), onBack = { n.back() }) {
         if (exercises == null) return@PushedScreen
         if (exercises.isEmpty()) {
-            item(key = "empty") { Card { Text(stringResource(R.string.lift_empty), style = Omb.text.body, color = Omb.colors.textSecondary) } }
+            item(key = "empty") { EmptyCard(stringResource(R.string.lift_empty_title), stringResource(R.string.lift_empty)) }
             return@PushedScreen
         }
         if (exercises.any { it.change != null }) item(key = "compared") { LiftTrendsCard(exercises) }

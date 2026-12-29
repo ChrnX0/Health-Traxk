@@ -170,7 +170,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                     val rare = hr.intervalMinutes > HeartRateSettings.ALERTS_EVERY
                     StatusBanner(
                         Tone.WARN,
-                        Indicator.DOT,
+                        Indicator.ATTENTION,
                         stringResource(R.string.set_hr_alerts_stopped),
                         if (hr.enabled) stringResource(R.string.set_hr_alerts_rare, hr.intervalMinutes) else stringResource(R.string.set_hr_alerts_unmeasured),
                         if (rare) stringResource(R.string.set_hr_measure_every, HeartRateSettings.ALERTS_EVERY) else stringResource(R.string.set_hr_measure),

@@ -255,7 +255,7 @@ class Vo2ScreenTest : RealApp() {
         run(noon(1), vo2 = 46)
         store.putResting(58)
         show()
-        assertEquals("Estimativa em repouso Falta dizer quanto exercício você faz em uma semana comum.", row("Estimativa em repouso"))
+        assertEquals("Estimativa em repouso Falta dizer quanto exercício você faz em uma semana comum", row("Estimativa em repouso"))
         tap("Estimativa em repouso")
         assertFalse("there is nothing yet to say it of", sees("2 de cada 3"))
         assertEquals("Exercício em uma semana comum Toque para responder", row("Exercício em uma semana comum"))

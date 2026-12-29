@@ -57,6 +57,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.ChoiceRow
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -202,7 +203,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             val latest by vm.latestVo2.collectAsStateWithLifecycle()
             RowGroup { row { Vo2Row(latest) { n.push(Route.Vo2Max) } } }
         }
-        if (all != null && all.isEmpty()) card("empty") { EmptyCard() }
+        if (all != null && all.isEmpty()) card("empty") { EmptyCard(stringResource(R.string.h_no_workouts_title), stringResource(R.string.h_no_workouts_body)) }
         months.forEach { month ->
             card(month.month.toString()) { MonthHead(month) { n.push(Route.TrainingMonths(active, month.month.atDay(1))) } }
             rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w, w.start in holders) { n.push(Route.Workout(w.start)) } }
@@ -518,21 +519,4 @@ private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Un
         },
         leading = { IconTile(sportIcon(sport)) },
     )
-}
-
-// ---------------------------------------------------------------- Empty
-
-@Composable
-private fun EmptyCard() {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(R.drawable.ic_nav_workouts, size = 48.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.h_no_workouts_title), style = Omb.text.cardTitle, color = c.text)
-            Text(stringResource(R.string.h_no_workouts_body), style = Omb.text.body, color = c.textSecondary)
-        }
-    }
 }

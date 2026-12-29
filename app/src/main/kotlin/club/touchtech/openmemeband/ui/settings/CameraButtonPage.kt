@@ -225,7 +225,7 @@ private fun ButtonState(taken: Boolean, request: ButtonRequest, onLink: () -> Un
     val off = !taken && !request.asking
     StatusBanner(
         if (off) Tone.WARN else Tone.INFO,
-        if (taken) Indicator.DOT else if (off) Indicator.DIAMOND else Indicator.SPINNER,
+        if (taken) Indicator.DONE else if (off) Indicator.LINK_OFF else Indicator.SPINNER,
         stringResource(title),
         stringResource(why),
         if (off && CameraButton.canAsk) stringResource(if (request.failed) R.string.settings_setup_conn_retry else R.string.camera_button_link) else null,

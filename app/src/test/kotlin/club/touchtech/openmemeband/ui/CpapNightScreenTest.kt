@@ -60,9 +60,9 @@ class CpapNightScreenTest : RealCpap() {
         page()
         assertEquals(
             listOf(
-                "Apneia obstrutiva A passagem do ar se fechou, ou quase. 2 vezes",
-                "Apneia central A passagem do ar ficou aberta, mas a respiração parou. 1 vez",
-                "Hipopneia A respiração enfraqueceu, sem parar. 1 vez",
+                "Apneia obstrutiva A passagem do ar se fechou, ou quase 2 vezes",
+                "Apneia central A passagem do ar ficou aberta, mas a respiração parou 1 vez",
+                "Hipopneia A respiração enfraqueceu, sem parar 1 vez",
                 "RERA Um esforço crescente para respirar, que termina em um breve despertar. Não entra nos eventos por hora. 1 vez",
             ),
             under(kinds, 4),
@@ -191,7 +191,7 @@ class CpapNightScreenTest : RealCpap() {
         page()
         assertEquals(listOf("flowLimitation · 01:00 · 1 min 30 s"), tips(chart))
         assertEquals(
-            listOf("Apneia obstrutiva A passagem do ar se fechou, ou quase. 1 vez", "flowLimitation O app não conhece este nome, que veio assim do myAir. 1 vez"),
+            listOf("Apneia obstrutiva A passagem do ar se fechou, ou quase 1 vez", "flowLimitation O app não conhece este nome, que veio assim do myAir 1 vez"),
             under(kinds, 2),
         )
         tap("Cada evento")

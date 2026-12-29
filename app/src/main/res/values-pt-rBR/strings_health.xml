@@ -23,9 +23,9 @@
     <string name="today_of_hours">de %1$d\u00A0h</string>
     <string name="today_of_steps">de %1$s passos</string>
     <string name="today_of_km">de %1$d\u00A0km</string>
-    <string name="today_headline_no_goals">Escolha até três metas diárias.</string>
-    <string name="today_headline_nothing_yet">Aguardando as medições da pulseira.</string>
-    <string name="today_headline_no_data">Sem dados neste dia.</string>
+    <string name="today_headline_no_goals">Escolha até três metas diárias</string>
+    <string name="today_headline_nothing_yet">Aguardando as medições da pulseira</string>
+    <string name="today_headline_no_data">Sem dados neste dia</string>
     <string name="today_headline_all_met">Metas do dia atingidas</string>
     <string name="today_headline_past">%1$d de %2$d metas atingidas</string>
     <string name="today_done_calories">Meta de calorias atingida.</string>
@@ -200,10 +200,10 @@
     <string name="today_spo2_meta">Mínima de %1$d%% às %2$s</string>
     <string name="today_goals_swap">Trocar %1$s por</string>
     <string name="today_goals_send_sub">Metas de passos, calorias e tempo em pé</string>
-    <string name="today_goals_send_no_profile">Configure o perfil primeiro.</string>
+    <string name="today_goals_send_no_profile">Configure o perfil primeiro</string>
     <string name="today_goals_buzz">Vibrar ao atingir uma meta</string>
-    <string name="today_goals_buzz_sub">A pulseira vibra quando a meta é atingida.</string>
-    <string name="today_goals_buzz_connect">Conecte a pulseira para alterar.</string>
+    <string name="today_goals_buzz_sub">A pulseira vibra quando a meta é atingida</string>
+    <string name="today_goals_buzz_connect">Conecte a pulseira para alterar</string>
     <string name="today_goals_buzz_reading">Consultando a pulseira…</string>
     <string name="today_goals_sent">Metas salvas e enviadas à pulseira</string>
     <string name="today_goals_less">Menos</string>

@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.workouts.whenText
 
 /** "No band yet", "Band 10 · no key", or "Band 10 · key …a1b2": shared by Settings and this page. */
 @Composable
@@ -104,17 +105,19 @@ private fun ConnectionHistoryRow() {
 
     val connectedLabel = stringResource(R.string.settings_conn_history_connected)
     val disconnectedLabel = stringResource(R.string.settings_conn_history_disconnected)
+    @Composable
     fun line(ev: ConnectionHistoryStore.Event): String {
         val label = if (ev.connected) connectedLabel else disconnectedLabel
         // The app's own notes only repeat the state, in English.
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
-        return "${dateTime(context, ev.timestampMillis)}\u00A0· $label" + if (note != null) " ($note)" else ""
+        return "${whenText(ev.timestampMillis / 1000)}\u00A0· $label" + if (note != null) " ($note)" else ""
     }
     // Lost and back within a minute leaves lines that read the same. Each is told once here, and all of them in the window.
-    val latest = events.asSequence().map { line(it) }.distinct().take(3).joinToString("\n")
+    val latest = LinkedHashSet<String>()
+    for (ev in events) if (latest.size < 3) latest += line(ev)
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),
-        latest.ifEmpty { stringResource(R.string.settings_conn_history_empty) },
+        latest.joinToString("\n").ifEmpty { stringResource(R.string.settings_conn_history_empty) },
         icon = R.drawable.ic_bluetooth,
         enabled = events.isNotEmpty(),
     ) { open = true }
@@ -132,7 +135,7 @@ private fun ConnectionHistoryRow() {
             },
             dismissButton = { PillButton(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase), { erasing = !erasing }, style = PillStyle.TEXT) },
         ) {
-            BodyNote(if (erasing) pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size) else events.joinToString("\n") { line(it) })
+            BodyNote(if (erasing) pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size) else events.map { line(it) }.joinToString("\n"))
         }
     }
 }

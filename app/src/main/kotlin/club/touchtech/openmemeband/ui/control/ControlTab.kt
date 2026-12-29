@@ -195,7 +195,7 @@ fun ControlTab(
             item(key = "ringing") {
                 StatusBanner(
                     tone = Tone.WARN,
-                    indicator = Indicator.DOT,
+                    indicator = Indicator.RINGING,
                     title = stringResource(R.string.band_ringing_title),
                     subtitle = stringResource(R.string.band_ringing_sub),
                     action = stringResource(R.string.find_phone_found),

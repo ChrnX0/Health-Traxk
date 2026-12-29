@@ -6,6 +6,7 @@
     <!-- O nome do gráfico, com o que ele mostra: "Distância por mês". -->
     <string name="months_chart">%1$s por mês</string>
     <string name="months_empty">Nenhum treino nestes %1$d\u00A0meses</string>
+    <string name="months_empty_text">Os treinos gravados no app ou na pulseira aparecem aqui, mês a mês.</string>
     <string name="months_no_distance">Sem distância</string>
     <!-- O mês anterior. %1$s: "35 km" ou "nenhum treino". -->
     <string name="months_same_day">Até o mesmo dia do mês anterior: %1$s</string>

@@ -314,7 +314,7 @@ class OwnMeasurementsTest : RealOmron() {
         open(height = 6_000)
         fetch()
         go(Route.OtherAppMetric("bmr"))
-        assertSees("Nada gravado neste período.")
+        assertSees("Nada gravado neste período")
         assertGone("O registro mais recente é de")
         wrote("com.scale", burn(at("00:01", back = 60), 1_700.0))
         fetch()

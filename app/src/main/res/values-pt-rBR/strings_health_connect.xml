@@ -81,7 +81,7 @@
     <string name="hcx_days_with">%1$d de %2$s com registros</string>
     <string name="hcx_change">%1$s desde %2$s</string>
     <string name="hcx_readings">Registros</string>
-    <string name="hcx_nothing_here">Nada gravado neste período.</string>
+    <string name="hcx_nothing_here">Nada gravado neste período</string>
     <string name="hcx_newest_note">O registro mais recente é de %1$s.</string>
     <string name="hcx_one_app">Os números vêm de um app por vez. Dois apps que contaram a mesma caminhada nunca são somados.</string>
     <string name="hcx_day_rule_latest">Quando um dia tem vários registros, o gráfico mostra o último.</string>
