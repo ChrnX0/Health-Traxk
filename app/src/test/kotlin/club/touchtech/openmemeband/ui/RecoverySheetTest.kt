@@ -123,7 +123,7 @@ class RecoverySheetTest : InTheMorning() {
         open()
         tap("Recuperação")
         tap("Sobre Recuperação")
-        assertSees("em 2 de cada 3 comparações")
+        assertSees("em 7 de cada 10 comparações")
         assertSees("Ela não acompanhou tensão nem ansiedade.")
         assertSees("Com ${LOOKS.dropLast(1).joinToString()} e ${LOOKS.last()} respostas suas")
     }
