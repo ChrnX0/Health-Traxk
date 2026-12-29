@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.data.BandFiles
 import club.touchtech.openmemeband.data.BandOccurrence
 import club.touchtech.openmemeband.data.BandSleep
+import club.touchtech.openmemeband.data.BandWorkout
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -232,6 +233,50 @@ class ActivitySyncerTest {
         runCurrent()
         assertTrue(once.all { it.isCompleted })
         assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
+    }
+
+    /** No more than [pages] of the database's pages can be added from here on, as on a phone that is full; null for as many as it wants. */
+    private fun room(pages: Int?) = store.tx { db ->
+        val now = db.rawQuery("PRAGMA page_count", null).use { it.moveToFirst(); it.getLong(0) }
+        db.rawQuery("PRAGMA max_page_count = ${pages?.let { now + it } ?: 1_000_000_000}", null).use { it.moveToFirst() }
+    }
+
+    @Test
+    fun `what the phone had no room for is read at the next sync, though the band doesn't have it any more`() = runTest {
+        val run = BandWorkout(sport = 1, 1_795_212_600L, 1_795_213_800L, List(1_200) { 120 + it % 30 }, kcal = 150)
+        earlier = BandFiles.workout(run)
+        start()
+        // There was room for both files, which the band is told, and none for the thousand readings in the second one.
+        link.onSend = { sent ->
+            if (link.count("8/5") == earlier.size) room(0)
+            answer(sent)
+        }
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals("the band wasn't told", earlier.size, link.count("8/5"))
+        assertEquals("it was read, so the phone wasn't full", 0, store.samples(run.start).size)
+        assertTrue("the user is told that all came", syncer.status.value.interrupted)
+        room(null)
+        link.onSend = ::answer
+        earlier = emptyList()
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals(1_200, store.samples(run.start).size)
+        assertFalse(syncer.status.value.interrupted)
+    }
+
+    @Test
+    fun `a file that an earlier version gave up for want of room is read after all`() = runTest {
+        val given = BandFiles.sleep(listOf(BandSleep(1_795_212_600L, listOf(1 to 20, 2 to 30))))
+        store.putRaw(given)
+        store.markParsed(given.id, ok = false, note = "SQLiteFullException: database or disk is full (code 13 SQLITE_FULL)")
+        val unknown = file(1_795_300_000L)
+        store.putRaw(unknown)
+        store.markParsed(unknown.id, ok = false, note = "no parser")
+        start()
+        runCurrent()
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+        assertEquals("the one that can't be read isn't tried at every sync", 0, store.pendingRawFiles().count())
     }
 
     @Test
