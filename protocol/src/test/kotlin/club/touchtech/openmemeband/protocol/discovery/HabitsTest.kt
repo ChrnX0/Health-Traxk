@@ -318,7 +318,7 @@ class HabitsTest {
     /** First each habit as a whole, and then the numbers of those that stand out. */
     @Test
     fun `how sure a number has to be, worked out by hand`() {
-        fun limits(vararg byLuck: List<Double>) = Habits.limits(byLuck.toList())
+        fun limits(vararg byLuck: List<Double>) = TwoGroups.limits(byLuck.toList())
         val none = 0.0
         // Of four numbers the surest needs 0.0125, two of them 0.025, and so on.
         assertEquals(listOf(0.024), limits(listOf(0.9, 0.024, 0.012, 0.4)))
@@ -654,6 +654,18 @@ class HabitsTest {
         // Two free nights have no middle.
         val free = weeks { i, lately -> night(first + i, Measure.BEDTIME to 23 * 60 + wobble(i, 10)).copy(off = if (lately) i == 30 || i == 40 else i % 4 == 0) }
         assertEquals(26, off(free).by.nights)
+    }
+
+    @Test
+    fun `how far off each night began is known night by night, by the ones the four weeks go by`() {
+        val either = weeks { i, _ -> night(first + i, Measure.BEDTIME to 23 * 60 + if (i % 2 == 0) 30 else -30).copy(off = false) }
+        val ill = setOf(first + 3, first + 4, first + 40, first + 41)
+        val off = Habits.bedtimesOff(either + night(first - 1, Measure.BEDTIME to 60), last, ill)
+        assertEquals(either.map { it.day }.toSet() - ill, off.keys)
+        assertTrue(off.values.all { abs(it - 30 * sqrt(26 / 25.0)) < 0.01 }, "eleven, the middle of 26 nights, lies half an hour from each: $off")
+        val told = assertNotNull(Habits.lately(either, last, ill)[Measure.BEDTIME_OFF])
+        assertEquals(off.values.first(), told.with, 0.001)
+        assertEquals(off.values.last(), told.without, 0.001)
     }
 
     @Test
