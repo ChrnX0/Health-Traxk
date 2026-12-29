@@ -770,7 +770,6 @@
     <string name="settings_inspector_send">Consultar a pulseira</string>
     <string name="settings_inspector_sub">Inspecionar mensagens não tratadas</string>
     <string name="settings_kg">%1$s\u00A0kg</string>
-    <string name="settings_note_connect">Conecte para ver</string>
     <string name="settings_perm_companion_body">O Android inicia o app quando a pulseira se aproxima, e a reconexão acontece sozinha.</string>
     <string name="settings_perm_companion_eyebrow">Para reconectar automaticamente</string>
     <string name="settings_perm_companion_privacy">Usa o recurso de dispositivo complementar do Android</string>
@@ -883,10 +882,6 @@
     <string name="sos_type">Digitar um número</string>
     <string name="sos_type_title">Adicionar contato</string>
     <string name="sos_value_on">Ativado</string>
-    <string name="star_nudge_action">Dar estrela</string>
-    <string name="star_nudge_close">Não mostrar novamente</string>
-    <string name="star_nudge_sub">Uma estrela no GitHub ajuda outras pessoas a encontrar o app</string>
-    <string name="star_nudge_title">Está gostando do Health-Traxk?</string>
     <string name="today_bpm">bpm</string>
     <string name="today_bpm_value">%1$d\u00A0bpm</string>
     <string name="today_celsius">%1$s\u00A0°C</string>

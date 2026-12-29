@@ -132,7 +132,7 @@
     <string name="omron_wrist">The wrist wasn’t level with the heart, which changes the result.</string>
     <string name="omron_delete">Delete this measurement</string>
     <string name="omron_delete_question">Delete the measurement of %1$s from this phone? It doesn’t come back with the next readings and, with Health Connect on, it leaves there too.</string>
-    <string name="omron_delete_warning">The measurements leave this phone, and it can’t be undone. With Health Connect on, the ones this app sent leave there too. What already went to the Google Drive backup must be deleted there.</string>
+    <string name="omron_delete_warning">What the scale and the blood pressure monitor measured, and the weight and height you typed, leave this phone, and it can’t be undone. Your profile keeps the last ones. With Health Connect on, the ones this app sent leave there too. What already went to the Google Drive backup must be deleted there.</string>
     <string name="omron_deleted">Measurement deleted.</string>
     <string name="omron_not_deleted">Couldn’t delete the measurement.</string>
 

@@ -249,7 +249,7 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
             }
         } else {
             // As far apart as all else on a sheet, or in a card.
-            Column(verticalArrangement = Arrangement.spacedBy(if (LocalOnSheet.current) 16.dp else 12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (onSheet) 16.dp else 12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
             }
@@ -648,7 +648,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, beside: (@Composab
 
 /** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. On a sheet, right at it. */
 @Composable
-fun Modifier.onPage(): Modifier = if (LocalOnSheet.current) this else padding(horizontal = 4.dp)
+fun Modifier.onPage(): Modifier = if (onSheet) this else padding(horizontal = 4.dp)
 
 class RowGroupScope internal constructor() {
     internal val rows = mutableListOf<@Composable () -> Unit>()

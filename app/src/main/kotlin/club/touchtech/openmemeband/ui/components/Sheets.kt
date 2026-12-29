@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.components
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -27,6 +28,9 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -55,7 +59,8 @@ fun SheetHandle() {
 /**
  * A modal bottom sheet in the designs' style: surface colour, 32 dp top corners, our handle,
  * 24 dp side padding. Opens fully (no half-open stop); the content scrolls when it is taller than
- * the screen. The app's messages show on it while it is in front.
+ * the screen. The app's messages show on it while it is in front. A screen reader says the title of its [SheetHead] as it opens, and again
+ * when it goes on to something else.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,11 +72,13 @@ fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
         open += me
         onDispose { open -= me }
     }
+    val title = remember { mutableStateOf("") }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Below the status bar from the start. Left to itself, the sheet makes room for the bar only once it gets there, which pushes down the
         // field being written in. With Android's animations off, nothing brings it back above the keyboard.
-        modifier = Modifier.statusBarsPadding(),
+        // Material has one name for all of them, "Sheet", which this one takes the place of.
+        modifier = Modifier.statusBarsPadding().semantics { if (title.value.isNotEmpty()) paneTitle = title.value },
         sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = OmbShapes.sheet,
         containerColor = Omb.colors.surface,
@@ -83,7 +90,7 @@ fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
                 Modifier.fillMaxWidth().verticalScroll(rememberKeptScroll()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                CompositionLocalProvider(LocalOnSheet provides true) { content() }
+                CompositionLocalProvider(LocalSheetTitle provides title) { content() }
             }
             // Over the title: it takes no room, so nothing moves under the finger, and what a sheet has to press is mostly at the bottom.
             if (open.lastOrNull() === me) MessagesHost(messages, Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp))
@@ -91,12 +98,19 @@ fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
     }
 }
 
+/** The title of the sheet that this stands on, for its [SheetHead] to say. Null on a page or in a window. */
+private val LocalSheetTitle = staticCompositionLocalOf<MutableState<String>?> { null }
+
 /** Whether this stands on a sheet, whose texts begin with its cards. On a page they begin a little inside the edge of the cards: see [onPage]. */
-internal val LocalOnSheet = staticCompositionLocalOf { false }
+internal val onSheet: Boolean @Composable get() = LocalSheetTitle.current != null
+
+/** What stands in a window over a sheet is on it no more. */
+internal val offTheSheet = LocalSheetTitle provides null
 
 /** What a sheet begins with: its title, which a screen reader can go to, which one it is [about], and right under them the [notes] on what it is for. */
 @Composable
 fun SheetHead(title: String, vararg notes: String?, eyebrow: String? = null, about: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LocalSheetTitle.current?.let { sheet -> SideEffect { sheet.value = title } }
     if (eyebrow != null) SheetLabel(eyebrow, Omb.colors.primary)
     WholeText(title, style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
     if (about != null) WholeText(about, style = Omb.text.rowTitle, color = Omb.colors.text)
