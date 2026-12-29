@@ -40,6 +40,8 @@ class TvStore(private val context: Context) {
         Tvs(list, list.firstOrNull { it.id == root.textOrNull(CURRENT) } ?: list.firstOrNull())
     }
 
+    private val making = Any()
+
     /** Goes up with each change. */
     val changes: StateFlow<Long> get() = file.changes
 
@@ -50,9 +52,12 @@ class TvStore(private val context: Context) {
         ?.let { sealed -> runCatching { Base64.decode(sealed, Base64.NO_WRAP) }.getOrNull() }?.let(TvIdentity::decode)
 
     /** The one there is or, failing that, a new one, which takes a moment. Throws when the phone can't seal it: then no TV should be asked for a code. */
-    internal fun identityForPairing(): TvIdentity = identity() ?: TvIdentity.create(NAME).also { new ->
-        val sealed = KeyVault.seal(Base64.encodeToString(new.encoded(), Base64.NO_WRAP))
-        file.edit(context) { it.put(ME, sealed) }
+    internal fun identityForPairing(): TvIdentity = synchronized(making) {
+        // One at a time: of two made at once a TV could learn the one that isn't kept. A lock of its own, so that [change] never waits that long.
+        identity() ?: TvIdentity.create(NAME).also { new ->
+            val sealed = KeyVault.seal(Base64.encodeToString(new.encoded(), Base64.NO_WRAP))
+            file.edit(context) { it.put(ME, sealed) }
+        }
     }
 
     /**
