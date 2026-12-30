@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import club.touchtech.openmemeband.airsense.AirSenseMemory
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.Evenings
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -176,6 +177,47 @@ class NightHabitsTest {
     }
 
     /** Late enough for it to be tomorrow in Greenwich. */
+    @Test
+    fun `nights that an alarm ended are held against those one woke from alone, and nights that nobody looked at are in neither`() {
+        for (back in 0L..29) {
+            // To bed at eleven, up at seven.
+            night(back, awake = 10)
+            val woke = at("07:00", back)
+            if (back < 20) EveningsStore.look(context, Evenings.Alarm(at("22:00", back), if (back % 2 == 0L) woke + 60 else Evenings.NONE, Evenings.NONE))
+        }
+        val found = habits().getValue(NightHabits.ALARM)
+        assertEquals(days((0L..19).filter { it % 2 == 0L }), found.with)
+        assertEquals(days((0L..19).filter { it % 2 != 0L }), found.without)
+    }
+
+    @Test
+    fun `every habit the app knows of by itself has a name in the answers`() {
+        val diary = SleepDiaryStore.Factor.entries.map { it.key }
+        assertEquals(emptyList<String>(), NightHabits.AUTOMATIC.filterNot { it in diary || it in club.touchtech.openmemeband.ui.ask.HABIT_NAMES })
+    }
+
+    @Test
+    fun `what was seen of the evenings keeps how the reminder was, and goes with the sleep of its days`() {
+        val day = 86_400L
+        EveningsStore.reminder(context, on = false, at = 0)
+        EveningsStore.reminder(context, on = true, at = 900 * day)
+        assertEquals(listOf(false, true), EveningsStore.reminders(context).map { it.on })
+        EveningsStore.look(context, Evenings.Alarm(901 * day, Evenings.NONE, Evenings.NONE))
+        EveningsStore.deleteRange(context, 900 * day..902 * day)
+        assertEquals(0 to listOf(false), EveningsStore.alarms(context).size to EveningsStore.reminders(context).map { it.on })
+    }
+
+    @Test
+    fun `nights with the bedtime reminder on are held against those with it off`() {
+        for (back in 29L downTo 0) night(back)
+        // Noon or later is of the evening before: these are the noons ahead of the nights that ended 20 and 10 days ago.
+        EveningsStore.reminder(context, on = false, at = at("12:00", 20))
+        EveningsStore.reminder(context, on = true, at = at("12:00", 10))
+        val found = habits().getValue(NightHabits.REMINDER)
+        // Before the first look nobody knows.
+        assertEquals(days(0L..10) to days(11L..20), found.with to found.without)
+    }
+
     @Test
     fun `a workout counts for the night after it, and a walk is one that is told apart`() {
         for (back in 0L..29) night(back)

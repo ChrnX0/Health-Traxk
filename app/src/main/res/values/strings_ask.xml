@@ -146,6 +146,8 @@
     <string name="ask_h_stress">High stress</string>
     <string name="ask_h_bed">Late to bed</string>
     <string name="ask_h_cpap">CPAP used</string>
+    <string name="ask_h_alarm">Alarm</string>
+    <string name="ask_h_reminder">Bedtime reminder</string>
     <string name="ask_h_rested">Rested</string>
     <string name="ask_k_light">Light sleep</string>
     <string name="ask_k_wakeups">Times awake</string>

@@ -146,6 +146,8 @@
     <string name="ask_h_stress">Estresse alto</string>
     <string name="ask_h_bed">Deitar tarde</string>
     <string name="ask_h_cpap">CPAP usado</string>
+    <string name="ask_h_alarm">Despertador</string>
+    <string name="ask_h_reminder">Lembrete de dormir</string>
     <string name="ask_h_rested">Descansado</string>
     <string name="ask_k_light">Sono leve</string>
     <string name="ask_k_wakeups">Vezes acordado</string>

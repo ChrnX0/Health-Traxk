@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.protocol.activity.Evenings
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
@@ -16,8 +17,8 @@ import java.util.TreeMap
 import kotlin.math.abs
 
 /**
- * What the app knows by itself of the day that ended with each night from [first] on: the workouts, the naps, the steps, the stress, the bedtime and
- * the CPAP. [sleeps] has every sleep of these days and of the two before them, and [diary] what was written down. Call off the main thread.
+ * What the app knows by itself of the day that ended with each night from [first] on: the workouts, the naps, the steps, the stress, the bedtime,
+ * the CPAP, the alarms and the bedtime reminder. [sleeps] has every sleep of these days and of the two before them, and [diary] what was written down. Call off the main thread.
  */
 internal class DaysBefore(
     private val context: Context, private val store: HealthStore, private val sleeps: List<SleepDays.Day<HealthStore.Sleep>>, first: LocalDate, private val zone: ZoneId,
@@ -80,7 +81,18 @@ internal class DaysBefore(
             NightHabits.STRESS to thirds(stress(from)),
             NightHabits.LATE_BED to thirds(bedtimes()),
             NightHabits.CPAP to Known(cpap()),
-        ) + noted()
+        ) + noted() + evenings()
+    }
+
+    /** Of the nights that somebody looked at before they ended. */
+    private fun evenings(): Map<String, Known> {
+        val alarms = EveningsStore.alarms(context)
+        val reminders = EveningsStore.reminders(context)
+        fun known(had: (Day) -> Boolean?) = Known(days.mapNotNull { day -> had(day)?.let { day.id to it } }.toMap())
+        return mapOf(
+            NightHabits.ALARM to known { Evenings.wokeWith(alarms, it.bed, it.night.last.end) },
+            NightHabits.REMINDER to known { Evenings.remindedAt(reminders, it.bed) },
+        )
     }
 
     /** What the person noted as they had it, beside what the diary of the morning says: any "yes" counts. */
