@@ -18,6 +18,11 @@
     <string name="rec_nights">Noites gravadas</string>
     <string name="rec_none">Nenhuma noite por enquanto</string>
     <string name="rec_none_sub">A gravação chega na primeira sincronização depois de acordar e fica completa cerca de uma hora mais tarde.</string>
+    <plurals name="rec_left_out">
+        <item quantity="one">%1$d\u00A0gravação sem pulso nenhum ficou fora da lista. Ela continua no celular e vai na exportação.</item>
+        <item quantity="many">%1$d\u00A0gravações sem pulso nenhum ficaram fora da lista. Elas continuam no celular e vão na exportação.</item>
+        <item quantity="other">%1$d\u00A0gravações sem pulso nenhum ficaram fora da lista. Elas continuam no celular e vão na exportação.</item>
+    </plurals>
     <string name="rec_row_open">pode faltar o fim</string>
     <string name="rec_export_all">Exportar todas as noites</string>
     <string name="rec_recorded">Tempo gravado</string>

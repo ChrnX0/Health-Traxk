@@ -88,6 +88,35 @@ class NightRecordingsScreenTest : RealRecordings() {
     }
 
     @Test
+    fun `a recording with no pulse at all is left off the list, and the page says so`() {
+        kept(ago = 1)
+        // As a real Band 10 sent two: closed, whole, and not one stretch of ten minutes in it.
+        kept(ago = 2, blocks = 0)
+        // A night in which no light ever had the pulse is another thing: the band did record it.
+        kept(ago = 3, seen = listOf(0, 0, 0))
+        open()
+        go(Route.NightRecordings)
+        assertSees("1 gravação sem pulso nenhum ficou fora da lista")
+        assertEquals("${texts()}", 2, texts().count { "23:40 – 07:30" in it })
+        // Only the list leaves it out.
+        assertEquals(3, nights().size)
+        tap("Exportar todas as noites")
+        assertEquals(3, shared().size)
+    }
+
+    @Test
+    fun `with only empty recordings there is no night, and they can still be taken out`() {
+        kept(ago = 1, blocks = 0)
+        kept(ago = 2, blocks = 0)
+        open()
+        go(Route.NightRecordings)
+        assertSees("2 gravações sem pulso nenhum ficaram fora da lista")
+        assertSees("Nenhuma noite por enquanto")
+        tap("Exportar todas as noites")
+        assertEquals(2, shared().size)
+    }
+
+    @Test
     fun `without a night the page says when one comes`() {
         open()
         go(Route.NightRecordings)
