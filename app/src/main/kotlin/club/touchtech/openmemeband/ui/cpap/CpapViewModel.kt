@@ -8,6 +8,10 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirSyncer
+import club.touchtech.openmemeband.health.PausePulse
+import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.pausePulses
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.health.cpapNight
 import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
@@ -59,6 +63,9 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
     /** Moves when a night comes or goes, of the CPAP or of the band; one that is open is read again when it does. */
     val changes: StateFlow<Long> get() = store.changes
 
+    /** Moves when a night recording comes, grows or goes, which [changes] says nothing of. */
+    val recorded: StateFlow<Long> get() = RecordingStore.changes
+
     /** The night that began on [evening], beside the band's sleep. Null when it isn't on the phone. */
     internal suspend fun night(evening: LocalDate, zone: ZoneId): CpapWithSleep? = withContext(Dispatchers.IO) { store.cpapNight(evening, zone) }
 
@@ -68,6 +75,9 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
         // A minute is told by when it began: the one that the mask went on in began before that.
         store.cpapMinutes(both.night.evening).filter { it.time + 60 > span.start && it.time < span.end }
     }
+
+    /** The pulse around each pause of [both], out of the night recordings. */
+    internal suspend fun pulses(both: CpapWithSleep): Map<BreathingEvent, PausePulse> = withContext(Dispatchers.IO) { pausePulses(getApplication(), both.night.events) }
 
     /** How the CPAP was set when the night of [both] ended. Null when it didn't say. */
     internal suspend fun settings(both: CpapWithSleep): AirSenseSettings? = withContext(Dispatchers.IO) {

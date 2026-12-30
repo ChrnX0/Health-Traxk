@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.rowItems
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.ui.control.momentText
@@ -71,7 +72,7 @@ internal enum class RecordingNeed(@StringRes val title: Int, val page: SettingsP
 internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val protect = rememberSensitiveExport()
-    val nights by vm.nights.collectAsStateWithLifecycle()
+    val recordings by vm.recordings.collectAsStateWithLifecycle()
     val coming by vm.coming.collectAsStateWithLifecycle()
     val exporting by vm.exporting.collectAsStateWithLifecycle()
     val proven by vm.proven.collectAsStateWithLifecycle()
@@ -83,7 +84,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     val on = band[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled }
     val missing = RecordingNeed.entries.filter { on == true && it.missing(band::get) }
     val since = records.turnedOnAt()?.takeIf { on != false }
-    val late = !proven && since != null && now - since >= LATE_MS && missing.isEmpty() && nights?.none { it.id.timestamp * 1000 >= since } == true
+    val late = !proven && since != null && now - since >= LATE_MS && missing.isEmpty() && recordings?.all?.none { it.id.timestamp * 1000 >= since } == true
 
     PushedScreen(stringResource(R.string.rec_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }, gap = 0.dp) {
         if (coming.receiving != null) {
@@ -133,11 +134,16 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
         // Last, as after years of them nobody would get to what comes after.
-        nights?.let { all ->
+        recordings?.let { recordings ->
+            val all = recordings.all
+            val shown = recordings.nights
             card("nights") { SectionTitle(stringResource(R.string.rec_nights)) }
-            if (all.isEmpty()) {
+            if (shown.isEmpty()) {
                 card("none") { EmptyCard(stringResource(R.string.rec_none), stringResource(R.string.rec_none_sub)) }
-            } else {
+            }
+            val empty = all.size - shown.size
+            if (empty > 0) card("empty") { Footnote(counted(R.plurals.rec_left_out, empty)) }
+            if (all.isNotEmpty()) {
                 card("export") {
                     PillButton(
                         stringResource(if (exporting) R.string.settings_hc_status_exporting else R.string.rec_export_all), { protect { vm.export(all) } },
@@ -145,7 +151,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
                     )
                 }
             }
-            val months = all.groupBy { YearMonth.from(it.woke) }
+            val months = shown.groupBy { YearMonth.from(it.woke) }
             months.forEach { (month, ofMonth) ->
                 if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
                 rowItems(ofMonth, key = { it.key }, gap = CARD_GAP) { night -> NightRow(night) { navigator.push(Route.NightRecording(night.key)) } }

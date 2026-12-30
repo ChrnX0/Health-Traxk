@@ -37,11 +37,14 @@ class RecordedNight(
     val sleepDay: LocalDate?,
 )
 
+/** The recordings on the phone: [all] of them, and the [nights] among them that have something to show. Both newest first. */
+class Recordings(val all: List<KeptRecording>, val nights: List<KeptRecording>)
+
 /** The nights the band recorded: which are on the phone, the one coming now, taking them out of the app and deleting them. */
 class NightRecordingsViewModel(application: Application) : BandScreenViewModel(application) {
-    /** Newest first. Null until they were read. */
-    val nights: StateFlow<List<KeptRecording>?> = RecordingStore.changes
-        .map { RecordingStore.list(application) }
+    /** Null until they were read. */
+    val recordings: StateFlow<Recordings?> = RecordingStore.changes
+        .map { RecordingStore.list(application).let { all -> Recordings(all, all.filterNot { RecordingStore.isEmpty(application, it) }) } }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

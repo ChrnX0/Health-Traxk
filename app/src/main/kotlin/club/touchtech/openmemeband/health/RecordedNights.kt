@@ -30,7 +30,7 @@ internal fun HealthStore.dayOf(night: KeptRecording, minutes: () -> Int): LocalD
 internal fun HealthStore.recordingsOf(day: SleepDays.Day<HealthStore.Sleep>, context: Context): List<KeptRecording> {
     val slept = day.extras + day.main
     val near = slept.minOf { it.recordedStart } - DAY_S..slept.maxOf { it.recordedEnd }
-    return RecordingStore.list(context).filter { it.began in near }
+    return RecordingStore.list(context).filter { it.began in near && !RecordingStore.isEmpty(context, it) }
         .filter { night -> dayOf(night) { RecordingStore.read(context, night.key)?.minutes ?: 0 } == day.date }
         .sortedBy { it.began }
 }

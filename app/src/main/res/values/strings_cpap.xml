@@ -226,4 +226,8 @@
     <string name="cpap_note_mean">The average use counts only the nights with the CPAP. The events an hour give each night the weight of its hours of use.</string>
     <string name="cpap_note_unseen">The app learned to read myAir from an open-source project. No real account has proved yet that it reads it right.</string>
     <string name="cpap_note_doctor">The app shows the numbers as ResMed gives them, and doesn’t judge the treatment. Questions about them are for your doctor.</string>
+    <string name="cpap_pulse_how">The line is your pulse, from the band, from 30\u00A0seconds before to 45\u00A0seconds after. The shaded part is the time the CPAP noted; a thin mark, when it didn\'t say how long. The two clocks may differ by some seconds. The app only shows it, and counts and looks for nothing: this is no diagnosis.</string>
+    <string name="cpap_pulse_range">Pulse from %1$d\u00A0to\u00A0%2$d\u00A0bpm</string>
+    <string name="cpap_pulse_none">No pulse recorded in this minute</string>
+    <string name="cpap_pulse_with">%1$s\u00A0· with the pulse</string>
 </resources>

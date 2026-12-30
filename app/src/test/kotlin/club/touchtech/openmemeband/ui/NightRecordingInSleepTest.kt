@@ -43,6 +43,16 @@ class NightRecordingInSleepTest : RealRecordings() {
     }
 
     @Test
+    fun `a recording with no pulse at all is not offered on its night`() {
+        slept(ago = 1)
+        kept(ago = 1, blocks = 0)
+        open()
+        go(sleep(ago = 1))
+        read()
+        assertFalse(sees(row))
+    }
+
+    @Test
     fun `a recording that comes while the night is open shows up, and one that is deleted goes`() {
         slept(ago = 1)
         open()

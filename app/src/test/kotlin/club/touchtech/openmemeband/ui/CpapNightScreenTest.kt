@@ -122,6 +122,54 @@ class CpapNightScreenTest : RealCpap() {
     }
 
     @Test
+    fun `each pause the band recorded shows the pulse around it, and says that it is no diagnosis`() {
+        used(ago = 1)
+        kept(ago = 1, blocks = 48)
+        signedIn()
+        page()
+        assertSees("Cada evento")
+        assertTrue("${texts()}", await { texts().any { "5 eventos · com o pulso" in it } })
+        tap("Cada evento")
+        assertSees("O app só mostra")
+        // The four that the CPAP counts; the effort to breathe is no pause.
+        assertTrue("${texts()}", await { texts().count { "Pulso de 60 a 60 bpm" in it } == 4 })
+    }
+
+    @Test
+    fun `a recording that comes while the page is open shows its pulse`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("RERA")
+        kept(ago = 1, blocks = 48)
+        assertSees("O app só mostra")
+    }
+
+    @Test
+    fun `a minute in which the band saw no pulse says so`() {
+        used(ago = 1)
+        kept(ago = 1, blocks = 48, seen = listOf(0, 0, 0))
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("Sem pulso gravado neste minuto")
+        assertFalse(sees("Pulso de"))
+    }
+
+    @Test
+    fun `without a recording of the night the events say nothing of the pulse`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("RERA")
+        assertFalse(sees("com o pulso"))
+        assertFalse(sees("O app só mostra"))
+        assertFalse(sees("pulso gravado"))
+    }
+
+    @Test
     fun `without the band's sleep the events have their hour alone`() {
         used(ago = 1)
         signedIn()
