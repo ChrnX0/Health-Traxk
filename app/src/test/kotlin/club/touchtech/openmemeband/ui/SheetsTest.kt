@@ -140,7 +140,7 @@ class SheetsTest : Sheets() {
         sheet(Tab.TODAY, "Todas", "Rotina para dormir")
         sheet(Tab.TODAY, "Todas", "Relatório de saúde em PDF", foot = listOf("Revisar relatório", "Cancelar"))
         sheet(Tab.TODAY, "Todas", "Medir em repouso", foot = listOf("Começar", "Cancelar"))
-        sheet(Tab.TODAY, "Como ler a fita")
+        sheet(Tab.TODAY, "Ver o dia por momentos", "Como ler a fita")
         listOf("Pulseira conectada", "Recuperação", "Ver medições e referências").forEach { sheet(Tab.TODAY, it) }
         sheet(Route.Sleep(), "Perguntar sobre esta noite", foot = listOf("Enviar para Claude", "Cancelar"))
         sheet(Route.Sleep(), "Perguntar sobre esta noite", "Comparar com um segundo provedor", foot = listOf("Enviar para Claude e Gemini", "Cancelar"))

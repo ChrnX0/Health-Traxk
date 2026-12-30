@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -303,6 +304,7 @@ class OneStopEachTest : WholeTexts() {
     fun `the day as a list is heard line by line, that of now too`() {
         aDay()
         show()
+        tap(app.getString(R.string.line_open_day))
         app.features.update { it.copy(todayList = true) }
         val said = await { heard().any(Regex("22:2\\d, Agora")::matches) }
         assertTrue("${heard()}", said)

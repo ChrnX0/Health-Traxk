@@ -101,6 +101,7 @@ class PhoneFindingsTest : RealApp() {
     fun `what comes first on the phone without being an alarm isn't said to be one`() {
         PhoneClockApp(app, PhoneClockApp.Kind.SAMSUNG).remindsAt(inMinutes(30))
         open()
+        tap(app.getString(R.string.line_open_day))
         assertSees("Agora")
         assertGone("Despertador do celular")
     }

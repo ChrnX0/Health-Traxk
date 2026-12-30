@@ -179,7 +179,7 @@ class OpenedFromOutsideTest : InTheMorning() {
     fun `the page a notice asks for is in front of what was left open on a tab`() {
         nights()
         val left = listOf(
-            Tab.TODAY to listOf("Editar"), Tab.TODAY to listOf("Como ler a fita"), Tab.TODAY to listOf(PATTERN),
+            Tab.TODAY to listOf("Editar"), Tab.TODAY to listOf("Ver o dia por momentos", "Como ler a fita"), Tab.TODAY to listOf(PATTERN),
             Tab.TRENDS to listOf("Ver em texto"), Tab.WORKOUTS to listOf("Começar"), Tab.BAND to listOf("Você e suas metas", "Metas diárias"),
         )
         val wrong = left.mapNotNull { (tab, buttons) ->

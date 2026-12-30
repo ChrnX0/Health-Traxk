@@ -387,6 +387,7 @@ private fun labels(
     val sleepName = stringResource(R.string.h_sleep)
     val inBed = n.inBedMinutes?.takeIf { n.sleptMinutes == null }?.let { stringResource(R.string.ux_dial_in_bed, formatMinutes(it)) }
     val recoveryName = stringResource(R.string.readiness_title)
+    val noScore = stringResource(R.string.line_no_score)
     val stepsName = stringResource(if (now != null) R.string.line_steps_so_far else R.string.h_steps)
     val night = data.night
     return buildList {
@@ -398,9 +399,11 @@ private fun labels(
         inBed?.let { value ->
             add(Spot(0f) { Number(sleepName, value, night?.let { stringResource(R.string.line_from_to, timeOf(it.start), timeOf(it.end)) }, onSleep) })
         }
-        n.recovery?.let { score ->
-            add(Spot(night?.let { hour(it.end) } ?: 7f) { Number(recoveryName, "$score", n.recoveryWord, onRecovery) })
-        }
+        // Without a score the name stays, so that what it needs can still be asked.
+        add(Spot(night?.let { hour(it.end) } ?: 7f) {
+            val score = n.recovery
+            if (score != null) Number(recoveryName, "$score", n.recoveryWord, onRecovery) else Unscored(recoveryName, noScore, onRecovery)
+        })
         n.workouts.forEach { w ->
             add(Spot(hour(w.start)) {
                 Column(tap { onWorkout(w.start) }) {
@@ -451,6 +454,18 @@ private fun Number(name: String, value: String, note: String?, onClick: () -> Un
         val style = words(42, 700, -0.045f, 1.05f).copy(color = Omb.colors.text)
         BasicText(value, style = style, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(20.sp, 42.sp, 1.sp))
         if (note != null) Text(note, style = words(14, if (noteColor != null) 600 else 400), color = noteColor ?: Omb.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun Unscored(name: String, why: String, onClick: () -> Unit) {
+    // The arrow stands beside both lines: the second one is the longer, and alone it would hide that this opens.
+    Row(tap(onClick), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = words(15, 500), color = Omb.colors.textSecondary)
+            Text(why, style = words(14), color = Omb.colors.textSecondary)
+        }
+        Chevron()
     }
 }
 

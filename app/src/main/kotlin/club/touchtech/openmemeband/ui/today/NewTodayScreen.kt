@@ -481,11 +481,14 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         TodayStory.Kind.BEDTIME -> clock.ofDay(page.date, headline.value * 60)
         else -> null
     }
-    Column(Modifier.fillMaxWidth().onPage().saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(listOfNotNull(headlineText(headline, now != null, bedtime?.of), figure).joinToString(" "), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        // A night without stages has no number beside the line: it is said here.
+    Column(Modifier.fillMaxWidth().onPage(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      // What the day adds up to is heard as one thing; how to read the line below is heard by itself.
+      Column(Modifier.fillMaxWidth().saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        figure?.let { Text(it, style = Omb.text.figureL, color = Omb.colors.text) }
         normalText(headline, page, now)?.let { WholeText(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
         whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+      }
         Text(stringResource(R.string.line_subtitle), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
 }

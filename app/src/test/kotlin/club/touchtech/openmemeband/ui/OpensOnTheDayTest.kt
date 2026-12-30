@@ -55,7 +55,7 @@ class OpensOnTheDayTest : LitDays() {
             untilRead()
         })
         assertEquals(inSight(), frames.first().texts)
-        assertTrue("the day isn't in sight: ${inSight()}", "Seu dia" in inSight())
+        assertTrue("the day isn't in sight: ${inSight()}", inSight().any { "Seu pulso ao longo do dia" in it })
     }
 
     /** It is known from the last look, and nothing makes room for it under the eyes of who reads. */

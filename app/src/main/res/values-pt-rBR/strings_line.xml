@@ -24,4 +24,5 @@
     <string name="line_open_day">Ver o dia por momentos</string>
     <string name="line_close_day">Fechar o dia por momentos</string>
     <string name="line_no_usual">Ainda sem o seu normal</string>
+    <string name="line_no_score">Sem nota nesta manhã</string>
 </resources>
