@@ -183,6 +183,7 @@
     <string name="traxk_exp_how_diary">Uma noite conta como sem quando a opção aparecia no diário daquela manhã e você não a marcou. Uma manhã sem resposta fica de fora.</string>
     <string name="traxk_exp_how_stages">O sono profundo e o REM são comparados com o que é comum em noites do mesmo tamanho.</string>
     <string name="traxk_exp_how_sure">Uma diferença só aparece quando dá para notar e é difícil de explicar pelo acaso. Quanto mais coisas são comparadas, mais certa ela precisa ser. Mesmo assim, cerca de 1 em cada 20 das que aparecem pode ser acaso.</string>
+    <string name="traxk_exp_how_much">Dá para notar uma diferença a partir de %1$d\u00A0min de sono, %2$d\u00A0bpm em repouso ou %3$d%% da sua VFC noturna, por exemplo.</string>
 
     <string name="traxk_workout_cmp_title">Contra o último parecido</string>
     <string name="traxk_workout_cmp_distance">Distância</string>

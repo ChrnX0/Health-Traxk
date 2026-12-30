@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.ask
 
+import club.touchtech.openmemeband.protocol.discovery.Noticeable
 import club.touchtech.openmemeband.protocol.activity.ScaleTrend
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
@@ -157,10 +158,10 @@ internal object AskNumbers {
     private val OWN: Map<String, NumberKind> = listOf(
         NumberKind("light", HealthArea.SLEEP, 15.0),
         NumberKind("wakeups", HealthArea.SLEEP, 1.0),
-        NumberKind("wake", HealthArea.SLEEP, 15.0, ofClock = true),
+        NumberKind("wake", HealthArea.SLEEP, Noticeable(15.0), ofClock = true),
         NumberKind("sleep_hr", HealthArea.HEART, 2.0),
         NumberKind("naps", HealthArea.SLEEP, 10.0),
-        NumberKind("hr_min", HealthArea.HEART, 2.0, wholeDay = true),
+        NumberKind("hr_min", HealthArea.HEART, Noticeable(2.0), wholeDay = true),
         NumberKind("hr_max", HealthArea.HEART, wholeDay = true),
         HealthNumbers.SYSTOLIC.copy(key = "pressure"),
         last("bmi"), last("visceral"), last("muscle"),

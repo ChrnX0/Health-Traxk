@@ -114,7 +114,7 @@ internal class Usuals(private val history: History) {
 
     private fun range(track: Track, day: Long, there: Day?): Normal? {
         val known = before(track, day)
-        val step = (track.number.noticeable ?: DayNumbers.worth(known.map { it.value }) ?: 0.0) / 2
+        val step = (DayNumbers.least(track.number.noticeable, known.map { it.value }) ?: 0.0) / 2
         fun of(value: (Day) -> Double) = PersonalRange.rangeOf(known.map(value), step)
         val range = of { it.value } ?: return null
         val lower = if (known.all { it.lower != null }) of { it.lower!! } else null

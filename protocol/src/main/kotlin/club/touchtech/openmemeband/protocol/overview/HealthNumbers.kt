@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.overview
 
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.discovery.Noticeable
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.CARRY
 
 /** The parts of a person's health that the overview speaks of, in the order it shows them. */
@@ -32,8 +33,8 @@ public enum class HealthArea {
 public data class NumberKind(
     public val key: String,
     public val area: HealthArea,
-    /** The smallest difference worth a word, in its own unit: a choice of this app, not a finding. Null where nobody looked at the number closer. */
-    public val noticeable: Double? = null,
+    /** A choice of this app, not a finding. Null where nobody looked at the number closer. */
+    public val noticeable: Noticeable? = null,
     /** How much of what sets a day apart the next one usually still has. */
     public val carry: Double = CARRY,
     public val told: Told = Told.AVERAGE,
@@ -43,6 +44,9 @@ public data class NumberKind(
     /** Whether it is a minute of the day, for the clock goes round at midnight. */
     public val ofClock: Boolean = false,
 ) {
+    /** One of which so much is worth a word, whoever it is of. */
+    public constructor(key: String, area: HealthArea, noticeable: Double, carry: Double = CARRY) : this(key, area, Noticeable(noticeable), carry)
+
     /** What is said of it. */
     public enum class Told {
         /** What its days say together. */
@@ -80,7 +84,7 @@ public object HealthNumbers {
     )
 
     /** Of a whole day. */
-    private fun day(key: String, area: HealthArea, noticeable: Double?, carry: Double = CARRY) = NumberKind(key, area, noticeable, carry, wholeDay = true)
+    private fun day(key: String, area: HealthArea, noticeable: Double?, carry: Double = CARRY) = NumberKind(key, area, noticeable?.let { Noticeable(it) }, carry, wholeDay = true)
 
     private fun last(key: String, area: HealthArea) = NumberKind(key, area, told = NumberKind.Told.LATEST, compared = NumberKind.Compared.OWN)
 

@@ -17,7 +17,7 @@
     <string name="side_strip">Últimas 12\u00A0semanas: %1$d acima e %2$d abaixo do seu normal</string>
     <string name="side_what">O que é esse número</string>
     <string name="side_how">Cada coluna são sete dias que terminam hoje, a mais nova à direita. A semana é comparada com as seis anteriores, sem as noites atípicas. Marca levantada é acima do seu normal, abaixada é abaixo; nenhuma é boa ou ruim por si.</string>
-    <string name="side_how_chance">É normal uma semana ou outra sair do normal. Em dias reais de outras pessoas, saiu de 1 em cada 11\u00A0semanas no sono até 1 em cada 3\u00A0semanas na frequência em repouso.</string>
+    <string name="side_how_chance">É normal uma semana ou outra sair do normal. Em dias reais de outras pessoas, saiu de 1 em cada 14\u00A0semanas no sono até 1 em cada 5\u00A0semanas na frequência em repouso.</string>
     <string name="control_words_side">semanas comparar histórico tendência lado normal</string>
     <string name="side_what_deep">Sono profundo: a fase em que o corpo mais descansa e se recupera. A pulseira estima, então vale mais a tendência do que os minutos exatos.</string>
     <string name="side_what_rem">Sono REM: a fase da maior parte dos sonhos, ligada à memória. A pulseira estima.</string>

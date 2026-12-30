@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.protocol.overview.Urgent
+import club.touchtech.openmemeband.ui.trends.leastToNotice
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.OmbField
@@ -321,7 +322,7 @@ private fun explained(asked: Asked): Report.Part {
     val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
     val all = listOfNotNull(
         stringResource(R.string.ov_how_lead, days), stringResource(R.string.ov_how_attention), stringResource(R.string.ov_how_mean),
-        stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure),
+        stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
         if (asked.only == null) stringResource(R.string.ov_how_score) else null,
     ).map { Report.Line(it) }
     val each = asked.views.mapNotNull { view ->

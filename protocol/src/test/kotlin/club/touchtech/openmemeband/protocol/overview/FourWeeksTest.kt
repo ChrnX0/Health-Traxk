@@ -130,6 +130,9 @@ class FourWeeksTest {
         // Nobody looked at this one closer: a tenth of itself.
         assertEquals(190.0..210.0, span(steps.copy(noticeable = null), 199, 201))
         assertEquals(-1.0..1.0, span(steps.copy(noticeable = null), 0, 0))
+        // What is worth a word of the HRV is a tenth of what one has.
+        assertEquals(16.0..24.0, span(HealthNumbers["hrv"], 20, 20))
+        assertEquals(80.0..120.0, span(HealthNumbers["hrv"], 99, 101))
         assertNull(span(steps))
     }
 }

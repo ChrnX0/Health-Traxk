@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.overview
 
+import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.discovery.TwoGroups
@@ -47,7 +48,6 @@ public object Weeks {
     private fun row(known: Known, today: Long, unusual: Set<Long>): Row? {
         val kind = known.kind
         val days = known.days.filter { it.value.isFinite() && it.day > today - DAYS && it.day <= today && (it.day < today || !kind.wholeDay) }.unrolled(kind)
-        val noticeable = kind.noticeable ?: club.touchtech.openmemeband.protocol.discovery.DayNumbers.worth(days.map { it.value }) ?: return null
         val weeks = (COUNT - 1 downTo 0).map { back ->
             val first = today - 7 * back - 6
             val here = days.filter { it.day in first..first + 6 }
@@ -55,8 +55,11 @@ public object Weeks {
             // Who measured the week says whose days it is held against.
             val sources = here.map { it.source }.toSet()
             val before = days.filter { it.day in first - PersonalRange.WINDOW_DAYS until first && it.day !in unusual && sources == setOf(it.source) }
-            val usual = average?.let { PersonalRange.rangeOfAverage(before.map { it.value }, here.size, noticeable / 2) }
-            val place = usual?.let {
+            // What is worth a word comes from those days too: a later week can't change how an earlier one is judged.
+            val noticeable = DayNumbers.least(kind.noticeable, before.map { it.value })
+            val usual = if (average == null || noticeable == null) null else PersonalRange.rangeOfAverage(before.map { it.value }, here.size, noticeable / 2)
+            val place = if (usual == null || noticeable == null || average == null) null else {
+                val it = usual
                 val middle = (it.start + it.endInclusive) / 2
                 when {
                     // Out of the range and far enough from its middle to be worth a word.

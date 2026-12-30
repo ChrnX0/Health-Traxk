@@ -32,31 +32,31 @@ public object Habits {
         SLEEP_MINUTES(NightMetric.SLEEP_MINUTES, 0.15),
 
         /** Minutes, in nights as long. */
-        DEEP(Scale(5.0, 10.0, 0.05, byLength = true)),
-        REM(Scale(5.0, 10.0, 0.05, byLength = true)),
+        DEEP(Scale(5.0, Noticeable(10.0), 0.05, byLength = true)),
+        REM(Scale(5.0, Noticeable(10.0), 0.05, byLength = true)),
 
         /** Minutes. */
-        AWAKE(Scale(5.0, 10.0, 0.25)),
+        AWAKE(Scale(5.0, Noticeable(10.0), 0.25)),
 
         /** The minute of the day one fell asleep. Later is higher, past midnight too. */
-        BEDTIME(Scale(10.0, 15.0, 0.3, ofClock = true)),
+        BEDTIME(Scale(10.0, Noticeable(15.0), 0.3, ofClock = true)),
 
         /** Minutes between that and the middle one of its weeks and kind of day. Only [between] has it: some weeks are more even than others, and one night can't be. */
-        BEDTIME_OFF(Scale(5.0, 10.0, 0.2)),
+        BEDTIME_OFF(Scale(5.0, Noticeable(10.0), 0.2)),
         RESTING_HR(NightMetric.RESTING_HR, 0.45),
         HRV(NightMetric.HRV, 0.45),
         SPO2(NightMetric.SPO2, 0.3),
 
         /** What the user gave the night, from 1 to 5. */
-        RATING(Scale(0.3, 0.3, CARRY)),
+        RATING(Scale(0.3, Noticeable(0.3), CARRY)),
 
         /** How the user felt in the morning, from 1 to 5. */
-        ENERGY(Scale(0.3, 0.3, CARRY)),
+        ENERGY(Scale(0.3, Noticeable(0.3), CARRY)),
         ;
 
         constructor(metric: NightMetric, carry: Double) : this(Scale(metric.step, metric.noticeable, carry, metric))
 
-        public val noticeable: Double get() = scale.noticeable
+        public val noticeable: Noticeable get() = scale.noticeable
 
         /** Whether only nights as long are held against each other: there is more of it in a long one. */
         public val byLength: Boolean get() = scale.byLength
@@ -107,8 +107,11 @@ public object Habits {
 
     /** [with] is the middle of the nights with it, [without] what the same nights would be without it, and [by] the first less the second, from so many nights with it. */
     public data class Difference(val measure: Measure, val answer: Answer, val with: Double, val without: Double, val by: Estimate) {
-        /** How large it is beside the smallest one worth a word. */
-        public val weight: Double get() = abs(by.value) / measure.noticeable
+        /** The smallest one worth a word, in the unit of [by]. */
+        public val noticeable: Double get() = measure.noticeable.from(without)
+
+        /** How large it is beside that one. */
+        public val weight: Double get() = abs(by.value) / noticeable
     }
 
     /** Another habit that the nights with it have more or less often than those held against them: shares of each, 0 to 1. */

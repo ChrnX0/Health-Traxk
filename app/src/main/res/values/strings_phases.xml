@@ -182,6 +182,7 @@
     <string name="traxk_exp_how_diary">A night counts as one without it when that morning\'s check-in showed the option and you left it unmarked. A morning with no answer is left out.</string>
     <string name="traxk_exp_how_stages">Deep and REM sleep are held against what is usual in nights as long.</string>
     <string name="traxk_exp_how_sure">A difference is only shown when it can be noticed and is hard to put down to chance. The more things are compared, the surer it has to be. Even so, about 1 in 20 of those shown may be chance.</string>
+    <string name="traxk_exp_how_much">The least that can be noticed is, for example, %1$d\u00A0min of sleep, %2$d\u00A0bpm at rest or %3$d%% of your overnight HRV.</string>
 
     <string name="traxk_workout_cmp_title">Against the last one like it</string>
     <string name="traxk_workout_cmp_distance">Distance</string>

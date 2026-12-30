@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.overview
 
 import java.time.LocalDate
+import club.touchtech.openmemeband.ui.trends.leastToNotice
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.health.LabStore
 import androidx.compose.ui.platform.LocalContext
@@ -157,7 +158,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
             Explain(
                 stringResource(R.string.ov_how_all), stringResource(R.string.ov_how_lead, days), stringResource(R.string.ov_how_attention),
-                stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure),
+                stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
                 stringResource(R.string.ov_plot_how), stringResource(R.string.ov_how_score), stringResource(R.string.ov_how_doctor),
                 modifier = Modifier.onPage(),
             )

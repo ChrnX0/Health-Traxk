@@ -75,7 +75,7 @@ public object FourWeeks {
         val low = values.minOrNull() ?: return null
         val high = values.max()
         val middle = (low + high) / 2
-        val half = maxOf((high - low) / 2, LEAST_SPAN / 2 * (kind.noticeable ?: (abs(middle) * SHARE)))
+        val half = maxOf((high - low) / 2, LEAST_SPAN / 2 * (kind.noticeable?.from(middle) ?: (abs(middle) * SHARE)))
         // A number that is always none has nothing around it.
         return if (half > 0) middle - half..middle + half else middle - 1..middle + 1
     }

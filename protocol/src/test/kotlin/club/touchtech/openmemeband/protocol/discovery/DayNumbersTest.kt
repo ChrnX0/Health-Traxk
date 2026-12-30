@@ -24,7 +24,7 @@ class DayNumbersTest {
     private fun days(source: String? = null, value: (i: Int, lately: Boolean) -> Number) =
         List(2 * DayNumbers.PERIOD_DAYS) { i -> Reading(first + i, value(i, i >= DayNumbers.PERIOD_DAYS).toDouble(), source) }
 
-    private fun told(days: List<Reading>, noticeable: Double? = 1_000.0, unusual: Set<Long> = emptySet(), calendar: WorkCalendar? = null) =
+    private fun told(days: List<Reading>, noticeable: Noticeable? = Noticeable(1_000.0), unusual: Set<Long> = emptySet(), calendar: WorkCalendar? = null) =
         DayNumbers.lately(listOf(Series("steps", days, noticeable)), last, unusual, calendar).singleOrNull()
 
     @Test
@@ -107,6 +107,21 @@ class DayNumbersTest {
     }
 
     @Test
+    fun `where a part of itself is worth a word of a number, who has little of it is told of less`() {
+        fun told(usual: Int, part: Double, wobble: Double = 0.05) =
+            told(days { i, lately -> usual * (1 + wobble * wobble(i, 20) / 20) * if (lately) 1 - part else 1.0 }, Noticeable(0.1, ofItself = true))!!
+        for (usual in listOf(20, 100)) {
+            val less = told(usual, part = 0.15)
+            assertEquals(Answer.LOWER, less.answer, "$less")
+            assertEquals(usual * 0.1, less.noticeable, usual * 0.002, "a tenth of what one had before")
+            assertEquals(Answer.ALIKE, told(usual, part = 0.04).answer, "of $usual")
+            assertEquals(Answer.LOWER, told(usual, part = 0.15, wobble = 0.0).answer, "of $usual, on days that are all alike")
+        }
+        assertEquals(null, told(days { _, _ -> 0 }, Noticeable(0.1, ofItself = true)), "nothing at all has no part of itself")
+        assertEquals(2.0, Noticeable(0.1, ofItself = true).from(-20.0), "a number below zero has as large a tenth")
+    }
+
+    @Test
     fun `days that are all alike are held against each other too`() {
         assertEquals(Answer.ALIKE, told(days { _, _ -> 7_000 })!!.answer)
         val jumped = told(days { _, lately -> if (lately) 9_000 else 7_000 })!!
@@ -117,18 +132,18 @@ class DayNumbersTest {
     fun `the more numbers are looked at, the surer each has to be, and those of another group don't count`() {
         // On its own it is just sure enough.
         val doubtful = days { i, lately -> 7_000 + 220 * wobble(i, 20) + if (lately) 3_200 else 0 }
-        val quiet = List(12) { n -> Series("quiet$n", days { i, _ -> 7_000 + 220 * wobble(i + 3 * n, 20) }, 1_000.0, group = "quiet") }
-        fun answer(others: List<Series>, group: String) = DayNumbers.lately(others + Series("steps", doubtful, 1_000.0, group = group), last).last().also { assertEquals("steps", it.key) }.answer
+        val quiet = List(12) { n -> Series("quiet$n", days { i, _ -> 7_000 + 220 * wobble(i + 3 * n, 20) }, Noticeable(1_000.0), group = "quiet") }
+        fun answer(others: List<Series>, group: String) = DayNumbers.lately(others + Series("steps", doubtful, Noticeable(1_000.0), group = group), last).last().also { assertEquals("steps", it.key) }.answer
         assertEquals(Answer.HIGHER, answer(emptyList(), "steps"))
         assertEquals(Answer.UNKNOWN, answer(quiet, "quiet"))
-        val sure = Series("sure", days { i, lately -> 7_000 + 50 * wobble(i, 20) + if (lately) 3_000 else 0 }, 1_000.0, group = "sure")
+        val sure = Series("sure", days { i, lately -> 7_000 + 50 * wobble(i, 20) + if (lately) 3_000 else 0 }, Noticeable(1_000.0), group = "sure")
         assertEquals(Answer.HIGHER, answer(listOf(sure), "steps"))
     }
 
     @Test
     fun `each number comes back under its key, in the order it was asked for, and the ones without days don't`() {
         val days = days { i, _ -> 7_000 + 50 * wobble(i, 20) }
-        val asked = listOf(Series("b", days, 1_000.0), Series("none", days.take(20), 1_000.0), Series("a", days.shuffled(Random(1)), 1_000.0))
+        val asked = listOf(Series("b", days, Noticeable(1_000.0)), Series("none", days.take(20), Noticeable(1_000.0)), Series("a", days.shuffled(Random(1)), Noticeable(1_000.0)))
         val told = DayNumbers.lately(asked, last)
         assertEquals(listOf("b", "a"), told.map { it.key })
         assertEquals(told[0].by, told[1].by, "the days may come in any order")
@@ -141,7 +156,7 @@ class DayNumbersTest {
         for (carry in listOf(0.0, 0.3)) Noise.assertSilent(runs = 300) { random ->
             val series = List(40) { n ->
                 val noise = Noise.series(random, 56, carry)
-                Series("n$n", List(56) { i -> Reading(first + i, 100 + 10 * noise[i]) }, noticeable = if (n % 2 == 0) 2.0 else null, carry = carry, group = n / 4)
+                Series("n$n", List(56) { i -> Reading(first + i, 100 + 10 * noise[i]) }, noticeable = if (n % 2 == 0) Noticeable(2.0) else null, carry = carry, group = n / 4)
             }
             DayNumbers.lately(series, last).any { it.answer == Answer.HIGHER || it.answer == Answer.LOWER }
         }

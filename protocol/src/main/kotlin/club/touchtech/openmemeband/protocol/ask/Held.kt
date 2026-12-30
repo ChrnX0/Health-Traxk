@@ -77,11 +77,16 @@ internal class Held(private val history: History) {
     private fun scale(track: Track, number: NumberKind, values: List<Double>): Scale? {
         MEASURES[track.key]?.let { return it.scale }
         val noticeable = number.noticeable ?: DayNumbers.worth(values) ?: return null
-        return Scale(noticeable / 2, noticeable, number.carry, ofClock = track.kind.clock)
+        val least = DayNumbers.least(noticeable, values) ?: return null
+        return Scale(least / 2, noticeable, number.carry, ofClock = track.kind.clock)
     }
 
     /** The smallest difference of the numbers of [days] that is worth a word. */
-    fun noticeable(track: Track, days: List<Day>): Double? = scale(track, track.number, days.map { it.value })?.noticeable
+    fun noticeable(track: Track, days: List<Day>): Double? {
+        val values = days.map { it.value }
+        val scale = scale(track, track.number, values) ?: return null
+        return DayNumbers.least(scale.noticeable, values)
+    }
 
     /** How much more [one] is than [other], as whoever takes the one from the other on the page gets it. */
     fun by(track: Track, one: Amount?, other: Amount?): Amount? {

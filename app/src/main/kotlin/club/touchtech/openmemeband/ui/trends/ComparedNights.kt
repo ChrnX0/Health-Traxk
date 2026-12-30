@@ -176,7 +176,14 @@ private fun PeriodsCompared(found: Habits.Found, words: Periods, vararg names: S
 @Composable
 private fun HowCompared(words: Periods) = Explain(
     stringResource(words.how), stringResource(R.string.traxk_sleep_cmp_how_off),
-    stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure),
+    stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
+)
+
+/** From how much on a difference counts, with the numbers that the accounts go by. */
+@Composable
+internal fun leastToNotice(): String = stringResource(
+    R.string.traxk_exp_how_much, NightMetric.SLEEP_MINUTES.noticeable.amount.roundToInt(),
+    NightMetric.RESTING_HR.noticeable.amount.roundToInt(), (NightMetric.HRV.noticeable.amount * 100).roundToInt(),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -220,7 +227,7 @@ private fun HabitNights(habit: String, found: Habits.Found, slept: Map<Long, Int
         UsedNights(stringResource(groups.second), found.without, slept)
     }
     val how = words.how + listOf(R.string.traxk_exp_how_kind, R.string.traxk_exp_how_stages, R.string.traxk_exp_how_sure)
-    Explain(*how.map { stringResource(it) }.toTypedArray())
+    Explain(*(how.map { stringResource(it) } + leastToNotice()).toTypedArray())
 }
 
 /** How many steps are many of them, and when is late. */

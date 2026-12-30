@@ -14,7 +14,7 @@ class DayLinksTest {
         val steps = days.map { Reading(it, random.nextInt(2_000, 12_000).toDouble()) }
         val walked = steps.associate { it.day to it.value }
         val pulse = days.map { Reading(it, 60 + random.nextDouble(-1.5, 1.5) - if ((walked[it - 1] ?: 0.0) > 8_600) less else 0.0) }
-        return listOf(DayLinks.Pair(DayLinks.Number("steps", steps), DayLinks.Number("pulse", pulse, noticeable = 2.0), after = 1))
+        return listOf(DayLinks.Pair(DayLinks.Number("steps", steps), DayLinks.Number("pulse", pulse, noticeable = Noticeable(2.0)), after = 1))
     }
 
     @Test

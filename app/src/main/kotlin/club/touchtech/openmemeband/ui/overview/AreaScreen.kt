@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
+import club.touchtech.openmemeband.ui.trends.leastToNotice
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
@@ -280,6 +281,7 @@ private fun How(view: AreaView) {
     val notes = listOf(
         stringResource(R.string.ov_how_drawing), stringResource(R.string.ov_how_mean),
         stringResource(R.string.ov_how_change, counted(R.plurals.count_days, DayNumbers.MIN_DAYS)), stringResource(R.string.traxk_exp_how_sure),
+        leastToNotice(),
     ) + sources(view.area).map { it.words() } + stringResource(R.string.ov_how_doctor)
     Explain(*notes.toTypedArray(), modifier = Modifier.onPage())
 }

@@ -31,15 +31,18 @@ public object DayNumbers {
     public data class Series(
         val key: String,
         val days: List<Reading>,
-        /** The smallest difference worth a word, in the unit of the number. Null where nobody knows it: then it goes by how far the days lie apart. */
-        val noticeable: Double? = null,
+        /** Null where nobody knows it: then it goes by how far the days lie apart. */
+        val noticeable: Noticeable? = null,
         /** How much of what sets a day apart the next one usually still has. */
         val carry: Double = CARRY,
         /** What else it is of, such as a part of the body: the numbers of a group are first looked at as a whole. */
         val group: Any? = null,
     )
 
-    /** How the days of the last four weeks lie above (or, negative, below) those of the four before: [by], with its margin, from so many days of the last ones. */
+    /**
+     * How the days of the last four weeks lie above (or, negative, below) those of the four before: [by], with its margin, from so many days of the last ones. It is
+     * worth a word from [noticeable] on, in the same unit.
+     */
     public data class Difference(val key: String, val answer: Habits.Answer, val by: Estimate, val noticeable: Double) {
         /** How large it is beside the smallest one worth a word. */
         public val weight: Double get() = abs(by.value) / noticeable
@@ -54,23 +57,36 @@ public object DayNumbers {
         val before = last - 2 * PERIOD_DAYS + 1..last - PERIOD_DAYS
         val compared = series.mapNotNull { of ->
             val days = of.days.filter { it.value.isFinite() && it.day !in unusual && (it.day in now || it.day in before) }
-            val noticeable = of.noticeable ?: worth(days.map { it.value }) ?: return@mapNotNull null
+            val values = days.map { it.value }
+            val noticeable = of.noticeable ?: worth(values) ?: return@mapNotNull null
+            // Nothing at all has no part of itself.
+            val least = noticeable.from(trimmedMean(values.toDoubleArray())).takeIf { it > 0 } ?: return@mapNotNull null
             fun points(period: LongRange) = days.filter { it.day in period }.sortedBy { it.day }
                 .map { TwoGroups.Point(it.day, calendar?.works(LocalDate.ofEpochDay(it.day)) == false, it.source, it.value) }
-            val scale = Scale(noticeable / 2, noticeable, of.carry)
-            TwoGroups.compare(scale, points(now), points(before), MIN_DAYS, MIN_DAYS, 2 * PERIOD_DAYS - 1)?.let { Triple(of, noticeable, it) }
+            val scale = Scale(least / 2, noticeable, of.carry)
+            TwoGroups.compare(scale, points(now), points(before), MIN_DAYS, MIN_DAYS, 2 * PERIOD_DAYS - 1)?.let { of to it }
         }
         val groups = compared.map { (of, _) -> of.group }.distinct()
-        val limits = groups.zip(TwoGroups.limits(groups.map { group -> compared.filter { (of, _) -> of.group == group }.map { (_, _, by) -> by.byLuck } })).toMap()
-        return compared.map { (of, noticeable, by) -> by.told(limits.getValue(of.group)).let { Difference(of.key, it.answer, it.by, noticeable) } }
+        val limits = groups.zip(TwoGroups.limits(groups.map { group -> compared.filter { (of, _) -> of.group == group }.map { (_, by) -> by.byLuck } })).toMap()
+        return compared.map { (of, by) -> by.told(limits.getValue(of.group)).let { Difference(of.key, it.answer, it.by, it.noticeable) } }
+    }
+
+    /**
+     * The smallest difference worth a word among [values], in their own unit: what [noticeable] says of them, or what the spread of the days
+     * says where nobody knows it. Null where there is nothing to tell by.
+     */
+    internal fun least(noticeable: Noticeable?, values: List<Double>): Double? {
+        if (values.isEmpty()) return null
+        // Nothing at all has no part of itself.
+        return (noticeable ?: worth(values))?.from(trimmedMean(values.toDoubleArray()))?.takeIf { it > 0 }
     }
 
     /** What would be worth a word of a number that nobody looked at closer. Null when there is none, or it is always nothing. */
-    internal fun worth(values: List<Double>): Double? {
+    internal fun worth(values: List<Double>): Noticeable? {
         if (values.size < 2) return null
         val sorted = values.toDoubleArray().apply { sort() }
         // Nine in ten of a normal curve lie within 2.56 spreads: from its tenth to its ninetieth in a hundred.
         val spread = (quantile(sorted, 0.9) - quantile(sorted, 0.1)) / 2.56
-        return maxOf(PART_OF_SPREAD * spread, PART_OF_ITSELF * abs(trimmedMean(sorted))).takeIf { it > 0 }
+        return Noticeable(maxOf(PART_OF_SPREAD * spread, PART_OF_ITSELF * abs(trimmedMean(sorted))))
     }
 }

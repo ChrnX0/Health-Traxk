@@ -35,6 +35,8 @@ public object SelfTrial {
         val blocks: Int,
         /** Nights in [effect] on which the plan wasn't followed. They stay on the side they were drawn for. */
         val notFollowed: Int,
+        /** The smallest difference that matters in this trial, in the signal's unit; null with [Answer.NOT_ENOUGH]. */
+        val matters: Double? = null,
     )
 
     /** With five blocks even a perfect result could be luck more than 5% of the time. */
@@ -76,20 +78,21 @@ public object SelfTrial {
         val used = whole.flatten()
         val skipped = used.count { it.day in notFollowed }
         if (whole.size < MIN_BLOCKS) return Result(Answer.NOT_ENOUGH, null, whole.size, skipped)
-        val differences = whole.map { block ->
+        val sides = whole.map { block ->
             val (with, without) = block.partition { it.withFactor }
-            with.map { byDay.getValue(it.day) }.average() - without.map { byDay.getValue(it.day) }.average()
-        }.toDoubleArray()
+            with.map { byDay.getValue(it.day) }.average() to without.map { byDay.getValue(it.day) }.average()
+        }
+        val differences = sides.map { (with, without) -> with - without }.toDoubleArray()
         val mean = differences.average()
         val effect = Estimate(mean, edge(differences, mean, differences.min()), edge(differences, mean, differences.max()), used.size)
-        val matters = plan.metric.noticeable
+        val matters = plan.metric.noticeable.from(sides.map { (_, without) -> without }.average())
         val answer = when {
             effect.low > -matters && effect.high < matters -> Answer.NO_REAL_DIFFERENCE
             effect.low > 0 -> Answer.RAISES
             effect.high < 0 -> Answer.LOWERS
             else -> Answer.UNKNOWN
         }
-        return Result(answer, effect, whole.size, skipped)
+        return Result(answer, effect, whole.size, skipped, matters)
     }
 
     /** The last effect between [mean] and [end] that the draw could still have produced. */

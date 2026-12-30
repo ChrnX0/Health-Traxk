@@ -22,7 +22,7 @@ public object DayLinks {
         val key: String,
         val days: List<Reading>,
         /** The smallest difference worth a word. Null where nobody knows it: then it goes by how far the days lie apart. */
-        val noticeable: Double? = null,
+        val noticeable: Noticeable? = null,
         /** How much of what sets a day apart the next one usually still has. */
         val carry: Double = CARRY,
         /** What of a night it is, where it is one: it is then compared on the same scale as everywhere else. */
@@ -57,8 +57,12 @@ public object DayLinks {
             val sources = cause.days.associate { it.day to it.source }
             val sides = much.getValue(cause.key)
             val noticeable = effect.measure?.noticeable ?: effect.noticeable
-                ?: DayNumbers.worth(effect.days.filter { it.day in window }.map { it.value }) ?: return@mapNotNull null
-            val scale = effect.measure?.scale?.takeUnless { it.byLength } ?: Scale(noticeable / 2, noticeable, effect.carry)
+            val scale = effect.measure?.scale?.takeUnless { it.byLength } ?: run {
+                val values = effect.days.filter { it.day in window }.map { it.value }
+                val known = noticeable ?: DayNumbers.worth(values) ?: return@mapNotNull null
+                val least = DayNumbers.least(known, values) ?: return@mapNotNull null
+                Scale(least / 2, known, effect.carry)
+            }
             fun points(high: Boolean) = effect.days.mapNotNull { day ->
                 val before = day.day - after
                 if (day.day !in window || day.day in unusual || before in unusual || sides[before] != high) return@mapNotNull null

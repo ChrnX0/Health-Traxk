@@ -137,6 +137,7 @@ private fun TrialResult(trial: DiscoveryStore.Trial, result: SelfTrial.Result) {
         high,
         counted(R.plurals.count_nights, effect.nights),
         factorName(trial.factor, inside = true),
+        amount(metric, result.matters ?: 0.0, fine = true),
     )
     Finding(title, if (result.notFollowed > 0) answer + "\n" + counted(R.plurals.disc_trial_skipped, result.notFollowed) else answer)
 }
