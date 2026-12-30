@@ -1037,6 +1037,10 @@
     <string name="traxk_exp_amount_bed">On average, %1$s for those begun later and %2$s for those begun earlier.</string>
     <string name="traxk_exp_late_workout_note">Counts a recorded workout that ended less than 4\u00A0hours before the time you usually fall asleep, and what you marked in the check-in. A walk doesn\'t count.</string>
     <string name="traxk_exp_nap_note">Counts a nap the band recorded and what you marked in the check-in. A day only counts as one without a nap if you wore the band for 10\u00A0hours or more, sleep aside, or if that morning\'s check-in showed the nap and you left it unmarked.</string>
+    <string name="traxk_exp_alarm">Woke to an alarm</string>
+    <string name="traxk_exp_alarm_note">Counts an alarm of the phone or of the band set for close to when you woke, from 30\u00A0minutes before to 10 after. Only nights the app saw coming count. An alarm often cuts sleep short, so less sleep with it is expected.</string>
+    <string name="traxk_exp_reminder">Bedtime reminder</string>
+    <string name="traxk_exp_reminder_note">Counts this app’s bedtime reminder as it was when you went to bed, from this version on. There is only something to compare if it is on some nights and off others.</string>
     <string name="traxk_exp_cpap_note">Taken from myAir. A night with less than 4\u00A0hours of use counts as one without it.</string>
     <string name="traxk_exp_how_thirds">Nights close to each other that ended on the same kind of day (work or off) are split into three equal parts. The middle one is left out, because it is too much like the other two.</string>
     <string name="traxk_exp_how_steps">Only the days on which you wore the band for 10\u00A0hours or more, sleep aside, are included.</string>

@@ -1042,6 +1042,10 @@
     <string name="traxk_exp_amount_bed">Em média, %1$s nas que começaram mais tarde e %2$s nas que começaram mais cedo.</string>
     <string name="traxk_exp_late_workout_note">Conta o treino registrado que terminou menos de 4\u00A0horas antes do horário em que você costuma dormir, e o que você marcou no diário. Caminhada não conta.</string>
     <string name="traxk_exp_nap_note">Conta o cochilo que a pulseira registrou e o que você marcou no diário. Um dia só entra como sem cochilo se você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono, ou se o cochilo aparecia no diário daquela manhã e você não o marcou.</string>
+    <string name="traxk_exp_alarm">Acordou com despertador</string>
+    <string name="traxk_exp_alarm_note">Conta um despertador do celular ou da pulseira marcado para perto da hora em que você acordou, de 30\u00A0minutos antes a 10 depois. Só entram as noites que o app viu chegar. O despertador costuma cortar o sono, então dormir menos com ele é esperado.</string>
+    <string name="traxk_exp_reminder">Lembrete de dormir</string>
+    <string name="traxk_exp_reminder_note">Conta o lembrete de dormir deste app como estava quando você deitou, a partir desta versão. Só há o que comparar se ele ficar ligado em umas noites e desligado em outras.</string>
     <string name="traxk_exp_cpap_note">Vem do myAir. Uma noite com menos de 4\u00A0horas de uso conta como sem.</string>
     <string name="traxk_exp_how_thirds">As noites próximas e do mesmo tipo de dia (trabalho ou folga) são divididas em três partes iguais. A do meio fica de fora, porque se parece demais com as outras duas.</string>
     <string name="traxk_exp_how_steps">Só entram os dias em que você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono.</string>

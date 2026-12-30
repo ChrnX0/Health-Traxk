@@ -654,6 +654,11 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     - Deixar o app fechado por um dia e ver se a leitura em segundo plano aconteceu.
 - **Testes em casa no aparelho (nada disso foi visto num celular):** voz com a tela apagada; a tela escurecendo sozinha no bolso e voltando; a distância contra um percurso conhecido; a vibração da pulseira a cada minuto; a notificação da caminhada na One UI; o polegar parado por 1 minuto no equilíbrio.
 
+### Despertador e lembrete nas comparações de noites (só o celular real responde)
+
+1. Depois de alguns dias, abrir Sono, **Comparar com outras noites**, e em **Ver as noites usadas** conferir se as noites com despertador foram mesmo as que tiveram um. O Android pode parar o app de madrugada; um despertador posto depois disso não é visto.
+2. Com o relógio da Samsung, conferir se a soneca ainda conta a noite como "com despertador", e se os lembretes e rotinas da Samsung não deixam quase toda noite sem resposta (eles escondem o despertador que vem depois).
+
 ### Sons da noite (só o celular real responde)
 
 1. Controle, Sons da noite, Ouvir esta noite: permitir o microfone, apagar a tela, deixar a noite inteira na tomada. De manhã: a escuta parou sozinha, a página mostra ronco e tosse, e o selo "em teste" saiu.

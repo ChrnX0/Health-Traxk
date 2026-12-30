@@ -22,6 +22,10 @@ internal object NightHabits {
     const val LATE_BED = "auto_late_bed"
     const val CPAP = "auto_cpap"
 
+    /** A night that an alarm ended, and one that had the bedtime reminder on: told from what [EveningsStore] saw. */
+    const val ALARM = "auto_alarm"
+    const val REMINDER = "auto_reminder"
+
     /** A meal noted close to bed, against a dinner noted earlier. It is written down, so it is judged with the diary's. */
     const val LATE_MEAL = "intake_late_meal"
 
@@ -29,7 +33,7 @@ internal object NightHabits {
     const val RESTED = "rested"
 
     /** What is known of a day with no diary ([DaysBefore]). The late workout and the nap can be written down as well. */
-    val AUTOMATIC = listOf(TRAINED, WALKED, SleepDiaryStore.Factor.LATE_WORKOUT.key, SleepDiaryStore.Factor.NAP.key, STEPS, STRESS, LATE_BED, CPAP)
+    val AUTOMATIC = listOf(TRAINED, WALKED, SleepDiaryStore.Factor.LATE_WORKOUT.key, SleepDiaryStore.Factor.NAP.key, STEPS, STRESS, LATE_BED, CPAP, ALARM, REMINDER)
 
     private val KINDS = SleepDiaryStore.ATYPICAL_KEYS.associateWith { Habits.Kind(marks = true) } +
         AUTOMATIC.associateWith { Habits.Kind(automatic = true, same = if (it == LATE_BED) setOf(Habits.Measure.BEDTIME) else emptySet()) }
@@ -73,7 +77,7 @@ internal object NightHabits {
 
     /** What can change the answer with nothing new in the store. A mode that is on reaches as far as today. */
     private fun saysMore(context: Context, zone: ZoneId): List<Any?> =
-        listOf(zone, LocalDate.now(zone), UsualChanges.now, IntakeStore.changes.value, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
+        listOf(zone, LocalDate.now(zone), UsualChanges.now, IntakeStore.changes.value, EveningsStore.changes.value, MyAirSyncer.readWhole(context), AirSenseReader.readFrom(context))
 
     /** The nights that ended on [date] and the days before it, [days] in all. */
     private fun read(context: Context, store: HealthStore, date: LocalDate, days: Int, zone: ZoneId): List<Habits.Night> {
