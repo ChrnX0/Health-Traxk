@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.MyAirTrouble
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.clockMinutes
@@ -53,6 +54,10 @@ internal fun MyAirTrouble.why(until: Long?): String = when (this) {
     MyAirTrouble.ANOTHER -> stringResource(R.string.cpap_another_sub)
     MyAirTrouble.NOT_STORED -> stringResource(R.string.cpap_not_stored_sub)
 }
+
+/** What nothing has shown yet of the nights that come by the way with this [proof]. */
+@StringRes
+internal fun unseenNote(proof: String): Int = if (proof == AirSenseReader.PROOF) R.string.airsense_note_unseen else R.string.cpap_note_unseen
 
 /** The name beside its lane of the chart, which has room for one word. */
 @get:StringRes

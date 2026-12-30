@@ -1,10 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,13 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.daysShown
@@ -34,10 +24,8 @@ import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Counted
-import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.Report
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -56,7 +44,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
-import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -64,7 +51,6 @@ import club.touchtech.openmemeband.ui.pressure.PressureAsked
 import club.touchtech.openmemeband.ui.pressure.PressureReport
 import club.touchtech.openmemeband.ui.pressure.pressures
 import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import java.text.NumberFormat
@@ -76,7 +62,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 
 /** What goes in the report is chosen here, then read, then shared. With [pressure], asked for on the page of the blood pressure, it is of that alone. */
 @Composable
@@ -103,8 +88,6 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
     // Kept while the phone turns, and never written to disk: it is the person's health, in words.
     var preview by retain { mutableStateOf<Report?>(null) }
     var preparing by retain { mutableStateOf(false) }
-    var sharing by retain { mutableStateOf(false) }
-    var error by retain { mutableStateOf(false) }
     val words = rememberOccurrenceWords()
     // A part with nothing chosen in it would say of every day that nothing was recorded.
     val withReadings = includeReadings && readingFields.isNotEmpty()
@@ -323,44 +306,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                     (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
             ) { Cancel(onDismiss) }
         } else {
-            Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
-            SettingsCard(null) { ReportText(reviewed) }
-            if (error) BodyNote(stringResource(R.string.phase9_report_error), error = true)
-            val guardExport = rememberSensitiveExport()
-            SheetFoot(stringResource(R.string.phase9_report_share), {
-                guardExport {
-                    sharing = true
-                    error = false
-                    scope.launch {
-                        try { HealthReportPdf.share(context.applicationContext, reviewed) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
-                        finally { sharing = false }
-                    }
-                }
-            }, enabled = !sharing) {
-                WayOut(stringResource(R.string.phase9_report_edit), enabled = !sharing) {
-                    preview = null
-                    error = false
-                }
-            }
-        }
-    }
-}
-
-/** What will be shared, a line at a time: a screen reader stops at each, and can go from title to title. */
-@Composable
-private fun ReportText(report: Report) {
-    val c = Omb.colors
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(report.title, Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = c.text)
-        (listOf(report.period) + report.about).forEach { Text(it, style = Omb.text.body, color = c.text) }
-        report.parts.forEach { part ->
-            Text(part.title, Modifier.padding(top = 12.dp).semantics { heading() }, style = Omb.text.cardTitle, color = c.text)
-            part.lines.forEach { line ->
-                val of = line.of
-                val said = if (of == null) AnnotatedString(line.text)
-                else AnnotatedString(stringResource(R.string.phase9_report_day, of, line.text), listOf(AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 0, of.length)))
-                Text(said, style = Omb.text.body, color = c.text)
-            }
+            ReviewedReport(reviewed) { preview = null }
         }
     }
 }
@@ -374,7 +320,7 @@ private enum class ReportWorkoutField(val label: Int) {
 
 internal enum class ReportReading(val label: Int) {
     RESTING_HR(R.string.trends_resting_hr),
-    SPO2(R.string.trends_spo2),
+    SPO2(R.string.today_blood_oxygen),
     STRESS(R.string.trends_stress),
     STEPS(R.string.trends_steps),
 }

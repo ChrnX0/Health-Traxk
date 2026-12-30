@@ -62,10 +62,20 @@ class HealthConnectExtrasTest {
     }
 
     @Test
+    fun `that somebody said that a session is over is no reason to send it once more`() {
+        val session = squats(StrengthLog.Entry(10, 60.0, start + 100), StrengthLog.Entry(10, 60.0, start + 300))
+        fun sent(session: StrengthLog.Session) = HealthConnectExtras.strength(session, ZoneOffset.UTC) { error("not to be made") }!!
+        val ended = StrengthLog.finish(session, start + 900)
+        assertTrue(ended.ended)
+        assertEquals(sent(session).hash, sent(ended).hash)
+        assertEquals("it ends with its last set", start + 300, sent(ended).end)
+    }
+
+    @Test
     fun `what the sets of a workout were sent as doesn't change with the version of the app`() {
         val sets = listOf(
             HealthConnectExtras.NotedSet("Supino", 0, StrengthLog.Entry(12, 20.0, start + 60, warmUp = true)),
-            HealthConnectExtras.NotedSet("Supino", 1, StrengthLog.Entry(8, 62.5, start + 180, wrist = true)),
+            HealthConnectExtras.NotedSet("Supino", 1, StrengthLog.Entry(8, 62.5, start + 180, wrist = true, said = StrengthLog.Said(100, 280))),
             HealthConnectExtras.NotedSet("Barra fixa", 0, StrengthLog.Entry(9, null, start + 400)),
         )
         // The numbers of build 100270. With others every workout that has sets would go once more.

@@ -1,11 +1,14 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.intake.Intake
+import club.touchtech.openmemeband.protocol.intake.IntakeNights
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -77,6 +80,22 @@ internal class DaysBefore(
             NightHabits.STRESS to thirds(stress(from)),
             NightHabits.LATE_BED to thirds(bedtimes()),
             NightHabits.CPAP to Known(cpap()),
+        ) + noted()
+    }
+
+    /** What the person noted as they had it, beside what the diary of the morning says: any "yes" counts. */
+    private fun noted(): Map<String, Known> {
+        val all = IntakeStore.between(context, days.first().from, days.last().bed)
+        if (all.isEmpty()) return emptyMap()
+        val ofDay = all.groupBy { dayOf(it.at) }
+        fun known(factor: Factor?, told: (Day, List<Intake>) -> Boolean?) = Known(days.mapNotNull { day ->
+            val answers = listOfNotNull(ofDay[day]?.let { told(day, it) }, factor?.let { diary[day.id]?.told?.get(it.key) })
+            if (answers.isEmpty()) null else day.id to answers.any { it }
+        }.toMap())
+        return mapOf(
+            Factor.CAFFEINE.key to known(Factor.CAFFEINE) { day, had -> IntakeNights.lateCoffee(had, day.bed) },
+            Factor.ALCOHOL.key to known(Factor.ALCOHOL) { day, had -> IntakeNights.drank(had, day.bed) },
+            NightHabits.LATE_MEAL to known(null) { day, had -> IntakeNights.lateMeal(had, day.bed, day.night.first.tz) },
         )
     }
 
@@ -118,11 +137,15 @@ internal class DaysBefore(
     private fun bedtimes(): List<Habits.Amount> =
         SleepTiming.from(days.map { it.bedtime })?.let { usual -> days.map { it.had((usual.typicalMinute + usual.difference(it.bedtime)).toDouble()) } }.orEmpty()
 
-    /** Whether it was on for [TREATED_MINUTES]. An evening without any is one without the CPAP only between two that have some, and once all was read. */
+    /**
+     * Whether it was on for [TREATED_MINUTES]. An evening without any is one without the CPAP only between two that have some, and only where all was
+     * read: the whole account, or what the machine itself told of each day.
+     */
     private fun cpap(): Map<Long, Boolean> {
         val nights = store.cpapSummaries().associate { it.evening to it.usageMinutes }
         if (nights.isEmpty()) return emptyMap()
-        val without = if (MyAirSyncer.readWhole(context)) nights.keys.min()..nights.keys.max() else null
+        val oldest = nights.keys.min()
+        val without = (if (MyAirSyncer.readWhole(context)) oldest else AirSenseReader.readFrom(context)?.let { maxOf(it, oldest) })?.let { it..nights.keys.max() }
         val deleted = store.deletedCpap()
         return days.mapNotNull { day ->
             val minutes = if (day.date in nights) nights[day.date] else if (without != null && day.date in without && day.date !in deleted) 0 else null

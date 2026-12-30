@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -33,6 +37,7 @@ import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.protocol.overview.Standing
+import club.touchtech.openmemeband.ui.trends.leastToNotice
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
@@ -41,6 +46,8 @@ import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OnFirstLine
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -63,6 +70,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
+import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import java.time.LocalDate
 
@@ -71,6 +79,7 @@ import java.time.LocalDate
 internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel(), health: HealthViewModel = viewModel()) {
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
+    var report by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val open = { route: Route -> navigator.push(route) }
     PushedScreen(stringResource(area.title), onBack = { navigator.back() }, subtitle = stringResource(R.string.ov_period), gap = 0.dp) {
@@ -93,8 +102,10 @@ internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel()
         lastRecords(view.old, open)
         lacking(view)
         links(view, open)
+        if (view.hasAny) card("report") { PillButton(stringResource(R.string.bp_report), { report = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_ios_share) }
         card("how") { How(view) }
     }
+    if (report) state?.let { OverviewReportSheet(it, health, area) { report = false } }
 }
 
 // ---------------------------------------------------------------- What there is to say
@@ -133,7 +144,7 @@ private fun Answer(view: AreaView, reasons: List<Reason>) {
 
 /** What there is to say of the four weeks before where no number changed. */
 @Composable
-private fun closing(view: AreaView): String? = when {
+internal fun closing(view: AreaView): String? = when {
     view.reasons.any { it is Reason.Changed || it is Reason.Now } -> null
     // A limit that nobody can tell of yet has just said how much is missing.
     view.state == AreaView.State.LEARNING -> if (view.reasons.isEmpty()) stringResource(R.string.ov_said_learning) else null
@@ -151,8 +162,8 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
     val kind = number.kind
     val ink = kind.ink()
     val page = number.page()
-    val period = view.period.takeIf { kind == HealthNumbers.SYSTOLIC || kind == HealthNumbers.DIASTOLIC }
-    val plot = remember(number, view, today) { DayPlot.of(number, today, view.limit(kind), period?.let { it.from.toEpochDay()..it.to.toEpochDay() }) }
+    val period = view.period(kind)
+    val plot = remember(number, view, today) { view.plot(number, today) }
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer)
             .then(if (page != null) Modifier.clickable { onOpen(page) } else Modifier.saidAsOne()).padding(16.dp),
@@ -176,21 +187,37 @@ private fun NumberCard(number: NumberView, view: AreaView, today: Long, rating: 
             )
             plot.limit?.let { WholeLines(limitText(kind, it), Omb.text.rowSub, c.textSecondary) }
         }
-        val change = number.change
-        when {
-            change != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (change.told) OnFirstLine(Omb.text.rowSub) { StateMark(AreaView.State.CHANGED, size = 18.dp) }
-                WholeLines(changeSentences(change).asNote(), Omb.text.rowSub, if (change.told) c.text else c.textSecondary)
+        val said = beside(number, view)
+        if (said.isNotEmpty()) {
+            val changed = number.change?.told == true
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (changed) OnFirstLine(Omb.text.rowSub) { StateMark(AreaView.State.CHANGED, size = 18.dp) }
+                WholeLines(said.asNote(), Omb.text.rowSub, if (changed) c.text else c.textSecondary)
             }
-            // Where none can be held against the weeks before, the answer has said it for all.
-            kind.compared != NumberKind.Compared.OWN && view.numbers.any { it.change != null } ->
-                WholeLines(listOf(stringResource(R.string.ov_few)).asNote(), Omb.text.rowSub, c.textSecondary)
         }
     }
 }
 
-/** The days that the average of the pressure is of, as its page has them. */
-private val AreaView.period: HomePressure.Period? get() = reasons.firstNotNullOfOrNull { ((it as? Reason.Limit)?.standing as? Standing.Pressure)?.period }
+/** What there is to say of a [number] beside the four weeks before, in sentences. */
+@Composable
+internal fun beside(number: NumberView, view: AreaView): List<String> {
+    val change = number.change
+    return when {
+        change != null -> changeSentences(change)
+        // Where none can be held against the weeks before, the answer has said it for all.
+        number.kind.compared != NumberKind.Compared.OWN && view.numbers.any { it.change != null } -> listOf(stringResource(R.string.ov_few))
+        else -> emptyList()
+    }
+}
+
+/** The days that the average of a pressure is of, as its page has them. Null of any other [kind]. */
+internal fun AreaView.period(kind: NumberKind): HomePressure.Period? =
+    if (kind != HealthNumbers.SYSTOLIC && kind != HealthNumbers.DIASTOLIC) null
+    else reasons.firstNotNullOfOrNull { ((it as? Reason.Limit)?.standing as? Standing.Pressure)?.period }
+
+/** What the drawing of a [number] of this area is made of. */
+internal fun AreaView.plot(number: NumberView, today: Long): DayPlot =
+    DayPlot.of(number, today, limit(number.kind), period(number.kind)?.let { it.from.toEpochDay()..it.to.toEpochDay() })
 
 /** The same numbers by whoever else measured them. */
 private fun LazyListScope.others(view: AreaView, onOpen: (Route) -> Unit) {
@@ -254,20 +281,26 @@ private fun How(view: AreaView) {
     val notes = listOf(
         stringResource(R.string.ov_how_drawing), stringResource(R.string.ov_how_mean),
         stringResource(R.string.ov_how_change, counted(R.plurals.count_days, DayNumbers.MIN_DAYS)), stringResource(R.string.traxk_exp_how_sure),
-    ) + sources(view.area).map { stringResource(it) } + stringResource(R.string.ov_how_doctor)
+        leastToNotice(),
+    ) + sources(view.area).map { it.words() } + stringResource(R.string.ov_how_doctor)
     Explain(*notes.toTypedArray(), modifier = Modifier.onPage())
 }
 
-/** Where what is said of an area comes from, and what its numbers can't tell. */
-private fun sources(area: HealthArea): List<Int> = when (area) {
-    HealthArea.SLEEP -> listOf(R.string.ov_how_sleep, R.string.stage_how_limits, R.string.traxk_exp_how_stages, R.string.traxk_sleep_cmp_how_off)
-    HealthArea.HEART -> listOf(R.string.ov_how_resting, R.string.info_hrv_what, R.string.info_hrv_how, R.string.low_how_limits)
-    HealthArea.PRESSURE -> listOf(R.string.bp_calc_limit, R.string.bp_calc_out, R.string.bp_calc_wrist)
-    HealthArea.BREATHING -> listOf(R.string.ov_how_oxygen, R.string.ov_how_cpap, R.string.cpap_note_mean, R.string.cpap_note_doctor)
-    HealthArea.MOVEMENT -> listOf(R.string.active_how_who, R.string.active_how_band, R.string.active_how_strength, R.string.active_how_gaps)
-    HealthArea.FITNESS -> listOf(R.string.effort_how_points, R.string.vo2_how_classes, R.string.vo2_how_band, R.string.vo2_how_vary)
-    HealthArea.BODY -> listOf(R.string.wt_calc_water, R.string.wt_calc_fat)
-    HealthArea.RECOVERY -> listOf(R.string.info_readiness_what, R.string.info_readiness_how, R.string.disc_sentinel_intro)
-    HealthArea.METABOLISM -> listOf(R.string.ov_how_fever, R.string.ov_how_glucose)
+/** A sentence on where what is said of an area comes from, or on what its numbers can't tell. One that doesn't name what it is about has that in [of]. */
+internal class Source(@param:StringRes val text: Int, @param:StringRes val of: Int? = null)
+
+@Composable
+internal fun Source.words(): String = stringResource(text).let { if (of == null) it else stringResource(R.string.control_value, stringResource(of), it.insideText()) }
+
+internal fun sources(area: HealthArea): List<Source> = when (area) {
+    HealthArea.SLEEP -> listOf(Source(R.string.ov_how_sleep), Source(R.string.stage_how_limits), Source(R.string.traxk_exp_how_stages), Source(R.string.traxk_sleep_cmp_how_off))
+    HealthArea.HEART -> listOf(Source(R.string.ov_how_resting), Source(R.string.info_hrv_what), Source(R.string.info_hrv_how), Source(R.string.low_how_limits, of = R.string.low_title))
+    HealthArea.PRESSURE -> listOf(Source(R.string.bp_calc_limit), Source(R.string.bp_calc_out), Source(R.string.bp_calc_wrist))
+    HealthArea.BREATHING -> listOf(Source(R.string.ov_how_oxygen), Source(R.string.ov_how_cpap), Source(R.string.cpap_note_mean), Source(R.string.cpap_note_doctor))
+    HealthArea.MOVEMENT -> listOf(Source(R.string.active_how_who), Source(R.string.active_how_band), Source(R.string.active_how_strength), Source(R.string.ov_how_unworn))
+    HealthArea.FITNESS -> listOf(Source(R.string.effort_how_points, of = R.string.effort_title), Source(R.string.ov_how_vo2), Source(R.string.vo2_how_band), Source(R.string.vo2_how_vary))
+    HealthArea.BODY -> listOf(Source(R.string.wt_calc_water), Source(R.string.wt_calc_fat))
+    HealthArea.RECOVERY -> listOf(Source(R.string.info_readiness_what, of = R.string.readiness_title), Source(R.string.info_readiness_how), Source(R.string.ov_how_night))
+    HealthArea.METABOLISM -> listOf(Source(R.string.ov_how_fever), Source(R.string.ov_how_glucose))
     HealthArea.FOOD, HealthArea.MIND -> emptyList()
 }

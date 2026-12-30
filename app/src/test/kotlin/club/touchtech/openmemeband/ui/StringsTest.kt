@@ -35,6 +35,8 @@ class StringsTest {
             "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
             "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value",
             "wstory_too_few_why", "effort_bars_spoken", "light_evening", "light_rhythm_hours", "light_rhythm_few", "light_how_names", "cpap_points",
+            // Of the five that are needed.
+            "movers_days_of",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
             // The most that a goal can be.
@@ -257,10 +259,10 @@ class StringsTest {
         val hard = mapOf(
             "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
                 "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
-                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono|\\bresp\\.|\\bppm\\b|VFC \\(RMSSD\\)",
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono|\\bresp\\.|\\bppm\\b|VFC \\(RMSSD\\)|janela d[eo] sono",
             "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
-                "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)",
+                "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)|\\bsleep window",
         )
         assertEquals("say it as you would to a friend in", "", found(hard).joinToString("\n"))
     }
@@ -282,6 +284,21 @@ class StringsTest {
     fun `what a person does has one verb`() {
         val other = mapOf("values-pt-rBR" to "\\bmand(?:a|e|ar|ou|am|aram|em|ando|ad[oa]s?)\\b|\\bselecion\\p{L}*")
         assertEquals("say \"enviar\" and \"escolher\" in", "", found(other).joinToString("\n"))
+    }
+
+    /** "Coração em repouso" in Hoje, "Frequência em repouso" in Histórico and "Repouso" in Descobertas were one number, and whoever read them looked for three. */
+    @Test
+    fun `a measure has one name`() {
+        val other = mapOf(
+            "values-pt-rBR" to "SpO₂|oxigenação|saturação|\\boxigênio dormindo|^Oxigênio<|coração em repouso|batimentos? em repouso|coração alto|batimento máximo|" +
+                "zonas? de batimentos|alertas cardíacos|^(?:Batimentos|Coração)<|variação do coração|variação \\(VFC\\)|variabilidade cardíaca|" +
+                "VFC (?:normal )?da noite|^VFC<|respiração (?:dormindo|durante)|^Respiração<|monitoramento (?:cardíaco|de estresse|de oxigênio)|(?:subida|elevação) acumulada",
+            "values" to "SpO₂|\\boxygen asleep|^Oxygen<|\\bresting heart\\b(?! rate)|\\bheart zones|\\bnight HRV|variability of the night|heart-rate variability|" +
+                "^(?:Variability|HRV)<|\\breadiness\\b|\\bbreathing asleep|^Breathing<|^Ascent<",
+        )
+        // Under its name, the page of the oxygen says what doctors and other apps call it. An area of the tab Saúde, "Coração", is no measure.
+        val found = found(other).filterNot { "name=\"today_spo2\"" in it || "name=\"ov_area_" in it }
+        assertEquals("say \"frequência em repouso\", \"VFC noturna\", \"oxigênio no sangue\" and \"respiração no sono\" in", "", found.joinToString("\n"))
     }
 
     /**
@@ -363,7 +380,7 @@ class StringsTest {
     @Test
     fun `a day has its long form only where it stands for itself`() {
         // The calendar, a birthday, and what is printed.
-        val alone = setOf("Format.kt", "ListsUi.kt", "ProfilePage.kt", "HealthReportSheet.kt", "PressureReport.kt", "SleepPdfReport.kt")
+        val alone = setOf("Format.kt", "ListsUi.kt", "ProfilePage.kt", "HealthReportSheet.kt", "PressureReport.kt", "SleepPdfReport.kt", "OverviewText.kt")
         assertEquals("dayName() or dateRange() writes it in", "", code("").filter { (file, line) -> "fullDate(" in line && file !in alone }.joinToString("\n") { (file, line) -> "$file: $line" })
     }
 

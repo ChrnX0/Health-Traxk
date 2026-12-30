@@ -65,6 +65,15 @@ class RestTimesTest {
     }
 
     @Test
+    fun `nobody rests once they said that they are done`() {
+        val session = session(3, "Supino" to listOf(Entry(8, 60.0, start + 60)))
+        assertEquals("Supino", RestTimes.last(session)?.exercise)
+        val done = StrengthLog.finish(session, start + 80)
+        assertNull(RestTimes.last(done))
+        assertNull(RestTimes.next(listOf(before, done), session.start, start + 60))
+    }
+
+    @Test
     fun `the rest under way is the one after the last set written down, of whichever exercise`() {
         fun last(vararg exercises: Pair<String, List<Entry>>) = RestTimes.last(session(3, *exercises))?.let { (exercise, set) -> "$exercise ${set.reps}" }
         val curl = Entry(12, 14.0, start + 180)

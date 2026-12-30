@@ -1,12 +1,9 @@
 package club.touchtech.openmemeband.protocol.discovery
 
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.MARGIN
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.PULLED_IN_SD
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Companion.WITHOUT_FIFTHS
 import kotlin.math.IEEErem
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -53,13 +50,12 @@ internal object TwoGroups {
      */
     class Told(val answer: Habits.Answer, val with: Double, val without: Double, val by: Estimate, val noticeable: Double)
 
-    class Compared(private val scale: Scale, private val with: Double, private val apart: Double, private val chance: Double, private val free: Double, private val days: Int) {
+    class Compared(private val scale: Scale, private val with: Double, private val apart: Double, private val luck: Luck, private val days: Int) {
         /** How often luck alone brings days so far apart. */
-        val byLuck: Double = (apart / chance).let { t -> tails(shrink(free) * sqrt(free * ln(1 + t * t / free))) }
+        val byLuck: Double = luck.brings(apart)
 
         fun told(limit: Double): Told {
-            // The same way back, so that the margin leaves out "nothing" when luck does.
-            val margin = margin(chance, free)
+            val margin = luck.margin
             val middle = scale.unscaled(with)
             fun by(apart: Double) = middle - scale.unscaled(with - apart)
             val by = Estimate(by(apart), by(apart - margin), by(apart + margin), days)
@@ -152,7 +148,7 @@ internal object TwoGroups {
         // other day they would tell more, but how much more goes by a guess, and that is left out.
         val alone = together(pulls, 0.0)
         val carried = maxOf(alone, together(pulls, carry(scale, here.mapValues { it.value / own } + there.mapValues { it.value / other })))
-        return Compared(scale, middle, apart, WITHOUT_FIFTHS * sqrt(carried + slope), (free * alone / carried).coerceAtLeast(2.0), held.size)
+        return Compared(scale, middle, apart, Luck(WITHOUT_FIFTHS * sqrt(carried + slope), (free * alone / carried).coerceAtLeast(2.0)), held.size)
     }
 
     private fun trimmedMean(values: List<Double>): Double = trimmedMean(values.toDoubleArray())
@@ -181,12 +177,6 @@ internal object TwoGroups {
         return (share + (1 + 3 * share) / followed.size).coerceIn(scale.carry, MOST_CARRY)
     }
 
-    /** Wallace's way from Student's curve with few days to the normal one, of which [free] are left. */
-    private fun shrink(free: Double): Double = (8 * free + 1) / (8 * free + 3)
-
-    /** How far either way 95 in 100 lie, of what is usually off by [chance], as known from days of which [free] are left. */
-    fun margin(chance: Double, free: Double): Double = chance * sqrt(free * (exp((MARGIN / shrink(free)).pow(2) / free) - 1))
-
     /** How far the sum of what each day pulls to its side usually is from none, squared, when a day has [carry] of what set the one before it apart. */
     fun together(pulls: Map<Long, Double>, carry: Double): Double {
         var carried = 0.0
@@ -199,12 +189,5 @@ internal object TwoGroups {
             last = day
         }
         return sum
-    }
-
-    /** The share of a normal curve further from its middle than [z] on either side. Abramowitz and Stegun 7.1.26. */
-    private fun tails(z: Double): Double {
-        val x = abs(z) / sqrt(2.0)
-        val t = 1 / (1 + 0.3275911 * x)
-        return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * exp(-x * x)
     }
 }

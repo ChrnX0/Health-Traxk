@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
+import club.touchtech.openmemeband.protocol.intake.Intake
+import club.touchtech.openmemeband.protocol.intake.IntakeKind
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
@@ -17,7 +19,7 @@ internal object WristQuestionStore {
     val changes: StateFlow<Long> = file.changes
 
     fun questions(context: Context): List<WristQuestions.Question> = file.read(context).objects(QUESTIONS) { o ->
-        WristQuestions.Question(o.getString("id"), o.getString("text"), o.getInt("minute").coerceIn(0, 1439), o.optBoolean("on", true))
+        WristQuestions.Question(o.getString("id"), o.getString("text"), o.getInt("minute").coerceIn(0, 1439), o.optBoolean("on", true), o.optString("medicine"))
     }
 
     fun answers(context: Context): List<WristQuestions.Answer> = file.read(context).objects(ANSWERS) { o ->
@@ -35,7 +37,7 @@ internal object WristQuestionStore {
             val asked = root.optJSONObject(ASKED) ?: JSONObject().also { root.put(ASKED, it) }
             asked.put(q.id, maxOf(late.day, asked.optLong(q.id, Long.MIN_VALUE)))
         }
-        val entry = JSONObject().put("id", q.id).put("text", q.text).put("minute", q.minute).put("on", q.on)
+        val entry = JSONObject().put("id", q.id).put("text", q.text).put("minute", q.minute).put("on", q.on).put("medicine", q.medicine)
         val all = root.objects(QUESTIONS) { it }
         val at = all.indexOfFirst { it.optString("id") == q.id }
         root.put(QUESTIONS, JSONArray(if (at < 0) all + entry else all.toMutableList().apply { set(at, entry) }))
@@ -54,9 +56,20 @@ internal object WristQuestionStore {
 
     /** One answer a day: a later one replaces it, null takes it back. */
     fun answer(context: Context, id: String, day: Long, yes: Boolean?) = file.edit(context) { root ->
-        if (root.objects(QUESTIONS) { it }.none { it.optString("id") == id }) return@edit
+        val question = root.objects(QUESTIONS) { it }.firstOrNull { it.optString("id") == id } ?: return@edit
+        noteMedicine(context, question.optString("medicine"), "medicine $id $day".hashCode().toLong(), yes)
         val others = root.objects(ANSWERS) { it }.filter { it.optLong("day") > day - KEEP_DAYS && !(it.optString("question") == id && it.optLong("day") == day) }
         val entry = yes?.let { JSONObject().put("question", id).put("day", day).put("yes", it).put("at", System.currentTimeMillis() / 1000) }
         root.put(ANSWERS, JSONArray(others + listOfNotNull(entry)))
+    }
+
+    /** "I took it" is also a note of the medicine; anything else takes that note back. The same answer twice keeps the first time. */
+    private fun noteMedicine(context: Context, name: String, note: Long, yes: Boolean?) {
+        if (name.isEmpty()) return
+        if (yes != true) {
+            IntakeStore.remove(context, setOf(note))
+        } else if (IntakeStore.all(context).none { it.id == note }) {
+            IntakeStore.put(context, Intake(note, IntakeKind.MEDICINE, System.currentTimeMillis() / 1000, name = name))
+        }
     }
 }

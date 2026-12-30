@@ -16,8 +16,8 @@ internal val CONTROL_PAGES = listOf(
     Route.FacesApps, Route.PhotoFace, Route.Navigation, Route.QrCodes, Route.TraxkBand, Route.TvRemote,
     Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
     Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
-    Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings, Route.Cpap,
-    Route.Omron(OmronModel.SCALE), Route.Omron(OmronModel.PRESSURE), Route.OnlyOnBand(),
+    Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings, Route.NightSounds, Route.Cpap,
+    Route.Omron(OmronModel.SCALE), Route.Omron(OmronModel.PRESSURE), Route.OnlyOnBand(), Route.HeartMovers, Route.HeartMoversAll, Route.Ask,
 ) + SettingsPage.entries.map(Route::SettingsSub)
 
 /** Control and settings, screen by screen: nothing is cut, torn or covered, and a screen reader has words for all that can be tapped. */

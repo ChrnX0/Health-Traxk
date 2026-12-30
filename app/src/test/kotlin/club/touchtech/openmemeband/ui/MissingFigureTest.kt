@@ -44,7 +44,7 @@ class MissingFigureTest : InTheMorning() {
         val found = dashesAtHome() + (Tab.entries - Tab.TODAY).flatMap { tab ->
             go(tab)
             dashes(tab)
-        } + dashesOf(metrics() + HealthArea.entries.map(Route::HealthArea) + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog))
+        } + dashesOf(metrics() + HealthArea.entries.map(Route::HealthArea) + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog, Route.HomeTests, Route.BalanceTest, Route.WalkTest, Route.BalanceTry, Route.WalkRun))
         assertEquals("", found.joinToString("\n"))
     }
 
@@ -69,8 +69,8 @@ class MissingFigureTest : InTheMorning() {
         store.notifyChanged()
         open()
         app.features.update { it.copy(todayClassic = true) }
-        assertTrue("${heard()}", await { heard().any { it.startsWith("Coração, ") } })
-        assertEquals("Coração, Sem leituras", heard().single { it.startsWith("Coração, ") })
+        assertTrue("${heard()}", await { heard().any { it.startsWith("Frequência cardíaca, ") } })
+        assertEquals("Frequência cardíaca, Sem leituras", heard().single { it.startsWith("Frequência cardíaca, ") })
     }
 
     /** A white bar as large as a temperature stood in it, between "Não definido" and the words that say why. */
@@ -79,6 +79,6 @@ class MissingFigureTest : InTheMorning() {
         open()
         go(Route.WeatherMusic)
         assertSees("Clima desativado")
-        assertEquals(listOf("Clima", "Clima desativado"), written().takeWhile { it != "Clima na pulseira" })
+        assertEquals(listOf("Clima e música", "Clima desativado"), written().takeWhile { it != "Clima na pulseira" })
     }
 }

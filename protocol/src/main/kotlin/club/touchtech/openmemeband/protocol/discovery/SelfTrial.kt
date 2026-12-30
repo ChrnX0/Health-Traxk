@@ -35,6 +35,8 @@ public object SelfTrial {
         val blocks: Int,
         /** Nights in [effect] on which the plan wasn't followed. They stay on the side they were drawn for. */
         val notFollowed: Int,
+        /** The smallest difference that matters in this trial, in the signal's unit; null with [Answer.NOT_ENOUGH]. */
+        val matters: Double? = null,
     )
 
     /** With five blocks even a perfect result could be luck more than 5% of the time. */
@@ -90,7 +92,7 @@ public object SelfTrial {
             effect.high < 0 -> Answer.LOWERS
             else -> Answer.UNKNOWN
         }
-        return Result(answer, effect, whole.size, skipped)
+        return Result(answer, effect, whole.size, skipped, matters)
     }
 
     /** The last effect between [mean] and [end] that the draw could still have produced. */

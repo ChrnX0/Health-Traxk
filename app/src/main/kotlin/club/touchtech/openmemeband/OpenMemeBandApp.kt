@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband
 
+import androidx.core.graphics.drawable.IconCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.content.pm.ShortcutInfoCompat
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.work.Configuration
@@ -16,6 +19,7 @@ import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.BackAfterDamage
 import club.touchtech.openmemeband.health.HistoryCheck
 import club.touchtech.openmemeband.update.AppUpdater
+import club.touchtech.openmemeband.update.UpdateCheck
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlin.concurrent.thread
 
@@ -29,6 +33,18 @@ open class OpenMemeBandApp : Application(), Configuration.Provider {
 
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = KeptPreferences.follow(this, super.getSharedPreferences(name, mode))
 
+    /** A long press on the app's icon offers the page of notes. Set from code: the id of the app differs between its builds. */
+    private fun offerShortcut() {
+        runCatching {
+            val note = ShortcutInfoCompat.Builder(this, "intake")
+                .setShortLabel(getString(R.string.intake_shortcut))
+                .setIcon(IconCompat.createWithResource(this, R.drawable.ic_shortcut_intake))
+                .setIntent(RouteRequest.intent(this, RouteRequest.INTAKE))
+                .build()
+            ShortcutManagerCompat.setDynamicShortcuts(this, listOf(note))
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The log's own comes after it and is asked first, so what closes the app is written down before it opens again.
@@ -40,11 +56,13 @@ open class OpenMemeBandApp : Application(), Configuration.Provider {
         features.start()
         lastSeen
         HomeWidgets.start(this)
+        offerShortcut()
         CompanionLink.observeAll(this)
         manager.resumeIfEnabled()
         thread(name = "retention", isDaemon = true) {
             RetentionPrefs.apply(this)
             HistoryCheck.schedule(this)
+            UpdateCheck.schedule(this, updater.enabled && updater.daily.value)
         }
     }
 }

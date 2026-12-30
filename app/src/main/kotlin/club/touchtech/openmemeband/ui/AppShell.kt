@@ -89,15 +89,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.sounds.SoundNightScreen
+import club.touchtech.openmemeband.ui.sounds.SoundsScreen
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.ui.intake.IntakeScreen
+import club.touchtech.openmemeband.ui.labs.LabDayScreen
+import club.touchtech.openmemeband.ui.labs.LabSeriesScreen
+import club.touchtech.openmemeband.ui.labs.LabsScreen
 import club.touchtech.openmemeband.SharedToApp
+import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.ui.ask.AskScreen
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
 import club.touchtech.openmemeband.ui.alerts.AppRulesListScreen
@@ -141,8 +149,18 @@ import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.hometest.BalanceTestScreen
+import club.touchtech.openmemeband.ui.hometest.BalanceTryScreen
+import club.touchtech.openmemeband.ui.hometest.HomeTestsScreen
+import club.touchtech.openmemeband.ui.hometest.WalkRunScreen
+import club.touchtech.openmemeband.ui.hometest.WalkTestScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversAllScreen
+import club.touchtech.openmemeband.ui.movers.HeartMoversScreen
+import club.touchtech.openmemeband.ui.overview.LinksScreen
+import club.touchtech.openmemeband.ui.overview.WeeksScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -197,6 +215,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -208,7 +227,7 @@ private data class PushedEntry(val depth: Int, val route: Route) {
     val place get() = "route:$depth:$route"
 
     /** Whether it can begin again with nothing of the person's lost: no exercise under way, nothing half written. */
-    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries
+    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries || route == Route.HeartMovers
 }
 
 private val Tab.place get() = "tab:$name"
@@ -591,6 +610,8 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
+        Route.NightSounds -> SoundsScreen()
+        is Route.SoundNight -> SoundNightScreen(route.start)
         Route.Cpap -> CpapScreen()
         is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.Omron -> OmronScreen(route.model)
@@ -612,10 +633,25 @@ private fun RouteScreen(route: Route) {
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
         Route.Vo2Max -> Vo2Screen()
+        Route.HomeTests -> HomeTestsScreen()
+        Route.BalanceTest -> BalanceTestScreen()
+        Route.BalanceTry -> BalanceTryScreen()
+        Route.WalkTest -> WalkTestScreen()
+        Route.WalkRun -> WalkRunScreen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
+        Route.Intake -> IntakeScreen()
+        Route.Labs -> LabsScreen()
+        is Route.LabDay -> LabDayScreen(route.day)
+        is Route.LabSeries -> LabSeriesScreen(route.series)
+        Route.HeartMovers -> HeartMoversScreen()
+        Route.HealthLinks -> LinksScreen()
+        Route.HealthWeeks -> WeeksScreen()
+        Route.Ask -> AskScreen()
+        Route.HeartMoversAll -> HeartMoversAllScreen()
+        is Route.HeartMover -> HeartMoverScreen(route)
         Route.RibbonField -> RibbonFieldScreen()
         Route.Explorer -> ExplorerScreen()
         Route.Breathing -> BreathingScreen()
@@ -728,6 +764,13 @@ private fun SnackbarBridge(messages: AppMessages) {
     val context = LocalContext.current
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    LaunchedEffect(health) { health.messages.collect { messages.show(it, resources) } }
+    LaunchedEffect(Unit) {
+        AppBackup.undone.filterNotNull().collect { why ->
+            messages.show(context.failed(why, R.string.restore_undone, R.string.no_room_to_restore), resources)
+            AppBackup.undone.value = null
+        }
+    }
     // Only from now on: of what was waiting before, the card on Today tells.
     LaunchedEffect(Unit) {
         Unsaved.state.drop(1).collectLatest { state ->

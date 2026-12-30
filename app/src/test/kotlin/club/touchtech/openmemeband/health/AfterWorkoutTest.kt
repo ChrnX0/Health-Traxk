@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -71,6 +72,21 @@ class AfterWorkoutTest {
     private fun kept(end: Long = 0) = store.samples(0).map { (it.time - end).toInt() to it.hr }
 
     @Test
+    fun `on a full phone what was heard waits for room`() = runTest {
+        val after = after()
+        val end = now()
+        after.begin()
+        val history = FullHistory(store).apply { fill() }
+        pass(150, after) { 150 - it / 4 }
+        assertEquals(emptyList<Pair<Int, Int?>>(), kept(end))
+        history.makeRoom()
+        Unsaved.tryAgain()
+        runCurrent()
+        assertEquals(List(150) { it + 1 to 150 - it / 4 }, kept(end))
+        assertEquals("the pages hear of it", 1, store.changes.value)
+    }
+
+    @Test
     fun `the heart rate is heard for two and a half minutes after the end`() = runTest {
         val after = after()
         val end = now()
@@ -84,6 +100,22 @@ class AfterWorkoutTest {
         pass(30, after) { 88 }
         assertEquals("one for each second, from the first after the end on", List(149) { it + 1 to 150 - it / 4 } + (150 to 90), kept(end))
         assertEquals("an open page of it hears that there is more", 1, store.changes.value)
+    }
+
+    @Test
+    fun `while something of it is only in memory, the app says it is busy`() = runTest {
+        val after = after()
+        assertFalse(after.busy)
+        after.begin()
+        val history = FullHistory(store).apply { fill() }
+        pass(10, after) { 120 }
+        assertTrue("being heard", after.busy)
+        pass(150, after)
+        assertTrue("waits for room", after.busy)
+        history.makeRoom()
+        Unsaved.tryAgain()
+        runCurrent()
+        assertFalse(after.busy)
     }
 
     @Test

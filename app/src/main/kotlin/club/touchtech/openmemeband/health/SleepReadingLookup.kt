@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
+import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSources
 import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
@@ -24,4 +26,22 @@ internal fun HealthStore.sleepReadingSources(sleeps: List<HealthStore.Sleep>, fi
         }
     }
     return sleeps.mapIndexed { index, sleep -> SleepReadingSources.select(candidates[index], sleep.start, sleep.end) }
+}
+
+/** The heart rate and the oxygen of a night as they are [shown], the [sources] of those that came from a sleep file, and whether some are the day's, one a minute. */
+internal class NightReadings(val shown: SleepReadings, val sources: SourcedSleepReadings, val byMinute: Boolean)
+
+/**
+ * What every page shows of [night]'s heart rate and oxygen, out of what was [found] in the sleep files and the day's minutes: a night brought in from another app has
+ * no sleep file, and a file can hold only a few readings.
+ */
+internal fun HealthStore.nightReadings(night: HealthStore.Sleep, found: SourcedSleepReadings = sleepReadingSources(night)): NightReadings {
+    val inFile = found.readings
+    val minutes = minutes(night.start, night.end)
+    fun fuller(file: SleepReadingSeries?, values: List<Pair<Long, Int?>>) =
+        MinuteSleepReadings.fuller(file, MinuteSleepReadings.series(values, night.start, night.end), night.start, night.end)
+    val shown = SleepReadings(fuller(inFile.heartRate, minutes.map { it.time to it.hr }), fuller(inFile.oxygen, minutes.map { it.time to it.spo2 }))
+    // Only name a file as the source of the readings that came from it.
+    val sources = SourcedSleepReadings(found.heartRate?.takeIf { it.series == shown.heartRate }, found.oxygen?.takeIf { it.series == shown.oxygen })
+    return NightReadings(shown, sources, shown != inFile)
 }

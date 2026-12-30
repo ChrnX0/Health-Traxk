@@ -73,7 +73,8 @@ internal fun WristQuestionsScreen() {
     }
 
     PushedScreen(stringResource(R.string.wrist_title), onBack = { n.back() }) {
-        questions.forEach { q ->
+        // A medicine's reminder is kept and changed on the page of notes.
+        questions.filter { it.medicine.isEmpty() }.forEach { q ->
             item(key = q.id) {
                 val (yes, answered) = WristQuestions.tally(answers, q.id, today.toEpochDay())
                 SettingsCard(q.text) {
@@ -111,7 +112,7 @@ internal fun WristQuestionsScreen() {
                 }, Modifier.fillMaxWidth(), large = true, enabled = text.isNotBlank() && !asked)
             }
         }
-        if (!allowed && questions.isNotEmpty()) item(key = "permission") { Footnote(stringResource(R.string.wrist_no_permission)) }
+        if (!allowed && questions.any { it.medicine.isEmpty() }) item(key = "permission") { Footnote(stringResource(R.string.wrist_no_permission)) }
         item(key = "how") { Footnote(stringResource(R.string.wrist_how)) }
     }
     if (picking) PickTimeDialog(LocalTime.of(minute / 60, minute % 60), is24Hour(), { minute = it.hour * 60 + it.minute }) { picking = false }

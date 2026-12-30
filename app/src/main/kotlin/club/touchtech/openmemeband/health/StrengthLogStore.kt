@@ -28,11 +28,14 @@ internal object StrengthLogStore {
                         StrengthLog.Entry(
                             s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"),
                             s.optBoolean("estimated"), s.optBoolean("warmUp"), s.optBoolean("wrist"), s.optBoolean("later"),
+                            s.optJSONArray("said")?.let { StrengthLog.Said(it.getLong(0), it.getLong(1)) },
+                            if (s.has("stopped")) s.getLong("stopped") else null,
                         )
                     },
                 )
             },
             starts = o.optJSONArray("starts")?.let { all -> List(all.length()) { all.getLong(it) } }.orEmpty(),
+            doneAt = if (o.has("doneAt")) o.getLong("doneAt") else null,
         )
     }
 
@@ -63,12 +66,12 @@ internal object StrengthLogStore {
     /** Writes the [note] of a session that is still here: one that was deleted meanwhile doesn't come back for it. */
     fun note(context: Context, id: String, note: String) = file.edit(context) { root -> parse(root).of(id)?.let { root.put(it.copy(note = note)) } }
 
-    /** Moves the session of [from], when it's still here, as [StrengthLog.shift] does. */
-    fun shift(context: Context, from: Long, start: Long, by: Long, all: Boolean) = file.edit(context) { root ->
+    /** Moves the sets of the workout that the wrist [said] to have begun then in the session of [from], when it's still here, as [StrengthLog.shift] does. */
+    fun shift(context: Context, from: Long, start: Long, by: Long, all: Boolean, said: Long) = file.edit(context) { root ->
         val sessions = parse(root)
         val old = sessions.firstOrNull { it.isOf(from) } ?: return@edit
         if (sessions.any { it.id != old.id && it.isOf(start) }) return@edit
-        root.put(StrengthLog.shift(old, start, by, all, from))
+        root.put(StrengthLog.shift(old, start, by, all, from, said))
     }
 
     /** Makes one session of those of [one] and [other], as [StrengthLog.join] does, when both are still here and aren't one already. */
@@ -94,12 +97,15 @@ internal object StrengthLogStore {
                     if (s.warmUp) put("warmUp", true)
                     if (s.wrist) put("wrist", true)
                     if (s.later) put("later", true)
+                    s.stopped?.let { put("stopped", it) }
+                    s.said?.let { put("said", JSONArray(listOf(it.start, it.at))) }
                 }
             }
             JSONObject().put("name", e.name).put("sets", JSONArray(sets))
         }
         val entry = JSONObject().put("id", session.id).put("start", session.start).put("note", session.note).put("exercises", JSONArray(exercises))
         if (session.starts.isNotEmpty()) entry.put("starts", JSONArray(session.starts))
+        entry.putOpt("doneAt", session.doneAt)
         put("sessions", JSONArray(others(session) + entry))
     }
 

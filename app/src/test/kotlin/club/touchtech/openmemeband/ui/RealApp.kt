@@ -7,10 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.BaseBundle
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcelable
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.core.graphics.luminance
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -75,6 +78,7 @@ import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MomentLog
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
@@ -88,8 +92,11 @@ import java.net.ProxySelector
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.SimpleTimeZone
+import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
@@ -195,7 +202,8 @@ abstract class RealApp {
         meanwhile: () -> Unit = {},
     ) {
         endScreen()
-        app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
+        // Android 11 and before have no such choice.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-notnight-xhdpi")
         readOnePicture(app.cacheDir)
@@ -222,10 +230,12 @@ abstract class RealApp {
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        // Before Android 13 what only the app itself may send it goes by a permission of its own, which a phone gives it with the installation.
+        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         leaveNothing()
-        // The store is one per process as well. What it reads by itself, such as a corrected night or the weights of the score, it would look
-        // for among the files of the first test.
-        HealthStore::class.java.getDeclaredField("context").apply { isAccessible = true }.set(app.features.health.store, app)
+        // The stores are one per process as well. What they read by themselves, such as a corrected night, the weights of the score or the name of
+        // a place, they would look for among the files of the first test.
+        for (one in listOf(app.features.health.store, MomentLog.get(app))) one.javaClass.getDeclaredField("context").apply { isAccessible = true }.set(one, app)
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
@@ -238,7 +248,7 @@ abstract class RealApp {
             FeatureSettings(app).update { FeatureState() }
             chosenBand().edit { it.clear() }
         }
-        emptyDatabase()
+        for (one in listOf(app.features.health.store, MomentLog.get(app))) empty(one.writableDatabase)
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
         runBlocking { app.features.health.routeTimes.forget() }
@@ -250,8 +260,7 @@ abstract class RealApp {
     private fun chosenBand() = Class.forName("${BandSettingsRepository::class.java.name}Kt").getDeclaredMethod("getBandDataStore", Context::class.java)
         .apply { isAccessible = true }.invoke(null, app) as DataStore<Preferences>
 
-    private fun emptyDatabase() {
-        val db = app.features.health.store.writableDatabase
+    private fun empty(db: SQLiteDatabase) {
         val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
         tables.forEach { db.delete(it, null, null) }
@@ -655,13 +664,35 @@ abstract class RealApp {
     }
 
     /** The report for the doctor as it is read before it's shared: each of its texts on a line, with an empty one before a title. */
-    protected fun reviewedReport(): String {
+    protected fun reviewedReport(title: String = "Relatório de saúde"): String {
         assertSees("Revise antes de compartilhar")
         val all = nodes()
-        val first = all.indexOfFirst { words(it) == "Health-Traxk | Relatório de saúde" }
+        val first = all.indexOfFirst { words(it) == "Health-Traxk | $title" }
         assertTrue("no report: ${texts()}", first >= 0)
         return all.subList(first, all.indexOfFirst { words(it) == "Compartilhar PDF" })
             .joinToString("\n") { if (it.config.contains(SemanticsProperties.Heading)) "\n${words(it)}" else words(it) }.trim()
+    }
+
+    /** The file that was handed to Android to be shared. Before that it may still be half written. */
+    protected fun sharedFile(extension: String): File {
+        var file: File? = null
+        assertTrue("no .$extension file: ${texts()}", await {
+            val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
+            val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
+            file = name?.let { File(app.cacheDir, "shared").walk().single { f -> f.name == it } }
+            file != null
+        })
+        return file!!.also { assertEquals(extension, it.extension) }
+    }
+
+    /** How many pages were shared as a PDF, each with something written on it. The test needs `ShadowPdf`. */
+    protected fun sharedPages(): Int {
+        val all = BitmapFactory.decodeFile(sharedFile("pdf").path)
+        assertEquals("the width of an A4", 595, all.width)
+        val dots = IntArray(all.width * all.height).also { all.getPixels(it, 0, all.width, 0, 0, all.width, all.height) }
+        val pages = dots.toList().chunked(595 * 842)
+        pages.forEachIndexed { i, page -> assertTrue("nothing on page ${i + 1} of ${pages.size}", page.count { it.luminance < 0.4f } > 100) }
+        return pages.size
     }
 
     /** The colour in which [text], or the first one that has it, is written. */
@@ -772,6 +803,7 @@ abstract class RealApp {
     /** Turns a screen reader on, for [spoken] to have what it says from here on. */
     protected fun withScreenReader() {
         screenReader.setEnabled(true)
+        screenReader.setTouchExplorationEnabled(true)
         screenReader.setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
     }
 
@@ -825,7 +857,7 @@ abstract class RealApp {
 
     /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
     protected fun await(done: () -> Boolean): Boolean {
-        val limit = System.nanoTime() + Duration.ofSeconds(40).toNanos()
+        val limit = System.nanoTime() + PATIENCE.toNanos()
         while (System.nanoTime() < limit) {
             if (done()) return true
             settle(180)
@@ -869,6 +901,17 @@ abstract class RealApp {
     protected fun pass(time: Duration) {
         val end = DelayClock.now() + time.toNanos()
         while (DelayClock.now() < end) settle(180)
+    }
+
+    /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
+    protected fun later(minutes: Int) {
+        TimeZone.setDefault(ahead(minutes * 60))
+    }
+
+    /** A place where it is [seconds] later than here. Asked for one with seconds in its name, the TimeZone of Java 17 gives Greenwich. */
+    protected fun ahead(seconds: Int): TimeZone {
+        val offset = ZoneOffset.ofTotalSeconds(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 + seconds)
+        return SimpleTimeZone(offset.totalSeconds * 1000, "GMT" + offset.id.removePrefix("Z"))
     }
 
     /**
@@ -975,7 +1018,7 @@ abstract class RealApp {
         settle(600)
     }
 
-    /** Types into the field under [label], after whatever it holds. */
+    /** Types into the field under [label], in the place of whatever it holds. */
     protected fun type(label: String, text: String) {
         able(label) { find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null } }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
         settle(400)
@@ -1153,6 +1196,38 @@ abstract class RealApp {
         }
     }
 
+    /** What the charts in sight say while a finger is on them, where the edge of a card cuts it off. It may lie over the title of its card and over the chart. */
+    protected fun cutTips(): List<String> {
+        val bubbles = parts().filter { SemanticsProperties.LiveRegion in it.config && inWindow(it) }.associateBy(::words)
+        val told = nodes().filter { SemanticsActions.CustomActions in it.config && inWindow(it) }.mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+        return told.map { it.replace('\u00a0', ' ').replace("\uFEFF", "") }
+            .filter { tip -> bubbles[tip]?.let { it.size.height > it.boundsInRoot.height + 1 || it.size.width > it.boundsInRoot.width + 1 } == true }
+            .map { "cuts what a chart says: '$it'" }
+    }
+
+    /** For each chart of this page, what makes it tell its next value, as under a finger. */
+    protected fun nextValues() = nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }
+
+    /**
+     * What is wrong with the texts of this page only while a finger is on one of its charts, and with what the chart says then. Afterwards no finger is on any.
+     * There has to be a chart, unless only those are asked for that there may be ([ifAny]).
+     */
+    protected fun heldCharts(ifAny: Boolean = false): List<String> {
+        val charts = nextValues()
+        if (ifAny && charts.isEmpty()) return emptyList()
+        val bad = badTexts().toSet()
+        assertTrue("no chart to hold among ${texts().take(20)}", charts.isNotEmpty())
+        val found = charts.flatMap {
+            it.action()
+            settle(240)
+            badTexts() - bad + cutTips()
+        }
+        // Four seconds after the last touch the bubble goes away. Until then it lies over the page that is looked at next.
+        DelayClock.giveTime(4_100)
+        settle(240)
+        return found.distinct().map { "with a chart held $it" }
+    }
+
     companion object {
         private val internet = ProxySelector.getDefault()
 
@@ -1169,6 +1244,9 @@ abstract class RealApp {
         @AfterClass
         @JvmStatic
         fun giveTheInternetBack() = ProxySelector.setDefault(internet)
+
+        /** Of a real clock. Whoever runs tests that are meant to fail, before there is any code for them, waits less with TEST_PATIENCE_S=3 before the command. */
+        private val PATIENCE = Duration.ofSeconds(System.getenv("TEST_PATIENCE_S")?.toLong() ?: 40)
 
         /** How often the app has a reason to send the band the same kind of message with nothing else in between, other than where the phone is (8/48). */
         private const val IN_A_ROW = 30

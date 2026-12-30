@@ -20,9 +20,15 @@ import kotlinx.coroutines.launch
 
 /**
  * The phone's GPS, a fix a second, for as long as a workout needs it: [PhoneGps] for one begun on the wrist, [PhoneWorkout] for
- * one begun here. Each looks after its own, so that the end of one never takes the location from the other.
+ * one begun here. Each looks after its own, so that the end of one never takes the location from the other. [HomeWalk] is no workout and has
+ * [users] of its own.
  */
-internal class WorkoutGps(private val context: Context, private val scope: CoroutineScope, private val onFix: (Location) -> Unit) {
+internal class WorkoutGps(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val users: MutableStateFlow<Set<WorkoutGps>> = WorkoutGps.users,
+    private val onFix: (Location) -> Unit,
+) {
     private val locations = context.getSystemService(LocationManager::class.java)
     private val listener = LocationListener(::got)
 
@@ -79,7 +85,7 @@ internal class WorkoutGps(private val context: Context, private val scope: Corou
         /** A phone that knows its place says so every second. */
         private const val RECENT_MS = 10_000L
 
-        /** The ones that have the location on: while there is any, the app's service has to say so. */
+        /** The workouts that have the location on: while there is any, the app's service has to say so. */
         val users = MutableStateFlow(emptySet<WorkoutGps>())
     }
 }

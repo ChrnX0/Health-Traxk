@@ -29,7 +29,7 @@ class FeatureSettingsTest {
 
     /** Each one other than a new phone has it: one with a name of its own in the file, or none, would come back as it was. */
     private val set = FeatureState(
-        notificationsOn = true, allowedApps = setOf("com.chat", "com.mail"), skipWhenScreenOn = true, dismissOnPhone = false, emojiNames = false, answerFromBand = false, callsOn = true, appCallsOn = false,
+        notificationsOn = true, allowedApps = setOf("com.chat", "com.mail"), skipWhenScreenOn = true, dismissOnPhone = false, emojiNames = false, liveNotices = true, answerFromBand = false, callsOn = true, appCallsOn = false,
         findPhoneOn = false, phoneAlarm = true, silentSyncOn = true, musicOn = false, weatherOn = true, weatherPlace = WeatherPlace("Poços; de Caldas", -21.78, -46.56), weatherFollow = true,
         weatherCities = listOf(WeatherPlace("Santos; São Paulo", -23.96, -46.33), WeatherPlace("Curitiba\nParaná", -25.43, -49.27)),
         fahrenheit = true, navOn = false, navAutoOpen = false,
@@ -39,6 +39,8 @@ class FeatureSettingsTest {
         followPhoneDnd = true, appRules = mapOf("com.chat" to AppRule(onlyIf = listOf("urgente"), priority = true)), themeMode = ThemeMode.DARK, highContrast = true,
         reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, sendRecordsToBand = true, phoneUseAtBedtime = false, bandScreenshots = true,
         hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "light", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true, todayTone = false,
+        countReps = false,
+        moments = setOf(MomentSource.CALENDAR, MomentSource.PLACES),
     )
 
     /** So a scale's weight from before the app was there doesn't take its place, and one from after does. */

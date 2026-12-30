@@ -122,6 +122,54 @@ class CpapNightScreenTest : RealCpap() {
     }
 
     @Test
+    fun `each pause the band recorded shows the pulse around it, and says that it is no diagnosis`() {
+        used(ago = 1)
+        kept(ago = 1, blocks = 48)
+        signedIn()
+        page()
+        assertSees("Cada evento")
+        assertTrue("${texts()}", await { texts().any { "5 eventos · com o pulso" in it } })
+        tap("Cada evento")
+        assertSees("O app só mostra")
+        // The four that the CPAP counts; the effort to breathe is no pause.
+        assertTrue("${texts()}", await { texts().count { "Pulso de 60 a 60 bpm" in it } == 4 })
+    }
+
+    @Test
+    fun `a recording that comes while the page is open shows its pulse`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("RERA")
+        kept(ago = 1, blocks = 48)
+        assertSees("O app só mostra")
+    }
+
+    @Test
+    fun `a minute in which the band saw no pulse says so`() {
+        used(ago = 1)
+        kept(ago = 1, blocks = 48, seen = listOf(0, 0, 0))
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("Sem pulso gravado neste minuto")
+        assertFalse(sees("Pulso de"))
+    }
+
+    @Test
+    fun `without a recording of the night the events say nothing of the pulse`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("RERA")
+        assertFalse(sees("com o pulso"))
+        assertFalse(sees("O app só mostra"))
+        assertFalse(sees("pulso gravado"))
+    }
+
+    @Test
     fun `without the band's sleep the events have their hour alone`() {
         used(ago = 1)
         signedIn()
@@ -178,7 +226,7 @@ class CpapNightScreenTest : RealCpap() {
         myAir.timelineFault = """{"data":null,"errors":[{"message":"x","errorType":"ValidationError"}]}"""
         signedIn()
         page()
-        assertSees("O myAir não deu a hora dos eventos desta noite, só o resumo.")
+        assertSees("Esta noite veio só com o resumo, sem a hora dos eventos.")
         assertEquals(listOf("Eventos por hora 0,5", "Tempo de uso 7h 20m"), from("Eventos por hora", 2))
         assertFalse(sees(chart) || sees(kinds) || sees("Cada evento") || sees("nenhum evento") || sees("Tempo em apneia"))
         assertSees("Máscara colocada 2 vezes")
@@ -188,7 +236,7 @@ class CpapNightScreenTest : RealCpap() {
     fun `an empty list doesn't contradict the events an hour`() {
         kept(CpapNight(evening(1), usageMinutes = 440, ahi = 2.5, breathing = emptyList(), machine = mask("23:50", "07:10")))
         page()
-        assertSees("O myAir não deu a hora dos eventos desta noite, só o resumo.")
+        assertSees("Esta noite veio só com o resumo, sem a hora dos eventos.")
         assertFalse(sees("nenhum evento"))
     }
 
@@ -196,7 +244,7 @@ class CpapNightScreenTest : RealCpap() {
     fun `without the events an hour the time of use leads, and it is said`() {
         kept(CpapNight(evening(1), usageMinutes = 412))
         page()
-        assertEquals(listOf("Tempo de uso 6h 52m", "O myAir não deu os eventos por hora desta noite."), from("Tempo de uso", 2))
+        assertEquals(listOf("Tempo de uso 6h 52m", "Esta noite veio sem os eventos por hora."), from("Tempo de uso", 2))
         assertFalse("a number that nobody gave", sees("Eventos por hora") || sees(numbers) || sees(score) || sees("—"))
     }
 
@@ -207,7 +255,7 @@ class CpapNightScreenTest : RealCpap() {
         page()
         assertEquals(listOf("flowLimitation · 01:00 · 1 min 30 s"), tips(chart))
         assertEquals(
-            listOf("Apneia obstrutiva A passagem do ar se fechou, ou quase 1 vez", "flowLimitation O app não conhece este nome, que veio assim do myAir 1 vez"),
+            listOf("Apneia obstrutiva A passagem do ar se fechou, ou quase 1 vez", "flowLimitation O app não conhece este nome, que veio assim da ResMed 1 vez"),
             under(kinds, 2),
         )
         tap("Cada evento")
@@ -273,5 +321,32 @@ class CpapNightScreenTest : RealCpap() {
         assertGone("em teste")
         assertGone("Nenhuma conta de verdade provou ainda")
         assertSees("são para o seu médico")
+    }
+
+    /** The account can be read right and the machine not, or the other way round. */
+    @Test
+    fun `a night that the machine told waits for a proof of the machine's own`() {
+        used(ago = 2)
+        sleptInStages(ago = 2)
+        signedIn()
+        // Too short for an event, so nothing in it shows that the machine is read right.
+        bed.slept(ago = 1, "23:00" to 30)
+        paired()
+        page()
+        assertSees("Tempo de uso 30 min")
+        assertSees("em teste")
+        tap("Como funciona")
+        assertSees("Nenhum aparelho de verdade provou ainda")
+        assertFalse(sees("Nenhuma conta de verdade provou ainda"))
+        go(Route.CpapNight(evening(2)))
+        assertSees("Tempo de uso 7h 20m")
+        assertGone("em teste")
+        back()
+        assertSees("em teste")
+        bed.slept(ago = 1)
+        readTheMachine()
+        assertSees("Tempo de uso 7h 30m")
+        assertGone("em teste")
+        assertGone("Nenhum aparelho de verdade provou ainda")
     }
 }

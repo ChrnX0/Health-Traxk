@@ -1,5 +1,10 @@
 package club.touchtech.openmemeband.ui.overview
 
+import java.time.LocalDate
+import club.touchtech.openmemeband.ui.trends.leastToNotice
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.health.LabStore
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.HeaderButton
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.LabelsAlong
@@ -102,11 +108,16 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
     var all by rememberSaveable { mutableStateOf(false) }
+    var report by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val open = { area: HealthArea -> navigator.push(Route.HealthArea(area)) }
     TabScreen(gap = 0.dp) {
-        item(key = "header") { TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) }
         val s = state
+        item(key = "header") {
+            TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) {
+                if (s?.overview?.areas?.any { it.hasAny } == true) HeaderButton(stringResource(R.string.ov_rep_open), R.drawable.ic_ios_share) { report = true }
+            }
+        }
         if (s == null) {
             card("reading") { Reading() }
             return@TabScreen
@@ -136,22 +147,34 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
         }
         card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
-        card("links") {
+        card("links") { AnalysisRows(navigator) }
+        card("tests") {
             RowGroup {
-                row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
-                row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
+                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
+                row { LabsRow { navigator.push(Route.Labs) } }
             }
         }
         card("how") {
             val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
             Explain(
                 stringResource(R.string.ov_how_all), stringResource(R.string.ov_how_lead, days), stringResource(R.string.ov_how_attention),
-                stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure),
+                stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
                 stringResource(R.string.ov_plot_how), stringResource(R.string.ov_how_score), stringResource(R.string.ov_how_doctor),
                 modifier = Modifier.onPage(),
             )
         }
     }
+    if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
+}
+
+/** The way to the blood tests, with the day of the last collection once there is one. */
+@Composable
+private fun LabsRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val changed by LabStore.changes.collectAsStateWithLifecycle()
+    val last = remember(changed) { LabStore.all(context).lastOrNull()?.day }
+    val told = last?.let { stringResource(R.string.labs_last, dayName(LocalDate.ofEpochDay(it), inside = true)) }
+    NavRow(stringResource(R.string.labs_title), told, R.drawable.ic_labs, onClick = onOpen)
 }
 
 /** Asks Health Connect for what other apps have written since, each time that the page comes to the front. */

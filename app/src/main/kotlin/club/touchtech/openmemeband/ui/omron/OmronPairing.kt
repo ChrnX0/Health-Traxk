@@ -9,11 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,19 +19,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BluetoothSearch
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
-import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
@@ -46,18 +41,18 @@ import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.ScreenStaysOn
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.Steps
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.openAppDetails
 import club.touchtech.openmemeband.ui.settings.openSafely
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.workouts.whenText
 import kotlinx.coroutines.CoroutineScope
@@ -222,6 +217,7 @@ internal fun OmronPairingSheet(pairing: OmronPairing) {
 private fun VisitStep(pairing: OmronPairing) {
     val model = pairing.model
     val search = rememberOmronWay { pairing.search() }
+    // Android looks for nothing in particular only while somebody is looking at it: a dark screen would end the search.
     ScreenStaysOn(pairing.step != null)
     SheetHead(stringResource(if (pairing.pairs) model.pick(R.string.omron_pair_scale, R.string.omron_pair_monitor) else R.string.omron_person))
     Steps(
@@ -248,17 +244,6 @@ private fun VisitStep(pairing: OmronPairing) {
 internal fun OmronVisit(step: OmronStep, model: OmronModel, pairing: Boolean, onLeave: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     StatusBanner(Tone.INFO, Indicator.SPINNER, step.title(model), step.todo(model, pairing), null, {})
     Ways { Cancel(onLeave) }
-}
-
-/** The [steps] in the order that they are done. */
-@Composable
-private fun Steps(steps: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    steps.forEachIndexed { i, step ->
-        Row(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${i + 1}", Modifier.widthIn(min = 16.dp).alignByBaseline(), style = Omb.text.figureS, color = Omb.colors.primary)
-            Text(step, Modifier.weight(1f).alignByBaseline(), style = Omb.text.body, color = Omb.colors.text)
-        }
-    }
 }
 
 /** What stood in the way, with the way to Android's own settings where only they can move it on. */
@@ -301,16 +286,6 @@ private fun PersonRow(person: Int, newest: OmronReading?, me: Boolean, onPick: (
     FigureRow(stringResource(R.string.omron_user, person + 1), facts.joinToString("\u00A0· "), newest?.figure(), onClick = onPick)
 }
 
-/** A dark screen would end the search: Android looks for nothing in particular only while somebody is looking at it. */
-@Composable
-internal fun ScreenStaysOn(on: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, on) {
-        view.keepScreenOn = on
-        onDispose { view.keepScreenOn = false }
-    }
-}
-
 /**
  * The way to a search, for a button to begin: what is missing for it, which is the person's yes to Bluetooth or Bluetooth itself, is asked for
  * first, and [go] comes after the answer. After a no as well, as the search is what tells that it can't be done without.
@@ -330,7 +305,7 @@ internal fun rememberOmronWay(go: () -> Unit): () -> Unit {
     }
     val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
         when {
-            PhoneOmronAir.isAllowed(context) -> withBluetooth()
+            BluetoothSearch.isAllowed(context) -> withBluetooth()
             // Touched twice: the first question is still there.
             given.isEmpty() -> Unit
             else -> {
@@ -340,9 +315,9 @@ internal fun rememberOmronWay(go: () -> Unit): () -> Unit {
         }
     }
     return {
-        if (PhoneOmronAir.isAllowed(context)) withBluetooth() else {
+        if (BluetoothSearch.isAllowed(context)) withBluetooth() else {
             askedAt = SystemClock.elapsedRealtime()
-            allow.launch(PhoneOmronAir.permissions.toTypedArray())
+            allow.launch(BluetoothSearch.permissions.toTypedArray())
         }
     }
 }

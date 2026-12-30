@@ -45,6 +45,8 @@ import club.touchtech.openmemeband.protocol.features.Icons
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.LightMovementSettings
+import club.touchtech.openmemeband.protocol.features.LiveNotice
+import club.touchtech.openmemeband.protocol.features.LiveWords
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.Music
 import club.touchtech.openmemeband.protocol.features.NightModeSettings
@@ -170,6 +172,13 @@ class EverythingTheAppSaysTest {
         "Alerts.findPhoneStopped" to listOf(Alerts.findPhoneStopped()),
         "Alerts.iconAvailable" to texts.map(Alerts::iconAvailable),
         "Alerts.incomingCall" to (texts + null).flatMap { text -> yesNo.map { Alerts.incomingCall(text, text, now, repliesAllowed = it) } },
+        "Alerts.live" to ids.flatMap { id ->
+            texts.flatMap { text ->
+                listOf(null, Int.MIN_VALUE, 0, 45, 100, Int.MAX_VALUE).flatMap { percent ->
+                    yesNo.map { Alerts.live(LiveNotice(id, text, text, LiveWords(text, text, listOf(text, long), percent), now, quiet = it)) }
+                }
+            }
+        },
         "Alerts.notify" to ids.flatMap { id -> (texts + null).flatMap { text -> yesNo.map { Alerts.notify(BandNotification(id, text.orEmpty(), text.orEmpty(), text.orEmpty(), text.orEmpty(), now, text, openOnPhone = it)) } } },
         "Alerts.phoneSilentMode" to yesNo.map(Alerts::phoneSilentMode),
         "Alerts.setCannedReplies" to listOf(emptyList(), texts, List(100) { long }).map { Alerts.setCannedReplies(it, 0, 255) },

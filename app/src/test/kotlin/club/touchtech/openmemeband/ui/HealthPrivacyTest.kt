@@ -85,6 +85,14 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("luz recebida")
     }
 
+    /** The band's Traxk reads the arm by itself, without anything being turned on here: what of it comes to the phone, and what never does. */
+    @Test
+    fun `it tells what of the movement of a set comes to the phone`() {
+        ask()
+        assertSees("Para contar as repetições de uma série")
+        assertSees("Só a conta e as horas da série vêm para cá")
+    }
+
     /** Neither can be taken back from the band, and neither goes by itself. */
     @Test
     fun `it tells that the cycle and the records of the workouts go to the band only once they are turned on`() {
@@ -101,6 +109,18 @@ class HealthPrivacyTest : WholeTexts() {
         for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
     }
 
+    /** Read with no account and no internet, so none of it leaves. What opens the machine is a key of its own, which isn't the account's password and has a button of its own. */
+    @Test
+    fun `it tells of the CPAP that is read by Bluetooth, of its key, and where both are deleted`() {
+        ask()
+        val kept = texts().single { "CPAP AirSense 11 por Bluetooth" in it }
+        for (part in listOf("as pausas na respiração", "a pressão", "o vazamento", "os ajustes da terapia", "A chave que abre o aparelho", "fora dos backups")) {
+            assertTrue("no '$part' in: $kept", part in kept)
+        }
+        val erased = texts().single { it.startsWith("As noites do CPAP") }
+        for (button in listOf(R.string.omron_forget, R.string.cpap_sign_out, R.string.cpap_erase)) assertTrue("no '${app.getString(button)}' in: $erased", app.getString(button) in erased)
+    }
+
     /** They hold the measurements of everybody at home, and what opens them is a key that only this phone has. */
     @Test
     fun `it tells of the scale and the blood pressure monitor, of the others who use them, and where their key is deleted`() {
@@ -111,6 +131,15 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees(app.getString(R.string.omron_forget))
     }
 
+    /** The phone then listens with the app closed. The page names the switch as the page of the device does. */
+    @Test
+    fun `it tells that a device read by itself is waited for with the app closed`() {
+        for (language in listOf("pt-rBR", "en-rUS")) {
+            ask(language)
+            assertSees("“${app.getString(R.string.omron_alone)}”")
+        }
+    }
+
     /** No health data, and still something that the app keeps, and something at home that gets a word from it. */
     @Test
     fun `it tells of the paired TVs, of what they get, and where they are removed`() {
@@ -118,6 +147,14 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("As TVs que você pareou")
         assertSees("Cada TV recebe só o nome do app e as teclas que você toca na pulseira")
         assertSees("na página ${app.getString(R.string.tv_title)}")
+    }
+
+    /** The one thing that goes out by itself, and nobody asked for it. */
+    @Test
+    fun `it tells of the daily question to GitHub, and where that is turned off`() {
+        ask()
+        assertSees("pergunta ao GitHub, onde ele é publicado, qual é a versão mais nova")
+        assertSees("Dá para desligar em ${app.getString(R.string.tab_control)}, ${app.getString(R.string.upd_section)}.")
     }
 
     @Test

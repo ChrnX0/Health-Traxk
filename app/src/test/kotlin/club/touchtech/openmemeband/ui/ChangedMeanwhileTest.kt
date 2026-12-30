@@ -86,7 +86,7 @@ class ChangedMeanwhileTest : RealApp() {
     /** The first set of the session, taken back on the wrist. */
     private fun takenOutOnTheWrist() {
         val set = StrengthLogStore.sessions(app).single().exercises.single().sets.first()
-        StrengthLogStore.change(app, start) { StrengthLog.removeAt(it, set.at) }
+        StrengthLogStore.change(app, start) { StrengthLog.takeBack(it, StrengthLog.Said(start, set.at), set.at) }
     }
 
     @Test

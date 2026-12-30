@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.deleteOmron
 import club.touchtech.openmemeband.health.pressureReadings
+import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.io.File
 import java.time.Duration
@@ -17,6 +18,8 @@ import java.util.Base64
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,7 +58,7 @@ class OmronReaderTest {
     private val theirs = ByteArray(16) { (it + 100).toByte() }
     private val scale = PretendOmron(OmronModel.SCALE).apply { key = theirs }
     private val monitor = PretendOmron(OmronModel.PRESSURE).apply { key = theirs }
-    private var proofs = 0
+    private val proofs = mutableListOf<String>()
 
     @Before
     fun open() {
@@ -75,7 +79,7 @@ class OmronReaderTest {
     private fun TestScope.start(model: OmronModel = OmronModel.SCALE, io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) {
         air = PretendAir(backgroundScope)
         reader = OmronReader(model, context, store, air, backgroundScope, io) { clock }
-        reader.onProof = { proofs++ }
+        reader.onProof = { proofs += it }
     }
 
     private fun hold(device: PretendOmron = scale) {
@@ -172,7 +176,7 @@ class OmronReaderTest {
         start()
         pair()
         assertNull(read())
-        assertEquals("the phone brings Android's question to the front only where somebody waits for it", listOf(true, false), air.pairings)
+        assertEquals("the phone brings Android's question to the front only where somebody waits for it", listOf(OmronErrand.PAIR, OmronErrand.READ), air.errands)
     }
 
     @Test
@@ -672,6 +676,34 @@ class OmronReaderTest {
         assertNull(read())
     }
 
+    /** Whoever listens for the device finds out that it stays shut, and its page is where the person pairs it again. */
+    @Test
+    fun `a key that stays shut is told of until it opens, and hides nothing that the device refused`() = runTest {
+        start()
+        reader.keyLost()
+        assertEquals("with nothing paired there is no key", OmronReader.State(), reader.state.value)
+        pair()
+        air.calling.clear()
+        reader.readNow()
+        reader.state.first { it.trouble == OmronTrouble.NOT_FOUND }
+        reader.keyLost()
+        assertEquals("nothing else gets past this one", OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        start()
+        assertEquals("after the app opens again", OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        SoftwareKeyStore.broken = true
+        assertNull(reader.address())
+        assertEquals(OmronTrouble.NOT_KEPT, reader.state.value.trouble)
+        SoftwareKeyStore.broken = false
+        assertEquals(scale.mac, reader.address())
+        assertNull(reader.state.value.trouble)
+
+        scale.key = theirs
+        assertEquals(OmronTrouble.ANOTHER_KEY, read())
+        assertEquals(scale.mac, reader.address())
+        reader.keyLost()
+        assertEquals(OmronTrouble.ANOTHER_KEY, reader.state.value.trouble)
+    }
+
     @Test
     fun `a database that fails says so, and the app stays open`() = runTest {
         scale.weigh(1, here.minusDays(1), 82.0)
@@ -747,10 +779,255 @@ class OmronReaderTest {
     fun `it has shown to work with the first measurement that came, and not before`() = runTest {
         start()
         pair()
-        assertEquals("the scale had nothing", 0, proofs)
+        assertEquals("the scale had nothing", emptyList<String>(), proofs)
         scale.weigh(1, here, 82.0)
         read()
-        assertEquals(1, proofs)
+        assertEquals(listOf("omron_scale"), proofs)
+    }
+
+    /** They stand in what was kept, and in backups. */
+    @Test
+    fun `what each device has shown goes by the same name forever`() {
+        assertEquals(listOf("omron_scale", "omron_monitor"), OmronModel.entries.map { it.proof })
+        assertEquals(listOf("omron_scale_alone", "omron_monitor_alone"), OmronModel.entries.map { it.proofAlone })
+    }
+
+    // --- read by itself, because it called ---
+
+    /** The call that the phone hears of a device just now. */
+    private fun call(device: PretendOmron = scale) = OmronNear(device.mac, device.airName, OmronCall(device.waitsForApp, device.clockSet, 1))
+
+    @Test
+    fun `it reads by itself only once the person says so, and that goes with the device`() = runTest {
+        start()
+        pair()
+        assertFalse(reader.state.value.alone)
+        reader.readAlone(true)
+        assertTrue(reader.state.value.alone)
+        start()
+        assertTrue("after the app opens again", reader.state.value.alone)
+        assertNull(read())
+        assertTrue("after a reading", reader.state.value.alone)
+        hold()
+        assertEquals(OmronEntry.In, reader.pair {})
+        assertTrue("after the same device is paired once more", reader.state.value.alone)
+        reader.readAlone(false)
+        assertFalse(reader.state.value.alone)
+
+        reader.readAlone(true)
+        air.calling.clear()
+        pair(device = PretendOmron(OmronModel.SCALE, "00:5F:BF:99:99:99"))
+        assertFalse("another scale begins as every device does", reader.state.value.alone)
+        reader.readAlone(true)
+        reader.forget()
+        reader.readAlone(true)
+        assertEquals("with nothing paired there is nothing to turn on", OmronReader.State(), reader.state.value)
+    }
+
+    @Test
+    fun `a device that called is read at once, without waiting for it to call again`() = runTest {
+        start()
+        pair()
+        val listened = air.listened
+        clock += Duration.ofDays(1)
+        scale.weigh(0, here.minusMinutes(1), 61.0)
+        scale.weigh(1, here.minusMinutes(1), 81.9)
+        val steps = steps()
+        assertEquals(1, reader.readCalled(call()))
+        assertEquals(listOf(81.9), weights())
+        assertEquals("nobody is told to press a button", listOf(null, OmronStep.Connecting, OmronStep.Reading(0, 30)), steps.take(3))
+        assertNull(steps.last())
+        assertEquals(listOf(clock.epochSecond, 1L), reader.state.value.let { listOf(it.readAt, it.brought?.toLong()) })
+        assertEquals("nothing new", 0, reader.readCalled(call()))
+        assertEquals(listened, air.listened)
+        assertEquals(listOf(OmronErrand.PAIR, OmronErrand.CALLED, OmronErrand.CALLED), air.errands)
+        assertEquals("a measurement came, and it came by itself", listOf("omron_scale", "omron_scale_alone"), proofs)
+    }
+
+    @Test
+    fun `a scale whose clock nobody set says so in the call that it is read for`() = runTest {
+        start()
+        pair()
+        scale.clockSet = false
+        assertEquals(0, reader.readCalled(call()))
+        assertTrue(reader.state.value.clockUnset)
+        scale.clockSet = true
+        assertEquals(0, reader.readCalled(call()))
+        assertFalse(reader.state.value.clockUnset)
+    }
+
+    @Test
+    fun `until somebody says who they are nothing is read for a call`() = runTest {
+        start()
+        assertNull("with nothing paired", reader.readCalled(call()))
+        assertTrue(air.errands.isEmpty())
+        hold()
+        reader.pair {}
+        assertNull(reader.readCalled(call()))
+        assertEquals(listOf(OmronErrand.PAIR), air.errands)
+    }
+
+    @Test
+    fun `what goes wrong with nobody looking is only noted, until it is read again`() = runTest {
+        scale.weigh(1, here.minusHours(1), 82.0)
+        start()
+        pair()
+        reader.readAlone(true)
+        clock += Duration.ofDays(1)
+        air.calling.clear()
+        assertNull("it went back to sleep before the phone got there", reader.readCalled(call()))
+        assertEquals(listOf(null, clock.epochSecond), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+        assertNull(reader.state.value.step)
+        start()
+        assertEquals("after the app opens again", clock.epochSecond, reader.state.value.missedAt)
+        press()
+        assertEquals(0, reader.readCalled(call()))
+        assertEquals(listOf(null, null), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+    }
+
+    /** The page would ask for a reading by hand and tell of another trouble at once, or of a call missed by what is turned off. */
+    @Test
+    fun `a newer trouble, or turning it off, takes the place of the call that was missed`() = runTest {
+        start()
+        pair()
+        suspend fun misses() {
+            reader.readAlone(true)
+            air.calling.clear()
+            assertNull(reader.readCalled(call()))
+            assertNotNull(reader.state.value.missedAt)
+        }
+        fun now() = reader.state.value.let { it.trouble to it.missedAt }
+        misses()
+        reader.readNow()
+        reader.state.first { it.step == null }
+        assertEquals(OmronTrouble.NOT_FOUND to null, now())
+        misses()
+        reader.readAlone(false)
+        assertNull(reader.state.value.missedAt)
+        misses()
+        reader.keyLost()
+        assertEquals(OmronTrouble.NOT_KEPT to null, now())
+    }
+
+    @Test
+    fun `Android may ask once the person wants the reading that began by itself`() = runTest {
+        start()
+        pair()
+        scale.weigh(1, here.minusHours(1), 82.0)
+        air.asks = true
+        val steps = steps()
+        val alone = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.readCalled(call()) }
+        reader.state.first { it.step != null }
+        reader.readNow()
+        assertEquals(1, alone.await())
+        assertTrue(OmronStep.Asking in steps)
+        assertNull(reader.state.value.trouble)
+    }
+
+    @Test
+    fun `what only the person can mend is told also when nobody asked`() = runTest {
+        start()
+        pair()
+        scale.key = theirs
+        assertNull(reader.readCalled(call()))
+        assertEquals(listOf(OmronTrouble.ANOTHER_KEY, null), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+        assertEquals("paired as before, and in need of it once more", listOf(true, 1), reader.state.value.let { listOf(it.paired, it.person) })
+    }
+
+    /** The question would wait half a minute where nobody looks, and end as a no. */
+    @Test
+    fun `Android isn't let to ask the person while nobody is looking`() = runTest {
+        scale.weigh(1, here.minusHours(1), 82.0)
+        start()
+        pair()
+        air.asks = true
+        val steps = steps()
+        assertNull(reader.readCalled(call()))
+        assertFalse(OmronStep.Asking in steps)
+        assertTrue(air.links.none { it.up })
+        assertEquals(OmronTrouble.ASKS, reader.state.value.trouble)
+        assertNull("by hand it asks, and all is well again", read())
+        assertTrue(OmronStep.Asking in steps)
+        air.asks = false
+        assertEquals(0, reader.readCalled(call()))
+        assertNull(reader.state.value.trouble)
+    }
+
+    @Test
+    fun `a device that is being read, or paired, isn't read twice for its calls`() = runTest {
+        repeat(30) { scale.weigh(1, here.minusDays(30L - it), 82.0) }
+        start()
+        pair()
+        press()
+        reader.readNow()
+        reader.state.first { (it.step as? OmronStep.Reading)?.done == 10 }
+        assertNull(reader.readCalled(call()))
+        assertNull(reader.state.first { it.step == null }.trouble)
+        assertEquals(2, air.links.size)
+        hold()
+        val step = MutableStateFlow<OmronStep?>(null)
+        val again = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.pair { step.value = it } }
+        step.first { (it as? OmronStep.Reading)?.done == 10 }
+        assertNull(reader.readCalled(call()))
+        assertEquals(OmronEntry.In, again.await())
+        assertEquals(3, air.links.size)
+        assertNull("not being read isn't a trouble", reader.state.value.missedAt)
+    }
+
+    @Test
+    fun `whoever asks for a reading while it is read by itself gets that one, and is told what goes wrong`() = runTest {
+        repeat(30) { scale.weigh(1, here.minusDays(30L - it), 82.0) }
+        start()
+        pair()
+        val alone = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.readCalled(call()) }
+        reader.state.first { (it.step as? OmronStep.Reading)?.done == 10 }
+        reader.readNow()
+        scale.mishap = { Mishap.GONE }
+        assertEquals(OmronTrouble.LOST, reader.state.first { it.step == null }.trouble)
+        assertNull(alone.await())
+        assertNull(reader.state.value.missedAt)
+        assertEquals(2, air.links.size)
+        // The next one that nobody asks for keeps quiet again.
+        scale.mishap = { null }
+        assertNull(read())
+        air.calling.clear()
+        assertNull(reader.readCalled(call()))
+        assertEquals(listOf(null, clock.epochSecond), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+    }
+
+    @Test
+    fun `the person can stop a reading that began by itself, and it isn't noted as missed`() = runTest {
+        repeat(30) { scale.weigh(1, here.minusDays(30L - it), 82.0) }
+        start()
+        pair()
+        val alone = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { reader.readCalled(call()) }
+        reader.state.first { (it.step as? OmronStep.Reading)?.done == 10 }
+        reader.stop()
+        assertEquals("nothing new, and nothing to try once more", 0, alone.await())
+        assertEquals(listOf(null, null, null), reader.state.value.let { listOf(it.step, it.trouble, it.missedAt) })
+        assertEquals("give up", scale.asked.last())
+        assertTrue(air.links.none { it.up })
+    }
+
+    /** The phone lets nobody work for long with its screen off, and a link that is left open wears out the device. */
+    @Test
+    fun `a visit that nobody waits for ends after 45 seconds, with a goodbye, and one by hand goes on`() = runTest {
+        repeat(30) { scale.weigh(1, here.minusDays(30L - it), 82.0) }
+        start()
+        pair()
+        // Every place is told only at the third time of asking.
+        val asked = mutableMapOf<String, Int>()
+        scale.mishap = { word -> Mishap.SILENCE.takeIf { word.startsWith("read 0") && word != "read 01a0 8" && asked.merge(word, 1, Int::plus)!! % 3 != 0 } }
+        var began = currentTime
+        assertNull(reader.readCalled(call()))
+        assertTrue("${currentTime - began}", currentTime - began in 45_000..51_000)
+        assertEquals("give up", scale.asked.last())
+        assertTrue(air.links.none { it.up })
+        assertEquals(listOf(null, clock.epochSecond), reader.state.value.let { listOf(it.trouble, it.missedAt) })
+        asked.clear()
+        began = currentTime
+        assertNull(read())
+        assertTrue("${currentTime - began}", currentTime - began > 300_000)
     }
 
     @Test
@@ -771,6 +1048,10 @@ class OmronReaderTest {
         reader.readNow()
         reader.state.first { it.step == null }
         assertTrue(reader.report().single(), "trouble not_found" in reader.report().single())
+        reader.readAlone(true)
+        assertNull(reader.readCalled(call()))
+        clock += Duration.ofMinutes(5)
+        assertTrue(reader.report().single(), "reads by itself, missed 5 min ago" in reader.report().single())
         start(OmronModel.PRESSURE)
         monitor.clock = here.minusMinutes(14)
         pair(person = 0, monitor)

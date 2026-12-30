@@ -36,20 +36,41 @@ public object Alerts {
 
     private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss", Locale.ROOT)
 
+    // How the band lays out a live notice: the title first, then the text; and with a bar at the foot, under a line of its own.
+    private const val LIVE_TWO_LINES = 1
+    private const val LIVE_WITH_BAR = 3
+    private const val LIVE_BAR_KIND = 1
+
+    /** Opaque, red, green, blue: the app's own green for a dark ground. */
+    private val LIVE_COLOUR = byteArrayOf(0xFF.toByte(), 0x7F, 0xD6.toByte(), 0xAE.toByte())
+
     /** 7/0: shows a notification. */
     public fun notify(n: BandNotification): ByteArray {
-        val inner = ProtoWriter()
-            .string(1, n.packageName)
-            .string(2, clip(n.appName.ifBlank { "UNKNOWN" }, MAX_TITLE_BYTES))
-            .string(3, clip(n.title, MAX_TITLE_BYTES))
-            .string(4, "")
-            .string(5, clip(n.body, MAX_BODY_BYTES))
-            .string(6, STAMP.format(n.postedAt))
-            .uint(7, n.id)
+        val inner = head(n.id, n.packageName, n.appName, clip(n.title, MAX_TITLE_BYTES), clip(n.body, MAX_BODY_BYTES), n.postedAt)
         if (n.key != null) {
             inner.string(12, n.key)
             if (n.openOnPhone) inner.bool(13, true)
         }
+        return notificationCommand(SUB_SEND) { message(F_NOTIFICATION2, ProtoWriter().message(1, inner)) }
+    }
+
+    /** 7/0 with the live part, which takes the place of what the band has under the same id and package. */
+    public fun live(n: LiveNotice): ByteArray {
+        val lines = n.words.lines
+        val title = clip(lines.title, MAX_TITLE_BYTES)
+        val text = clip(lines.text, MAX_BODY_BYTES)
+        val percent = n.words.percent?.coerceIn(0, 100)
+        val live = ProtoWriter()
+            .uint(1, if (percent == null) LIVE_TWO_LINES else LIVE_WITH_BAR)
+            .message(2, ProtoWriter().string(1, title))
+            .message(3, ProtoWriter().string(1, text))
+        if (percent != null) {
+            // The band takes both without looking whether they came, and without a colour it draws the line in black.
+            live.message(4, ProtoWriter().string(1, clip(lines.note, MAX_TITLE_BYTES)).bytes(2, LIVE_COLOUR))
+            live.message(5, ProtoWriter().uint(1, LIVE_BAR_KIND).uint(2, percent).bytes(3, LIVE_COLOUR))
+        }
+        live.bool(6, n.quiet)
+        val inner = head(n.id, n.packageName, n.appName, title, text, n.postedAt).message(14, live)
         return notificationCommand(SUB_SEND) { message(F_NOTIFICATION2, ProtoWriter().message(1, inner)) }
     }
 
@@ -84,6 +105,16 @@ public object Alerts {
         }
         return notificationCommand(SUB_DISMISS) { message(F_DISMISS, list) }
     }
+
+    /** What the band asks of every notice. */
+    private fun head(id: Int, packageName: String, appName: String, title: String, text: String, postedAt: LocalDateTime) = ProtoWriter()
+        .string(1, packageName)
+        .string(2, clip(appName.ifBlank { "UNKNOWN" }, MAX_TITLE_BYTES))
+        .string(3, title)
+        .string(4, "")
+        .string(5, text)
+        .string(6, STAMP.format(postedAt))
+        .uint(7, id)
 
     /** 7/14: answers the band's SMS quick reply (7/13). */
     public fun smsReplyResult(sent: Boolean): ByteArray =

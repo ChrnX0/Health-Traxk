@@ -3,8 +3,14 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.database.Cursor
 import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteReadOnlyDatabaseException
+import android.database.sqlite.SQLiteTransactionListener
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -14,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +61,8 @@ class HealthStore internal constructor(internal val context: Context, internal v
         }
         damaged.opened(open)
     }
+
+    internal val owed = OwedToHistory(this)
 
     private val _changes = MutableStateFlow(0L)
 
@@ -107,7 +116,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     fun snapshotTo(dir: File) {
         val db = writableDatabase
         runCatching { db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } }
-        dir.mkdirs()
+        Files.createDirectories(dir.toPath())
         db.beginTransaction()
         try {
             val main = File(db.path)
@@ -186,6 +195,8 @@ class HealthStore internal constructor(internal val context: Context, internal v
         USAGE_TABLES.forEach(db::execSQL)
         CPAP_TABLES.forEach(db::execSQL)
         OMRON_TABLES.forEach(db::execSQL)
+        CPAP_OWN_TABLES.forEach(db::execSQL)
+        SOUND_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -286,6 +297,14 @@ class HealthStore internal constructor(internal val context: Context, internal v
         if (oldVersion in 3..18) {
             // Which account told each night. What is stored had the band's own error in it, so no row gets the number of today's: all wait for [fillHrv].
             db.execSQL("ALTER TABLE hrv ADD COLUMN account INTEGER")
+        }
+        if (oldVersion < 20) {
+            // Only adds tables, empty until a CPAP is paired.
+            CPAP_OWN_TABLES.forEach(db::execSQL)
+        }
+        if (oldVersion < 21) {
+            // Only adds tables, empty until somebody asks the app to listen to a night.
+            SOUND_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -570,19 +589,10 @@ class HealthStore internal constructor(internal val context: Context, internal v
     }
 
     /** Runs [block] in one transaction: all of it is stored, or none. */
-    internal inline fun tx(block: (SQLiteDatabase) -> Unit) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            block(db)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
+    internal inline fun tx(block: (SQLiteDatabase) -> Unit) = writableDatabase.inOne(work = block)
 
     companion object {
-        private const val VERSION = 19
+        private const val VERSION = 21
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -618,7 +628,8 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
+            "sound_nights", "sound_minutes",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -705,7 +716,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
         )
 
         /**
-         * Schema 16: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
+         * Schema 16: the nights of the CPAP, out of the person's myAir account or of the CPAP itself, and none of it from the band. `evening` is the day each
          * began on, in days since 1970, as myAir only gives a date. The two `_told` say whether the list came at all: a night with no events
          * and one whose events nobody told look the same without them. `machine` is 1 for what happened to the CPAP (the mask on or off)
          * and 0 for the breathing; `kind` is myAir's own word, and the hours are by the CPAP's clock.
@@ -716,6 +727,22 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 "breathing_told INTEGER NOT NULL, machine_told INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS cpap_events (evening INTEGER NOT NULL, machine INTEGER NOT NULL, place INTEGER NOT NULL, kind TEXT NOT NULL, " +
                 "start INTEGER, end_ts INTEGER, seconds INTEGER, PRIMARY KEY (evening, machine, place))",
+        )
+
+        /**
+         * Schema 20: what only the CPAP itself tells, and myAir doesn't. `cpap_days` has a row for each night that the CPAP told, with what it
+         * added up of it (CpapDetail). `read_to` is the last time the mask came off, by the CPAP's clock, once the logs of that night were read
+         * too, and `ahead` by how many seconds that clock was ahead of the phone's, where somebody knows. `cpap_minutes` has the night minute by
+         * minute, and `cpap_settings` each change of how the CPAP was set, by when it began to hold.
+         */
+        private val CPAP_OWN_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS cpap_days (evening INTEGER PRIMARY KEY, read_to INTEGER, ahead INTEGER, obstructive REAL, central REAL, " +
+                "unclassified REAL, arousals REAL, cheyne_stokes REAL, " +
+                listOf("leak", "mask", "inspiratory", "expiratory", "breaths", "volume", "ventilation").joinToString { "${it}_median REAL, ${it}_95 REAL, ${it}_max REAL" } + ")",
+            "CREATE TABLE IF NOT EXISTS cpap_minutes (evening INTEGER NOT NULL, ts INTEGER NOT NULL, pressure REAL, expiratory REAL, leak REAL, " +
+                "breaths REAL, ventilation REAL, PRIMARY KEY (evening, ts)) WITHOUT ROWID",
+            "CREATE TABLE IF NOT EXISTS cpap_settings (applied INTEGER PRIMARY KEY, mode TEXT, least REAL, greatest REAL, first REAL, relief REAL, " +
+                "relief_in_ramp INTEGER, ramp INTEGER, ramp_by_itself INTEGER, mask TEXT, climate_by_itself INTEGER, humidity INTEGER, tube REAL)",
         )
 
         /**
@@ -734,6 +761,23 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 "diastolic INTEGER NOT NULL, pulse INTEGER NOT NULL, moved INTEGER NOT NULL, irregular INTEGER NOT NULL, cuff_well INTEGER NOT NULL, " +
                 "wrist_well INTEGER NOT NULL, device TEXT NOT NULL, person INTEGER NOT NULL, raw TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS pressure_readings_at ON pressure_readings (at)",
+        )
+
+        /**
+         * Schema 19: what the phone's microphone heard on the nights the person asked it to listen, and nothing of the sound itself. `network` is
+         * the version of the app's network that told the sounds, and `ended` why it stopped, by the number in ListeningEnd. The other three are
+         * made of the minutes: for how many seconds any sound came at all (`heard`), how many of them were snoring, and how many coughs there were.
+         *
+         * For each minute from `at` on of the night that began at `night`: `quiet` is how loud the room was with nothing happening, in dB below the
+         * loudest that this microphone can tell, `heard` for how many of its 240 quarters of a second any sound came, and `sounds` what was heard,
+         * eight hexadecimal digits for each sound: two for where in the minute it began and two for how long it lasted (0.32 s each), two for what
+         * it was and two for how many dB over the quiet.
+         */
+        private val SOUND_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS sound_nights (start INTEGER PRIMARY KEY, end_ts INTEGER NOT NULL, tz INTEGER NOT NULL, network INTEGER NOT NULL, " +
+                "ended INTEGER NOT NULL, heard INTEGER NOT NULL, snored INTEGER NOT NULL, coughs INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS sound_minutes (night INTEGER NOT NULL, at INTEGER NOT NULL, quiet INTEGER, heard INTEGER NOT NULL, " +
+                "sounds TEXT NOT NULL, PRIMARY KEY (night, at)) WITHOUT ROWID",
         )
 
         /**
@@ -762,7 +806,8 @@ class HealthStore internal constructor(internal val context: Context, internal v
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
+            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "cpap_days", "cpap_minutes", "cpap_settings", "body_readings", "pressure_readings",
+            "sound_nights", "sound_minutes",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
@@ -770,3 +815,29 @@ class HealthStore internal constructor(internal val context: Context, internal v
         }
     }
 }
+
+/**
+ * All that [work] writes is kept, or nothing. When the phone is full SQLite undoes it by itself, and then says that there is nothing to undo:
+ * what counts is why.
+ */
+internal inline fun SQLiteDatabase.inOne(listener: SQLiteTransactionListener? = null, work: (SQLiteDatabase) -> Unit) {
+    var why: Throwable? = null
+    beginTransactionWithListener(listener)
+    try {
+        work(this)
+        setTransactionSuccessful()
+    } catch (e: Throwable) {
+        why = e
+        throw e
+    } finally {
+        try {
+            endTransaction()
+        } catch (e: SQLiteException) {
+            if (why == null) throw e
+        }
+    }
+}
+
+/** Whether it is the phone that couldn't write, for want of room or because it lets nobody. Then nothing is wrong with what was to be written. */
+internal val SQLiteException.isOfThePhone: Boolean
+    get() = this is SQLiteFullException || this is SQLiteDiskIOException || this is SQLiteCantOpenDatabaseException || this is SQLiteReadOnlyDatabaseException

@@ -71,8 +71,18 @@ public object DayNumbers {
         return compared.map { (of, by) -> by.told(limits.getValue(of.group)).let { Difference(of.key, it.answer, it.by, it.noticeable) } }
     }
 
+    /**
+     * The smallest difference worth a word among [values], in their own unit: what [noticeable] says of them, or what the spread of the days
+     * says where nobody knows it. Null where there is nothing to tell by.
+     */
+    internal fun least(noticeable: Noticeable?, values: List<Double>): Double? {
+        if (values.isEmpty()) return null
+        // Nothing at all has no part of itself.
+        return (noticeable ?: worth(values))?.from(trimmedMean(values.toDoubleArray()))?.takeIf { it > 0 }
+    }
+
     /** What would be worth a word of a number that nobody looked at closer. Null when there is none, or it is always nothing. */
-    private fun worth(values: List<Double>): Noticeable? {
+    internal fun worth(values: List<Double>): Noticeable? {
         if (values.size < 2) return null
         val sorted = values.toDoubleArray().apply { sort() }
         // Nine in ten of a normal curve lie within 2.56 spreads: from its tenth to its ninetieth in a hundred.

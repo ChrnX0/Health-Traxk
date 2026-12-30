@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.content.SharedPreferences
+import club.touchtech.openmemeband.airsense.AirSenseMemory
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
@@ -10,6 +11,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.intake.IntakeKind
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -43,6 +45,7 @@ class NightHabitsTest {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         context.deleteDatabase("health.db")
         myAir { clear() }
+        AirSenseMemory.clear(context)
         store = HealthStore(context)
         // Every day is a working one, so that all nights can be held against each other.
         WorkWeekStore.change(context) { emptySet() }
@@ -372,6 +375,26 @@ class NightHabitsTest {
 
     private fun myAir(change: SharedPreferences.Editor.() -> Unit) = context.getSharedPreferences("myair", Context.MODE_PRIVATE).edit().apply(change).commit()
 
+    /** The machine tells of each day that it still has, also of those without use. */
+    @Test
+    fun `a night without the CPAP counts from the oldest day that the machine told of, whatever myAir has`() {
+        for (back in 0L..29) night(back)
+        store.putCpap(((3L..25) - listOf(6L, 10, 20)).map { CpapNight(today.minusDays(it + 1), usageMinutes = 300) })
+        fun without() = habits().getValue(NightHabits.CPAP).without
+        machine(oldest = null)
+        assertEquals("it wasn't asked yet", emptyList<Long>(), without())
+        machine(oldest = 15)
+        assertEquals(days(listOf(6L, 10)), without())
+        machine(oldest = 300)
+        assertEquals("before the first night with it nobody knows", days(listOf(6L, 10, 20)), without())
+        machine(oldest = 15)
+        myAir { putLong("read_day", today.toEpochDay()) }
+        assertEquals("the account has all of it", days(listOf(6L, 10, 20)), without())
+    }
+
+    /** An AirSense 11 is paired, and the oldest day that it told of is the one before the night that ended [oldest] days ago. */
+    private fun machine(oldest: Long?) = AirSenseMemory(first = oldest?.let { today.minusDays(it + 1).toEpochDay() }).keep(context)
+
     @Test
     fun `a nap is no night, and only the nights of the year up to the day asked for count`() {
         for (back in 0L..29) if (back != 12L) night(back)
@@ -563,6 +586,10 @@ class NightHabitsTest {
         assertEquals(emptyList<Long>() to emptyList<String>(), without() to others())
         myAir { remove("older_to") }
         assertEquals(days(1L..27) to listOf(NightHabits.CPAP), without() to others())
+        myAir { clear() }
+        assertEquals(emptyList<Long>() to emptyList<String>(), without() to others())
+        machine(oldest = 90)
+        assertEquals("or all that the machine has", days(1L..27) to listOf(NightHabits.CPAP), without() to others())
     }
 
     private companion object {
@@ -595,4 +622,28 @@ class NightHabitsTest {
         for (back in 0L..29) SleepDiaryStore.update(context, day(back)) { it.copy(energy = 2) }
         assertTrue(NightHabits.RESTED !in habits())
     }
+
+    @Test
+    fun `coffees, drinks and meals noted with their time count as the habits of the night that followed`() {
+        fun note(back: Long, kind: IntakeKind, time: String) = IntakeStore.add(context, kind, at(time, back))
+        for (back in 0L..11) {
+            night(back)
+            // The evening before each night: a late coffee and a late dinner on the even ones, early ones on the odd ones.
+            val late = back % 2 == 0L
+            note(back, IntakeKind.COFFEE, if (late) "18:00" else "12:00")
+            note(back, IntakeKind.MEAL, if (late) "21:30" else "18:30")
+            if (late) note(back, IntakeKind.DRINK, "20:00")
+        }
+        val found = habits()
+        for (habit in listOf(SleepDiaryStore.Factor.CAFFEINE.key, NightHabits.LATE_MEAL)) {
+            val one = found.getValue(habit)
+            assertEquals("$habit with", 6, one.with.size)
+            assertEquals("$habit without", 6, one.without.size)
+        }
+        // No drink noted is no "without".
+        val drinks = found.getValue(SleepDiaryStore.Factor.ALCOHOL.key)
+        assertEquals(6, drinks.with.size)
+        assertEquals(0, drinks.without.size)
+    }
+
 }

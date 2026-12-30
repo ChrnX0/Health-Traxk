@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.features.PressureReminder
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.source
+import club.touchtech.openmemeband.omron.comesByItself
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure.LeftOut
 import club.touchtech.openmemeband.protocol.omron.OmronModel
@@ -114,6 +115,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     val looked = rememberWeek(features.pressureWeek, begun, others.version, stored, now)
     val notices = rememberNoticeAccess { PressureReminder.allowed(it) }
     val monitor by features.health.omron.getValue(OmronModel.PRESSURE).state.collectAsStateWithLifecycle()
+    val watch by features.health.omronWatch.getValue(OmronModel.PRESSURE).state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val apps = pressures?.sources.orEmpty()
     val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
@@ -137,7 +139,12 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
             val steps = WeekSteps(
                 change = { choosing = Choosing.CHANGE }, another = { choosing = Choosing.NEW }, monitor = { navigator.push(Route.Omron(OmronModel.PRESSURE)) }, keep = { keep(it) },
             )
-            val how = if (monitor.paired) Monitor.READ else if (apps.all { it == OmronModel.PRESSURE.source }) Monitor.PAIR else Monitor.NOT_NEEDED
+            val how = when {
+                monitor.comesByItself(watch) -> Monitor.ALONE
+                monitor.paired -> Monitor.READ
+                apps.all { it == OmronModel.PRESSURE.source } -> Monitor.PAIR
+                else -> Monitor.NOT_NEEDED
+            }
             WeekCard(week, now, how, notices, steps)
         }
     }

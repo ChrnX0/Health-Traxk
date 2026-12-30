@@ -24,7 +24,7 @@
     <string name="settings_goal_steps">%1$s steps</string>
     <string name="settings_goal_standing">%1$d\u00A0h standing</string>
     <string name="settings_goal_distance">%1$d\u00A0km</string>
-    <string name="settings_profile">Profile</string>
+    <string name="settings_profile">Profile and goals</string>
     <string name="settings_profile_summary">%1$d\u00A0cm\u00A0· %2$s\u00A0kg\u00A0· stays on phone and band</string>
     <string name="settings_profile_none">Not set\u00A0· stays on phone and band</string>
     <string name="settings_profile_you">You</string>
@@ -226,12 +226,11 @@
     <string name="settings_data_hub_title">Data &amp; backups</string>
     <string name="settings_data_hub_sub_fallback">Synced data, CSV, backups &amp; import</string>
     <string name="settings_developer_hub_title">Diagnostics &amp; developer</string>
-    <string name="settings_developer_hub_sub">Share logs\u00A0· band message inspector</string>
+    <string name="settings_developer_hub_sub">Diagnostic report and band messages</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Share logs\u00A0· %1$,d\u00A0unhandled message</item>
-        <item quantity="other">Share logs\u00A0· %1$,d\u00A0unhandled messages</item>
+        <item quantity="one">Diagnostic report\u00A0· %1$,d\u00A0unhandled message</item>
+        <item quantity="other">Diagnostic report\u00A0· %1$,d\u00A0unhandled messages</item>
     </plurals>
-    <string name="settings_updates_sub_channel">%1$s\u00A0· %2$s</string>
 
     <!-- Health tracking page -->
 
@@ -247,11 +246,6 @@
     <string name="settings_conn_section_pairing">Band &amp; key</string>
     <string name="settings_conn_section_background">Background connection</string>
     <string name="settings_conn_footnote">Health-Traxk keeps a lightweight background link so alerts, weather and sync keep working.</string>
-
-    <!-- Updates page -->
-    <string name="settings_upd_section_version">Installed version</string>
-    <string name="settings_upd_section_channel">Release channel</string>
-    <string name="settings_upd_section_auto">Automatic checks</string>
 
     <!-- Developer page -->
     <string name="settings_dev_section_troubleshooting">Troubleshooting</string>

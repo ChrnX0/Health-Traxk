@@ -8,6 +8,9 @@ import club.touchtech.openmemeband.protocol.activity.BandUse
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.protocol.sound.HeardMinute
+import club.touchtech.openmemeband.protocol.sound.HeardSound
+import club.touchtech.openmemeband.protocol.sound.SoundKind
 import java.io.File
 import java.io.Writer
 import java.time.Instant
@@ -63,6 +66,20 @@ object HealthDataExport {
         )
     }
 
+    /** The day that a night of the CPAP began on, beside its number. */
+    private fun evening(@Suppress("unused") store: HealthStore): List<Extra> =
+        listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() })
+
+    /** What was heard in a minute, counted: the way it is kept, only the app reads it. */
+    private fun heardSounds(): List<Extra> {
+        fun extra(name: String, of: (List<HeardSound>) -> Any?) = Extra(name) { c -> of(HeardMinute.sounds(c.getString(c.getColumnIndexOrThrow("sounds")))) }
+        fun count(name: String, kind: SoundKind) = extra(name) { sounds -> sounds.count { it.kind == kind } }
+        return listOf(
+            count("snores", SoundKind.SNORE), count("coughs", SoundKind.COUGH), count("voices", SoundKind.VOICE), count("noises", SoundKind.NOISE),
+            extra("noise_names") { sounds -> sounds.mapNotNull { it.source?.name?.lowercase() }.distinct().joinToString(" ") },
+        )
+    }
+
     private val TABLES = listOf(
         Table("summaries", "ts", "tz"),
         Table("minutes", "ts", "tz"),
@@ -81,9 +98,14 @@ object HealthDataExport {
         // Band by band, each by time: to put years of lines in another order, the database would sort them all for each piece it hands over.
         Table("band_usage", "at", null, { listOf(Extra("what") { BandUse.word(it.usageLine()) }) }),
         Table("cpap_nights", "evening", null, day = true),
-        Table("cpap_events", "start", null, { listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() }) }),
+        Table("cpap_events", "start", null, ::evening),
+        Table("cpap_days", "evening", null, day = true),
+        Table("cpap_minutes", "ts", null, ::evening),
+        Table("cpap_settings", "applied", null),
         Table("body_readings", "at", "tz"),
         Table("pressure_readings", "at", "tz"),
+        Table("sound_nights", "start", "tz", named("ended") { ListeningEnd.of(it).name.lowercase() }),
+        Table("sound_minutes", "at", null, { heardSounds() }),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
@@ -91,7 +113,7 @@ object HealthDataExport {
     /** [counted] is what the band has said of today since the last sync, as the screens have it. */
     suspend fun shareCsv(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it, counted) }
+            RouteExport.sharedFile(context, "health-traxk-health-csv.zip") { writeCsv(store, it, counted) }
         }
         RouteExport.shareFile(context, file, "application/zip")
     }

@@ -75,8 +75,8 @@
     <string name="ov_line_pressure_open">Average at home; too few measurements to conclude</string>
     <string name="ov_line_pressure_one">Only one measurement at home; more are needed to conclude</string>
     <string name="ov_line_cpap">Nights with 4\u00A0hours of CPAP; regular use: 7\u00A0in\u00A010</string>
-    <string name="ov_line_resting">Resting heart; up to 99\u00A0bpm is normal</string>
-    <string name="ov_line_oxygen" formatted="false">Oxygen while asleep; healthy people have about 96%</string>
+    <string name="ov_line_resting">Resting heart rate; up to 99\u00A0bpm is normal</string>
+    <string name="ov_line_oxygen" formatted="false">Blood oxygen; healthy people have about 96% asleep</string>
     <string name="ov_line_night">Last night was far from your usual</string>
     <string name="ov_line_average">%1$s: average of %2$s</string>
     <string name="ov_line_days">%1$s: days in 4\u00A0weeks</string>
@@ -116,6 +116,7 @@
     <string name="ov_earlier_than">%1$s earlier than in the 4\u00A0weeks before.</string>
     <string name="ov_more_in">%1$s more in %2$s.</string>
     <string name="ov_less_in">%1$s less in %2$s.</string>
+    <string name="ov_in">%1$s in %2$s</string>
     <string name="ov_alike">No difference worth noticing.</string>
     <string name="ov_unknown">It varies too much to tell whether it changed.</string>
     <string name="ov_few">Too few days to compare.</string>
@@ -126,8 +127,8 @@
     <string name="ov_a_strength">Days of strength training a week</string>
     <string name="ov_a_pressure">Blood pressure at home</string>
     <string name="ov_a_cpap">Nights with 4\u00A0hours or more of CPAP</string>
-    <string name="ov_a_resting">Resting heart</string>
-    <string name="ov_a_oxygen">Oxygen while asleep</string>
+    <string name="ov_a_resting">Resting heart rate</string>
+    <string name="ov_a_oxygen">Blood oxygen</string>
     <string name="ov_goal_sleep">7\u00A0hours or more</string>
     <string name="ov_goal_active">150\u00A0minutes or more</string>
     <string name="ov_goal_strength">2\u00A0days or more</string>
@@ -165,7 +166,25 @@
     <string name="ov_more">More on this</string>
     <string name="ov_from_diary">From your diary</string>
     <string name="ov_from_app">From this app</string>
+    <string name="ov_lean_worked_out">Worked out from weight and fat</string>
     <string name="ov_links">More analysis</string>
+
+    <!-- The report in PDF -->
+    <string name="ov_rep_open">Report</string>
+    <string name="ov_rep_title">Health-Traxk | %1$s</string>
+    <string name="ov_rep_intro">Choose the parts, then review the exact text before sharing.</string>
+    <string name="ov_rep_intro_area">Review the exact text before sharing.</string>
+    <string name="ov_rep_areas">Parts of the report</string>
+    <string name="ov_rep_drawings">Day by day drawings</string>
+    <string name="ov_rep_drawings_sub">The last 8\u00A0weeks of each number</string>
+    <string name="ov_rep_hint">Write the medicines you take, what you feel and what you want to ask the doctor.</string>
+    <string name="ov_rep_drawn">In the PDF, each number also has the drawing of its days.</string>
+    <string name="ov_rep_summary">In short</string>
+    <string name="ov_rep_chosen">Only with these parts: %1$s.</string>
+    <string name="ov_rep_range">From lowest to highest: %1$s</string>
+    <string name="ov_rep_range_clock">From earliest to latest: %1$s</string>
+    <string name="ov_rep_unusual">Days marked as unusual</string>
+    <string name="ov_rep_pressures">Every blood pressure reading</string>
 
     <!-- What brings the data of a part that has none -->
     <string name="ov_bring_sleep">Sleep with the band.</string>
@@ -182,7 +201,7 @@
     <string name="ov_how_all">This page puts together all that the app has: the band, the scale, the blood pressure monitor, the CPAP, what you write, and what other apps send through Health Connect. A new kind of data finds its part by itself.</string>
     <string name="ov_how_lead">When several measure the same thing, the one with the most days counts, and this app’s own devices come first from %1$s on. Nothing is added up between them.</string>
     <string name="ov_how_attention">A part needs attention when something is surely below what is recommended to every adult, or when a measurement can’t wait.</string>
-    <string name="ov_how_mean">The averages take every day that was measured in the last 4\u00A0weeks, and today only once it’s over where a number adds up all day.</string>
+    <string name="ov_how_mean">The averages take every day that was measured in the last 4\u00A0weeks. Where a number adds up all day, the current day only enters once it’s over.</string>
     <string name="ov_how_change">What changed is held against the 4\u00A0weeks before, work days against work days and days off against days off, without the days you marked as unusual. Each period needs at least %1$s.</string>
     <string name="ov_how_drawing">Each drawing has the days of the last 8\u00A0weeks. The light ground marks the last 4, and the solid line is the average.</string>
     <string name="ov_how_sleep">The American Academy of Sleep Medicine advises adults to sleep 7\u00A0hours or more a night (Watson and colleagues, 2015).</string>
@@ -191,6 +210,9 @@
     <string name="ov_how_cpap">Regular use, 4\u00A0hours or more in 7\u00A0of 10\u00A0nights, is what the health system of the United States asks of those who use a CPAP (American Thoracic Society, 2013).</string>
     <string name="ov_how_fever">A fever here is 37.8\u00A0°C or more, the limit for the armpit.</string>
     <string name="ov_how_glucose">The limits of the glucose, 54 and 250\u00A0mg/\uFEFFdL, are those of the American Diabetes Association (2026).</string>
+    <string name="ov_how_unworn">Without the band on the wrist nothing is counted. When a minute comes without its intensity, the app works it out from steps and heart rate.</string>
+    <string name="ov_how_vo2" formatted="false">How your VO₂ max stands comes from the table of the Cooper Institute. Among people of the same sex and age, Fair begins above 40% of them, Good above 60%, Excellent above 80% and Superior above 95%.</string>
+    <string name="ov_how_night">The morning warning compares each night only with the ones before it. It adds up resting heart rate and breathing above your usual, and HRV and blood oxygen below it, on one night or on two in a row. With an illness marked, it doesn’t come.</string>
     <string name="ov_how_score">There is no single score for your health, because a good part would hide one that needs attention.</string>
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
 </resources>

@@ -10,9 +10,12 @@ import java.util.Locale
 val Context.wristText: WristText get() = EmojiNames.said(resources)
 
 /** The app's label, or the package name if it's gone. */
-fun Context.appLabel(packageName: String): String = runCatching {
+fun Context.appLabel(packageName: String): String = appLabelOrNull(packageName) ?: packageName
+
+/** Null where the phone has no such app any more, or none that anybody could open. */
+fun Context.appLabelOrNull(packageName: String): String? = runCatching {
     packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-}.getOrDefault(packageName)
+}.getOrNull()
 
 private object EmojiNames {
     private var last: Pair<Locale, WristText>? = null

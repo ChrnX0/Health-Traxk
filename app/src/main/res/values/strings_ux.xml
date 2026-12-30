@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shorter words for the redesigned screens (Today first). -->
-    <string name="ux_dial_recovery">Recovery</string>
     <string name="no_data">no data</string>
     <string name="ux_dial_learning">learning</string>
     <string name="ux_dial_good">good</string>
@@ -14,10 +13,6 @@
     <string name="ux_vital_above">Above your usual</string>
     <string name="ux_vital_below">Below your usual</string>
     <string name="ux_vital_learning">Learning your usual</string>
-    <string name="ux_vital_resting">Resting heart</string>
-    <string name="ux_vital_hrv">Variability</string>
-    <string name="ux_vital_breathing">Breathing</string>
-    <string name="ux_vital_oxygen">Oxygen</string>
     <string name="ux_day_open">See moment by moment</string>
     <string name="ux_day_close">Show less</string>
     <string name="ux_day_next">Coming up</string>
@@ -27,10 +22,10 @@
     <string name="ux_details_section">In detail</string>
     <string name="ux_tools">Tools</string>
     <string name="ux_tool_breathe">Breathe</string>
-    <string name="ux_tool_symptom">Symptom</string>
+    <string name="ux_tool_symptom">Symptoms</string>
     <string name="ux_tool_rest">Measure at rest</string>
     <string name="ux_tool_all">All</string>
-    <string name="ux_recovery_none">Recovery needs a night with heart rate variability. Wear the band to sleep and sync it in the morning.</string>
+    <string name="ux_recovery_none">Recovery needs a night with HRV. Wear the band to sleep and sync it in the morning.</string>
     <string name="ux_fold_open">Open</string>
     <string name="ux_fold_closed">Closed</string>
     <string name="ux_sleep_compare">Compare with other nights</string>
@@ -39,9 +34,9 @@
     <string name="ux_sleep_readings_sub">Breathing, times awake and how much was recorded</string>
     <string name="ux_diary_more">Add details</string>
     <string name="ux_explore">Explore your data</string>
-    <string name="ux_workouts_plan">Plan</string>
+    <string name="ux_workouts_plan">Calendar</string>
     <string name="ux_workouts_strength">Strength log</string>
-    <string name="ux_workouts_zones">Heart zones</string>
+    <string name="ux_workouts_zones">Zones</string>
     <string name="ux_workouts_week_none">No workouts yet</string>
     <string name="ux_workouts_weeks">Last %1$d\u00A0weeks</string>
     <string name="ux_workout_compare">Compare</string>
@@ -94,4 +89,11 @@
     <string name="ux_workout_export_plain_sub">GPX, TCX or FIT, for another app</string>
     <string name="field_show">Show: %1$s</string>
     <string name="field_hide">Hide: %1$s</string>
+    <string name="ux_numbers_what">What these numbers mean</string>
+    <string name="ux_numbers_bar">On each bar, the coloured part is your usual and the dot is this night.</string>
+    <string name="ux_what_resting">Resting heart rate: how many times your heart beats in a minute while your body is still. It tends to rise with tiredness, illness, alcohol or heat.</string>
+    <string name="ux_what_hrv">HRV (heart rate variability): how much the time between one beat and the next changes, in thousandths of a second (ms). Above your usual tends to mean a rested body; below it, strain, poor sleep, alcohol or an illness coming on. Don\'t compare it with someone else\'s number.</string>
+    <string name="ux_what_breathing">Breathing in sleep: how many times a minute you breathed while asleep. The app estimates it from your heartbeats.</string>
+    <string name="ux_what_spo2">Blood oxygen: the share of your blood that is carrying oxygen. In healthy people it is usually between 95% and 100%. The wrist sensor makes mistakes, so one low reading says little.</string>
+    <string name="ux_what_stress">The band works the score out by itself, from 1\u00A0to\u00A0100. Below 40 is relaxed, 40\u00A0to\u00A059 mild, 60\u00A0to\u00A079 medium and 80 or more high. It is an estimate by the band, not a measure of what you feel.</string>
 </resources>

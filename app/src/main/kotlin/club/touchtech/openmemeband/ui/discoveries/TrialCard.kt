@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -136,6 +137,7 @@ private fun TrialResult(trial: DiscoveryStore.Trial, result: SelfTrial.Result) {
         high,
         counted(R.plurals.count_nights, effect.nights),
         factorName(trial.factor, inside = true),
+        amount(metric, result.matters ?: 0.0, fine = true),
     )
     Finding(title, if (result.notFollowed > 0) answer + "\n" + counted(R.plurals.disc_trial_skipped, result.notFollowed) else answer)
 }

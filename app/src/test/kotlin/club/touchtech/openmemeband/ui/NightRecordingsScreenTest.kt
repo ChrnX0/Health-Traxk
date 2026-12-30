@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.data.BandRecordings
 import club.touchtech.openmemeband.data.Fields
+import club.touchtech.openmemeband.data.noRoomFor
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer.Problem
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -83,6 +85,35 @@ class NightRecordingsScreenTest : RealRecordings() {
         kept(ago = 40)
         assertSees(month(40))
         assertSees(month(1))
+    }
+
+    @Test
+    fun `a recording with no pulse at all is left off the list, and the page says so`() {
+        kept(ago = 1)
+        // As a real Band 10 sent two: closed, whole, and not one stretch of ten minutes in it.
+        kept(ago = 2, blocks = 0)
+        // A night in which no light ever had the pulse is another thing: the band did record it.
+        kept(ago = 3, seen = listOf(0, 0, 0))
+        open()
+        go(Route.NightRecordings)
+        assertSees("1 gravação sem pulso nenhum ficou fora da lista")
+        assertEquals("${texts()}", 2, texts().count { "23:40 – 07:30" in it })
+        // Only the list leaves it out.
+        assertEquals(3, nights().size)
+        tap("Exportar todas as noites")
+        assertEquals(3, shared().size)
+    }
+
+    @Test
+    fun `with only empty recordings there is no night, and they can still be taken out`() {
+        kept(ago = 1, blocks = 0)
+        kept(ago = 2, blocks = 0)
+        open()
+        go(Route.NightRecordings)
+        assertSees("2 gravações sem pulso nenhum ficaram fora da lista")
+        assertSees("Nenhuma noite por enquanto")
+        tap("Exportar todas as noites")
+        assertEquals(2, shared().size)
     }
 
     @Test
@@ -233,6 +264,18 @@ class NightRecordingsScreenTest : RealRecordings() {
         go(Route.NightRecordings)
         tap("Exportar todas as noites")
         assertEquals(2, shared().size)
+    }
+
+    @Test
+    fun `nights that find no room say so`() {
+        kept(ago = 1)
+        kept(ago = 9)
+        open()
+        go(Route.NightRecordings)
+        noRoomFor(File(app.cacheDir, "shared/health-traxk-nights.zip.tmp"))
+        tap("Exportar todas as noites")
+        assertSees("Sem espaço no celular. O arquivo não foi exportado.")
+        assertSees("Liberar espaço")
     }
 
     @Test

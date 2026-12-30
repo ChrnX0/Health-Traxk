@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.overview
 
 import club.touchtech.openmemeband.protocol.discovery.DayNumbers
 import club.touchtech.openmemeband.protocol.discovery.Estimate
+import club.touchtech.openmemeband.protocol.discovery.Luck
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.discovery.TwoGroups
 import kotlin.math.abs
@@ -40,7 +41,7 @@ public object FourWeeks {
                 val known = there.mapTo(HashSet()) { it.day }
                 val pulls = all.associateWith { (if (it in known) 1.0 / known.size else 0.0) - 1.0 / wanted }
                 val spread = sqrt(values.sumOf { (it - mean).pow(2) } / (values.size - 1))
-                TwoGroups.margin(spread * sqrt(TwoGroups.together(pulls, kind.carry)), values.size - 1.0)
+                Luck(spread * sqrt(TwoGroups.together(pulls, kind.carry)), values.size - 1.0).margin
             }
         }
         // Told as a time of the day, but its two ends stay beside it.

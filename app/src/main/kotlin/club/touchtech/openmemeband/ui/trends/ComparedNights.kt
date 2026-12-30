@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -42,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.CHOOSABLE
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -174,7 +176,14 @@ private fun PeriodsCompared(found: Habits.Found, words: Periods, vararg names: S
 @Composable
 private fun HowCompared(words: Periods) = Explain(
     stringResource(words.how), stringResource(R.string.traxk_sleep_cmp_how_off),
-    stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure),
+    stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
+)
+
+/** From how much on a difference counts, with the numbers that the accounts go by. */
+@Composable
+internal fun leastToNotice(): String = stringResource(
+    R.string.traxk_exp_how_much, NightMetric.SLEEP_MINUTES.noticeable.amount.roundToInt(),
+    NightMetric.RESTING_HR.noticeable.amount.roundToInt(), (NightMetric.HRV.noticeable.amount * 100).roundToInt(),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -218,7 +227,7 @@ private fun HabitNights(habit: String, found: Habits.Found, slept: Map<Long, Int
         UsedNights(stringResource(groups.second), found.without, slept)
     }
     val how = words.how + listOf(R.string.traxk_exp_how_kind, R.string.traxk_exp_how_stages, R.string.traxk_exp_how_sure)
-    Explain(*how.map { stringResource(it) }.toTypedArray())
+    Explain(*(how.map { stringResource(it) } + leastToNotice()).toTypedArray())
 }
 
 /** How many steps are many of them, and when is late. */
@@ -338,6 +347,7 @@ private val WORDS = mapOf(
     NightHabits.STRESS to Words(R.string.traxk_exp_stress, Groups.MORE, how = listOf(R.string.traxk_exp_how_thirds, R.string.traxk_exp_how_stress)),
     NightHabits.LATE_BED to Words(R.string.traxk_exp_late_bed, Groups.LATER, how = listOf(R.string.traxk_exp_how_thirds)),
     NightHabits.CPAP to Words(R.string.traxk_exp_cpap, source = R.string.traxk_exp_cpap_note),
+    NightHabits.LATE_MEAL to Words(R.string.intake_late_meal, source = R.string.intake_late_meal_note),
     NightHabits.RESTED to Words(R.string.traxk_exp_rested, Groups.RESTED, source = R.string.traxk_exp_rested_note),
 )
 
@@ -355,9 +365,9 @@ private fun Measure.label(): Int = when (this) {
     Measure.AWAKE -> R.string.day_stage_awake
     Measure.BEDTIME -> R.string.traxk_patterns_bedtime
     Measure.BEDTIME_OFF -> R.string.traxk_sleep_cmp_off
-    Measure.RESTING_HR -> R.string.ux_vital_resting
-    Measure.HRV -> R.string.ux_vital_hrv
-    Measure.SPO2 -> R.string.ux_vital_oxygen
+    Measure.RESTING_HR -> NightMetric.RESTING_HR.title
+    Measure.HRV -> NightMetric.HRV.title
+    Measure.SPO2 -> NightMetric.SPO2.title
     Measure.RATING -> R.string.traxk_sleep_rating
     Measure.ENERGY -> R.string.traxk_diary_energy
 }

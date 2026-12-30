@@ -81,6 +81,9 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         rest = now?.apply { done = true }
     }
 
+    /** The session that goes by [start] goes on after all, and the rest after its last set with it, unless somebody rests in another one by now. */
+    fun goOn(start: Long) = inTurn { if (rest.let { it == null || areOne(it.start, start) }) begin(start) }
+
     /** The page of the session that goes by [start] is on the screen: who sees it knows. */
     fun onPage(start: Long) = inTurn {
         inFront = start
@@ -97,7 +100,8 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         if (left <= 0 || !RestTimesStore.tells(context)) return@withContext
         val next = RestTimes.next(StrengthLogStore.sessions(context), rung.start, rung.at) ?: return@withContext
         rest = rung.apply { done = true }
-        val notice = notice(rung, next, left * 1000)
+        val since = lastSet(rung.start)?.set?.restFrom ?: rung.at
+        val notice = notice(rung, since, next, left * 1000)
         if (inFront?.let { areOne(it, rung.start) } != true) show(notice)
         notifications.tell(NOTIFICATION_ID, notice, waits = false)
         leaveInTime(rung)
@@ -124,7 +128,7 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         clear()
         if (!RestTimesStore.tells(context)) return
         val last = lastSet(start) ?: return
-        val over = last.set.at + RestTimes.after(RestTimesStore.choices(context), last.exercise, last.set.warmUp)
+        val over = last.set.restFrom + RestTimes.after(RestTimesStore.choices(context), last.exercise, last.set.warmUp)
         val left = over * 1000 - System.currentTimeMillis()
         if (left <= 0) return
         val now = Rest(start, last.set.at, SystemClock.elapsedRealtime() + left)
@@ -152,13 +156,13 @@ internal class RestAlert(private val context: Context, private val scope: Corout
     }
 
     /** What is told: [next] is the set that comes now. It says for how long the rest has been going on, and leaves within [left] ms. */
-    private fun notice(rest: Rest, next: RestTimes.ExerciseSet, left: Long): Notification {
+    private fun notice(rest: Rest, since: Long, next: RestTimes.ExerciseSet, left: Long): Notification {
         val set = context.resources.setText(next.set)
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.rest_over))
             .says(context.getString(if (next.set.warmUp) R.string.rest_next_warm_up else R.string.rest_next, next.exercise, set))
-            .setWhen(rest.at * 1000)
+            .setWhen(since * 1000)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setTimeoutAfter(left)

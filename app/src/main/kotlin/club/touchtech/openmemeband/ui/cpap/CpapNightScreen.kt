@@ -22,7 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import kotlin.math.roundToInt
+import club.touchtech.openmemeband.ui.trends.lengthOf
+import club.touchtech.openmemeband.protocol.cpap.Spread
+import club.touchtech.openmemeband.protocol.cpap.CpapMinute
+import club.touchtech.openmemeband.protocol.airsense.TherapyMode
+import club.touchtech.openmemeband.protocol.airsense.MaskKind
+import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
 import club.touchtech.openmemeband.health.CpapWithSleep
+import club.touchtech.openmemeband.health.PausePulse
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.ui.components.BothEnds
@@ -57,7 +65,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** What the page shows: [both] is null when the night isn't on the phone. */
-private class Read(val both: CpapWithSleep?)
+private class Read(val both: CpapWithSleep?, val minutes: List<CpapMinute> = emptyList(), val settings: AirSenseSettings? = null, val pulses: Map<BreathingEvent, PausePulse> = emptyMap())
 
 /** One night of the CPAP, by the [evening] it began. */
 @Composable
@@ -66,12 +74,14 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
     val here = currentZone()
     val proven by vm.proven.collectAsStateWithLifecycle()
     val changes by vm.changes.collectAsStateWithLifecycle()
-    val read by produceState<Read?>(null, evening, here, changes) { value = Read(vm.night(evening, here)) }
+    val recorded by vm.recorded.collectAsStateWithLifecycle()
+    val read by produceState<Read?>(null, evening, here, changes, recorded) { value = vm.night(evening, here).let { Read(it, if (it?.detail == null) emptyList() else vm.minutes(it), if (it?.detail == null) null else vm.settings(it), if (it == null) emptyMap() else vm.pulses(it)) } }
     var eachOpen by rememberSaveable { mutableStateOf(false) }
 
     val both = read?.both
+    val untried = both != null && both.proof !in proven
     PushedScreen(
-        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (!proven) TestingSeal() }, gap = 0.dp,
+        stringResource(R.string.cpap_title), onBack = { navigator.back() }, subtitle = nightName(evening), actions = { if (untried) TestingSeal() }, gap = 0.dp,
     ) {
         if (read != null && both == null) card("gone") { Footnote(stringResource(R.string.cpap_gone)) }
         if (both == null) return@PushedScreen
@@ -85,8 +95,17 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
                 CpapHours(both, zone)
             }
         }
+        val minutes = read?.minutes.orEmpty()
+        val settings = read?.settings
+        if (minutes.isNotEmpty()) card("minutes") {
+            DetailCard {
+                Heading(stringResource(R.string.cpap_by_minute))
+                CpapMinutes(both, minutes, settings, zone)
+            }
+        }
         if (night.events.isNotEmpty()) card("kinds") { Kinds(night.events) }
-        numbers(both, zone)
+        numbers(both, settings, zone)
+        settings?.let { card("settings") { Settings(it) } }
         night.score?.let { score -> card("score") { Score(night, score) } }
         both.day?.takeUnless { both.sleep?.session?.nap == true }?.let { day ->
             card("sleep") {
@@ -100,10 +119,10 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
                 }
             }
         }
-        if (night.events.isNotEmpty()) each(both, zone, eachOpen) { eachOpen = !eachOpen }
+        if (night.events.isNotEmpty()) each(both, zone, read?.pulses.orEmpty(), eachOpen) { eachOpen = !eachOpen }
         card("notes") {
             Explain(
-                *listOfNotNull(R.string.cpap_note_doctor, R.string.cpap_note_unseen.takeIf { !proven }).map { stringResource(it) }.toTypedArray(),
+                *listOfNotNull(R.string.cpap_note_doctor, unseenNote(both.proof).takeIf { untried }).map { stringResource(it) }.toTypedArray(),
                 modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }
@@ -118,7 +137,7 @@ private fun Heading(text: String) = Text(text, Modifier.semantics { heading() },
 private fun Hero(both: CpapWithSleep, zone: ZoneId) {
     val on = Omb.colors.onSleepContainer
     val index = both.night.ahi?.let { stringResource(R.string.cpap_events_hour) to oneDecimal(it) }
-    val use = both.night.usageMinutes?.let { stringResource(R.string.cpap_use) to hm(it) }
+    val use = both.useText()
     val mask = both.mask.text(zone)?.let { stringResource(R.string.cpap_mask) to it }
     val lead = index ?: use
     Column(
@@ -133,6 +152,7 @@ private fun Hero(both: CpapWithSleep, zone: ZoneId) {
         if (index == null) Text(stringResource(R.string.cpap_no_index), style = Omb.text.body, color = on)
         val rest = listOfNotNull(use, mask).filter { it != lead }
         if (rest.isNotEmpty()) HeroStats(on, *rest.toTypedArray())
+        Elsewhere(both, on)
     }
 }
 
@@ -153,25 +173,105 @@ private fun Kinds(events: List<BreathingEvent>) = DetailCard {
     }
 }
 
-/** What else myAir says of the night, and when the mask went on and came off. Only what it gave. */
-private fun LazyListScope.numbers(both: CpapWithSleep, zone: ZoneId) {
+/**
+ * What else is said of the night, and when the mask went on and came off. Only what was given: myAir tells less than the CPAP itself, whose
+ * measures take the place of myAir's of the same thing.
+ */
+private fun LazyListScope.numbers(both: CpapWithSleep, settings: AirSenseSettings?, zone: ZoneId) {
     val night = both.night
+    val detail = both.detail
     // Without myAir's own count, that of the times listed right under it.
-    val times = night.maskTimes ?: both.mask.size.takeIf { it > 0 }
-    if (night.apneas == null && night.hypopneas == null && night.apneaSeconds == null && night.leak == null && times == null) return
+    val times = night.maskTimes ?: night.mask.size.takeIf { it > 0 }
+    val spreads = listOfNotNull(detail?.inspiratory, detail?.expiratory, detail?.leak, detail?.breaths, detail?.volume, detail?.obstructive, detail?.central, detail?.unclassified)
+    if (night.apneas == null && night.hypopneas == null && night.apneaSeconds == null && night.leak == null && times == null && spreads.isEmpty()) return
     card("numbers") {
         DetailCard {
             Heading(stringResource(R.string.cpap_numbers))
             night.apneas?.let { Figure(stringResource(R.string.cpap_apneas_hour), oneDecimal(it)) }
+            detail?.obstructive?.let { Figure(stringResource(R.string.cpap_obstructive_hour), oneDecimal(it)) }
+            detail?.central?.let { Figure(stringResource(R.string.cpap_central_hour), oneDecimal(it)) }
+            detail?.unclassified?.takeIf { it > 0 }?.let { Figure(stringResource(R.string.cpap_unclassified_hour), oneDecimal(it)) }
             night.hypopneas?.let { Figure(stringResource(R.string.cpap_hypopneas_hour), oneDecimal(it)) }
             night.apneaSeconds?.let { Figure(stringResource(R.string.cpap_apnea_time), secondsText(it)) }
-            night.leak?.let { Figure(stringResource(R.string.cpap_leak), stringResource(R.string.cpap_leak_rate, oneDecimal(it))) }
+            detail?.cheyneStokes?.takeIf { it >= 1 }?.let { Figure(stringResource(R.string.cpap_cheyne), lengthOf(it.roundToInt())) }
+            detail?.inspiratory?.let { Measure(R.string.cpap_pressure_in, it, R.string.cpap_pressure_value, byMost = true) }
+            detail?.expiratory?.let { Measure(R.string.cpap_pressure_out, it, R.string.cpap_pressure_value, byMost = true) }
+            val leak = detail?.leak?.takeIf { it.most != null }
+            if (leak != null) {
+                Measure(R.string.cpap_leak_95, leak, R.string.cpap_air_value, byMost = true, named = true)
+                val limit = leakLimit(settings)
+                if (limit != null && leak.most!! >= limit) Text(stringResource(R.string.cpap_large_leak), style = Omb.text.rowSub, color = Omb.colors.text)
+            } else {
+                night.leak?.let { Figure(stringResource(R.string.cpap_leak), stringResource(R.string.cpap_leak_rate, oneDecimal(it))) }
+            }
+            detail?.breaths?.let { Measure(R.string.cpap_breaths_median, it, R.string.cpap_breaths_value, byMost = false) }
+            detail?.volume?.let { Measure(R.string.cpap_volume_median, it, R.string.cpap_litres, byMost = false) }
             if (times != null) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Figure(stringResource(R.string.cpap_mask_times), counted(R.plurals.alerts_rules_times, times))
-                both.mask.forEach { Text(it.text(zone), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
+                night.mask.forEach { Text(it.text(zone), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
             }
         }
     }
+}
+
+/**
+ * A measure of the night: the value under which 95% of it stayed or, [byMost] being false, half of it, with the others beside. [named] says that the
+ * name already tells which part of the night the value is of.
+ */
+@Composable
+private fun Measure(name: Int, spread: Spread, unit: Int, byMost: Boolean, named: Boolean = false) {
+    val value = (if (byMost) spread.most else spread.median) ?: return
+    val other = if (byMost) spread.median else spread.most
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Figure(stringResource(name), stringResource(unit, oneDecimal(value)))
+        val top = spread.top
+        if (other != null && top != null) Text(
+            stringResource(if (named) R.string.cpap_half else if (byMost) R.string.cpap_95_half else R.string.cpap_spread, stringResource(unit, oneDecimal(other)), stringResource(unit, oneDecimal(top))),
+            style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+        )
+    }
+}
+
+/** How the CPAP was set when the night ended, in the words of ResMed's guide. */
+@Composable
+private fun Settings(set: AirSenseSettings) = DetailCard {
+    Heading(stringResource(R.string.cpap_settings))
+    @Composable
+    fun pressure(name: Int, value: Double?) = value?.let { Figure(stringResource(name), stringResource(R.string.cpap_pressure_value, oneDecimal(it))) }
+    set.mode?.let {
+        val name = when (it) {
+            TherapyMode.AUTOSET -> R.string.cpap_mode_autoset
+            TherapyMode.AUTOSET_FOR_HER -> R.string.cpap_mode_her
+            TherapyMode.CPAP -> R.string.cpap_mode_cpap
+        }
+        Figure(stringResource(R.string.cpap_mode), stringResource(name))
+    }
+    if (set.mode == TherapyMode.CPAP) pressure(R.string.cpap_set_pressure, set.least) else {
+        pressure(R.string.cpap_set_min, set.least)
+        pressure(R.string.cpap_set_max, set.greatest)
+    }
+    pressure(R.string.cpap_set_first, set.first)
+    set.relief?.let { relief ->
+        val value = if (relief == 0.0) stringResource(R.string.cpap_set_off) else stringResource(R.string.cpap_pressure_value, oneDecimal(relief))
+        Figure(stringResource(R.string.cpap_set_relief), if (relief > 0 && set.reliefOnlyInRamp == true) stringResource(R.string.cpap_set_relief_ramp, value) else value)
+    }
+    when {
+        set.rampByItself == true -> Figure(stringResource(R.string.cpap_set_ramp), stringResource(R.string.cpap_set_auto))
+        set.ramp == 0 -> Figure(stringResource(R.string.cpap_set_ramp), stringResource(R.string.cpap_set_off))
+        set.ramp != null -> Figure(stringResource(R.string.cpap_set_ramp), stringResource(R.string.cpap_set_min_value, set.ramp!!.toString()))
+    }
+    set.mask?.let {
+        val name = when (it) {
+            MaskKind.PILLOWS -> R.string.cpap_set_pillows
+            MaskKind.FULL_FACE -> R.string.cpap_set_full
+            MaskKind.NASAL -> R.string.cpap_set_nasal
+            MaskKind.PEDIATRIC -> R.string.cpap_set_child
+        }
+        Figure(stringResource(R.string.cpap_set_mask), stringResource(name))
+    }
+    if (set.climateByItself == true) Figure(stringResource(R.string.cpap_set_climate), stringResource(R.string.cpap_set_auto))
+    set.humidity?.let { Figure(stringResource(R.string.cpap_set_humidity), if (it == 0) stringResource(R.string.cpap_set_off) else it.toString()) }
+    set.tube?.let { Figure(stringResource(R.string.cpap_set_tube), stringResource(R.string.cpap_set_degrees, oneDecimal(it))) }
 }
 
 @Composable
@@ -202,12 +302,19 @@ private fun Score(night: CpapNight, score: Int) = DetailCard {
 }
 
 /** Every event in order, under a row that opens them; those that nobody knows the hour of come last. */
-private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, open: Boolean, onToggle: () -> Unit) {
-    val events = both.events + both.night.events.filter { it.time == null }
+private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, pulses: Map<BreathingEvent, PausePulse>, open: Boolean, onToggle: () -> Unit) {
+    val events = both.night.events.sortedWith(compareBy(nullsLast()) { it.time })
     card("each") {
-        FoldGroup(stringResource(R.string.cpap_each), counted(R.plurals.cpap_events, events.size), R.drawable.ic_schedule, open, onToggle) {}
+        val count = counted(R.plurals.cpap_events, events.size)
+        val says = if (pulses.isEmpty()) count else stringResource(R.string.cpap_pulse_with, count)
+        FoldGroup(stringResource(R.string.cpap_each), says, R.drawable.ic_schedule, open, onToggle) {}
     }
+    // What the traces are, and are not, is said before the first of them.
+    if (open && pulses.isNotEmpty()) card("each-how") { Footnote(stringResource(R.string.cpap_pulse_how)) }
     if (open) rowItems(events.withIndex().toList(), key = { "event-${it.index}" }, gap = CARD_GAP) { (_, event) ->
-        ListRow(event.title(), event.facts(both.stages, zone))
+        Column {
+            ListRow(event.title(), event.facts(both.stages, zone))
+            pulses[event]?.let { PauseTrace(it) }
+        }
     }
 }

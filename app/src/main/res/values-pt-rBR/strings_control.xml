@@ -17,7 +17,7 @@
     <string name="control_group_measures">O que ela mede</string>
     <string name="control_group_measures_sub">Coração, sono, oxigênio, estresse, levantar</string>
     <string name="control_group_carries">O que ela leva</string>
-    <string name="control_group_carries_sub">Tarefas, relógios, tempo, mapas, códigos</string>
+    <string name="control_group_carries_sub">Tarefas, relógios, clima, mapas, códigos</string>
     <string name="control_group_you">Você e suas metas</string>
     <string name="control_group_you_sub">Perfil, metas diárias, avisos de meta</string>
     <string name="control_group_connection">Conexão e dados</string>
@@ -121,6 +121,7 @@
     <string name="control_words_screen_off">notificações avisos celular em uso</string>
     <string name="control_words_dismiss">limpar apagar remover notificação aviso</string>
     <string name="control_words_emoji">emoji nomes figurinhas carinhas desenhos símbolos quadrado retângulo mensagens</string>
+    <string name="control_words_live">ao vivo andamento entrega pedido download progresso placar jogo barra</string>
     <string name="control_words_dnd">não perturbe silêncio silencioso foco</string>
     <string name="control_words_find_phone">achar encontrar celular perdido tocar localizar</string>
     <string name="control_words_phone_alarm">alarme acordar tocar adiar soneca desligar timer</string>
@@ -202,4 +203,5 @@
     <string name="control_words_wrist">pergunta hábito creatina remédio água lembrete sim não diária</string>
     <string name="control_words_diary_reminder">lembrar perguntar pergunta matinal manhã acordar acordei despertar noite como dormi dormiu dormir descansado cansado registro registrar anotar</string>
     <string name="control_words_mode">doente gripe viagem viajar plantão turno férias modo pausa marcar dias passados</string>
+    <string name="control_words_night_sounds">ronco roncar tosse barulho som microfone sono gravar</string>
 </resources>

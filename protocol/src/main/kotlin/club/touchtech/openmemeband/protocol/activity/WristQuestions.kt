@@ -5,8 +5,8 @@ import java.time.ZonedDateTime
 
 /** A yes-or-no question the user wants to be asked once a day, on the wrist and on the phone. */
 public object WristQuestions {
-    /** [minute] is of the day, on the phone's clock. */
-    public data class Question(val id: String, val text: String, val minute: Int, val on: Boolean = true)
+    /** [minute] is of the day, on the phone's clock. With a [medicine] it is its reminder, and a yes notes it as taken. */
+    public data class Question(val id: String, val text: String, val minute: Int, val on: Boolean = true, val medicine: String = "")
 
     public data class Answer(val question: String, val day: Long, val yes: Boolean, val at: Long)
 

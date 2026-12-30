@@ -412,6 +412,16 @@ class LaterSetsScreenTest : RealApp() {
     }
 
     @Test
+    fun `those written down after it are of that workout too, however many they are`() {
+        store.putStrength(noon, 1_800)
+        app.putSession(noon + 1_919, "Supino" to "8x60")
+        StrengthLogStore.change(app, noon + 1_919) { StrengthLog.addLater(it, "Remada", StrengthLog.Entry(10, 40.0, 0), count = 4) }
+        show(Route.Workout(noon))
+        assertSees("Supino 8 × 60 kg")
+        assertSees("Remada 10 × 40 kg · 10 × 40 kg · 10 × 40 kg · 10 × 40 kg")
+    }
+
+    @Test
     fun `one noted right after a run isn't of the run`() {
         store.putDone(noon, sport = RUN, seconds = 1_800, metres = 5_000)
         app.putSession(noon + 1_860, "Supino" to "8x60 8x60")

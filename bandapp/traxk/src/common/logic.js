@@ -18,6 +18,9 @@ const TEXTS = {
     usual: 'usual ',
     noUsualShort: 'no usual yet',
     mood: 'Mood',
+    jot: 'Note',
+    what: 'WHAT WAS IT?',
+    intakes: ['Coffee', 'Drink', 'Meal', 'Medicine'],
     iron: 'Strength',
     ironOpen: 'Back to strength',
     toSend: ' to send to phone',
@@ -40,6 +43,10 @@ const TEXTS = {
     // What a set is called over its repetitions, and inside a sentence.
     setWords: { title: { set: 'SET', warm: 'WARM-UP', of: ' OF ' }, inside: { set: 'set', warm: 'warm-up', of: '\u00a0of\u00a0' } },
     reps: 'reps',
+    counted: 'counted on the wrist',
+    wristSaid: 'wrist counted ',
+    outOf: 'of ',
+    touch: 'Tap to change',
     body: 'body',
     step: 'kg · step ',
     close: 'Close set',
@@ -77,6 +84,9 @@ const TEXTS = {
     usual: 'normal ',
     noUsualShort: 'sem normal',
     mood: 'Humor',
+    jot: 'Anotar',
+    what: 'O QUE FOI?',
+    intakes: ['Café', 'Bebida', 'Refeição', 'Remédio'],
     iron: 'Musculação',
     ironOpen: 'Voltar ao treino',
     toSend: ' para o celular',
@@ -98,6 +108,10 @@ const TEXTS = {
     phoneRest: 'Descanso do celular',
     setWords: { title: { set: 'SÉRIE', warm: 'AQUECIMENTO', of: ' DE ' }, inside: { set: 'série', warm: 'aquecimento', of: '\u00a0de\u00a0' } },
     reps: 'repetições',
+    counted: 'contadas no pulso',
+    wristSaid: 'o pulso contou ',
+    outOf: 'de ',
+    touch: 'Toque para ajustar',
     body: 'corpo',
     step: 'kg · passo ',
     close: 'Fechar série',
@@ -249,8 +263,10 @@ export function stepKg(kg, step, up) {
   return Math.min(1000, next)
 }
 
+const MAX_REPS = 200 // The most that a set may have: the phone throws away one with more.
+
 export function stepReps(reps, up) {
-  return Math.max(1, Math.min(200, reps + (up ? 1 : -1)))
+  return Math.max(1, Math.min(MAX_REPS, reps + (up ? 1 : -1)))
 }
 
 // The plan is what the phone told of the next sessions, for the band to go through them alone: {v, p, pu, q, x}.
@@ -414,7 +430,7 @@ export function nextExercise(plan, sets) {
 /**
  * The next set of the exercise [name] after [sets], {r, w, u}: the same one of the last time for as long as the loads are
  * those of then, or else one more like the last. It is a warm-up while the last time began with more of them, unless
- * [warm] says what it is.
+ * [warm] says what it is. For one that was never done r is a guess, and it has guess.
  */
 export function nextSet(plan, sets, name, warm) {
   const e = plan.x[placeOf(plan, name)] || { s: [], u: [] }
@@ -428,7 +444,7 @@ export function nextSet(plan, sets, name, warm) {
   if (same && here.every((s, i) => s.w === load(then[i]))) return { r: same[0], w: load(same), u }
   const last = here[here.length - 1] || done[done.length - 1]
   if (last) return { r: last.r, w: last.w, u }
-  return e.l ? { r: e.l[0], w: load(e.l), u } : { r: 10, w: null, u }
+  return e.l ? { r: e.l[0], w: load(e.l), u } : { r: 10, w: null, u, guess: true }
 }
 
 /** The seconds to rest after a set of the exercise [name], as chosen on the phone. */
@@ -532,6 +548,47 @@ export function restLeft(until, now) {
   return until > now ? Math.ceil((until - now) / 1000) : 0
 }
 
+// ---- what the wrist counted ----
+
+// reps.js counts the repetitions of a set. That is only a proposal: nothing is noted that wasn't confirmed by a tap. When it
+// is worth proposing was chosen on real workouts, set by set in their order: docs/contagem-de-repeticoes.md.
+
+/** Mistakes in a row after which the count of an exercise is no longer proposed. */
+export const WRONG = 2
+const MISSES = 40 // Exercises whose mistakes are kept.
+
+/** Whether [n] can have been counted in the set that was to have [goal]: far from it, something else moved. */
+export const isLikely = (n, goal) => n >= 0.4 * goal && n <= 2.5 * goal
+
+/**
+ * The repetitions to propose for a set that was to have [goal]: those of [count], {n, sure} or null, unless the wrist got the
+ * exercise wrong [misses] times in a row. One more or one less than the goal is as often a mistake of the count, unless it is sure.
+ */
+export function proposal(goal, count, misses) {
+  if (!count || misses >= WRONG || !isLikely(count.n, goal)) return goal
+  return Math.abs(count.n - goal) > 1 || count.sure ? Math.min(MAX_REPS, count.n) : goal
+}
+
+/** How many times in a row the wrist got the exercise [name] wrong. [misses] has a pair for each exercise with any, [name, times]. */
+export function missesOf(misses, name) {
+  const pair = misses.filter((m) => m[0] === keyOf(name))[0]
+  return pair ? pair[1] : 0
+}
+
+/** [misses] after a set of the exercise [name] that had [r] repetitions, when the wrist counted [n]. */
+export function withCount(misses, name, n, r) {
+  const others = misses.filter((m) => m[0] !== keyOf(name))
+  if (Math.abs(r - n) <= 1) return others
+  // One arm at a time, or two movements to a repetition: it will be the same in the next set.
+  const twice = Math.abs(r - 2 * n) <= 2 || Math.abs(2 * r - n) <= 2
+  return others.concat([[keyOf(name), twice ? WRONG : Math.min(missesOf(misses, name) + 1, WRONG)]]).slice(-MISSES)
+}
+
+/** The mistakes kept in the storage, without what isn't one. */
+export function cleanMisses(kept) {
+  return Array.isArray(kept) ? kept.filter((m) => Array.isArray(m) && typeof m[0] === 'string' && isNum(m[1])) : []
+}
+
 // ---- what waits for the phone ----
 
 // Every note is kept until the phone says it has it. The phone ignores one it already took, by id.
@@ -544,7 +601,29 @@ export function newId(now) {
   return now.toString(36) + (1296 + counter).toString(36) + Math.floor(Math.random() * 46656).toString(36)
 }
 
-export const BATCH = 8
+const BATCH = 8
+const BATCH_BYTES = 520 // Messages of some 600 were seen to arrive, and nobody has seen a longer one.
+
+function bytesOf(text) {
+  let bytes = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    bytes += c < 128 ? 1 : c < 2048 ? 2 : 3
+  }
+  return bytes
+}
+
+/** The oldest notes of [box], as many as go in one message; one alone always does. */
+export function batchOf(box) {
+  let n = 0
+  let bytes = 0
+  while (n < box.length && n < BATCH) {
+    bytes += bytesOf(JSON.stringify(box[n])) + 1
+    if (n && bytes > BATCH_BYTES) break
+    n++
+  }
+  return box.slice(0, n)
+}
 
 /** [box] without the notes the phone confirmed. */
 export function confirmed(box, ids) {

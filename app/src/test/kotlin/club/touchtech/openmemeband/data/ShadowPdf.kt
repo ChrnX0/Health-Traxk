@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfDocument
+import java.io.IOException
 import java.io.OutputStream
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -27,6 +28,7 @@ class ShadowPdf {
 
     @Implementation
     fun writeTo(out: OutputStream) {
+        refusal?.let { throw it }
         val all = Bitmap.createBitmap(pages.maxOf { it.width }, pages.sumOf { it.height }, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(all)
         var top = 0
@@ -39,4 +41,9 @@ class ShadowPdf {
 
     @Implementation
     fun close() = Unit
+
+    companion object {
+        /** Thrown as the PDF is written. Whoever sets it sets it back. */
+        var refusal: IOException? = null
+    }
 }

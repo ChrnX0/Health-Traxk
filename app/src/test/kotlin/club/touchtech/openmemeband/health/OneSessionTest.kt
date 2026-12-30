@@ -27,10 +27,10 @@ class OneSessionTest {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
     }
 
-    /** What the wrist sends of the workout that it began at [start]: a set at each of the times [at], or with [undo] that it is taken back. */
-    private fun onTheWrist(start: Long, vararg at: Long, undo: Boolean = false) {
+    /** What the wrist sends of the workout that it began at [start]: a set at each of the times [at], or with [undo] that it is taken back. It gets here [heard]. */
+    private fun onTheWrist(start: Long, vararg at: Long, undo: Boolean = false, heard: Long = now) {
         val said = at.map { if (undo) """{"i":"${notes++}","k":"undo","st":$start,"at":$it}""" else """{"i":"${notes++}","k":"set","st":$start,"at":$it,"x":"Remada","r":8,"w":40}""" }
-        TraxkNotes.take(context, JSONArray(said.toString()), now)
+        TraxkNotes.take(context, JSONArray(said.toString()), heard)
     }
 
     /** A set added at [at] on the page that was opened at [page]. Gives back when the session where it went began. */
@@ -106,6 +106,29 @@ class OneSessionTest {
         assertEquals(listOf("phone 500"), sets(sessions().single()))
     }
 
+    @Test
+    fun `the wrist takes its set back also when the one of the phone that had its second is gone`() {
+        onThePhone(now - 600, now - 500)
+        onTheWrist(now - 500, now - 500, now - 499)
+        assertEquals(listOf("phone 500", "wrist 499", "wrist 498"), sets(sessions().single()))
+        StrengthLogStore.change(context, now - 600) { StrengthLog.without(it, listOf(now - 500)) }
+        onTheWrist(now - 500, now - 500, undo = true)
+        assertEquals("the first of the two, and not the other", listOf("wrist 498"), sets(sessions().single()))
+        onTheWrist(now - 500, now - 500, undo = true)
+        assertEquals("it was taken back already", listOf("wrist 498"), sets(sessions().single()))
+    }
+
+    /** Both began before the wrist knew what time it was, and the second one went on after that. */
+    @Test
+    fun `what puts the clock of one workout right leaves the one that it was joined with alone`() {
+        onTheWrist(100, 100, 160, heard = now - 3_000)
+        onTheWrist(500, 500, 560, heard = now - 600)
+        assertEquals(listOf(listOf("wrist 3060", "wrist 3000"), listOf("wrist 660", "wrist 600")), sessions().sortedBy { it.start }.map(::sets))
+        StrengthLogStore.join(context, now - 3_060, now - 660)
+        onTheWrist(500, now - 900)
+        assertEquals(listOf("wrist 3060", "wrist 3000", "wrist 961", "wrist 901", "wrist 900"), sets(sessions().single()))
+    }
+
     /** With a guessed time in it nothing of a session can be put beside what was measured then: the sets of the phone would lose that. */
     @Test
     fun `sets of a wrist whose clock was wrong stay apart from those of the phone`() {
@@ -145,8 +168,8 @@ class OneSessionTest {
     }
 
     @Test
-    fun `a session keeps by which starts it goes and which sets are of the wrist`() {
-        val sets = listOf(StrengthLog.Entry(8, 40.0, now - 60), StrengthLog.Entry(9, 40.0, now, wrist = true))
+    fun `a session keeps by which starts it goes, which sets are of the wrist and what that said of them`() {
+        val sets = listOf(StrengthLog.Entry(8, 40.0, now - 60), StrengthLog.Entry(9, 40.0, now, wrist = true, said = StrengthLog.Said(100, 190)))
         val session = StrengthLog.Session((now - 90).toString(), now - 90, listOf(StrengthLog.Exercise("Remada", sets)), starts = listOf(now - 80, now - 70))
         StrengthLogStore.change(context, now - 90) { session }
         assertEquals(listOf(session), sessions())

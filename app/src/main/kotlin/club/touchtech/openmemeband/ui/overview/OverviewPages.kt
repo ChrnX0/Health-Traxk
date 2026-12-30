@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.NumberKind
@@ -44,11 +45,15 @@ private fun pageOf(kind: NumberKind, source: String?, typed: Boolean, day: Local
         "active" -> Route.ActiveMinutes(day)
         // A night goes by the evening it began, and a number by the day it ended.
         "cpap_use", "cpap_events" -> if (day != null) Route.CpapNight(day.minusDays(1)) else Route.Cpap
+        // Worked out, not told by an app: the card that shows the two parts is on the page of the weight.
+        "lean_mass" -> ofOthers(HealthNumbers.WEIGHT)
         "weight" -> if (typed) Route.SettingsSub(SettingsPage.PROFILE) else ofOthers(kind)
         "height" -> Route.SettingsSub(SettingsPage.PROFILE)
         "body_fat", "systolic", "diastolic" -> ofOthers(kind)
         "bmr" -> Route.Omron(OmronModel.SCALE)
         "vo2" -> Route.Vo2Max
+        "walk6" -> Route.WalkTest
+        "balance_open", "balance_closed" -> Route.BalanceTest
         "exercise" -> Route.TrainingWeeks()
         "mood" -> Route.TraxkBand
         "symptoms" -> Route.Symptoms
@@ -75,14 +80,18 @@ internal fun linksOf(area: HealthArea, opened: Set<Route>): List<Link> = when (a
         DISCOVERIES,
         Link(Route.SettingsSub(SettingsPage.DIARY_REMINDER), R.string.diary_ask_title, R.drawable.ic_event_note),
     )
-    HealthArea.HEART -> listOf(Link(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH), R.string.h_heart_rate, R.drawable.ic_monitor_heart), DISCOVERIES)
+    HealthArea.HEART -> listOf(
+        Link(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH), R.string.h_heart_rate, R.drawable.ic_monitor_heart),
+        Link(Route.HeartMovers, R.string.movers_title, R.drawable.ic_favorite),
+        DISCOVERIES,
+    )
     HealthArea.PRESSURE -> listOf(
         Link(Route.OtherAppMetric(PRESSURE), R.string.hcx_k_pressure, R.drawable.ic_monitor_heart),
         Link(Route.Omron(OmronModel.PRESSURE), R.string.omron_monitor, R.drawable.ic_monitor_heart),
     )
     HealthArea.BREATHING -> listOf(
         Link(Route.Cpap, R.string.cpap_title, R.drawable.ic_air),
-        Link(Route.MetricDetail(Metric.SPO2, period = Period.MONTH), R.string.hcx_k_spo2, R.drawable.ic_water_drop),
+        Link(Route.MetricDetail(Metric.SPO2, period = Period.MONTH), R.string.today_blood_oxygen, R.drawable.ic_water_drop),
         Link(Route.NightRecordings, R.string.rec_title, R.drawable.ic_waves),
     )
     HealthArea.MOVEMENT -> listOf(

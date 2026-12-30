@@ -72,6 +72,13 @@ class OurBandAppsTest {
         return StatusBarNotification(MAPS, MAPS, 1, null, 1000, 0, 0, n, Process.myUserHandle(), 1_700_000_000_000)
     }
 
+    /** Anything else that is in the shade. */
+    @Suppress("DEPRECATION") // the only public constructor
+    private fun notice(title: String?, text: String?, sub: String? = null, category: String? = null, from: String = MAPS): StatusBarNotification {
+        val n = Notification.Builder(context, "c").setCategory(category).setContentTitle(title).setContentText(text).setSubText(sub).build()
+        return StatusBarNotification(from, from, 1, null, 1000, 0, 0, n, Process.myUserHandle(), 1_700_000_000_000)
+    }
+
     /** The messages of [kind] that reached an app on the band, oldest first. */
     private fun told(kind: String): List<String> = band.sent.map { it.decodeToString() }.filter { "\"t\":\"$kind\"" in it }
 
@@ -91,6 +98,29 @@ class OurBandAppsTest {
     }
 
     // --- directions ---
+
+    /** What is none is told as any other notice of an app: once, by whoever asks. */
+    @Test
+    fun `directions are told from all else that is in the shade`() = runTest {
+        val navigation = navigation()
+        val way = "13 min · 4,6 km · 11:55"
+        val directions = listOf(
+            directions("300 m", "Rua A"),
+            notice("300 m", "Rua A", way), // Maps doesn't always say what kind it is
+            notice("Vire à direita na Rua A", null, way, Notification.CATEGORY_NAVIGATION),
+            notice(null, "Siga em frente", null, Notification.CATEGORY_NAVIGATION),
+        )
+        val others = listOf(
+            notice("Como foi a visita?", "Avalie o lugar"),
+            notice("Trânsito tranquilo", "Casa", "13 min · 4,6 km"),
+            notice(" ", null, way, Notification.CATEGORY_NAVIGATION), // as Android shows it while Maps begins
+            notice("300 m", "Rua A", way, Notification.CATEGORY_NAVIGATION, from = "com.waze"),
+        )
+        for ((all, expected) in listOf(directions to true, others to false)) all.forEachIndexed { i, sbn ->
+            assertEquals("$expected $i", expected, navigation.isGuidance(sbn))
+            assertEquals("$expected $i, posted", expected, navigation.onPosted(sbn))
+        }
+    }
 
     @Test
     fun `directions begun with the band away open on it when it is back`() = runTest {
@@ -317,7 +347,7 @@ class OurBandAppsTest {
     fun `an app of ours is answered though the band never sent its list of apps`() = runTest {
         val store = HealthStore(context)
         val link = link()
-        TraxkBandApp(context, link, backgroundScope, store, MutableSharedFlow(), StandardTestDispatcher(testScheduler)) {}
+        TraxkBandApp(context, link, backgroundScope, store, MutableSharedFlow(), MutableStateFlow(true), {}, StandardTestDispatcher(testScheduler)) {}
         link.starts(TraxkBandApp.APP)
         link.says(TraxkBandApp.APP, """{"t":"hello","v":1}""")
         runCurrent()

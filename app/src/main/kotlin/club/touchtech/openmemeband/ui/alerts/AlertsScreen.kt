@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.alerts
 
+import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -43,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.BandSupport
@@ -253,6 +255,21 @@ fun AlertsScreen() {
                     checked = s.emojiNames,
                     icon = R.drawable.ic_mood,
                 ) { on -> viewModel.update { it.copy(emojiNames = on) } }
+            }
+            // Only on a band that has such cards, and with the seal until one of them is seen on a wrist.
+            if (support[BandSupport.LIVE_NOTICES] == true) {
+                row {
+                    SwitchListRow(
+                        stringResource(R.string.alerts_live_notices),
+                        stringResource(R.string.alerts_live_notices_sub),
+                        checked = s.liveNotices && hasAccess,
+                        icon = R.drawable.ic_notifications_active,
+                        mark = if (PhoneSettings.LIVE_NOTICES in records.proven) null else ({ TestingSeal() }),
+                    ) { on ->
+                        if (on && !hasAccess) perms.ask(Perm.NOTIFICATION_ACCESS)
+                        viewModel.update { it.copy(liveNotices = on) }
+                    }
+                }
             }
         }
 

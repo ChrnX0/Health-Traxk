@@ -2,17 +2,20 @@ package club.touchtech.openmemeband.backup
 
 import android.content.Context
 import android.content.pm.PackageInfo
-import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.Unsaved
+import club.touchtech.openmemeband.data.isNoRoom
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.installed
-import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
+import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -27,14 +30,15 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream as EncryptedZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import org.json.JSONObject
 
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
@@ -64,6 +68,8 @@ object AppBackup {
         "files/qr_codes.json",
         "files/cycle.json",
         "files/sleep_diary.json",
+        "files/intake.json",
+        "files/labs.json",
         "files/sleep_adjustments.json",
         "files/sleep_marks.json",
         "files/personal_alerts.json",
@@ -83,6 +89,7 @@ object AppBackup {
         "files/weekly_exercise.json",
         "files/competed_lifts.json",
         "files/wellbeing.json",
+        "files/home_tests.json",
         "files/guidance.json",
         "files/readiness_feedback.json",
         "files/wrist_questions.json",
@@ -119,7 +126,8 @@ object AppBackup {
     internal val FORMER = listOf("shared_prefs/star_nudge.xml")
 
     /** What's in a backup, from its manifest. */
-    data class Summary(val createdAt: Long, val versionName: String, val files: Int)
+    /** [lacks]: some of its history can't be read, and won't come back with the rest. */
+    data class Summary(val createdAt: Long, val versionName: String, val files: Int, val lacks: Boolean = false)
 
     sealed interface RestoreResult {
         data class Staged(val summary: Summary) : RestoreResult
@@ -129,12 +137,20 @@ object AppBackup {
 
         /** Made by a newer version whose database this one can't read; update the app first. */
         data object TooNew : RestoreResult
+
+        /** It may well be a good one: this phone had no room to unpack it. */
+        data object NoRoom : RestoreResult
+    }
+
+    /** What [read] gave, wherever on the way the room ran out: as it was fetched, or as it was unpacked. */
+    internal inline fun restoring(read: () -> RestoreResult): RestoreResult = try {
+        read()
+    } catch (e: IOException) {
+        if (e.isNoRoom()) RestoreResult.NoRoom else throw e
     }
 
     /** Writes a backup to [uri]. Returns how many files it holds. */
-    fun backup(context: Context, uri: Uri): Int = writeBackup(context) {
-        context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
-    }
+    fun backup(context: Context, uri: Uri): Int = context.writingTo(uri) { open -> writeBackup(context, open) }
 
     internal fun backupEncrypted(context: Context, file: File, password: CharArray) {
         EncryptedZipOutputStream(file.outputStream().buffered(), password).use { zip ->
@@ -170,7 +186,7 @@ object AppBackup {
                 history.check()
                 history.snapshotTo(copy)
             }
-            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
+            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).withFolder().writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
                 fun put(path: String, content: InputStream) {
@@ -196,7 +212,7 @@ object AppBackup {
 
     /** Checks the backup at [uri] and unpacks it to the staging folder; nothing changes until [confirmAndRestart]. */
     @Synchronized
-    fun stageRestore(context: Context, uri: Uri): RestoreResult = readBackup(context) {
+    fun stageRestore(context: Context, uri: Uri, free: (File) -> Long = File::getUsableSpace): RestoreResult = readBackup(context, free) {
         context.contentResolver.openInputStream(uri)
     }
 
@@ -236,11 +252,9 @@ object AppBackup {
         return total
     }
 
-    private fun readBackup(context: Context, openInput: () -> InputStream?): RestoreResult {
+    private fun readBackup(context: Context, free: (File) -> Long = File::getUsableSpace, openInput: () -> InputStream?): RestoreResult {
         val staging = staging(context)
-        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively()) || !staging.mkdirs()) {
-            return RestoreResult.NotABackup
-        }
+        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
         var manifest: JSONObject? = null
         val checksums = linkedMapOf<String, String>()
         var remaining = RESTORE_LIMIT
@@ -261,7 +275,7 @@ object AppBackup {
                         // Only the known paths, so a crafted file can't write anywhere else.
                         !entry.isDirectory && known(name) -> {
                             if (checksums.size >= MAX_FILES || checksums.containsKey(name)) return RestoreResult.NotABackup
-                            val target = if (name in FORMER) DISCARD else File(staging, name).apply { parentFile?.mkdirs() }.outputStream().buffered()
+                            val target = if (name in FORMER) DISCARD else File(staging, name).withFolder().outputStream().buffered()
                             val digest = MessageDigest.getInstance("SHA-256")
                             remaining -= DigestOutputStream(target, digest).use { copyBounded(zip, it, remaining) }
                             checksums[name] = digest.hex()
@@ -287,13 +301,24 @@ object AppBackup {
                     return RestoreResult.NotABackup
                 }
             }
-            if (!verifyHealthDatabase(staging, dbVersion)) return RestoreResult.NotABackup
+            val history = File(staging, "databases/health.db")
+            val found = if (history.isFile) DamagedHistory(context, free).rescue(history, dbVersion) else DamagedHistory.Copy.NONE
+            // Made by looking at it, and not of the backup.
+            File(history.path + "-shm").delete()
+            if (found == DamagedHistory.Copy.NO_ROOM) return RestoreResult.NoRoom
+            if (found == DamagedHistory.Copy.NONE) return RestoreResult.NotABackup
+            val lacks = found == DamagedHistory.Copy.PARTLY
+            if (lacks) File(staging, LACKS).writeText("1")
+            File(staging, WAITING).writeText("1")
             keep = true
             LogBook.i("Restore staged: ${checksums.size} files")
-            return RestoreResult.Staged(Summary(m.optLong("createdAt"), m.optString("versionName"), checksums.size))
+            return RestoreResult.Staged(Summary(m.optLong("createdAt"), m.optString("versionName"), checksums.size, lacks))
         } catch (e: IOException) {
             LogBook.w("Restore: unreadable file", e)
-            return RestoreResult.NotABackup
+            return if (e.isNoRoom()) RestoreResult.NoRoom else RestoreResult.NotABackup
+        } catch (e: SQLiteException) {
+            LogBook.w("Restore: the history can't be opened", e)
+            return if (e.isNoRoom()) RestoreResult.NoRoom else RestoreResult.NotABackup
         } catch (_: org.json.JSONException) {
             return RestoreResult.NotABackup
         } finally {
@@ -301,39 +326,33 @@ object AppBackup {
         }
     }
 
-    private fun verifyHealthDatabase(staging: File, declaredVersion: Int): Boolean {
-        val dbFile = File(staging, "databases/health.db")
-        if (!dbFile.isFile) return false
-        return try {
-            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                val healthy = db.rawQuery("PRAGMA quick_check", null).use { it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext() }
-                val tables = db.rawQuery(
-                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('sleep', 'minutes', 'workouts', 'raw_files')", null,
-                ).use { it.moveToFirst() && it.getInt(0) == 4 }
-                healthy && tables && db.version == declaredVersion
-            }
-        } catch (e: SQLiteException) {
-            LogBook.w("Restore: health database failed verification", e)
-            false
-        } finally {
-            File(staging, "databases/health.db-shm").delete()
-        }
-    }
-
     /** Puts a staged restore in place. Call first thing at startup, before any data is opened. */
     fun applyPending(context: Context) {
         context.cacheDir.listFiles { file -> LEFT_BEHIND.any(file.name::startsWith) }?.forEach { it.deleteRecursively() }
+        val staging = staging(context)
         val restore = RestoreFiles(
-            context.dataDir, staging(context), File(context.noBackupFilesDir, "restore-rollback"),
+            context.dataDir, staging, File(context.noBackupFilesDir, "restore-rollback"),
             withCopies(PATHS) + listOf("databases/health.db-shm", "databases/health.db-journal"),
         )
-        when (restore.applyPending()) {
-            RestoreFiles.Result.INSTALLED -> {
-                DamagedHistory(context).replaced()
-                DriveBackup.historyReplaced(context)
-                LogBook.i("Restore applied")
+        install("Restore", restore) {
+            DamagedHistory(context).replaced(lacks = File(staging, LACKS).isFile)
+            DriveBackup.historyReplaced(context)
+            MyAirSyncer.historyReplaced(context)
+            AirSenseReader.historyReplaced(context)
+        }
+    }
+
+    /** Why a restore that the user confirmed left everything as it was, until they were told. The app started over for it, so it looks as if it was done. */
+    internal val undone = MutableStateFlow<Throwable?>(null)
+
+    internal fun install(what: String, restore: RestoreFiles, installed: () -> Unit = {}) {
+        when (restore.applyPending(installed)) {
+            RestoreFiles.Result.INSTALLED -> LogBook.i("$what applied")
+            RestoreFiles.Result.ROLLED_BACK -> {
+                val failure = restore.failure ?: IOException("The app ended in the middle of it")
+                LogBook.w("$what undone; the files from before are in their place", failure)
+                undone.value = failure
             }
-            RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Restore rolled back; previous files recovered")
             RestoreFiles.Result.NONE -> Unit
         }
     }
@@ -344,12 +363,14 @@ object AppBackup {
     }
 
     /** The user confirmed: marks the staged restore for [applyPending] and restarts the app into it. */
-    fun confirmAndRestart(context: Context) {
-        val staging = staging(context)
-        if (!staging.isDirectory) return
-        File(staging, READY).writeText("1")
-        context.startOver()
+    fun confirmAndRestart(context: Context) = confirmAndRestart(context, staging(context))
+
+    /** The mark only changes its name: a phone that this very backup has filled may have no room for a new one. */
+    internal fun confirmAndRestart(context: Context, staging: File) {
+        if (confirm(staging)) context.startOver() else undone.value = IOException("Nothing waits to be restored")
     }
+
+    internal fun confirm(staging: File): Boolean = File(staging, WAITING).renameTo(File(staging, READY))
 
     /**
      * What an app that was closed in the middle of a backup, of a restore or of a move to another phone leaves in the cache: the whole
@@ -359,6 +380,12 @@ object AppBackup {
     private const val SNAPSHOT = "backup-"
     private const val UNPACKED = "restore-archive-"
     private const val READY = ".ready"
+
+    /** In a folder with all that a restore needs, until the user has confirmed it. */
+    internal const val WAITING = ".waiting"
+
+    /** In the folder of a backup that waits to be put in place: some of its history couldn't be read. */
+    private const val LACKS = ".lacks"
     private const val ENCRYPTED_PAYLOAD = "health-traxk-backup.zip"
 
     /** Keeps a crafted file from filling the phone. The database grows by some 55 MB a year, and what was saved must also come back. */

@@ -3,11 +3,18 @@ package club.touchtech.openmemeband.ui.overview
 import android.content.Context
 import club.touchtech.openmemeband.health.DayShown
 import club.touchtech.openmemeband.health.DaysOffStore
-import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.HomeTestStore
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.ReadinessCalc
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TypedBodyStore
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.once
 import club.touchtech.openmemeband.health.pressure
@@ -20,13 +27,7 @@ import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
-import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.recorded
-import club.touchtech.openmemeband.health.SleepDiaryStore
-import club.touchtech.openmemeband.health.StrengthLogStore
-import club.touchtech.openmemeband.health.TypedBodyStore
-import club.touchtech.openmemeband.health.WellbeingStore
-import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.AlertReading
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
@@ -37,6 +38,8 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.MetricQuality.Grade
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -44,6 +47,12 @@ import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Eyes
+import club.touchtech.openmemeband.protocol.hometest.OneLegStand.Leg
+import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.protocol.hometest.WalkBody
+import club.touchtech.openmemeband.protocol.hometest.WalkDone
+import club.touchtech.openmemeband.protocol.hometest.Walked
 import club.touchtech.openmemeband.protocol.overview.AreaView.State
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
@@ -73,11 +82,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.runner.RunWith
 import org.junit.Test
-import org.robolectric.annotation.Config
+import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /** All that the store and the files have of somebody's health, on one page: each number is the one that its own page tells. */
 @RunWith(RobolectricTestRunner::class)
@@ -152,6 +161,35 @@ class HealthFactsTest {
             assertTrue("$keys of ${kind.key} in $here", here.containsAll(keys))
             assertTrue("$keys of ${kind.key} in $found", found.containsAll(keys))
         }
+    }
+
+    @Test
+    fun `the tests done at home are among the numbers of fitness`() {
+        val at = today.atStartOfDay(zone).toEpochSecond() - 3_600
+        HomeTestStore.save(context, OneLegTry(at, Eyes.OPEN, Leg.RIGHT, 41.5, null))
+        HomeTestStore.save(context, OneLegTry(at + 120, Eyes.OPEN, Leg.RIGHT, 30.0, null))
+        HomeTestStore.save(context, OneLegTry(at + 240, Eyes.CLOSED, Leg.RIGHT, 9.0, null))
+        HomeTestStore.save(context, WalkDone(at, Walked(560.0, List(6) { 560.0 / 6 }, null, null, null, MetricQuality(Grade.GOOD, 300, 98)), WalkBody.Told(before = null, end = null, highest = null, drop = null, steps = null), null, null))
+        val told = facts().now().areas.flatMap { it.numbers }.associateBy { it.kind.key }
+        assertEquals(560.0, told.getValue("walk6").newest!!.value, 0.5)
+        assertEquals("the best of the day", 41.5, told.getValue("balance_open").newest!!.value, 0.01)
+        assertEquals(9.0, told.getValue("balance_closed").newest!!.value, 0.01)
+    }
+
+    @Test
+    fun `of two tests in a day the later one counts, as on the test's page`() {
+        val morning = today.atStartOfDay(zone).toEpochSecond() - 14 * 3_600
+        fun walked(at: Long, metres: Double) = HomeTestStore.save(
+            context,
+            WalkDone(at, Walked(metres, List(6) { metres / 6 }, null, null, null, MetricQuality(Grade.GOOD, 300, 98)), WalkBody.Told(before = null, end = null, highest = null, drop = null, steps = null), null, null),
+        )
+        walked(morning, 600.0)
+        walked(morning + 8 * 3_600, 450.0)
+        HomeTestStore.save(context, OneLegTry(morning, Eyes.OPEN, Leg.RIGHT, 45.0, null))
+        HomeTestStore.save(context, OneLegTry(morning + 8 * 3_600, Eyes.OPEN, Leg.RIGHT, 20.0, null))
+        val told = facts().now().areas.flatMap { it.numbers }.associateBy { it.kind.key }
+        assertEquals(450.0, told.getValue("walk6").newest!!.value, 0.5)
+        assertEquals(20.0, told.getValue("balance_open").newest!!.value, 0.01)
     }
 
     @Test
@@ -512,6 +550,41 @@ class HealthFactsTest {
         assertEquals(mapOf(2L to 2.0, 1L to 4.0), facts.of("rating").byDay())
         assertEquals(mapOf(1L to 3.0), facts.of("energy").byDay())
         assertEquals("on three days of the four weeks", 3.0, facts.now().area(HealthArea.HEART).numbers.single { it.kind.key == "alerts" }.value!!, 0.0)
+    }
+
+    @Test
+    fun `lean mass is worked out from weight and fat until an app tells one`() {
+        life.kept(life.weighed(3, 80.0, 25.0), life.weighed(1, 80.0, 25.0))
+        val worked = facts().of("lean_mass")
+        assertEquals(mapOf(3L to 60.0, 1L to 60.0), worked.byDay())
+        assertEquals("nobody measured it", null, worked!!.source)
+        assertEquals(60.0, worked.newest!!.value, 0.0)
+        life.others(listOf(life.other("lean_mass", 2, 58.5)))
+        val told = facts().known.single { it.kind.key == "lean_mass" }
+        assertEquals("what an app told takes its place", 58.5, told.newest!!.value, 0.0)
+        assertEquals(WATCH, told.source)
+    }
+
+    @Test
+    fun `lean mass that an app told long ago doesn't stop working it out, however far back one asks`() {
+        life.kept(life.weighed(1, 80.0, 25.0))
+        life.others(listOf(life.other("lean_mass", 300, 58.5)))
+        val far = FactsReader(context, store, null, null, LocalDate.now(), ZoneId.systemDefault(), back = 400).scale()
+        assertEquals(listOf(60.0), far.filterNotNull().filter { it.kind.key == "lean_mass" }.map { it.newest!!.value })
+    }
+
+    @Test
+    fun `weight and fat of different days give lean mass too, as on the page of the weight`() {
+        life.kept(life.weighed(3, 80.0, 25.0), life.weighed(1, 80.0))
+        val worked = facts().of("lean_mass")!!
+        assertEquals(mapOf(3L to 60.0, 1L to 60.0), worked.byDay())
+        assertEquals(1L, today.toEpochDay() - worked.newest!!.day)
+    }
+
+    @Test
+    fun `without the fat no lean mass is made up`() {
+        life.kept(life.weighed(1, 80.0))
+        assertEquals(emptyList<Known>(), facts().known.filter { it.kind.key == "lean_mass" })
     }
 
     @Test

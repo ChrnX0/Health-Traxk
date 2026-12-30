@@ -9,7 +9,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.Insets
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
+import club.touchtech.openmemeband.health.MomentLog
+import club.touchtech.openmemeband.protocol.discovery.LifeThing.Kind
 import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.ui.LivedDays.Companion.UNNAMED
 import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -79,7 +82,7 @@ class LowWindowsTest : WholeTexts() {
         settle(1200)
         val routes = listOf(Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH)) + Metric.entries.map { Route.MetricDetail(it) } + listOf(
             Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar,
-            Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.StrengthLog, Route.MuscleSets, Route.Symptoms,
+            Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.HomeTests, Route.BalanceTest, Route.WalkTest, Route.BalanceTry, Route.WalkRun, Route.StrengthLog, Route.MuscleSets, Route.Symptoms, Route.Labs,
             Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + HealthArea.entries.map(Route::HealthArea) + CONTROL_PAGES
         val height = 342 * dp
@@ -244,15 +247,17 @@ class LowWindowsTest : WholeTexts() {
         assertEquals(listOf("Dialogs.kt"), takers.map { it.name }.toList())
     }
 
+    /** Down the page until what [says] so is in sight whole, and a touch on it. */
+    private fun reach(says: String, most: Int = 12) {
+        repeat(most) { if (inFront().none { says in words(it) && it.boundsInWindow.height == it.size.height.toFloat() }) finger(cards(), -80f) }
+        tap(says)
+    }
+
     @Test
     fun `the days of the morning try and the last connections are answered in half of the screen`() {
         ConnectionHistoryStore.record(app, connected = true)
         half()
         go(Route.SettingsSub(SettingsPage.CONNECTION))
-        fun reach(says: String) {
-            repeat(12) { if (inFront().none { says in words(it) && it.boundsInWindow.height == it.size.height.toFloat() }) finger(cards(), -80f) }
-            tap(says)
-        }
         reach("Dias para tentar sincronizar ao acordar")
         assertSees("Escolha os dias")
         reach("sábado")
@@ -267,6 +272,30 @@ class LowWindowsTest : WholeTexts() {
         tap("Apagar histórico")
         assertSees("Nenhum evento de conexão")
         assertTrue(ConnectionHistoryStore.list(app).isEmpty())
+    }
+
+    @Test
+    fun `what moves the heart gets a name, is left out and erased in half of the screen`() {
+        LivedDays(app).run {
+            pulse()
+            moments()
+        }
+        half()
+        go(Route.HeartMover(Kind.PLACE, "$UNNAMED"))
+        reach("Dar um nome a este lugar")
+        type("Nome do lugar", "Academia")
+        tap("Salvar")
+        assertGone("Nome do lugar")
+        assertSees("Mudar o nome")
+        reach("Deixar de fora", most = 120)
+        assertSees("Deixar Academia de fora?")
+        tap("Deixar de fora")
+        go(Route.HeartMovers)
+        reach("Apagar o que foi anotado", most = 200)
+        assertSees("Apagar as mensagens, as chamadas de apps, as músicas, os apps e os lugares anotados até agora?")
+        tap("Apagar")
+        await { !MomentLog.get(app).noted().any }
+        assertTrue(MomentLog.get(app).leftOut().isEmpty())
     }
 
     @Test

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.mifitness
 /**
  * A minimal JSON reader for the export's single-line `Value` objects. Objects become maps, arrays
  * lists, numbers Double, plus String, Boolean and null. Throws [IllegalArgumentException] on bad input.
+ * It writes them too, in the order of the map and with no spaces.
  */
 public object Json {
     public fun parse(text: String): Any? {
@@ -16,6 +17,45 @@ public object Json {
     /** Parses an object, or returns null if [text] is not a JSON object. */
     @Suppress("UNCHECKED_CAST")
     public fun obj(text: String): Map<String, Any?>? = runCatching { parse(text) }.getOrNull() as? Map<String, Any?>
+
+    /** Throws [IllegalArgumentException] for what JSON has no way to say. */
+    public fun text(value: Any?): String = StringBuilder().apply { write(value) }.toString()
+
+    private fun StringBuilder.write(value: Any?) {
+        when (value) {
+            null, is Boolean, is Int, is Long -> append(value)
+            is Double -> append(value.also { require(it.isFinite()) { "no such number in JSON: $it" } })
+            is String -> quoted(value)
+            is Map<*, *> -> list('{', '}', value.entries) { (key, one) ->
+                quoted(key as String)
+                append(':')
+                write(one)
+            }
+            is Iterable<*> -> list('[', ']', value) { write(it) }
+            else -> throw IllegalArgumentException("not for JSON: ${value.javaClass.simpleName}")
+        }
+    }
+
+    private fun <T> StringBuilder.list(opening: Char, closing: Char, all: Iterable<T>, one: (T) -> Unit) {
+        append(opening)
+        all.forEachIndexed { i, it ->
+            if (i > 0) append(',')
+            one(it)
+        }
+        append(closing)
+    }
+
+    private fun StringBuilder.quoted(text: String) {
+        append('"')
+        for (c in text) {
+            when {
+                c == '"' || c == '\\' -> append('\\').append(c)
+                c < ' ' -> append("\\u%04x".format(c.code))
+                else -> append(c)
+            }
+        }
+        append('"')
+    }
 
     private class Parser(val s: String) {
         var i = 0

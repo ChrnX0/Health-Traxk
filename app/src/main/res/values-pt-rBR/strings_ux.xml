@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Palavras mais curtas para as telas redesenhadas (Hoje primeiro). -->
-    <string name="ux_dial_recovery">Recuperação</string>
     <string name="no_data">sem dados</string>
     <string name="ux_dial_learning">aprendendo</string>
     <string name="ux_dial_good">boa</string>
@@ -14,10 +13,6 @@
     <string name="ux_vital_above">Acima do seu normal</string>
     <string name="ux_vital_below">Abaixo do seu normal</string>
     <string name="ux_vital_learning">Aprendendo seu normal</string>
-    <string name="ux_vital_resting">Coração em repouso</string>
-    <string name="ux_vital_hrv">Variação (VFC)</string>
-    <string name="ux_vital_breathing">Respiração</string>
-    <string name="ux_vital_oxygen">Oxigênio</string>
     <string name="ux_day_open">Ver momento a momento</string>
     <string name="ux_day_close">Mostrar menos</string>
     <string name="ux_day_next">A seguir</string>
@@ -27,7 +22,7 @@
     <string name="ux_details_section">Em detalhe</string>
     <string name="ux_tools">Ferramentas</string>
     <string name="ux_tool_breathe">Respirar</string>
-    <string name="ux_tool_symptom">Sintoma</string>
+    <string name="ux_tool_symptom">Sintomas</string>
     <string name="ux_tool_rest">Medir em repouso</string>
     <string name="ux_tool_all">Todas</string>
     <string name="ux_recovery_none">A recuperação depende de uma noite com VFC. Durma com a pulseira e sincronize de manhã.</string>
@@ -39,9 +34,9 @@
     <string name="ux_sleep_readings_sub">Respiração, vezes que você acordou e quanto foi registrado</string>
     <string name="ux_diary_more">Adicionar detalhes</string>
     <string name="ux_explore">Explorar seus dados</string>
-    <string name="ux_workouts_plan">Planejar</string>
+    <string name="ux_workouts_plan">Calendário</string>
     <string name="ux_workouts_strength">Força</string>
-    <string name="ux_workouts_zones">Zonas de batimentos</string>
+    <string name="ux_workouts_zones">Zonas</string>
     <string name="ux_workouts_week_none">Nenhum treino ainda</string>
     <string name="ux_workouts_weeks">Últimas %1$d\u00A0semanas</string>
     <string name="ux_workout_compare">Comparar</string>
@@ -81,7 +76,7 @@
     <string name="ux_symptom_cold">Nariz entupido</string>
     <string name="ux_symptom_anxious">Ansiedade</string>
     <string name="ux_symptom_why">O que o diário mostra</string>
-    <string name="ux_symptom_why_sub">Com %1$d\u00A0dias anotados, o app põe lado a lado o sono, o coração em repouso e o treino dos dias com e sem o sintoma.</string>
+    <string name="ux_symptom_why_sub">Com %1$d\u00A0dias anotados, o app põe lado a lado o sono, a frequência em repouso e o treino dos dias com e sem o sintoma.</string>
     <string name="ux_mode_what">O que está acontecendo?</string>
     <string name="ux_mode_sick_sub">Gripe, febre ou recuperação</string>
     <string name="ux_mode_travel_sub">Outro fuso ou fora da rotina</string>
@@ -94,4 +89,11 @@
     <string name="ux_workout_export_plain_sub">GPX, TCX ou FIT, para outro app</string>
     <string name="field_show">Mostrar: %1$s</string>
     <string name="field_hide">Ocultar: %1$s</string>
+    <string name="ux_numbers_what">O que significam estes números</string>
+    <string name="ux_numbers_bar">Na barra de cada um, a parte colorida é o seu normal e o ponto é esta noite.</string>
+    <string name="ux_what_resting">Frequência em repouso: quantas vezes o coração bate por minuto com o corpo parado. Costuma subir com cansaço, doença, álcool ou calor.</string>
+    <string name="ux_what_hrv">VFC (variabilidade da frequência cardíaca): quanto o tempo entre um batimento e o seguinte varia, em milésimos de segundo (ms). Acima do seu normal costuma indicar corpo descansado; abaixo, esforço, sono ruim, álcool ou doença chegando. Não compare com o número de outra pessoa.</string>
+    <string name="ux_what_breathing">Respiração no sono: quantas vezes por minuto você respirou dormindo. O app estima isso pelos batimentos do coração.</string>
+    <string name="ux_what_spo2">Oxigênio no sangue: a porcentagem do sangue que está carregando oxigênio. Em pessoas saudáveis costuma ficar entre 95% e 100%. O sensor de pulso erra, então uma leitura baixa sozinha diz pouco.</string>
+    <string name="ux_what_stress">A pulseira calcula a pontuação sozinha, de 1\u00A0a\u00A0100. Abaixo de 40 é relaxado, de 40\u00A0a\u00A059 leve, de 60\u00A0a\u00A079 moderado e de 80 para cima alto. É uma estimativa da pulseira, não uma medida do que você sente.</string>
 </resources>

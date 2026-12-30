@@ -53,7 +53,7 @@ class NoHrvTest : RealApp() {
     fun `a night with a number needs no reason`() {
         night { 14.0 }
         show()
-        assertSees("Variação (VFC) ${store.hrv(0, Long.MAX_VALUE).single().rmssd!!.roundToInt()} ms")
+        assertSees("VFC noturna ${store.hrv(0, Long.MAX_VALUE).single().rmssd!!.roundToInt()} ms")
         assertGone(title)
     }
 
@@ -63,7 +63,8 @@ class NoHrvTest : RealApp() {
         show()
         assertSees(title)
         assertSees(noBeats)
-        tap("Configurações")
+        tap("Monitoramento do sono")
+        assertGone(title)
         assertSees("Monitoramento do sono")
     }
 
@@ -73,7 +74,7 @@ class NoHrvTest : RealApp() {
         show()
         assertSees(title)
         assertSees(tooSteady)
-        assertGone("Configurações")
+        assertGone("Monitoramento do sono")
         explain(title)
         assertSees("a noite fica sem VFC")
     }
@@ -84,7 +85,7 @@ class NoHrvTest : RealApp() {
         show()
         assertSees(title)
         assertSees(fewBeats)
-        assertGone("Configurações")
+        assertGone("Monitoramento do sono")
     }
 
     /** As an update of the app finds them, until it has worked them out. */

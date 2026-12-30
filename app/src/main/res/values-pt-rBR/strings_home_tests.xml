@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O nome da página com todos os testes, e do canal das notificações deles. -->
+    <string name="home_tests">Testes em casa</string>
+    <string name="home_tests_none">Nenhum teste ainda</string>
+    <string name="home_tests_latest">Último teste</string>
+    <string name="home_tests_do">Fazer o teste</string>
+    <string name="home_tests_go_on">Continuar o teste</string>
+    <!-- "1,2 s a mais que no teste anterior (seg. 21 dez.)" -->
+    <string name="home_tests_more">%1$s a mais que no teste anterior (%2$s)</string>
+    <string name="home_tests_less">%1$s a menos que no teste anterior (%2$s)</string>
+    <string name="home_tests_same">Igual ao teste anterior (%1$s)</string>
+    <string name="home_tests_results">Seus resultados</string>
+    <string name="home_tests_all">Todos os testes</string>
+    <string name="home_tests_delete">Excluir o teste</string>
+
+    <!-- Equilíbrio num pé só. -->
+    <string name="balance_title">Equilíbrio num pé só</string>
+    <string name="balance_try">Teste de equilíbrio</string>
+    <string name="balance_none_about">São 3\u00A0tentativas de olhos abertos e 3 de olhos fechados, de até 1\u00A0minuto cada. O celular marca o tempo.</string>
+    <string name="balance_profile">Com o seu perfil, o app diz como o seu tempo fica entre as pessoas da sua idade.</string>
+    <string name="balance_open">Olhos abertos</string>
+    <string name="balance_closed">Olhos fechados</string>
+    <string name="balance_left">Perna esquerda</string>
+    <string name="balance_right">Perna direita</string>
+    <string name="balance_seconds">%1$s\u00A0s</string>
+    <string name="balance_seconds_unit">s</string>
+    <string name="balance_men">homens</string>
+    <string name="balance_women">mulheres</string>
+    <!-- O último é "homens" ou "mulheres". -->
+    <string name="balance_place">Mais tempo que cerca de %1$d em cada 100 %2$s da sua idade</string>
+    <!-- "10 a 20" -->
+    <string name="balance_place_range">Mais tempo que %1$s em cada 100 %2$s da sua idade</string>
+    <string name="balance_place_lowest">Mais de %1$d em cada 100 %2$s da sua idade seguram por mais tempo</string>
+    <string name="balance_place_whole">O tempo inteiro, o que %1$s em cada 100 %2$s da sua idade não conseguem</string>
+    <!-- "Média de 40 a 49 anos: 12,7 s" -->
+    <string name="balance_average">Média de %1$s\u00A0anos: %2$s</string>
+    <string name="balance_average_stopped">Média de %1$s\u00A0anos: %2$s, em testes que paravam aos %3$d\u00A0s</string>
+    <string name="balance_ten_over">Chegou aos 10\u00A0segundos, o que %1$d em cada 100 pessoas da sua idade não conseguem</string>
+    <string name="balance_ten_under">Menos de 10\u00A0segundos, como %1$d em cada 100 pessoas da sua idade. Vale contar a um médico.</string>
+    <string name="balance_by_chance">Uma diferença de até 24\u00A0segundos pode vir do acaso</string>
+    <!-- Uma hora do dia. -->
+    <string name="balance_complete">Teste completo. Dá para fazer outro a partir de %1$s.</string>
+    <string name="balance_sway">Balanço do corpo</string>
+    <string name="balance_sway_value">%1$s\u00A0cm/s²</string>
+    <string name="balance_sway_before">Antes: %1$s (%2$s)</string>
+    <string name="balance_sway_about">Medido pelo celular contra o peito. Quanto menos, mais firme.</string>
+    <string name="balance_chart">Equilíbrio em cada teste</string>
+    <!-- De um teste: "Olhos abertos 41,2 s · fechados 12,3 s", e dentro de outra frase "olhos abertos". -->
+    <string name="balance_both">Olhos abertos\u00A0%1$s\u00A0· fechados\u00A0%2$s</string>
+    <string name="balance_open_only">Olhos abertos\u00A0%1$s</string>
+    <string name="balance_closed_only">Olhos fechados\u00A0%1$s</string>
+    <string name="balance_try_sway">balanço\u00A0%1$s</string>
+    <string name="balance_try_delete">Excluir a tentativa de %1$s</string>
+    <string name="balance_try_delete_q">Excluir a tentativa de %1$s?</string>
+    <string name="balance_delete_q">Excluir este teste, com todas as tentativas?</string>
+    <string name="balance_how_what">Ficar num pé só exige ao mesmo tempo das pernas, da visão, do ouvido interno e do cérebro. O tempo cai com a idade, e cai ainda mais de olhos fechados.</string>
+    <string name="balance_how_tries">São 3\u00A0tentativas de olhos abertos e 3 de olhos fechados, de até 60\u00A0segundos, e vale a melhor de cada. É o teste de Springer e outros (2007), que alternavam olhos abertos e fechados e davam 5\u00A0minutos de descanso entre os pares.</string>
+    <string name="balance_how_place">De olhos abertos, dos 45\u00A0aos\u00A085\u00A0anos, seu tempo é comparado com o de pessoas do seu sexo e da sua idade, entre 25.470\u00A0do Canadá (Mayhew e outros, 2023). Nas outras idades e de olhos fechados, com a média de 549\u00A0pessoas (Springer e outros, 2007).</string>
+    <string name="balance_how_ten">Em outro estudo, com 1.702\u00A0pessoas de 51\u00A0a\u00A075\u00A0anos, quem não conseguiu ficar 10\u00A0segundos num pé só teve mais risco de morrer nos anos seguintes (Araújo e outros, 2022). Isso mostra uma ligação, não uma causa.</string>
+    <string name="balance_how_sway">O balanço do corpo vem do acelerômetro do celular, contra o peito. Medido assim, ele acompanha o de uma plataforma de laboratório (Hsieh e outros, 2019). Compare só com os seus: cada celular e cada jeito de segurar dá outro número.</string>
+    <string name="balance_how_chance">O acaso muda o tempo de um teste para o outro. Em 25\u00A0pessoas de 60\u00A0a\u00A089\u00A0anos, só uma diferença maior que 24\u00A0segundos passava dele (Goldberg e outros, 2011). Não achamos essa conta para gente mais nova.</string>
+    <string name="balance_how_limits">Não é um exame. Tontura e quedas pedem um médico. Falta de equilíbrio que vem de repente pode ser um AVC: ligue 192 (SAMU).</string>
+
+    <!-- A tela em que o teste é feito. "Tentativa 1 de 3 · olhos abertos" -->
+    <string name="balance_try_of">Tentativa %1$d de %2$d\u00A0· %3$s</string>
+    <string name="balance_leg">Perna de apoio</string>
+    <string name="balance_leg_left">Esquerda</string>
+    <string name="balance_leg_right">Direita</string>
+    <string name="balance_timer">Quem marca o tempo</string>
+    <string name="balance_timer_thumb">Meu polegar</string>
+    <string name="balance_timer_other">Outra pessoa</string>
+    <string name="balance_step_place">Tire os sapatos e fique em chão firme, ao lado de uma parede ou bancada.</string>
+    <string name="balance_step_hold">Com uma das mãos, segure o celular contra o peito, com a tela para fora. Cruze o outro braço por baixo.</string>
+    <string name="balance_step_arms">Cruze os braços sobre o peito.</string>
+    <string name="balance_step_look">Olhe para um ponto na parede, na altura dos olhos.</string>
+    <string name="balance_step_close">Feche os olhos antes de tirar o pé do chão.</string>
+    <!-- "esquerdo" ou "direito" -->
+    <string name="balance_step_touch">Levante o pé %1$s até perto do outro tornozelo, sem encostar, e no mesmo instante ponha o polegar na tela.</string>
+    <string name="balance_step_tap">Levante o pé %1$s até perto do outro tornozelo, sem encostar. No mesmo instante, a outra pessoa toca na tela.</string>
+    <string name="balance_foot_left">esquerdo</string>
+    <string name="balance_foot_right">direito</string>
+    <string name="balance_step_let_go">Deixe o polegar na tela. Solte quando o pé erguido encostar em algo, o pé de apoio sair do lugar ou o braço cruzado se abrir.</string>
+    <string name="balance_step_let_go_closed">Deixe o polegar na tela. Solte quando os olhos ou o braço cruzado se abrirem, o pé erguido encostar em algo ou o pé de apoio sair do lugar.</string>
+    <string name="balance_step_tap_again">Ela toca de novo quando o pé erguido encostar em algo, o pé de apoio sair do lugar ou os braços se abrirem.</string>
+    <string name="balance_step_tap_again_closed">Ela toca de novo quando os olhos ou os braços se abrirem, o pé erguido encostar em algo ou o pé de apoio sair do lugar.</string>
+    <string name="balance_step_whole">Aos 60\u00A0segundos o celular vibra e a tentativa acaba sozinha.</string>
+    <string name="balance_safe">Faça com segurança</string>
+    <string name="balance_safe_body">Com tontura, deixe para outro dia. Se você costuma se desequilibrar, faça com alguém por perto.</string>
+    <string name="balance_cover_touch">Encoste o polegar ao tirar o pé do chão</string>
+    <string name="balance_cover_tap">Toque quando o pé sair do chão</string>
+    <string name="balance_cover_let_go">Solte para parar</string>
+    <string name="balance_cover_tap_again">Toque para parar</string>
+    <string name="balance_too_short">Menos de 1\u00A0segundo não conta. Tente de novo.</string>
+    <string name="balance_lost">O toque se perdeu. Tente de novo.</string>
+    <string name="balance_best_so_far">Melhor até agora: %1$s</string>
+    <string name="balance_longest">Tempo máximo. Nesta parte, não precisa de outra tentativa.</string>
+    <string name="balance_rest">Descanse o quanto quiser antes da próxima.</string>
+    <string name="balance_next_try">Próxima tentativa</string>
+    <string name="balance_next_closed">Agora de olhos fechados</string>
+    <string name="balance_see">Ver o resultado</string>
+    <string name="balance_try_delete_this">Excluir esta tentativa</string>
+
+    <!-- Caminhada de 6 minutos: os resultados. -->
+    <string name="walk6_title">Caminhada de 6\u00A0minutos</string>
+    <string name="walk6_none_about">Você anda por 6\u00A0minutos, o mais longe que conseguir sem correr. O celular mede a distância pelo GPS, ou você conta as idas num percurso medido.</string>
+    <string name="walk6_back">Voltar à caminhada</string>
+    <string name="walk6_profile">Com o seu perfil, o app compara a sua distância com a de pessoas do seu sexo, idade, altura e peso.</string>
+    <!-- Uma distância em metros, já arredondada. -->
+    <string name="walk6_metres">%1$,d\u00A0m</string>
+    <string name="walk6_metres_unit">m</string>
+    <!-- Sempre 2 ou mais. -->
+    <string name="walk6_longest">A mais longa de %1$d\u00A0caminhadas</string>
+    <string name="walk6_shorter">Neste teste vale outra caminhada, mais longa</string>
+    <string name="walk6_percent">%1$d%% da média de pessoas saudáveis do seu sexo, idade, altura e peso</string>
+    <string name="walk6_percent_short">%1$d%% da média</string>
+    <!-- "458 a 712" -->
+    <string name="walk6_within">9 em cada 10 delas andam de %1$s\u00A0m</string>
+    <string name="walk6_below">9 em cada 10 delas andam de %1$s\u00A0m. Se você andou o mais rápido que conseguiu, vale contar a um médico.</string>
+    <string name="walk6_above">9 em cada 10 delas andam de %1$s\u00A0m. O teste só vale andando: se você correu em algum trecho, faça outro.</string>
+    <!-- "19 a 79" e "18 a 40" -->
+    <string name="walk6_unlike">Não há com quem comparar: o estudo mediu pessoas de %1$s\u00A0anos, com IMC de %2$s</string>
+    <string name="walk6_by_chance">Uma diferença de até 97\u00A0m pode vir do acaso</string>
+    <string name="walk6_by_gps">Medido pelo GPS do celular</string>
+    <!-- "30" ou "12,5" metros -->
+    <plurals name="walk6_by_course">
+        <item quantity="one">Percurso de %2$s\u00A0m, andado %1$d\u00A0vez</item>
+        <item quantity="other">Percurso de %2$s\u00A0m, andado %1$d\u00A0vezes</item>
+    </plurals>
+    <string name="walk6_weak">O sinal estava fraco: tome a distância como aproximada</string>
+    <string name="walk6_hilly">O caminho subiu ou desceu mais de 20\u00A0m, e isso muda a distância. O teste pede chão plano.</string>
+    <string name="walk6_felt_ask">Quanto esta caminhada exigiu de você?</string>
+    <string name="walk6_felt_whole">Pense na caminhada inteira, não só no fim.</string>
+    <!-- Uma hora do dia. -->
+    <string name="walk6_again_from">É comum andar mais na segunda vez. Descanse e, a partir de %1$s, faça outra caminhada: vale a mais longa.</string>
+    <string name="walk6_again_now">É comum andar mais na segunda vez. Se puder, faça outra caminhada agora: vale a mais longa.</string>
+    <string name="walk6_chart">Distância em cada teste</string>
+    <string name="walk6_distance">Distância</string>
+    <string name="walk6_usual">9 em cada 10 pessoas como você</string>
+    <string name="walk6_only_gps">Só os testes medidos pelo GPS do celular</string>
+    <string name="walk6_only_course">Só os testes no percurso de %1$s\u00A0m</string>
+    <string name="walk6_went">Como foi o último teste</string>
+    <!-- O batimento antes e no fim da caminhada, e o maior dela. -->
+    <string name="walk6_pulse_before">Antes</string>
+    <string name="walk6_pulse_end">No fim</string>
+    <string name="walk6_pulse_highest">Maior</string>
+    <string name="walk6_pulse_drop">Queda em 1\u00A0min</string>
+    <!-- "25 a 59" -->
+    <string name="walk6_rise">Subiu %1$d\u00A0bpm. Em metade das pessoas saudáveis de um estudo, a subida foi de %2$s\u00A0bpm.</string>
+    <string name="walk6_rise_small">Subiu %1$d\u00A0bpm. A subida foi pequena: em 3 de cada 4 pessoas saudáveis de um estudo, foi de %2$d\u00A0bpm ou mais. Pode ser que desse para andar mais rápido. Remédios para a pressão ou o coração também seguram o batimento.</string>
+    <string name="walk6_rise_none">Não subiu. Em 3 de cada 4 pessoas saudáveis de um estudo, a subida foi de %1$d\u00A0bpm ou mais. Pode ser que desse para andar mais rápido. Remédios para a pressão ou o coração também seguram o batimento.</string>
+    <string name="walk6_minutes">Metros em cada minuto</string>
+    <string name="walk6_minute">Minuto %1$d</string>
+    <string name="walk6_rests">Paradas</string>
+    <string name="walk6_rests_none">Nenhuma</string>
+    <!-- "1 min 35 s ao todo" -->
+    <string name="walk6_rests_long">%1$s ao todo</string>
+    <string name="walk6_all">Todas as caminhadas</string>
+    <string name="walk6_delete">Excluir a caminhada</string>
+    <string name="walk6_delete_q">Excluir esta caminhada?</string>
+    <string name="walk6_how_what">É até onde você chega em 6\u00A0minutos, andando o mais rápido que conseguir e sem correr. Médicos usam este teste com quem tem doença crônica no pulmão, e estudos já o fizeram com gente saudável. As regras são as das sociedades europeia e americana de medicina do pulmão (Holland e outros, 2014).</string>
+    <string name="walk6_how_compare">A comparação vem de 617\u00A0brasileiros saudáveis de 19\u00A0a\u00A079\u00A0anos, num corredor de 30\u00A0m (Britto e outros, 2013), e usa o seu peso no dia da caminhada. Em outro estudo, com 36\u00A0pessoas com dor crônica, a distância medida pelo celular ao ar livre ficou em média 13\u00A0m acima da do corredor (Simmich e outros, 2024).</string>
+    <string name="walk6_how_second">Quem faz o teste pela segunda vez costuma ir mais longe. Por isso a regra é fazer duas caminhadas, com 30\u00A0minutos de descanso entre elas, e ficar com a mais longa. O app junta as que começam a menos de 3\u00A0horas uma da outra.</string>
+    <string name="walk6_how_chance">O acaso muda a distância de um teste para o outro. Em 53\u00A0adultos saudáveis que se mediram pelo celular, só uma diferença maior que 97\u00A0m passava dele (Mazéas e outros, 2023). Em quem tem doença crônica no pulmão, 30\u00A0m já importam para os médicos (Holland e outros, 2014).</string>
+    <string name="walk6_how_measured">A cada segundo os satélites dizem a sua velocidade, e a soma dá a distância. Num estudo, 9 em cada 10 dessas medidas ficaram a menos de 0,1\u00A0m/s da velocidade real (Townshend e outros, 2008). Prédios, árvores e curvas fechadas atrapalham: ande sempre no mesmo caminho, plano e aberto. Nenhum lugar fica guardado. Num percurso medido, contam as idas completas e a parte da última que coube no tempo.</string>
+    <string name="walk6_how_pulse">O batimento vem da pulseira, de poucos em poucos segundos. “Cerca de” quer dizer que faltou uma leitura bem naquele momento. Para a queda, fique em pé e sem andar no minuto depois do fim.</string>
+    <string name="walk6_how_limits">Não é um exame. Com dor no peito, falta de ar que não passa, tontura ou suor frio, pare e ligue 192 (SAMU).</string>
+
+    <!-- Caminhada de 6 minutos: a tela em que ela é preparada e acompanhada. -->
+    <string name="walk6_try">Teste de caminhada</string>
+    <string name="walk6_measure">Como medir a distância</string>
+    <string name="walk6_measure_course">Percurso medido</string>
+    <string name="walk6_signal">Sinal do GPS</string>
+    <string name="walk6_signal_weak">Precisão de %1$d\u00A0m. Precisa chegar a 15\u00A0m: espere em lugar aberto.</string>
+    <string name="walk6_turn_on">Ligar</string>
+    <string name="walk6_alone">Sem a pulseira, o app mede só a distância</string>
+    <string name="walk6_course_length">Comprimento do percurso, em metros</string>
+    <string name="walk6_course_hint">O teste pede 30\u00A0m ou mais: com menos, as meias-voltas encurtam a distância</string>
+    <string name="walk6_course_bad">O percurso precisa ter de 10\u00A0a\u00A0400\u00A0m.</string>
+    <string name="walk6_pressure">Pressão alta para este teste</string>
+    <!-- "152/104 mmHg" e "hoje, 08:12" -->
+    <string name="walk6_pressure_sub">%1$s, medida %2$s. O teste pede até 180/100\u00A0mmHg em repouso. Descanse e meça de novo.</string>
+    <string name="walk6_workout">Termine o treino antes</string>
+    <string name="walk6_workout_sub">Este teste pede 15\u00A0minutos de descanso.</string>
+    <string name="walk6_unmeasured_gps">O sinal de satélite falhou na caminhada. Tente num lugar mais aberto, ou conte as idas num percurso medido.</string>
+    <string name="walk6_unmeasured_course">Nenhum toque foi contado. Toque na tela cada vez que chegar em uma das pontas.</string>
+    <!-- Por que ainda não dá para começar, embaixo do botão. -->
+    <string name="walk6_first_pressure">Meça a pressão de novo antes de começar.</string>
+    <string name="walk6_first_workout">Termine o treino e descanse antes de começar.</string>
+    <string name="walk6_first_pulse">Seu coração está a %1$d\u00A0bpm. Descanse até ficar em 120 ou menos.</string>
+    <string name="walk6_first_allow">Permita a localização para o celular medir a distância.</string>
+    <string name="walk6_first_turn_on">Ligue a localização para o celular medir a distância.</string>
+    <string name="walk6_first_again">Tente de novo, ou conte as idas num percurso medido.</string>
+    <string name="walk6_first_signal">Espere o GPS chegar a 15\u00A0m de precisão.</string>
+    <string name="walk6_first_length">Digite o comprimento do percurso.</string>
+    <!-- Avisos com o seu botão. -->
+    <string name="walk6_hint_volume">O volume de mídia está no zero, e você não ouviria os avisos.</string>
+    <string name="walk6_hint_volume_do">Ajustar o volume</string>
+    <string name="walk6_hint_voice">O celular não tem voz em português. Um bipe longo é para começar, os curtos dizem quantos minutos faltam e três longos são para parar.</string>
+    <string name="walk6_hint_voice_do">Baixar a voz</string>
+    <string name="walk6_hint_saver">A economia de bateria desliga o GPS quando a tela se apaga.</string>
+    <string name="walk6_hint_course">Sem sinal bom aqui? Você também pode contar as idas num percurso medido.</string>
+    <string name="walk6_hint_course_do">Medir assim</string>
+    <!-- O que fazer, passo a passo. -->
+    <string name="walk6_step_rest">Descanse 15\u00A0minutos antes, e não faça exercício forte nas 2\u00A0horas anteriores.</string>
+    <string name="walk6_step_path">Escolha um caminho plano, reto e aberto, sem ruas para atravessar.</string>
+    <string name="walk6_step_pocket">Toque em “Começar” e guarde o celular no bolso. A tela se apaga sozinha.</string>
+    <string name="walk6_step_pocket_dark">Toque em “Começar”, apague a tela e guarde o celular no bolso.</string>
+    <!-- "Comece a andar" -->
+    <string name="walk6_step_go">Ao ouvir “%1$s”, ande o mais longe que conseguir em 6\u00A0minutos, sem correr.</string>
+    <string name="walk6_step_go_beep">Ao ouvir o bipe longo, ande o mais longe que conseguir em 6\u00A0minutos, sem correr.</string>
+    <string name="walk6_step_tired">Se cansar, vá mais devagar ou pare. O relógio não para: volte a andar assim que conseguir.</string>
+    <string name="walk6_step_stand">No fim, fique em pé, sem andar, por 1\u00A0minuto. É quando o app mede quanto o seu coração desacelera.</string>
+    <string name="walk6_step_ends">Marque as duas pontas do percurso, num chão plano e reto. Esteira não serve.</string>
+    <string name="walk6_step_start">Fique numa das pontas, com o celular na mão, e toque em “Começar”.</string>
+    <string name="walk6_step_tap">Vá e volte entre as pontas. Toque na tela cada vez que chegar em uma delas. Outra pessoa também pode tocar.</string>
+    <string name="walk6_safe_body">Não faça o teste com febre, dor no peito ou falta de ar em repouso. Depois de um infarto, desmaio ou trombose, na gravidez ou com doença do coração ou do pulmão, só com a liberação de um médico. Dor no peito, tontura, suor frio ou falta de ar que não passa: pare e ligue 192 (SAMU).</string>
+    <!-- O que se vê enquanto a caminhada acontece. -->
+    <string name="walk6_cover_pocket">Guarde o celular no bolso</string>
+    <string name="walk6_cover_start">Fique no começo do percurso</string>
+    <string name="walk6_cover_walk">Ande o mais longe que conseguir, sem correr</string>
+    <string name="walk6_cover_tap">Toque na tela ao chegar em cada ponta</string>
+    <!-- O que o toque faz, dito por um leitor de tela: "toque duas vezes para contar uma ida". -->
+    <string name="walk6_cover_tap_does">contar uma ida</string>
+    <string name="walk6_cover_go_on">Volte a andar assim que conseguir</string>
+    <string name="walk6_cover_clock">O relógio não para</string>
+    <string name="walk6_cover_stop">Pare onde está</string>
+    <string name="walk6_cover_heart">O app está medindo quanto o seu coração desacelera em 1\u00A0minuto</string>
+    <string name="walk6_cover_skip">Pular</string>
+    <string name="walk6_cover_too_soon">Cedo demais para outra ida: esse toque não contou</string>
+    <!-- Embaixo dos números vai só a palavra. -->
+    <plurals name="walk6_lengths">
+        <item quantity="one">%1$d\u00A0ida</item>
+        <item quantity="other">%1$d\u00A0idas</item>
+    </plurals>
+    <string name="walk6_stop_q">Parar a caminhada? O que foi medido até aqui não fica guardado.</string>
+    <string name="walk6_stop_not">Continuar andando</string>
+    <!-- O número de uma ida: "A ida 6". -->
+    <string name="walk6_doubt">A ida\u00A0%1$d demorou bem mais que as outras</string>
+    <string name="walk6_doubt_ask">Faltou um toque, ou você parou para descansar?</string>
+    <string name="walk6_doubt_missed">Faltou um toque</string>
+    <string name="walk6_doubt_rested">Parei para descansar</string>
+
+    <!-- Dito em voz alta a quem caminha por seis minutos. As frases dos minutos são as do próprio teste (Holland e outros, 2014). -->
+    <!-- A língua em que uma voz tem de ler estas frases. -->
+    <string name="home_walk_voice_language">pt-BR</string>
+    <string name="home_walk_say_soon">A caminhada começa em 10\u00A0segundos. Guarde o celular e espere o aviso.</string>
+    <string name="home_walk_say_soon_course">A caminhada começa em 10\u00A0segundos. Fique no começo do percurso.</string>
+    <string name="home_walk_say_go">Comece a andar.</string>
+    <string name="home_walk_say_five">Você está indo bem. Faltam 5\u00A0minutos.</string>
+    <string name="home_walk_say_four">Continue assim. Faltam 4\u00A0minutos.</string>
+    <string name="home_walk_say_half">Você está indo bem. Já está na metade.</string>
+    <string name="home_walk_say_two">Continue assim. Faltam só 2\u00A0minutos.</string>
+    <string name="home_walk_say_one">Você está indo bem. Falta só 1\u00A0minuto.</string>
+    <string name="home_walk_say_go_on">Volte a andar assim que conseguir.</string>
+    <string name="home_walk_say_stop">Pare onde está.</string>
+    <string name="home_walk_say_stop_stand">Pare onde está. Fique em pé, sem andar, por 1\u00A0minuto.</string>
+    <string name="home_walk_say_done">Pronto. Você andou %1$d\u00A0metros.</string>
+    <string name="home_walk_say_unmeasured">Pronto. O sinal de satélite falhou e não deu para medir a distância.</string>
+    <string name="home_walk_say_untapped">Pronto. Nenhum toque foi contado e não deu para medir a distância.</string>
+
+    <!-- A caminhada nas notificações do Android, para quem tira o celular do bolso. -->
+    <string name="home_walk_notice_short">Caminhada</string>
+    <string name="home_walk_notice_ready">Prepare-se</string>
+    <string name="home_walk_notice_ready_text">Espere o aviso para começar a andar</string>
+    <string name="home_walk_notice_ready_short">Espere o aviso</string>
+    <string name="home_walk_notice_ready_shortest">Espere</string>
+    <string name="home_walk_notice_still">Fique em pé, sem andar</string>
+    <string name="home_walk_notice_still_short">Fique em pé</string>
+    <!-- Embaixo do tempo que falta, ao lado de outros números: no máximo 10 letras. -->
+    <string name="home_walk_notice_left">faltam</string>
+    <string name="home_walk_notice_metres">metros</string>
+    <string name="home_walk_notice_metres_none">—\u00A0m</string>
+    <string name="home_walk_notice_done">Você andou %1$,d\u00A0metros</string>
+    <string name="home_walk_notice_done_short">%1$,d\u00A0metros</string>
+    <string name="home_walk_notice_done_text">Toque para comparar com pessoas como você.</string>
+    <string name="home_walk_notice_unmeasured">Distância não medida</string>
+    <string name="home_walk_notice_unmeasured_short">Sem distância</string>
+    <string name="home_walk_notice_unmeasured_text">Toque para tentar de novo. O sinal de satélite falhou na caminhada.</string>
+    <string name="ov_n_balance_open">Equilíbrio, olhos abertos</string>
+    <string name="ov_n_balance_closed">Equilíbrio, olhos fechados</string>
+</resources>

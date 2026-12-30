@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The CPAP: the myAir account its nights come from, and those nights. -->
+<!-- The CPAP: its nights, and the myAir account that they may come from. The machine itself is in strings_airsense.xml. -->
 <resources>
-    <string name="cpap_title">CPAP from myAir</string>
+    <string name="cpap_title">ResMed CPAP</string>
     <string name="cpap_row_again">Sign in again to continue</string>
-    <string name="control_words_cpap">ResMed AirSense myAir sleep apnea mask machine breathing pauses events</string>
+    <string name="control_words_cpap">ResMed AirSense 11 myAir sleep apnea mask leak machine breathing pauses events</string>
 
     <!-- Before the first sign-in -->
-    <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask. No memory card needed: it all comes from the account you already use in the myAir app.</string>
+    <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask.</string>
+    <string name="cpap_way">Through the myAir account</string>
+    <string name="cpap_way_sub">It brings the summary of each night, the time of each pause and ResMed’s score over the internet.</string>
     <string name="cpap_risk">This isn’t an official route</string>
     <string name="cpap_risk_sub">ResMed’s terms don’t provide for another app reading your account, and ResMed may suspend it. If its site changes, this stops working.</string>
-    <string name="cpap_sign_in">Sign in to your myAir account</string>
 
     <!-- Signing in -->
     <string name="cpap_enter">Sign in to myAir</string>
@@ -60,23 +61,27 @@
     <!-- The nights -->
     <string name="cpap_use">Time used</string>
     <string name="cpap_events_hour">Events an hour</string>
+    <string name="cpap_use_night">Used this night</string>
+    <string name="cpap_use_elsewhere">At other hours of the day, %1$s more. ResMed adds it all up, %2$s, and the events an hour are of that sum.</string>
     <string name="cpap_hour_by_hour">Hour by hour</string>
     <string name="cpap_hour_by_hour_sub">Each pause, the mask and the sleep stages</string>
     <string name="cpap_with">Nights with the CPAP</string>
     <string name="cpap_use_mean">Average use</string>
     <string name="cpap_use_chart">Time used each night</string>
-    <string name="cpap_no_night">no night on myAir</string>
+    <string name="cpap_unused">not used</string>
+    <string name="cpap_no_night">no record of the CPAP</string>
     <string name="cpap_nights">Nights</string>
     <string name="cpap_none">No night yet</string>
-    <string name="cpap_none_sub">This myAir account has no nights yet. The app looks for new ones when you open it and every few hours.</string>
+    <string name="cpap_none_sub">This myAir account has no nights yet.</string>
+    <string name="cpap_none_next">The app looks for new ones when you open it and every few hours.</string>
     <string name="cpap_row">%1$s\u00A0· %2$s an hour</string>
 
     <!-- One night -->
     <string name="cpap_gone">This night of the CPAP isn’t on the phone any more.</string>
     <string name="cpap_mask">Mask</string>
-    <string name="cpap_no_index">myAir didn’t give this night’s events an hour.</string>
+    <string name="cpap_no_index">This night came without its events an hour.</string>
     <string name="cpap_chart">Each pause and the mask, hour by hour</string>
-    <string name="cpap_untimed">myAir didn’t tell when this night’s events were, only the summary.</string>
+    <string name="cpap_untimed">This night came with the summary only, without the time of its events.</string>
     <string name="cpap_quiet">The CPAP noted no event on this night.</string>
     <string name="cpap_see_night">See the CPAP’s night</string>
 
@@ -97,9 +102,69 @@
     <string name="cpap_hypopnea_sub">The breathing grew weaker, without stopping</string>
     <string name="cpap_rera">RERA</string>
     <string name="cpap_rera_sub">A growing effort to breathe that ends in a brief waking. It isn’t part of the events an hour.</string>
-    <string name="cpap_other_sub">The app doesn’t know this name, which came like this from myAir</string>
+    <string name="cpap_other_sub">The app doesn’t know this name, which came like this from ResMed</string>
 
     <!-- The pauses in each stage of the sleep -->
+    <string name="cpap_by_minute">Minute by minute</string>
+    <string name="cpap_minutes_chart">Pressure, leak and breathing in each minute</string>
+    <string name="cpap_lane_pressure">Pressure</string>
+    <string name="cpap_lane_leak">Leak</string>
+    <string name="cpap_lane_breaths">Breaths</string>
+    <string name="cpap_lane_air">Air</string>
+    <string name="cpap_top">up to %1$s</string>
+    <string name="cpap_pressure_value">%1$s\u00A0cmH₂O</string>
+    <string name="cpap_breaths_value">%1$s\u00A0a\u00A0min</string>
+    <string name="cpap_air_value">%1$s\u00A0L/\uFEFFmin</string>
+    <string name="cpap_tip_pressure">pressure %1$s</string>
+    <string name="cpap_tip_leak">leak %1$s</string>
+    <string name="cpap_tip_breaths">%1$s breaths</string>
+    <string name="cpap_tip_air">%1$s of air</string>
+    <string name="cpap_litres">%1$s\u00A0L</string>
+    <string name="cpap_minutes_how">Each band starts at zero and goes up to the highest of the night, written beside its name. The dashed line of the leak is where a leak is large, and the thin lines from top to bottom are the pauses. Where the mask was off, or the CPAP didn’t say, it stays blank.</string>
+    <string name="cpap_leak_stayed">The leak stayed under %1$s all night.</string>
+    <string name="cpap_leak_stayed_measured">The leak stayed under %1$s in the minutes that were measured.</string>
+    <string name="cpap_leak_passed">The leak was %1$s or more for %2$s, at several moments.</string>
+    <string name="cpap_leak_passed_near">The leak was %1$s or more for %2$s, most of it near %3$s.</string>
+    <string name="cpap_peak">The pressure was at its highest, %1$s, at %2$s.</string>
+    <string name="cpap_peak_stage">The pressure was at its highest, %1$s, at %2$s, in the %3$s stage.</string>
+    <string name="cpap_minutes_table_title">The middle of each hour</string>
+    <string name="cpap_pressure_in">Pressure breathing in</string>
+    <string name="cpap_pressure_out">Pressure breathing out</string>
+    <string name="cpap_leak_95">Leak for 95% of the night</string>
+    <string name="cpap_breaths_median">Breaths a minute</string>
+    <string name="cpap_volume_median">Air in each breath</string>
+    <string name="cpap_spread">95%% of the night up to %1$s, at most %2$s.</string>
+    <string name="cpap_half">Half of the night up to %1$s, at most %2$s.</string>
+    <string name="cpap_95_half">95%% of the night up to this. Half of the night up to %1$s, at most %2$s.</string>
+    <string name="cpap_large_leak">A large leak for a mask of that kind.</string>
+    <string name="cpap_obstructive_hour">Obstructive apneas an hour</string>
+    <string name="cpap_central_hour">Central apneas an hour</string>
+    <string name="cpap_unclassified_hour">Apneas of no kind an hour</string>
+    <string name="cpap_cheyne">Breathing that grows and shrinks</string>
+    <string name="cpap_settings">Settings of that night</string>
+    <string name="cpap_mode">Mode</string>
+    <string name="cpap_mode_autoset">AutoSet</string>
+    <string name="cpap_mode_her">AutoSet For Her</string>
+    <string name="cpap_mode_cpap">CPAP</string>
+    <string name="cpap_set_pressure">Pressure</string>
+    <string name="cpap_set_min">Lowest pressure</string>
+    <string name="cpap_set_max">Highest pressure</string>
+    <string name="cpap_set_first">Start pressure</string>
+    <string name="cpap_set_relief">Pressure relief (EPR)</string>
+    <string name="cpap_set_relief_ramp">%1$s, in the ramp only</string>
+    <string name="cpap_set_ramp">Ramp time</string>
+    <string name="cpap_set_auto">Automatic</string>
+    <string name="cpap_set_off">Off</string>
+    <string name="cpap_set_min_value">%1$s\u00A0min</string>
+    <string name="cpap_set_mask">Mask</string>
+    <string name="cpap_set_pillows">Nasal pillows</string>
+    <string name="cpap_set_full">Full face</string>
+    <string name="cpap_set_nasal">Nasal</string>
+    <string name="cpap_set_child">Pediatric</string>
+    <string name="cpap_set_climate">Climate control</string>
+    <string name="cpap_set_humidity">Humidity level</string>
+    <string name="cpap_set_tube">Tube temperature</string>
+    <string name="cpap_set_degrees">%1$s\u00A0°C</string>
     <string name="cpap_by_stage">In each stage of sleep</string>
     <plurals name="cpap_events">
         <item quantity="one">%1$d\u00A0event</item>
@@ -139,6 +204,7 @@
 
     <!-- The account -->
     <string name="cpap_account">myAir account</string>
+    <string name="cpap_account_more">Optional: it adds ResMed’s score</string>
     <string name="cpap_read_at">Last read: %1$s</string>
     <string name="cpap_reading_now">Reading…</string>
     <string name="cpap_machine">CPAP</string>
@@ -147,17 +213,21 @@
     <string name="cpap_sign_out">Sign out</string>
     <string name="cpap_sign_out_sub">The nights that already came stay here.</string>
     <string name="cpap_erase">Delete the CPAP nights</string>
-    <string name="cpap_erase_question">Delete all the CPAP nights from this phone? They stay on myAir.</string>
+    <string name="cpap_erase_question">Delete all the CPAP nights from this phone? What is still on myAir or in the CPAP’s memory stays there.</string>
     <string name="cpap_erase_do">Delete</string>
     <string name="cpap_erased">CPAP nights deleted.</string>
     <string name="cpap_erase_failed">Couldn’t delete the CPAP nights.</string>
-    <string name="cpap_with_sleep_deleted">The CPAP nights of the same period are deleted too. They stay on myAir, but the next readings don’t bring them back.</string>
+    <string name="cpap_with_sleep_deleted">The CPAP nights of the same period are deleted too. Nothing changes on myAir or in the CPAP’s memory, but the next readings don’t bring them back.</string>
 
     <!-- How it works -->
     <string name="cpap_note_password">Your email and password stay on this phone only, sealed with a key of its own, and go only to ResMed. They aren’t part of backups, of the diagnostic or of a move to another phone.</string>
     <string name="cpap_note_reads">The app only reads: it changes nothing on the CPAP or in your account. It looks for new nights when you open the app and every few hours.</string>
     <string name="cpap_note_kept">The nights stay on this phone, and are part of your backups and exports.</string>
-    <string name="cpap_note_mean">The average use counts only the nights myAir has. The events an hour give each night the weight of its hours of use.</string>
+    <string name="cpap_note_mean">The average use counts only the nights with the CPAP. The events an hour give each night the weight of its hours of use.</string>
     <string name="cpap_note_unseen">The app learned to read myAir from an open-source project. No real account has proved yet that it reads it right.</string>
     <string name="cpap_note_doctor">The app shows the numbers as ResMed gives them, and doesn’t judge the treatment. Questions about them are for your doctor.</string>
+    <string name="cpap_pulse_how">The line is your pulse, from the band, from 30\u00A0seconds before to 45\u00A0seconds after. The shaded part is the time the CPAP noted; a thin mark, when it didn\'t say how long. The two clocks may differ by some seconds. The app only shows it, and counts and looks for nothing: this is no diagnosis.</string>
+    <string name="cpap_pulse_range">Pulse from %1$d\u00A0to\u00A0%2$d\u00A0bpm</string>
+    <string name="cpap_pulse_none">No pulse recorded in this minute</string>
+    <string name="cpap_pulse_with">%1$s\u00A0· with the pulse</string>
 </resources>
