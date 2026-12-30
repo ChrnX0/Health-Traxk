@@ -122,6 +122,7 @@
     <string name="cpap_litres">%1$s\u00A0L</string>
     <string name="cpap_minutes_how">Cada faixa começa no zero e sobe até o maior valor da noite, escrito ao lado do nome. A linha tracejada no vazamento é o limite de um vazamento grande, e as linhas finas de cima a baixo são as pausas. Onde a máscara estava fora, ou o CPAP não disse, fica em branco.</string>
     <string name="cpap_leak_stayed">O vazamento ficou abaixo de %1$s a noite toda.</string>
+    <string name="cpap_leak_stayed_measured">O vazamento ficou abaixo de %1$s nos minutos medidos.</string>
     <string name="cpap_leak_passed">O vazamento chegou a %1$s ou mais por %2$s, em vários momentos.</string>
     <string name="cpap_leak_passed_near">O vazamento chegou a %1$s ou mais por %2$s, a maior parte perto das %3$s.</string>
     <string name="cpap_peak">A pressão chegou ao ponto mais alto, %1$s, às %2$s.</string>

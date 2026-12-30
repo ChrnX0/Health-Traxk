@@ -122,6 +122,7 @@
     <string name="cpap_litres">%1$s\u00A0L</string>
     <string name="cpap_minutes_how">Each band starts at zero and goes up to the highest of the night, written beside its name. The dashed line of the leak is where a leak is large, and the thin lines from top to bottom are the pauses. Where the mask was off, or the CPAP didn’t say, it stays blank.</string>
     <string name="cpap_leak_stayed">The leak stayed under %1$s all night.</string>
+    <string name="cpap_leak_stayed_measured">The leak stayed under %1$s in the minutes that were measured.</string>
     <string name="cpap_leak_passed">The leak was %1$s or more for %2$s, at several moments.</string>
     <string name="cpap_leak_passed_near">The leak was %1$s or more for %2$s, most of it near %3$s.</string>
     <string name="cpap_peak">The pressure was at its highest, %1$s, at %2$s.</string>
