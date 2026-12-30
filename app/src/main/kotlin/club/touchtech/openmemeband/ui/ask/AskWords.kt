@@ -110,7 +110,7 @@ private fun value(about: About, amount: Amount): String = when (about) {
         when (about.key) {
             "pressure" -> stringResource(R.string.ov_u_mmhg, "${amount.value.roundToInt()}/${amount.lower?.roundToInt() ?: "?"}")
             "wake" -> numberText(askNumber("bedtime"), amount.value)
-            "light" -> hm(amount.value.roundToInt())
+            "light", "naps" -> hm(amount.value.roundToInt())
             "wakeups" -> plain(amount.value)
             "sleep_hr", "hr_min", "hr_max" -> stringResource(R.string.sleep_bpm, amount.value.roundToInt())
             "bmi", "visceral" -> plain(amount.value)

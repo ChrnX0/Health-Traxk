@@ -53,6 +53,14 @@ class AskWordsTest : RealApp() {
     }
 
     @Test
+    fun `how long a nap was is written as a length`() {
+        open("en-rUS")
+        val nap = About.Number("naps")
+        val told = words(Answer(Question(nap, Want.TOGETHER, other = About.Number("steps")), Said.Together(TwoMeasures.Result(TwoMeasures.Kind.TOGETHER, 40, 90.0, 30.0))))
+        assertEquals(listOf("1h 30m", "30 min"), told.rows.map { it.second.common() })
+    }
+
+    @Test
     fun `a report shows every answer it holds, also those that are no single figure`() {
         open("en-rUS")
         val days = Answer(Question(About.Number("steps"), Want.DAYS), Said.Count(3, 7))
