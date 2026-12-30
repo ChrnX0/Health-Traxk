@@ -62,4 +62,13 @@ class LabsTest {
         assertEquals(100.0, Labs.lastOf(all, "glucose", "")?.high)
         assertNull(Labs.lastOf(all, "", "Cortisol"))
     }
+
+    @Test
+    fun `a saved number goes back to its field and reads the same`() {
+        for (comma in listOf(true, false)) for (value in listOf(0.0, 0.00001, 1.234, 92.0, 250_000.0, 1234.56789)) {
+            assertEquals(value, Labs.number(Labs.typed(value, comma), comma))
+        }
+        assertEquals("0,00001", Labs.typed(0.00001, true))
+        assertEquals("250000", Labs.typed(250_000.0, false))
+    }
 }

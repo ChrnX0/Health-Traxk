@@ -139,7 +139,7 @@ private fun Entry(
     val comma = java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator == ','
     // Unit and reference as the last result of this test had them: a laboratory repeats them.
     val last = remember(marker, name) { editing ?: Labs.lastOf(LabStore.all(context), marker, name) }
-    fun written(value: Double?) = value?.let { labNumber(it, locale) }.orEmpty()
+    fun written(value: Double?) = value?.let { Labs.typed(it, comma) }.orEmpty()
 
     var sign by rememberSaveable(marker, name) { mutableStateOf(editing?.sign ?: LabSign.EXACT) }
     var value by rememberSaveable(marker, name) { mutableStateOf(written(editing?.value)) }
