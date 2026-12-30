@@ -8,9 +8,9 @@ import java.time.LocalDate
 
 /**
  * A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured, and the weights and
- * heights typed. [MOMENTS] is what was noted of who wrote or called, what played, which apps were in front and where the phone stopped.
+ * heights typed. [LABS] are the blood tests that they noted. [MOMENTS] is what was noted of who wrote or called, what played, which apps were in front and where the phone stopped.
  */
-internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, DIARY, MOMENTS, CONNECTIONS }
+internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, LABS, DIARY, MOMENTS, CONNECTIONS }
 
 /** The time whose records are deleted. The [RecordKind.CONNECTIONS] go all at once. */
 internal enum class RecordTime {
@@ -53,6 +53,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         }
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
         RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last) + TypedBodyStore.countRange(context, it.first, it.last)) }
+        RecordKind.LABS -> time.today().let { RecordCount(LabStore.countRange(context, it)) }
         RecordKind.DIARY -> time.today().let {
             RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last) + IntakeStore.countRange(context, time.now()))
         }
@@ -84,6 +85,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             }
         }
         RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) + TypedBodyStore.deleteRange(context, it.first, it.last) }
+        RecordKind.LABS -> time.today().let { LabStore.deleteRange(context, it) }
         RecordKind.DIARY -> time.today().let {
             SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) + IntakeStore.deleteRange(context, time.now())
         }

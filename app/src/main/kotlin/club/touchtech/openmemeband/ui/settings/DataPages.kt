@@ -289,6 +289,7 @@ private val RecordKind.label: Int
         RecordKind.SLEEP -> R.string.traxk_delete_cat_sleep
         RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
         RecordKind.OMRON -> R.string.traxk_delete_cat_omron
+        RecordKind.LABS -> R.string.labs_delete_kind
         RecordKind.DIARY -> R.string.traxk_delete_cat_diary
         RecordKind.MOMENTS -> R.string.movers_delete_kind
         RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn

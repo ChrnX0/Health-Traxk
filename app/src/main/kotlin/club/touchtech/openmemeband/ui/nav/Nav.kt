@@ -149,6 +149,15 @@ sealed interface Route : Serializable {
     /** Coffee, drink, meal and medicine, as they are had. */
     data object Intake : Route
 
+    /** The blood and urine tests that the person copied from their reports. */
+    data object Labs : Route
+
+    /** The results of the collection of one [day], in days since 1970. */
+    data class LabDay(val day: Long) : Route
+
+    /** One test in one unit over time, by `LabResult.series`. */
+    data class LabSeries(val series: String) : Route
+
     /** What the pulse goes along with: people, events, apps, places, music. */
     data object HeartMovers : Route
 
