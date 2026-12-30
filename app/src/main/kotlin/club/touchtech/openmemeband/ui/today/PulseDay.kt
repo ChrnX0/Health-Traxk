@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.LocalOpenedFrom
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -606,12 +607,12 @@ private fun Reading(data: LineData, pulse: FloatArray, at: Int, timeOf: (Long) -
     val said = readingWords(data, pulse, at)
     val over = pulse[at] - data.usual.high[at]
     Column(Modifier.clip(OmbShapes.small).background(Omb.colors.surface)) {
-        Text(timeOf(data.dayStart + at * 300L), style = words(15, 600), color = Omb.colors.textSecondary)
+        Text(timeOf(data.dayStart + at * 300L), Modifier.forTheEye(), style = words(15, 600), color = Omb.colors.textSecondary)
         if (pulse[at].isNaN()) {
-            Text(said[0], style = words(14), color = Omb.colors.textSecondary)
+            Text(said[0], Modifier.forTheEye(), style = words(14), color = Omb.colors.textSecondary)
             return@Column
         }
-        Text(said[0], style = words(34, 700, -0.04f, 1.1f), color = Omb.colors.text)
-        if (said.size > 1) Text(said[1], style = words(14, if (abs(over) > 8) 600 else 400), color = if (over >= 0.5f) ink.overText else Omb.colors.textSecondary)
+        Text(said[0], Modifier.forTheEye(), style = words(34, 700, -0.04f, 1.1f), color = Omb.colors.text)
+        if (said.size > 1) Text(said[1], Modifier.forTheEye(), style = words(14, if (abs(over) > 8) 600 else 400), color = if (over >= 0.5f) ink.overText else Omb.colors.textSecondary)
     }
 }
