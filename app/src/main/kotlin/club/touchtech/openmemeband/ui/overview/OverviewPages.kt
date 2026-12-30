@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.NumberKind
@@ -44,6 +45,8 @@ private fun pageOf(kind: NumberKind, source: String?, typed: Boolean, day: Local
         "active" -> Route.ActiveMinutes(day)
         // A night goes by the evening it began, and a number by the day it ended.
         "cpap_use", "cpap_events" -> if (day != null) Route.CpapNight(day.minusDays(1)) else Route.Cpap
+        // Worked out, not told by an app: the card that shows the two parts is on the page of the weight.
+        "lean_mass" -> ofOthers(HealthNumbers.WEIGHT)
         "weight" -> if (typed) Route.SettingsSub(SettingsPage.PROFILE) else ofOthers(kind)
         "height" -> Route.SettingsSub(SettingsPage.PROFILE)
         "body_fat", "systolic", "diastolic" -> ofOthers(kind)

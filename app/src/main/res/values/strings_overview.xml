@@ -166,6 +166,7 @@
     <string name="ov_more">More on this</string>
     <string name="ov_from_diary">From your diary</string>
     <string name="ov_from_app">From this app</string>
+    <string name="ov_lean_worked_out">Worked out from weight and fat</string>
     <string name="ov_links">More analysis</string>
 
     <!-- The report in PDF -->

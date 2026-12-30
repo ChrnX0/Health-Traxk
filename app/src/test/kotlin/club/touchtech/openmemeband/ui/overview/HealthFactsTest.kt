@@ -553,6 +553,25 @@ class HealthFactsTest {
     }
 
     @Test
+    fun `lean mass is worked out from weight and fat until an app tells one`() {
+        life.kept(life.weighed(3, 80.0, 25.0), life.weighed(1, 80.0, 25.0))
+        val worked = facts().of("lean_mass")
+        assertEquals(mapOf(3L to 60.0, 1L to 60.0), worked.byDay())
+        assertEquals("nobody measured it", null, worked!!.source)
+        assertEquals(60.0, worked.newest!!.value, 0.0)
+        life.others(listOf(life.other("lean_mass", 2, 58.5)))
+        val told = facts().known.single { it.kind.key == "lean_mass" }
+        assertEquals("what an app told takes its place", 58.5, told.newest!!.value, 0.0)
+        assertEquals(WATCH, told.source)
+    }
+
+    @Test
+    fun `without the fat no lean mass is made up`() {
+        life.kept(life.weighed(1, 80.0))
+        assertEquals(emptyList<Known>(), facts().known.filter { it.kind.key == "lean_mass" })
+    }
+
+    @Test
     fun `what is older than eight weeks only tells of when it was`() {
         life.night(70, asleep = 433)
         life.worn(71)

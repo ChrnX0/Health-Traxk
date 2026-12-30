@@ -322,7 +322,26 @@ internal class FactsReader(
         val rates = whose(store.recorded(RATE, start(first), measuredUntil()), RATE).map { (source, rows) ->
             Known(HealthNumbers[RATE], source, rows.groupBy { it.reading(RATE, zone).day }.map { (day, its) -> Reading(day, its.first().value) }, rows.first().newest(RATE))
         }
-        return now(of(WEIGHT, HealthNumbers.WEIGHT)) + of(BODY_FAT, HealthNumbers.BODY_FAT) + rates
+        return now(of(WEIGHT, HealthNumbers.WEIGHT)) + of(BODY_FAT, HealthNumbers.BODY_FAT) + rates + leanMass(Scales(WEIGHT, weights, fats, first, today, zone))
+    }
+
+    /**
+     * The lean mass out of the weight and the fat, for no scale of ours gives it and OMRON connect sends none: the figure of the card on the page of the weight,
+     * of whoever that page opens on. Where an app did tell one in these weeks, that one is shown and nothing is worked out.
+     */
+    private fun leanMass(scales: Scales): List<Known> {
+        if (newest[LEAN]?.let { it.reading(LEAN, zone).day >= days.first } == true) return emptyList()
+        val readings = scales.sources.firstOrNull()?.let(scales::of) ?: return emptyList()
+        val now = readings.lean ?: return emptyList()
+        val (day, _) = readings.leanDays.lastOrNull() ?: return emptyList()
+        val last = readings.rows.first()
+        // No source: it is nobody's measurement, and sourceName says how it was made.
+        return listOf(
+            Known(
+                HealthNumbers[LEAN], null, readings.leanDays.map { (of, kilos) -> Reading(of.toEpochDay(), kilos) },
+                Newest(last.start, day.toEpochDay(), now, last.app),
+            ),
+        )
     }
 
     /** With the weight that counts everywhere, which may be one that was typed, or measured before these weeks. */
@@ -398,6 +417,7 @@ internal class FactsReader(
 
     private companion object {
         const val RATE = "bmr"
+        const val LEAN = "lean_mass"
 
         /** What the own scale and monitor measure too: read with them. */
         val OWN = setOf(WEIGHT, BODY_FAT, RATE, PRESSURE)

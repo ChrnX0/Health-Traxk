@@ -69,6 +69,18 @@ internal class ScaleReadings(val kind: String, weights: List<ExternalRow>, priva
     /** The days with one that counts, oldest first, and the trend of each. */
     val days: List<ScaleTrend.Day> = if (kind == WEIGHT) weightDays else fatDays
 
+    /**
+     * The lean mass of the card of the parts, for whoever shows it elsewhere: as the trends have it now, and of each day that has both a weight and a fat.
+     * Null and empty where the card isn't shown for want of the two.
+     */
+    val lean: Double? get() = ScaleTrend.parts(weightDays, fatDays)?.lean
+
+    val leanDays: List<Pair<LocalDate, Double>>
+        get() {
+            val fats = fatDays.associateBy { it.day }
+            return weightDays.mapNotNull { weight -> fats[weight.day]?.let { weight.day to ScaleTrend.Parts(weight.trend, it.trend).lean } }
+        }
+
     /** Whether there is a second day to hold the first against, in the period shown or before it. */
     val hasTrend: Boolean = days.size > 1
 
