@@ -66,9 +66,10 @@ private val FAMILY_NAMES = mapOf(
     Sports.STRENGTH to R.string.ask_strength, Sports.FOOTBALL to R.string.ask_football, Sports.YOGA to R.string.ask_yoga,
 )
 
-private val HABIT_NAMES = mapOf(
+internal val HABIT_NAMES = mapOf(
     "auto_workout" to R.string.ask_h_workout, "auto_walk" to R.string.ask_h_walking, "late_workout" to R.string.ask_h_late, "nap" to R.string.ask_h_nap,
     "auto_steps" to R.string.ask_h_steps, "auto_stress" to R.string.ask_h_stress, "auto_late_bed" to R.string.ask_h_bed, "auto_cpap" to R.string.ask_h_cpap,
+    "auto_alarm" to R.string.ask_h_alarm, "auto_reminder" to R.string.ask_h_reminder,
     "intake_late_meal" to R.string.intake_late_meal,
     "rested" to R.string.ask_h_rested,
 )

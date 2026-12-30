@@ -18,18 +18,21 @@ public object Evenings {
     public data class Reminder(val at: Long, val on: Boolean)
 
     /**
-     * Whether an alarm ended the sleep at [woke]; null when the [looks] can't tell. An alarm counts when it was to ring from
+     * Whether an alarm ended the sleep from [bed] to [woke]; null when the [looks] can't tell, or when one rang and the sleep went on. An alarm counts when it was to ring from
      * [BEFORE] before waking to [AFTER] after it, and was still set at the last look before its time.
      */
-    public fun wokeWith(looks: List<Alarm>, woke: Long): Boolean? {
+    public fun wokeWith(looks: List<Alarm>, bed: Long, woke: Long): Boolean? {
         // Only what was seen before waking, and not long before: an alarm set since the last look would be missed.
         val recent = looks.filter { it.at in woke - RECENT..woke }.sortedBy { it.at }
         val window = woke - BEFORE..woke + AFTER
-        fun rang(of: (Alarm) -> Long) = recent.any { look ->
+        fun rang(times: LongRange, of: (Alarm) -> Long) = recent.any { look ->
             val time = of(look)
-            time in window && recent.none { it.at > look.at && it.at < time - SLACK && of(it) != time }
+            time in times && recent.none { it.at > look.at && it.at < time - SLACK && of(it) != time }
         }
-        if (rang { it.phone } || rang { it.band }) return true
+        fun rang(times: LongRange) = rang(times) { it.phone } || rang(times) { it.band }
+        if (rang(window)) return true
+        // It rang in the night and they slept on: neither woken by it nor without one.
+        if (rang(bed + 1..<window.first)) return null
         // To say that there was none, both devices have to have told, ahead of the hours in which it would have rung.
         val last = recent.lastOrNull { it.at <= window.first } ?: return null
         val none = listOf(last.phone, last.band).all { it == NONE || it > window.last }

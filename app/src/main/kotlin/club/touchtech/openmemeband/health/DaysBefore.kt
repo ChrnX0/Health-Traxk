@@ -90,7 +90,7 @@ internal class DaysBefore(
         val reminders = EveningsStore.reminders(context)
         fun known(had: (Day) -> Boolean?) = Known(days.mapNotNull { day -> had(day)?.let { day.id to it } }.toMap())
         return mapOf(
-            NightHabits.ALARM to known { Evenings.wokeWith(alarms, it.night.last.end) },
+            NightHabits.ALARM to known { Evenings.wokeWith(alarms, it.bed, it.night.last.end) },
             NightHabits.REMINDER to known { Evenings.remindedAt(reminders, it.bed) },
         )
     }

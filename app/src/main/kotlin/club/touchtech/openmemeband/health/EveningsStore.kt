@@ -19,11 +19,13 @@ internal object EveningsStore {
     private val file = JsonFile("evenings.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun alarms(context: Context): List<Evenings.Alarm> =
-        file.read(context).objects(ALARMS) { Evenings.Alarm(it.getLong("at"), it.getLong("phone"), it.getLong("band")) }
+    // Grows by the day, and every comparison of nights asks for it.
+    private val seenAlarms = file.kept { root -> root.objects(ALARMS) { Evenings.Alarm(it.getLong("at"), it.getLong("phone"), it.getLong("band")) } }
+    private val seenReminders = file.kept { root -> root.objects(REMINDER) { Evenings.Reminder(it.getLong("at"), it.getBoolean("on")) } }
 
-    fun reminders(context: Context): List<Evenings.Reminder> =
-        file.read(context).objects(REMINDER) { Evenings.Reminder(it.getLong("at"), it.getBoolean("on")) }
+    fun alarms(context: Context): List<Evenings.Alarm> = seenAlarms(context)
+
+    fun reminders(context: Context): List<Evenings.Reminder> = seenReminders(context)
 
     @Synchronized
     fun look(context: Context, look: Evenings.Alarm) {
@@ -38,8 +40,22 @@ internal object EveningsStore {
         add(context, REMINDER, at, JSONObject().put("at", at).put("on", on))
     }
 
+    /** What was seen in [times] goes, with the sleep of those days. */
+    @Synchronized
+    fun deleteRange(context: Context, times: LongRange) {
+        if (alarms(context).none { it.at in times } && reminders(context).none { it.at in times }) return
+        file.edit(context) { root ->
+            listOf(ALARMS, REMINDER).forEach { list -> root.put(list, JSONArray(root.objects(list) { it }.filterNot { it.optLong("at") in times })) }
+        }
+        // A copy set aside before may hold them too.
+        file.forgetDamaged(context)
+    }
+
     private fun add(context: Context, list: String, at: Long, entry: JSONObject) = file.edit(context) { root ->
-        val kept = root.objects(list) { it }.filter { it.optLong("at") >= at - KEPT }
-        root.put(list, JSONArray(kept.filterNot { it.optLong("at") == entry.getLong("at") } + entry))
+        val all = root.objects(list) { it }.filterNot { it.optLong("at") == entry.getLong("at") }
+        val (old, recent) = all.partition { it.optLong("at") < at - KEPT }
+        // The reminder is only written when it changes: the last of the old ones says how it was since then.
+        val baseline = if (list == REMINDER) listOfNotNull(old.lastOrNull()) else emptyList()
+        root.put(list, JSONArray(baseline + recent + entry))
     }
 }

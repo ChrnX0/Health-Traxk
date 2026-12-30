@@ -166,6 +166,7 @@
     <string name="hc_privacy_here_tv">As TVs que você pareou: o nome, o endereço na rede e a chave que elas aceitam, fora dos backups e da troca de celular. Cada TV recebe só o nome do app e as teclas que você toca na pulseira.</string>
     <string name="hc_privacy_here_count">Para contar as repetições de uma série, o Traxk da pulseira lê o movimento do braço nela mesma. Só a conta e as horas da série vêm para cá.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações. Os resultados de exames de sangue que você anota entram nos backups e não são enviados ao Health Connect.</string>
+    <string name="hc_privacy_here_evenings">Qual é o próximo despertador do celular e da pulseira, e se o lembrete de dormir está ligado, para comparar as noites depois. Entra nos backups e não é enviado a mais ninguém.</string>
     <string name="hc_privacy_here_moments">O que acontece no seu dia, para comparar com o seu batimento: quem enviou mensagem ou ligou por um app, os artistas que você ouviu, os apps na tela e os lugares onde você ficou. O texto das mensagens não é guardado. A agenda, as chamadas e os contatos do celular são lidos lá, sem cópia aqui. Nada disso entra nos backups, na troca de celular nem nas consultas à IA.</string>
     <string name="hc_privacy_here_home_tests">Os testes que você faz em casa, equilíbrio, cadeira, levantar e caminhada de 6\u00A0minutos. Durante a caminhada o app usa o local do celular para medir a distância e não guarda o percurso. Eles entram nos backups e não vão para a Conexão Saúde.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
@@ -189,6 +190,7 @@
     <string name="hc_privacy_out_files">Backups e exportações saem sem senha: quem receber o arquivo pode ler.</string>
     <string name="hc_privacy_erase_title">Para apagar</string>
     <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
+    <string name="hc_privacy_erase_evenings">O que foi anotado dos despertadores e do lembrete é apagado junto com “%1$s”.</string>
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
     <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s” se você pareou o aparelho e em “%3$s” se entrou no myAir, o que apaga daqui a chave, o e-mail e a senha. Depois disso aparece lá “%4$s”.</string>
     <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página e, com a Conexão Saúde ligada, sai de lá também.</string>
