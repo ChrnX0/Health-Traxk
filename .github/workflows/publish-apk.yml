@@ -199,9 +199,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      OMB_VERSION_CODE: ${{ needs.package.outputs.version-code }}
-      OMB_VERSION_NAME: ${{ needs.package.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -222,11 +219,25 @@ jobs:
       - name: Archive build by commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OMB_VERSION_CODE: ${{ needs.package.outputs.version-code }}
+          OMB_VERSION_NAME: ${{ needs.package.outputs.version-name }}
         run: |
           TAG="debug-$GITHUB_SHA"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # A second publication of this commit built an APK with a new number, but the archive keeps the first. What is told of it, and
+            # what goes to latest-debug, has to be that file, or the installed apps download one that isn't the one they were told of.
+            gh release download "$TAG" --dir dist --clobber -p Health-Traxk-debug.apk -p Health-Traxk-debuggable.apk
+            (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk > SHA256SUMS.txt)
+            aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+            said="$("$aapt2" dump badging dist/Health-Traxk-debug.apk | grep '^package:')"
+            code="$(sed -E "s/.* versionCode='([^']*)'.*/\1/" <<< "$said")"
+            name="$(sed -E "s/.* versionName='([^']*)'.*/\1/" <<< "$said")"
+            echo "OMB_VERSION_CODE=$code" >> "$GITHUB_ENV"
+            echo "OMB_VERSION_NAME=$name" >> "$GITHUB_ENV"
             exit 0
           fi
+          echo "OMB_VERSION_CODE=$OMB_VERSION_CODE" >> "$GITHUB_ENV"
+          echo "OMB_VERSION_NAME=$OMB_VERSION_NAME" >> "$GITHUB_ENV"
           cp dist/SHA256SUMS-release.txt SHA256SUMS.txt
           gh release create "$TAG" dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/omb-nav.rpk dist/omb-qr.rpk dist/omb-traxk.rpk dist/omb-tv.rpk dist/mapping.txt.gz SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --latest=false \

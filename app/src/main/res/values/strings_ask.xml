@@ -151,6 +151,7 @@
     <string name="ask_k_wakeups">Times awake</string>
     <string name="ask_k_wake">Waking time</string>
     <string name="ask_k_sleep_hr">Pulse asleep</string>
+    <string name="ask_k_naps">Naps</string>
     <string name="ask_k_hr_min">Lowest pulse</string>
     <string name="ask_k_hr_max">Highest pulse</string>
     <string name="ask_k_pressure">Blood pressure</string>

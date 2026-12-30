@@ -55,6 +55,7 @@ internal typealias SportNames = Map<String, Int>
 /** The numbers that the other pages of the app have no name for. */
 private val OWN_NAMES = mapOf(
     "light" to R.string.ask_k_light, "wakeups" to R.string.ask_k_wakeups, "wake" to R.string.ask_k_wake, "sleep_hr" to R.string.ask_k_sleep_hr,
+    "naps" to R.string.ask_k_naps,
     "hr_min" to R.string.ask_k_hr_min, "hr_max" to R.string.ask_k_hr_max, "pressure" to R.string.ask_k_pressure, "bmi" to R.string.ask_k_bmi,
     "visceral" to R.string.ask_k_visceral, "muscle" to R.string.ask_k_muscle,
 )
@@ -109,7 +110,7 @@ private fun value(about: About, amount: Amount): String = when (about) {
         when (about.key) {
             "pressure" -> stringResource(R.string.ov_u_mmhg, "${amount.value.roundToInt()}/${amount.lower?.roundToInt() ?: "?"}")
             "wake" -> numberText(askNumber("bedtime"), amount.value)
-            "light" -> hm(amount.value.roundToInt())
+            "light", "naps" -> hm(amount.value.roundToInt())
             "wakeups" -> plain(amount.value)
             "sleep_hr", "hr_min", "hr_max" -> stringResource(R.string.sleep_bpm, amount.value.roundToInt())
             "bmi", "visceral" -> plain(amount.value)

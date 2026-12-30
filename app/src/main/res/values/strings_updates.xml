@@ -62,4 +62,5 @@
     <string name="upd_perm_why2">Install each one when you tap Update, without looking for the file</string>
     <string name="upd_perm_privacy">Android only installs an update signed with the same key as this app.</string>
     <string name="upd_perm_allow">Open settings</string>
+    <string name="upd_held_after">The heart rate after your workout is still being measured. Update in a few minutes.</string>
 </resources>

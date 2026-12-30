@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
+import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Place
@@ -403,6 +404,19 @@ class OverviewTextTest : RealApp() {
         assertEquals("com.watch · " + told { dayName(today.minusDays(75), inside = true) }.common(), told { known("water", 700.0, 1, "com.watch", before = 75).origin() }.common())
     }
 
+    @Test
+    fun `a last value is put down to who gave it, and not to whoever gave the days before it`() {
+        open("pt-rBR")
+        fun said(app: String?) = told {
+            val known = Known(HealthNumbers.WEIGHT, "com.gym", emptyList(), Newest(0, today.minusDays(5).toEpochDay(), 80.0, app))
+            known.origin() to sourceName(known.kind, app, app)
+        }
+        for (app in listOf(null, "com.other", "com.gym")) {
+            val (under, name) = said(app)
+            assertTrue("$app: $under", under.common().startsWith("${name.common()} ·"))
+        }
+    }
+
     /** "Band · mon, Dec 21": only the first word of a phrase of ours goes without its capital, and never the name of a day. */
     @Test
     fun `in English the day under a figure keeps its capital`() {
@@ -419,8 +433,8 @@ class OverviewTextTest : RealApp() {
     fun `one day of a number is told by itself, and the dashed line by what it is`() {
         open("pt-rBR")
         assertEquals(
-            listOf("7h 21m", "2 sintomas", "1 sintoma", "3 avisos", "1 treino"),
-            told { listOf("sleep" to 441.0, "symptoms" to 2.0, "symptoms" to 1.0, "alerts" to 3.0, "planned" to 1.0).map { (key, value) -> ofDay(kind(key), value, null) } }.common(),
+            listOf("7h 21m", "2 sintomas", "1 sintoma", "3 avisos", "1h 30m"),
+            told { listOf("sleep" to 441.0, "symptoms" to 2.0, "symptoms" to 1.0, "alerts" to 3.0, "planned" to 90.0).map { (key, value) -> ofDay(kind(key), value, null) } }.common(),
         )
         assertEquals(
             listOf("Linha tracejada: 7 horas, o mínimo recomendado", "Linha tracejada: 4 horas, o mínimo recomendado", "Linha tracejada: 90%, onde o app avisa", "Linha tracejada: 130 mmHg, onde acaba o normal"),

@@ -46,6 +46,12 @@ internal class AfterWorkout(
     private val prefs = context.getSharedPreferences("after_workout", Context.MODE_PRIVATE)
     private var follow: Follow? = null
 
+    /** How many followings are over and not yet in the history, as on a phone without room. */
+    private var unwritten = 0
+
+    /** Whether something of the heart rate after a workout is only in memory: what closes the app would lose it. */
+    val busy: Boolean @Synchronized get() = follow != null || unwritten > 0
+
     init {
         scope.launch { running.collect { if (it) finish() } }
     }
@@ -99,10 +105,17 @@ internal class AfterWorkout(
         prefs.edit().putString("last", told(f)).apply()
         if (f.heard.isEmpty()) return
         val samples = f.heard.map { (second, bpm) -> HealthStore.Sample(f.end + second, bpm, null, null) }
+        unwritten++
+        // Told once, though a change that fails half-way is made again from its beginning.
+        var told = false
         scope.launch(io) {
             store.whenRoom {
                 putSamples(0, samples)
                 notifyChanged()
+                if (!told) {
+                    told = true
+                    synchronized(this@AfterWorkout) { unwritten-- }
+                }
             }
         }
     }

@@ -259,7 +259,7 @@ internal fun spaced(points: List<ExternalDays.Point>, by: Grain? = null): List<E
 private fun ink(about: About): Color = when (about) {
     is About.Workouts -> Omb.colors.move
     is About.Number -> when (about.key) {
-        "sleep", "deep", "rem", "light", "awake", "bedtime", "wake", "bedtime_off", "rating", "sleep_score", "until_asleep", "moves", "wakeups",
+        "sleep", "deep", "rem", "light", "awake", "bedtime", "wake", "bedtime_off", "rating", "sleep_score", "until_asleep", "moves", "wakeups", "naps",
         "evening_light", "night_light", "bright_light" -> Omb.colors.sleep
         "resting_hr", "sleep_hr", "night_low", "hrv", "heart_rate", "hr_max", "hr_min", "alerts", "pressure", "systolic", "diastolic" -> Omb.colors.heart
         "spo2", "breathing", "cpap_use", "cpap_events", "spo2_alerts" -> Omb.colors.water

@@ -57,6 +57,7 @@ class WholeUpdatesTest : WholeTexts() {
                         UpdateHold.WALK -> R.string.upd_held_walk
                         UpdateHold.LISTENING -> R.string.upd_held_listening
                         UpdateHold.SENDING -> R.string.upd_held_sending
+                        UpdateHold.AFTER_WORKOUT -> R.string.upd_held_after
                     }
                     is UpdateStep.Failed -> FAILURES.getValue(step.why)
                     UpdateStep.Installing -> R.string.upd_installing
