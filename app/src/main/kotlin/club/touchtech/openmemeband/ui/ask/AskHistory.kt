@@ -126,6 +126,7 @@ internal class AskHistory(
             "weight", "body_fat", "bmr" -> facts("scale", reader::scale)
             "systolic", "diastolic" -> facts("pressure", reader::pressure)
             "light", "wake", "wakeups", "sleep_hr" -> group("sleeps") { ofSleeps() }
+            "naps" -> group("naps") { listOf(ofNaps()) }
             "hr_max", "hr_min" -> group("pulse") { ofPulse() }
             "bmi", "visceral", "muscle" -> group("body") { ofBody() }
             else -> emptyList()
@@ -170,6 +171,11 @@ internal class AskHistory(
             of("sleep_hr") { nights.getValue(it).session.avgHr?.takeIf { bpm -> bpm > 0 } },
         )
     }
+
+    /** The minutes napped on each day that had a nap. A day with nothing but naps counts too. */
+    private fun ofNaps(): Series? = own("naps", store.sleeps(0, start(today.plusDays(1))).byDay(zone).filter { it.date <= today }.mapNotNull { day ->
+        day.napMinutes.takeIf { it > 0 }?.let { day.date.toEpochDay() to it.toDouble() }
+    }.toMap())
 
     private fun ofPulse(): List<Series?> {
         val from = first ?: return emptyList()

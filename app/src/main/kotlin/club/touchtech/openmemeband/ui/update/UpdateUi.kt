@@ -141,6 +141,7 @@ internal fun stepText(offer: UpdateOffer): String? = when (val step = offer.step
             UpdateHold.WALK -> R.string.upd_held_walk
             UpdateHold.LISTENING -> R.string.upd_held_listening
             UpdateHold.SENDING -> R.string.upd_held_sending
+            UpdateHold.AFTER_WORKOUT -> R.string.upd_held_after
         },
     )
     is UpdateStep.Downloading -> stringResource(R.string.upd_progress, step.percent, LocalContext.current.fileSize(offer.info.size))

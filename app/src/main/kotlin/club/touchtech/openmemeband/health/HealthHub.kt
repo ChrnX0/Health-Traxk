@@ -112,6 +112,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Hears how the heart settles once one is over. */
     private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
 
+    /** Whether the heart rate after a workout is still being heard, or waits to be written. */
+    val hearingAfter: Boolean get() = after.busy
+
     /** The walk of six minutes, one of the tests done at home. It is no workout: nothing of it goes into the diary of those. */
     internal val walk = HomeWalk(context, scope, SpokenWalk(context, connection, scope)) { workoutPulse(WALK, it) }
     val importer = MiFitnessImport(context, store, scope)

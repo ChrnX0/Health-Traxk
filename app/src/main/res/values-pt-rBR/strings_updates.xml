@@ -57,4 +57,5 @@
     <string name="upd_perm_why2">Instalar cada uma quando você toca em Atualizar, sem procurar o arquivo</string>
     <string name="upd_perm_privacy">O Android só instala uma atualização assinada com a mesma chave deste app.</string>
     <string name="upd_perm_allow">Abrir configurações</string>
+    <string name="upd_held_after">Os batimentos depois do treino ainda estão sendo medidos. Atualize em alguns minutos.</string>
 </resources>

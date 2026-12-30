@@ -68,6 +68,7 @@ internal object AskNumbers {
 
         "resting_hr" to asleep(Measure.BPM, Good.LESS),
         "sleep_hr" to asleep(Measure.BPM, Good.LESS),
+        "naps" to flow(Measure.MINUTES, Good.NEITHER),
         "night_low" to asleep(Measure.BPM, Good.LESS),
         "hrv" to asleep(null, Good.MORE),
         "heart_rate" to state(Measure.BPM),
@@ -158,6 +159,7 @@ internal object AskNumbers {
         NumberKind("wakeups", HealthArea.SLEEP, 1.0),
         NumberKind("wake", HealthArea.SLEEP, 15.0, ofClock = true),
         NumberKind("sleep_hr", HealthArea.HEART, 2.0),
+        NumberKind("naps", HealthArea.SLEEP, 10.0),
         NumberKind("hr_min", HealthArea.HEART, 2.0, wholeDay = true),
         NumberKind("hr_max", HealthArea.HEART, wholeDay = true),
         HealthNumbers.SYSTOLIC.copy(key = "pressure"),

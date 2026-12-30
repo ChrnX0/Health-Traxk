@@ -103,6 +103,22 @@ class AfterWorkoutTest {
     }
 
     @Test
+    fun `while something of it is only in memory, the app says it is busy`() = runTest {
+        val after = after()
+        assertFalse(after.busy)
+        after.begin()
+        val history = FullHistory(store).apply { fill() }
+        pass(10, after) { 120 }
+        assertTrue("being heard", after.busy)
+        pass(150, after)
+        assertTrue("waits for room", after.busy)
+        history.makeRoom()
+        Unsaved.tryAgain()
+        runCurrent()
+        assertFalse(after.busy)
+    }
+
+    @Test
     fun `nothing is heard of a day without workouts`() = runTest {
         val after = after()
         pass(200, after) { 70 }

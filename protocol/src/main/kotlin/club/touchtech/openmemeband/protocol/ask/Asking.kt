@@ -88,6 +88,8 @@ internal class Asking(private val phrase: Phrase, private val now: AskNow, /** W
             return when {
                 about is About.Workouts && about.sport == null && own.take(Cue.ENOUGH) != null -> About.Number("active")
                 first.number in setOf("sleep", "bedtime", "wake", "bedtime_off") && own.take(Cue.REGULAR) != null -> About.Number("bedtime_off")
+                // "Cochilos, quanto tempo": the diary tells on which days, and how long is what the band measured of them.
+                about == About.Tag("nap") && own.any { (it.unit == Measure.HOURS || it.unit == Measure.MINUTES) && it.values.isEmpty() } -> About.Number("naps")
                 about is About.Tag && has(Cue.WITHOUT, Cue.NOT) && !has(Cue.HOW_LONG_AGO) -> about.copy(there = false).also { use(Cue.WITHOUT, Cue.NOT) }
                 else -> about
             }

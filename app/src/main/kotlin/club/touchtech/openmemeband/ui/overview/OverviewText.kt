@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
+import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Overview
@@ -607,10 +608,17 @@ internal fun ReadOn.moment(at: Long): String =
     if (this == ReadOn.SCREEN) whenText(at, inside = true)
     else stringResource(R.string.workouts_day_at, day(Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()), timeOfDay(at))
 
+/**
+ * Whose name stands under a figure. Where the figure is the last value (a weight), it may come from elsewhere than the days before it, as one typed after the other
+ * app's: then it is that last one that is named, and not [source].
+ */
+private fun namedBy(kind: NumberKind, source: String?, newest: Newest?): String? =
+    source.takeUnless { kind.told == NumberKind.Told.LATEST && newest != null && newest.app != source }
+
 /** Under a figure: who measured it and what it is of, "Pulseira · média de 26 noites". [period] are the days that the average of a pressure is of. */
 @Composable
 internal fun NumberView.origin(period: HomePressure.Period? = null, on: ReadOn = ReadOn.SCREEN): String {
-    val name = sourceName(kind, source, newest?.app)
+    val name = sourceName(kind, namedBy(kind, source, newest), newest?.app)
     val day = day(period)
     val of = when {
         day != null -> on.day(day)
@@ -623,7 +631,7 @@ internal fun NumberView.origin(period: HomePressure.Period? = null, on: ReadOn =
 /** The same of one that has no day in the four weeks that counts. */
 @Composable
 internal fun Known.origin(on: ReadOn = ReadOn.SCREEN): String {
-    val name = sourceName(kind, source, newest?.app)
+    val name = sourceName(kind, namedBy(kind, source, newest), newest?.app)
     val day = newest?.let { LocalDate.ofEpochDay(it.day) } ?: return name
     return since(name, day, on)
 }
@@ -633,7 +641,8 @@ internal fun Known.origin(on: ReadOn = ReadOn.SCREEN): String {
 internal fun ofDay(kind: NumberKind, value: Double, source: String?): String = when {
     kind.told != NumberKind.Told.DAYS -> numberText(kind, value, source)
     kind.key == "symptoms" -> counted(R.plurals.count_symptoms, value.roundToInt())
-    kind.key == "planned" -> counted(R.plurals.count_workouts, value.roundToInt())
+    // Planned workouts add up their minutes, as their own page tells them.
+    kind.key == "planned" -> hm(value.roundToInt())
     else -> counted(R.plurals.count_warnings, value.roundToInt())
 }
 

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.ask
 import android.content.Context
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.protocol.ask.Answers
 import club.touchtech.openmemeband.protocol.ask.QuestionReader
@@ -72,6 +73,16 @@ class AskHistoryTest {
             val found = history.days(known.kind.key, known.source, since, today.toEpochDay()).associate { it.day to it.value }
             assertEquals("${known.kind.key} of ${known.source}", expected, found)
         }
+    }
+
+    @Test
+    fun `a nap is told in minutes, on a day with a night and on one with nothing else`() {
+        life.night(1)
+        fun nap(back: Long, minutes: Int) = life.at(back, "14:00").let { store.putSleep(HealthStore.Sleep(it, it + minutes * 60L, life.offset(it), null, null, null, null, null, null, null, true), emptyList(), "nap$back") }
+        nap(1, 30)
+        nap(3, 50)
+        val now = today.toEpochDay()
+        assertEquals(mapOf(now - 3 to 50.0, now - 1 to 30.0), history().days("naps", null, now - 7, now).associate { it.day to it.value })
     }
 
     @Test

@@ -151,6 +151,7 @@
     <string name="ask_k_wakeups">Vezes acordado</string>
     <string name="ask_k_wake">Hora de acordar</string>
     <string name="ask_k_sleep_hr">Pulso dormindo</string>
+    <string name="ask_k_naps">Cochilos</string>
     <string name="ask_k_hr_min">Pulso mais baixo</string>
     <string name="ask_k_hr_max">Pulso mais alto</string>
     <string name="ask_k_pressure">Pressão</string>
