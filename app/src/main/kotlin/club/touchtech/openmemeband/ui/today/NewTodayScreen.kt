@@ -523,7 +523,7 @@ internal fun DayPulse(
     val clock = rememberClock()
     PulseDay(page.line, numbers, now, { clock.at(it) }, onSleep, onRecovery, onSteps, onWorkout, onNight)
     val body = page.vitals.filter { it.metric != NightMetric.SLEEP_MINUTES }
-    if ((largeText || LocalConfiguration.current.screenWidthDp < 360) && (page.line.night != null || body.isNotEmpty())) {
+    if (nightBelow() && (page.line.night != null || body.isNotEmpty())) {
         Column(Modifier.onPage()) { NightBlock(page.line.night, body, lineInk(), onNight) }
     }
     val meanings = body.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.mapNotNull { it.metric.meaning }.map { stringResource(it) }

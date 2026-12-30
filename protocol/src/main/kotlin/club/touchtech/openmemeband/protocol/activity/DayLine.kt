@@ -41,6 +41,17 @@ public object DayLine {
     }
 
     /**
+     * How many empty pieces in a row are only the rhythm of the measuring, and not a silence: a band that measures
+     * every ten minutes leaves one piece empty between readings. Told by the middle of the steps of this very day,
+     * and never more than half an hour.
+     */
+    public fun rhythm(pulse: FloatArray): Int {
+        val read = pulse.indices.filter { !pulse[it].isNaN() }
+        val steps = read.zipWithNext { a, b -> b - a }.sorted()
+        return if (steps.isEmpty()) 0 else (steps[steps.size / 2] - 1).coerceIn(0, 6)
+    }
+
+    /**
      * The range that holds most days at each time (the 20th to the 80th of a hundred), from [days] of [history]
      * without the [unusual] ones (epoch days), smoothed so that the band has no teeth.
      */

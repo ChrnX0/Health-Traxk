@@ -4,6 +4,8 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inBedOnly
@@ -205,12 +207,14 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         }
         val night = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }
         val rates = store.minuteHeartRates(from, dayEnd)
-        val slept24 = RibbonSource.nights(store, from, dayEnd).filter { !it.nap && it.end > dayStart && it.end <= dayEnd }.maxByOrNull { it.end - it.start }
-        val line = LineData(dayStart, DayLine.of(date, zone, rates), usualLine(date, nightHistory.unusual), slept24?.let { LineNight(it.start, it.end, it.stages) })
+        // The whole night, in all its stretches, as its total is counted.
+        val slept24 = night?.takeIf { !it.main.nap }?.let { store.whole(listOf(it))[it.date] }
+        val line = LineData(dayStart, DayLine.of(date, zone, rates), usualLine(date, nightHistory.unusual), slept24?.let { n -> LineNight(n.session.start, n.session.end, n.stages.map { SleepSegment(it.start, it.end, it.stage) }) })
         val tops = workouts.mapNotNull { w ->
-            var top = 0
+            // The band's own peak of the workout, as its page says it; the day's readings when it gave none.
+            var top = w.maxHr ?: 0
             var i = rates.placeOf(w.start)
-            while (i < rates.size && rates.times[i] <= w.end) top = maxOf(top, rates.bpm[i++])
+            while (w.maxHr == null && i < rates.size && rates.times[i] <= w.end) top = maxOf(top, rates.bpm[i++])
             if (top > 0) w.start to top else null
         }.toMap()
         return TodayPage(

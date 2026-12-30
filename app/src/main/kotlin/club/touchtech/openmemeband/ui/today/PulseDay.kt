@@ -27,6 +27,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -58,9 +59,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -82,6 +86,7 @@ import club.touchtech.openmemeband.ui.theme.LineInk
 import club.touchtech.openmemeband.ui.theme.lineInk
 import club.touchtech.openmemeband.ui.theme.words
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -130,6 +135,13 @@ private const val DRAW_MS = 700
 /** Under this the numbers of the night go below the line, where their names have room. */
 private const val NARROW_DP = 360
 
+/** How long an hour picked without a finger stays on show. */
+private const val STEPPED_MS = 8_000L
+
+/** Whether the night's figures go under the line, and not beside it: the one answer for both places. */
+@Composable
+internal fun nightBelow(): Boolean = LocalDensity.current.fontScale > 1.25f || LocalConfiguration.current.screenWidthDp < NARROW_DP
+
 /**
  * The day as one fine line: down is the hour, right is a faster pulse. Beside it each number at its hour. It draws itself the first time a day
  * is seen and then only grows by what arrived; holding it reads any hour. [now] is null on a day that is over.
@@ -152,7 +164,7 @@ internal fun PulseDay(
     val narrow = LocalConfiguration.current.screenWidthDp < NARROW_DP
     val still = LocalReduceMotion.current
     val bigLetters = density.fontScale > 1.25f
-    val large = bigLetters || narrow
+    val large = nightBelow()
 
     // The line in pieces of five minutes: how far it goes now, and how far it has been drawn.
     val end = if (now == null) DayLine.STEPS else ((now - data.dayStart) / 300 + 1).coerceIn(0, DayLine.STEPS.toLong()).toInt()
@@ -169,6 +181,31 @@ internal fun PulseDay(
         played = end
     }
     var finger by remember(data.dayStart) { mutableStateOf<Int?>(null) }
+    val rhythm = remember(data) { DayLine.rhythm(data.pulse) }
+    // Picked by a screen reader or a keyboard, hour by hour; with no finger to lift, it goes by itself.
+    var stepped by remember(data.dayStart) { mutableIntStateOf(0) }
+    LaunchedEffect(stepped) {
+        if (stepped > 0) {
+            delay(STEPPED_MS)
+            finger = null
+        }
+    }
+    val hourly = remember(pulse, end) { (0 until end).filter { !pulse[it].isNaN() }.distinctBy { it / 12 } }
+    fun step(by: Int) {
+        val from = finger
+        val next = if (from == null) {
+            if (by > 0) hourly.firstOrNull() else hourly.lastOrNull()
+        } else {
+            if (by > 0) hourly.firstOrNull { it / 12 > from / 12 } else hourly.lastOrNull { it / 12 < from / 12 }
+        }
+        if (next != null) {
+            finger = next
+            stepped++
+        }
+    }
+    val nextLabel = stringResource(R.string.chart_next_value)
+    val previousLabel = stringResource(R.string.chart_previous_value)
+    val picked = finger?.let { at -> "${timeOf(data.dayStart + at * 300L)}, ${readingWords(data, pulse, at).joinToString()}" }
 
     val (low, high) = remember(data) {
         val all = data.pulse.asSequence() + data.usual.low.asSequence() + data.usual.high.asSequence()
@@ -197,6 +234,19 @@ internal fun PulseDay(
         val reading by remember { derivedStateOf { finger != null } }
         Layout(
             content = {
+                // The chart as a screen reader has it: one stop over the drawing, with its values hour by hour.
+                Box(
+                    Modifier.semantics(mergeDescendants = true) {
+                        if (said.isNotEmpty()) {
+                            contentDescription = said
+                            customActions = listOf(
+                                CustomAccessibilityAction(nextLabel) { step(1); true },
+                                CustomAccessibilityAction(previousLabel) { step(-1); true },
+                            )
+                            picked?.let { stateDescription = it }
+                        }
+                    },
+                )
                 // A label shows once the line has passed its hour.
                 labels.forEach { label ->
                     Box(Modifier.graphicsLayer { alpha = if (reading) 0f else ((drawn.value - label.at * 12) / 12f + 1f).coerceIn(0f, 1f).let { if (drawn.value >= end) 1f else it } }) {
@@ -237,8 +287,9 @@ internal fun PulseDay(
                             gap++
                             continue
                         }
-                        // A silence of up to half an hour is drawn through; a longer one stays a gap.
-                        if (!open || gap > 6) line.moveTo(x(v), y(k.toFloat())) else line.lineTo(x(v), y(k.toFloat()))
+                        // A silence stays a gap. A reading alone is still a dot, by the round end of the stroke.
+                        if (!open || gap > rhythm) line.moveTo(x(v), y(k.toFloat()))
+                        line.lineTo(x(v), y(k.toFloat()))
                         open = true
                         gap = 0
                     }
@@ -313,9 +364,12 @@ internal fun PulseDay(
                         }
                     }
                 }
-                .semantics { if (said.isNotEmpty()) contentDescription = said }
                 .pointerInput(data.dayStart) {
-                    fun at(y: Float) = (y / size.height * DayLine.STEPS).toInt().coerceIn(0, lastNow ?: 0)
+                    // Between two readings of the band's own rhythm, the finger reads the nearer one.
+                    fun at(y: Float): Int {
+                        val under = (y / size.height * DayLine.STEPS).toInt().coerceIn(0, lastNow ?: 0)
+                        return (0..rhythm).flatMap { listOf(under - it, under + it) }.firstOrNull { it in pulse.indices && !pulse[it].isNaN() } ?: under
+                    }
                     detectDragGesturesAfterLongPress(
                         onDragStart = {
                             if (it.x < column.toPx() && lastNow != null) {
@@ -337,12 +391,14 @@ internal fun PulseDay(
         ) { parts, limits ->
             val x = column.roundToPx()
             val room = Constraints(maxWidth = limits.maxWidth - x)
-            val all = parts.map { it.measure(room) }
+            val all = parts.drop(1).map { it.measure(room) }
             val placed = all.take(labels.size)
             val gap = 12.dp.roundToPx()
             val height = max((HOUR * 24).roundToPx(), placed.sumOf { it.height + gap })
             val tops = placeAtHours(placed.map { it.height }, labels.map { it.at }, height, gap, (12 * fontScale).dp.roundToPx())
+            val chart = parts.first().measure(Constraints.fixed(x, height))
             layout(limits.maxWidth, height) {
+                chart.place(0, 0)
                 placed.forEachIndexed { i, p -> p.place(x, tops[i]) }
                 all.last().let { p -> p.place(x, (height * (finger ?: 0) / DayLine.STEPS - p.height / 2).coerceIn(0, max(0, height - p.height))) }
             }
@@ -524,26 +580,38 @@ private fun NightRow(name: String, value: String, key: Color?, opens: Boolean = 
 }
 
 /** What the finger is on: the hour, the pulse of it and how far from the usual. */
+/** What is said of one piece of the day: the pulse read there, and how it stands against the usual of that hour. */
 @Composable
-private fun Reading(data: LineData, pulse: FloatArray, at: Int, timeOf: (Long) -> String, ink: LineInk) {
+private fun readingWords(data: LineData, pulse: FloatArray, at: Int): List<String> {
     val v = pulse[at]
-    Column(Modifier.clip(OmbShapes.small).background(Omb.colors.surface)) {
-        Text(timeOf(data.dayStart + at * 300L), style = words(15, 600), color = Omb.colors.textSecondary)
-        if (v.isNaN()) {
-            Text(stringResource(R.string.line_hour_none), style = words(14), color = Omb.colors.textSecondary)
-            return@Column
-        }
-        Text(stringResource(R.string.line_bpm, "${v.roundToInt()}"), style = words(34, 700, -0.04f, 1.1f), color = Omb.colors.text)
-        val low = data.usual.low[at]
-        val high = data.usual.high[at]
-        if (low.isNaN()) return@Column
-        val over = (v - high).roundToInt()
-        val under = (low - v).roundToInt()
-        val words = when {
+    if (v.isNaN()) return listOf(stringResource(R.string.line_hour_none))
+    val bpm = stringResource(R.string.line_bpm, "${v.roundToInt()}")
+    val low = data.usual.low[at]
+    val high = data.usual.high[at]
+    if (low.isNaN()) return listOf(bpm)
+    val over = (v - high).roundToInt()
+    val under = (low - v).roundToInt()
+    return listOf(
+        bpm,
+        when {
             over > 0 -> stringResource(R.string.line_hour_above, over)
             under > 0 -> stringResource(R.string.line_hour_below, under)
             else -> stringResource(R.string.line_hour_usual)
+        },
+    )
+}
+
+@Composable
+private fun Reading(data: LineData, pulse: FloatArray, at: Int, timeOf: (Long) -> String, ink: LineInk) {
+    val said = readingWords(data, pulse, at)
+    val over = pulse[at] - data.usual.high[at]
+    Column(Modifier.clip(OmbShapes.small).background(Omb.colors.surface)) {
+        Text(timeOf(data.dayStart + at * 300L), style = words(15, 600), color = Omb.colors.textSecondary)
+        if (pulse[at].isNaN()) {
+            Text(said[0], style = words(14), color = Omb.colors.textSecondary)
+            return@Column
         }
-        Text(words, style = words(14, if (abs(over) > 8) 600 else 400), color = if (over > 0) ink.overText else Omb.colors.textSecondary)
+        Text(said[0], style = words(34, 700, -0.04f, 1.1f), color = Omb.colors.text)
+        if (said.size > 1) Text(said[1], style = words(14, if (abs(over) > 8) 600 else 400), color = if (over >= 0.5f) ink.overText else Omb.colors.textSecondary)
     }
 }

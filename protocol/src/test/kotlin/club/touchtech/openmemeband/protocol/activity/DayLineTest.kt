@@ -31,4 +31,13 @@ class DayLineTest {
         assertTrue(usual.low[0].isNaN())
         assertTrue(DayLine.usual(days.take(6), zone, history).low[144].isNaN())
     }
+
+    @Test
+    fun `the rhythm of the measuring is bridged and a silence is not`() {
+        fun day(vararg at: Int) = FloatArray(DayLine.STEPS) { if (it in at) 60f else Float.NaN }
+        assertEquals(0, DayLine.rhythm(day(1, 2, 3, 4, 20)))
+        assertEquals(1, DayLine.rhythm(day(0, 2, 4, 6, 40)))
+        assertEquals(6, DayLine.rhythm(day(0, 30, 60)))
+        assertEquals(0, DayLine.rhythm(day(5)))
+    }
 }
