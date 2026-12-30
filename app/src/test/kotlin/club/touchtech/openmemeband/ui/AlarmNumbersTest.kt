@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Assert.assertEquals
@@ -24,6 +25,7 @@ class AlarmNumbersTest : RealUse() {
         use()
         assertTrue("no alarms were read", await { app.features.alarms.book.value != null })
         go(Tab.TODAY)
+        tap(app.getString(R.string.line_open_day))
         move("15 minutos mais tarde")
         tap("Salvar na pulseira")
         assertSees("Despertador mudado na pulseira")
