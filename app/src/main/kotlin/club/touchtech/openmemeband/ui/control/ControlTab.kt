@@ -257,7 +257,7 @@ fun ControlTab(
         item(key = "changes") {
             RowGroup {
                 row {
-                    SettingsNavRow(stringResource(R.string.control_history), lastChangeText(records.changes.firstOrNull { it.moved }), R.drawable.ic_history) {
+                    SettingsNavRow(stringResource(R.string.control_history), lastChangeText(records.changes.firstOrNull { it.moved }), R.drawable.ic_history, Omb.colors.surface, Omb.colors.textSecondary) {
                         navigator.push(Route.ControlHistory)
                     }
                 }
@@ -333,7 +333,8 @@ private fun GroupSection(group: ControlGroup, expanded: Boolean, onToggle: () ->
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconTile(group.icon, container, onContainer)
+            // Open, the header takes the page's colour, so its tile takes the card's.
+            IconTile(group.icon, if (expanded) c.surfaceContainer else container, onContainer)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(group.title), style = Omb.text.cardTitle, color = c.text)
                 Text(stringResource(group.hint), style = Omb.text.rowSub, color = c.textSecondary)

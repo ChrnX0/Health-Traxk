@@ -158,17 +158,9 @@ private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
     else -> null
 }
 
-/** The colours of a group's icons. */
+/** The colours of a group's icons: neutral, as on the other tabs. A group is told by its drawing and its name; colour is left for what asks something. */
 @Composable
-internal fun ControlGroup.colors(): Pair<Color, Color> {
-    val c = Omb.colors
-    return when (this) {
-        ControlGroup.SCREEN, ControlGroup.CONNECTION -> c.primaryContainer to c.onPrimaryContainer
-        ControlGroup.ALERTS, ControlGroup.MEASURES -> c.roseContainer to c.onRoseContainer
-        ControlGroup.CARRIES, ControlGroup.APP -> c.mintContainer to c.onMintContainer
-        ControlGroup.YOU -> c.sunContainer to c.onSunContainer
-    }
-}
+internal fun ControlGroup.colors(): Pair<Color, Color> = Omb.colors.surface to Omb.colors.textSecondary
 
 /** The "being tested" seal: sent the way the band expects, never seen working on this firmware. */
 @Composable
