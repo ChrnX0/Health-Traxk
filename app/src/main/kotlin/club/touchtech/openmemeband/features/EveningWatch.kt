@@ -15,6 +15,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -31,7 +32,9 @@ internal class EveningWatch(
     fun start() {
         scope.launch(Dispatchers.IO) {
             val hourly = flow { while (true) { emit(Unit); delay(1.hours) } }
-            merge(context.nextPhoneAlarmChanges(), alarms.last.map {}, holidays.map {}, hourly).collect {
+            // Where Android won't say when the alarm changes, the hourly look is what is left.
+            val changes = context.nextPhoneAlarmChanges().catch { LogBook.w("Alarm changes aren't heard", it) }
+            merge(changes, alarms.last.map {}, holidays.map {}, hourly).collect {
                 runCatching { look(ZonedDateTime.now()) }.onFailure { LogBook.w("The evening's alarms weren't written down", it) }
             }
         }
