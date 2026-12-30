@@ -196,6 +196,21 @@ class NightRecordingTest {
     }
 
     @Test
+    fun `the pulse of a stretch is the green light's beats, each as beats a minute, without what no heart does`() {
+        val r = recordingOf {
+            recordingPacket(0x65, startMs, version)
+            // A beat a second; one came far too early, as noise does.
+            val intervals = listOf(25, 25, 25, 25, 25, 10, 25, 25, 25, 25, 25, 25)
+            recordingPacket(0, startMs + 7_400, recordingBlock(green = intervals.map { GreenRow(it, rise = 6, height = 300) }))
+        }
+        // The block's time is that of its eighth beat, 7.4 s in, so beat n fell n seconds in, but for the early one and those after it.
+        val pulse = r.pulse(startMs + 4_000, startMs + 7_400)
+        assertEquals(listOf(startMs + 4_000, startMs + 5_000, startMs + 5_400, startMs + 6_400, startMs + 7_400), pulse.map { it.atMs })
+        assertEquals(listOf(60, 60, 60, 60, 60), pulse.map { it.bpm })
+        assertEquals(emptyList(), r.pulse(startMs + 3_600_000, startMs + 3_660_000))
+    }
+
+    @Test
     fun `a reading's time follows the times the band wrote along the way`() {
         val r = recordingOf {
             recordingPacket(0x65, startMs, version)

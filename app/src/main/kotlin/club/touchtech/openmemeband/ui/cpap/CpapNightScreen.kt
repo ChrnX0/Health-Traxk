@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.airsense.TherapyMode
 import club.touchtech.openmemeband.protocol.airsense.MaskKind
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
 import club.touchtech.openmemeband.health.CpapWithSleep
+import club.touchtech.openmemeband.health.PausePulse
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.ui.components.BothEnds
@@ -64,7 +65,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** What the page shows: [both] is null when the night isn't on the phone. */
-private class Read(val both: CpapWithSleep?, val minutes: List<CpapMinute> = emptyList(), val settings: AirSenseSettings? = null)
+private class Read(val both: CpapWithSleep?, val minutes: List<CpapMinute> = emptyList(), val settings: AirSenseSettings? = null, val pulses: Map<BreathingEvent, PausePulse> = emptyMap())
 
 /** One night of the CPAP, by the [evening] it began. */
 @Composable
@@ -73,7 +74,7 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
     val here = currentZone()
     val proven by vm.proven.collectAsStateWithLifecycle()
     val changes by vm.changes.collectAsStateWithLifecycle()
-    val read by produceState<Read?>(null, evening, here, changes) { value = vm.night(evening, here).let { Read(it, if (it?.detail == null) emptyList() else vm.minutes(it), if (it?.detail == null) null else vm.settings(it)) } }
+    val read by produceState<Read?>(null, evening, here, changes) { value = vm.night(evening, here).let { Read(it, if (it?.detail == null) emptyList() else vm.minutes(it), if (it?.detail == null) null else vm.settings(it), if (it == null) emptyMap() else vm.pulses(it)) } }
     var eachOpen by rememberSaveable { mutableStateOf(false) }
 
     val both = read?.both
@@ -117,7 +118,7 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
                 }
             }
         }
-        if (night.events.isNotEmpty()) each(both, zone, eachOpen) { eachOpen = !eachOpen }
+        if (night.events.isNotEmpty()) each(both, zone, read?.pulses.orEmpty(), eachOpen) { eachOpen = !eachOpen }
         card("notes") {
             Explain(
                 *listOfNotNull(R.string.cpap_note_doctor, unseenNote(both.proof).takeIf { untried }).map { stringResource(it) }.toTypedArray(),
@@ -300,12 +301,19 @@ private fun Score(night: CpapNight, score: Int) = DetailCard {
 }
 
 /** Every event in order, under a row that opens them; those that nobody knows the hour of come last. */
-private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, open: Boolean, onToggle: () -> Unit) {
+private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, pulses: Map<BreathingEvent, PausePulse>, open: Boolean, onToggle: () -> Unit) {
     val events = both.night.events.sortedWith(compareBy(nullsLast()) { it.time })
     card("each") {
-        FoldGroup(stringResource(R.string.cpap_each), counted(R.plurals.cpap_events, events.size), R.drawable.ic_schedule, open, onToggle) {}
+        val count = counted(R.plurals.cpap_events, events.size)
+        val says = if (pulses.isEmpty()) count else stringResource(R.string.cpap_pulse_with, count)
+        FoldGroup(stringResource(R.string.cpap_each), says, R.drawable.ic_schedule, open, onToggle) {}
     }
+    // What the traces are, and are not, is said before the first of them.
+    if (open && pulses.isNotEmpty()) card("each-how") { Footnote(stringResource(R.string.cpap_pulse_how)) }
     if (open) rowItems(events.withIndex().toList(), key = { "event-${it.index}" }, gap = CARD_GAP) { (_, event) ->
-        ListRow(event.title(), event.facts(both.stages, zone))
+        Column {
+            ListRow(event.title(), event.facts(both.stages, zone))
+            pulses[event]?.let { PauseTrace(it) }
+        }
     }
 }

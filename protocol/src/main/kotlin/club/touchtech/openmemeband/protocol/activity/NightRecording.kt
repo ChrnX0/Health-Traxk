@@ -43,6 +43,9 @@ public data class RecordedBeat(
     val level: Int? = null,
 )
 
+/** The pulse at one beat: when, Unix ms, and at how many beats a minute. */
+public data class PulsePoint(val atMs: Long, val bpm: Int)
+
 /** One second of the wrist: the [angle] of the arm in degrees, 0 to 180, and how much it moved, from 0 to 255. */
 public data class WristSecond(val reading: Int, val angle: Int, val movement: Int)
 
@@ -88,6 +91,22 @@ public class NightRecording private constructor(
     public fun timeOf(reading: Int): Long? = clock.timeOf(reading)
 
     /**
+     * The green light's beats from [fromMs] to [toMs], Unix ms, each as beats a minute. Noise makes a beat seem far too early or late now and
+     * then, so each is the middle one of itself and its two neighbours.
+     */
+    public fun pulse(fromMs: Long, toMs: Long): List<PulsePoint> {
+        val beats = green.mapNotNull { beat ->
+            val at = timeOf(beat.reading) ?: return@mapNotNull null
+            val bpm = if (beat.height == null || beat.interval <= 0) 0 else 60 * READINGS_A_SECOND / beat.interval
+            if (bpm in HEART) PulsePoint(at, bpm) else null
+        }
+        return beats.indices.filter { beats[it].atMs in fromMs..toMs }.map { i ->
+            val three = listOf(beats[maxOf(i - 1, 0)].bpm, beats[i].bpm, beats[minOf(i + 1, beats.lastIndex)].bpm).sorted()
+            PulsePoint(beats[i].atMs, three[1])
+        }
+    }
+
+    /**
      * How many beats a minute the green light's beats make over what the band wrote down as its own heart rate, for each minute that has
      * both. The two come from different parts of the file, so a night of them close to 0 says that it is read right.
      */
@@ -107,6 +126,9 @@ public class NightRecording private constructor(
 
     public companion object {
         public const val READINGS_A_SECOND: Int = 25
+
+        /** What a heart can do, in beats a minute. */
+        private val HEART = 25..230
 
         private const val BLOCK_SECONDS = 600
         private const val BLOCK_READINGS = BLOCK_SECONDS * READINGS_A_SECOND

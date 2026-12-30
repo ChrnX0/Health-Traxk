@@ -8,6 +8,9 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirSyncer
+import club.touchtech.openmemeband.health.PausePulse
+import club.touchtech.openmemeband.health.pausePulses
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.health.cpapNight
 import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
@@ -66,6 +69,9 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
         val span = both.hours ?: return@withContext emptyList()
         store.cpapMinutes(both.night.evening).filter { it.time >= span.start && it.time < span.end }
     }
+
+    /** The pulse around each pause of [both], out of the night recordings. */
+    internal suspend fun pulses(both: CpapWithSleep): Map<BreathingEvent, PausePulse> = withContext(Dispatchers.IO) { pausePulses(getApplication(), both.night.events) }
 
     /** How the CPAP was set when the night of [both] ended. Null when it didn't say. */
     internal suspend fun settings(both: CpapWithSleep): AirSenseSettings? = withContext(Dispatchers.IO) {
