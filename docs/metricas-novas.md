@@ -124,6 +124,10 @@ O que não pode esperar aparece no alto, com o que fazer:
 
 **Aba Saúde → Semanas lado a lado** mostra as últimas 12 semanas de cada número contra o normal da pessoa naquela época, com o que é cada número no próprio cartão. Os cartões da semana escolhida vêm em três grupos: fora do normal, dentro e ainda aprendendo. Não há juízo de bom ou ruim.
 
+### Nota do coração (Life's Essential 8)
+
+**Aba Saúde → Nota do coração** calcula a nota da American Heart Association ([Lloyd-Jones et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC10503546), tabela 1): oito partes de 0 a 100 e a média delas, só com as oito. Sono, minutos ativos e pressão vêm das últimas 4 semanas; peso e altura, do perfil e da balança; colesterol e açúcar, dos exames anotados (até 5 anos); alimentação, cigarro, diabetes e remédios, de perguntas. A alimentação usa os 16 itens e cortes do MEPA como o suplemento do artigo os dá, com palavras próprias: o formulário impresso é da Rush University, e isso precisa ser revisto antes de distribuir o app. A conta está em `overview/HeartScore.kt`.
+
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
 Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.
