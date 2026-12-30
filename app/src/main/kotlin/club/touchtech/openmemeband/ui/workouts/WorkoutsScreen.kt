@@ -210,7 +210,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             val latest by vm.latestVo2.collectAsStateWithLifecycle()
             RowGroup {
                 row { Vo2Row(latest) { n.push(Route.Vo2Max) } }
-                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { n.push(Route.HomeTests) } }
+                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg, iconContainer = Omb.colors.surface, iconContent = Omb.colors.textSecondary) { n.push(Route.HomeTests) } }
             }
         }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard(stringResource(R.string.h_no_workouts_title), stringResource(R.string.h_no_workouts_body)) }
@@ -521,6 +521,7 @@ private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Un
         } else {
             null
         },
-        leading = { IconTile(sportIcon(sport)) },
+        // Neutral, as in Saúde: the icon says which sport, and colour is left to the data and to what starts something.
+        leading = { IconTile(sportIcon(sport), Omb.colors.surface, Omb.colors.textSecondary) },
     )
 }
