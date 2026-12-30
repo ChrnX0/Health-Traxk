@@ -151,6 +151,8 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.hometest.BalanceTestScreen
 import club.touchtech.openmemeband.ui.hometest.BalanceTryScreen
+import club.touchtech.openmemeband.ui.hometest.ChairTestScreen
+import club.touchtech.openmemeband.ui.hometest.ChairTryScreen
 import club.touchtech.openmemeband.ui.hometest.HomeTestsScreen
 import club.touchtech.openmemeband.ui.hometest.WalkRunScreen
 import club.touchtech.openmemeband.ui.hometest.WalkTestScreen
@@ -636,6 +638,8 @@ private fun RouteScreen(route: Route) {
         Route.HomeTests -> HomeTestsScreen()
         Route.BalanceTest -> BalanceTestScreen()
         Route.BalanceTry -> BalanceTryScreen()
+        Route.ChairTest -> ChairTestScreen()
+        Route.ChairTry -> ChairTryScreen()
         Route.WalkTest -> WalkTestScreen()
         Route.WalkRun -> WalkRunScreen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)

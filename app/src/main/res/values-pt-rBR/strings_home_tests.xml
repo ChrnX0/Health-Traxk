@@ -279,4 +279,38 @@
     <string name="home_walk_notice_unmeasured_text">Toque para tentar de novo. O sinal de satélite falhou na caminhada.</string>
     <string name="ov_n_balance_open">Equilíbrio, olhos abertos</string>
     <string name="ov_n_balance_closed">Equilíbrio, olhos fechados</string>
+
+    <!-- Levantar da cadeira cinco vezes. -->
+    <string name="chair_title">Levantar da cadeira 5\u00A0vezes</string>
+    <string name="chair_try">Teste da cadeira</string>
+    <string name="chair_none_about">Sente e levante 5\u00A0vezes, o mais rápido que der. O celular marca o tempo, que diz da força das pernas.</string>
+    <string name="chair_place">Mais rápido que cerca de %1$d em cada 100 %2$s da sua idade</string>
+    <string name="chair_place_best">Mais rápido que mais de %1$d em cada 100 %2$s da sua idade</string>
+    <string name="chair_place_worst">Mais de %1$d em cada 100 %2$s da sua idade fazem em menos tempo</string>
+    <string name="chair_weak">Acima de %1$d\u00A0segundos conta como pouca força nas pernas. Vale contar a um médico.</string>
+    <string name="chair_slower">%1$s mais devagar que no teste anterior (%2$s)</string>
+    <string name="chair_quicker">%1$s mais rápido que no teste anterior (%2$s)</string>
+    <string name="chair_by_chance">Uma diferença menor que 2,5\u00A0segundos pode vir do acaso</string>
+    <string name="chair_chart">Tempo em cada teste</string>
+    <string name="chair_chart_about">Quanto mais baixo, mais rápido.</string>
+    <string name="chair_delete_q">Excluir o teste de %1$s?</string>
+    <string name="chair_how_what">Levantar da cadeira sem os braços usa a força e a potência das coxas e dos quadris, as mesmas de subir escada e de se erguer depois de um tropeço. O tempo aumenta com a idade, e baixa com treino de força.</string>
+    <string name="chair_how_place">Dos 45\u00A0aos\u00A085\u00A0anos, seu tempo é comparado com o de pessoas do seu sexo e da sua idade, entre 25.046\u00A0do Canadá, numa cadeira de 47\u00A0cm (Mayhew e outros, 2023). Em cadeira de outra altura o número não se compara.</string>
+    <string name="chair_how_weak">O consenso europeu sobre perda de músculo trata mais de 15\u00A0segundos como sinal de pouca força (Cruz-Jentoft e outros, 2019). É um alerta para investigar, não um diagnóstico.</string>
+    <string name="chair_how_chance">Em 29\u00A0mulheres de cerca de 74\u00A0anos, só uma diferença de 2,5\u00A0segundos ou mais passava do acaso (Goldberg e outros, 2012). Não achamos essa conta para gente mais nova.</string>
+    <string name="chair_how_limits">Não é um exame. Dor no joelho ou no quadril muda o tempo sem mudar a força.</string>
+    <string name="chair_step_chair">Use uma cadeira firme, sem braços e sem rodinhas, com o assento a uns 47\u00A0cm, encostada na parede. Use sempre a mesma.</string>
+    <string name="chair_step_sit">Sente no meio do assento, com os pés no chão.</string>
+    <string name="chair_step_hold">Toque em “Começar”, cruze os braços e segure o celular contra o peito, com a tela para fora.</string>
+    <string name="chair_step_go">Toque na tela. Vêm três vibrações curtas e uma longa: na longa, levante e sente, o mais rápido que der.</string>
+    <string name="chair_step_end">Ao ficar de pé pela quinta vez, toque na tela de novo.</string>
+    <string name="chair_safe">Só se você levanta sem apoio</string>
+    <string name="chair_safe_body">Se precisa das mãos ou de ajuda para levantar, não faça. Pare se sentir dor, tontura ou falta de ar.</string>
+    <string name="chair_cover_touch">Toque na tela quando quiser começar</string>
+    <string name="chair_cover_wait">Espere a vibração longa</string>
+    <string name="chair_cover_stop">Toque ao levantar pela quinta vez</string>
+    <string name="chair_too_quick">Menos de 3\u00A0segundos não conta. Tente de novo.</string>
+    <string name="chair_too_long">Passou de 90\u00A0segundos, e o teste parou.</string>
+    <string name="chair_lost">O app saiu da tela e o tempo se perdeu. Tente de novo.</string>
+    <string name="ov_n_chair5">Levantar da cadeira 5\u00A0vezes</string>
 </resources>

@@ -44,7 +44,7 @@ class MissingFigureTest : InTheMorning() {
         val found = dashesAtHome() + (Tab.entries - Tab.TODAY).flatMap { tab ->
             go(tab)
             dashes(tab)
-        } + dashesOf(metrics() + HealthArea.entries.map(Route::HealthArea) + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog, Route.HomeTests, Route.BalanceTest, Route.WalkTest, Route.BalanceTry, Route.WalkRun))
+        } + dashesOf(metrics() + HealthArea.entries.map(Route::HealthArea) + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog, Route.HomeTests, Route.BalanceTest, Route.WalkTest, Route.BalanceTry, Route.WalkRun, Route.ChairTest, Route.ChairTry))
         assertEquals("", found.joinToString("\n"))
     }
 
