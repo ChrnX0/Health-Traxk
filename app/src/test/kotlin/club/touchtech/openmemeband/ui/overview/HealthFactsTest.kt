@@ -566,6 +566,22 @@ class HealthFactsTest {
     }
 
     @Test
+    fun `lean mass that an app told long ago doesn't stop working it out, however far back one asks`() {
+        life.kept(life.weighed(1, 80.0, 25.0))
+        life.others(listOf(life.other("lean_mass", 300, 58.5)))
+        val far = FactsReader(context, store, null, null, LocalDate.now(), ZoneId.systemDefault(), back = 400).scale()
+        assertEquals(listOf(60.0), far.filterNotNull().filter { it.kind.key == "lean_mass" }.map { it.newest!!.value })
+    }
+
+    @Test
+    fun `weight and fat of different days give lean mass too, as on the page of the weight`() {
+        life.kept(life.weighed(3, 80.0, 25.0), life.weighed(1, 80.0))
+        val worked = facts().of("lean_mass")!!
+        assertEquals(mapOf(3L to 60.0, 1L to 60.0), worked.byDay())
+        assertEquals(1L, today.toEpochDay() - worked.newest!!.day)
+    }
+
+    @Test
     fun `without the fat no lean mass is made up`() {
         life.kept(life.weighed(1, 80.0))
         assertEquals(emptyList<Known>(), facts().known.filter { it.kind.key == "lean_mass" })

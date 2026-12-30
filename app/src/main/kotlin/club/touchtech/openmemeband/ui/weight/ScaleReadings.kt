@@ -70,10 +70,11 @@ internal class ScaleReadings(val kind: String, weights: List<ExternalRow>, priva
     val days: List<ScaleTrend.Day> = if (kind == WEIGHT) weightDays else fatDays
 
     /**
-     * The lean mass of the card of the parts, for whoever shows it elsewhere: as the trends have it now, and of each day that has both a weight and a fat.
-     * Null and empty where the card isn't shown for want of the two.
+     * The lean mass of the card of the parts, for whoever shows it elsewhere: as the trends have it now, with the later of the two days it comes from, and of
+     * each day that has both a weight and a fat. Null where the card isn't shown for want of the two, which needn't have been measured on the same day.
      */
-    val lean: Double? get() = ScaleTrend.parts(weightDays, fatDays)?.lean
+    val lean: Pair<LocalDate, Double>?
+        get() = ScaleTrend.parts(weightDays, fatDays)?.let { maxOf(weightDays.last().day, fatDays.last().day) to it.lean }
 
     val leanDays: List<Pair<LocalDate, Double>>
         get() {

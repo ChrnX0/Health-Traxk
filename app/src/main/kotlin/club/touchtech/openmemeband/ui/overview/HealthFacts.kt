@@ -327,18 +327,18 @@ internal class FactsReader(
 
     /**
      * The lean mass out of the weight and the fat, for no scale of ours gives it and OMRON connect sends none: the figure of the card on the page of the weight,
-     * of whoever that page opens on. Where an app did tell one in these weeks, that one is shown and nothing is worked out.
+     * of whoever that page opens on. Where an app did tell one in the last eight weeks, that one is shown and nothing is worked out: eight weeks whatever
+     * [back] is, for a question about the whole history must not lose this month to a record of last year.
      */
     private fun leanMass(scales: Scales): List<Known> {
-        if (newest[LEAN]?.let { it.reading(LEAN, zone).day >= days.first } == true) return emptyList()
+        if (newest[LEAN]?.let { it.reading(LEAN, zone).day >= today.toEpochDay() - FourWeeks.BOTH } == true) return emptyList()
         val readings = scales.sources.firstOrNull()?.let(scales::of) ?: return emptyList()
-        val now = readings.lean ?: return emptyList()
-        val (day, _) = readings.leanDays.lastOrNull() ?: return emptyList()
+        val (day, now) = readings.lean ?: return emptyList()
         val last = readings.rows.first()
         // No source: it is nobody's measurement, and sourceName says how it was made.
         return listOf(
             Known(
-                HealthNumbers[LEAN], null, readings.leanDays.map { (of, kilos) -> Reading(of.toEpochDay(), kilos) },
+                HealthNumbers[LEAN], null, (readings.leanDays.toMap() + (day to now)).map { (of, kilos) -> Reading(of.toEpochDay(), kilos) },
                 Newest(last.start, day.toEpochDay(), now, last.app),
             ),
         )
