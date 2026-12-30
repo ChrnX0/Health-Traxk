@@ -32,18 +32,42 @@ import kotlinx.coroutines.withContext
 internal fun StandRunScreen(vm: HomeTestsViewModel = viewModel()) {
     val n = nav
     var going by rememberSaveable { mutableStateOf(false) }
+    var cut by rememberSaveable { mutableStateOf(false) }
+    // Android ended the app in the middle of a test: what was heard is gone, and it is not begun again unasked.
+    if (going && vm.standRun == null) {
+        going = false
+        cut = true
+    }
     PushedScreen(stringResource(R.string.stand_try), onBack = { n.back() }) {
+        if (cut) item(key = "cut") {
+            StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.stand_cut), stringResource(R.string.stand_cut_body), null, {}, Modifier.saidAsOne())
+        }
         item(key = "steps") {
             Card { Steps(listOf(R.string.stand_step_wear, R.string.stand_step_lie, R.string.stand_step_measure, R.string.stand_step_up, R.string.stand_step_end).map { stringResource(it) }) }
         }
         item(key = "safe") {
             StatusBanner(Tone.WARN, Indicator.ATTENTION, stringResource(R.string.stand_safe), stringResource(R.string.stand_safe_body), null, {}, Modifier.saidAsOne())
         }
-        item(key = "begin") { PillButton(stringResource(R.string.traxk_breath_start), { going = true }, Modifier.fillMaxWidth(), large = true) }
+        item(key = "begin") {
+            PillButton(
+                stringResource(R.string.traxk_breath_start),
+                {
+                    vm.standRun = StandRun()
+                    cut = false
+                    going = true
+                },
+                Modifier.fillMaxWidth(), large = true,
+            )
+        }
     }
-    if (going) {
-        StandCover(vm, onBack = { going = false }) { tried ->
+    val run = vm.standRun
+    if (going && run != null) {
+        StandCover(vm, run, onBack = {
             going = false
+            vm.standRun = null
+        }) { tried ->
+            going = false
+            vm.standRun = null
             vm.keepStand(tried)
             n.giveWay(Route.StandRun, Route.StandTest)
         }
@@ -51,7 +75,9 @@ internal fun StandRunScreen(vm: HomeTestsViewModel = viewModel()) {
 }
 
 /** The moments are those of [SystemClock.elapsedRealtime]: they go on while the screen is dark. */
-private class Lying(private val shake: (Long) -> Unit) {
+internal class StandRun {
+    /** Buzzes the phone for so many milliseconds. Set by the screen that is up. */
+    var shake: (Long) -> Unit = {}
     private val began = SystemClock.elapsedRealtime()
     private var stoodAt: Long? = null
     private var stoodSecond = 0L
@@ -67,23 +93,29 @@ private class Lying(private val shake: (Long) -> Unit) {
         private set
     var pulse by mutableStateOf<Int?>(null)
         private set
+    var dizzy by mutableStateOf(false)
 
     fun stand() {
         if (phase != Phase.LYING) return
         stoodAt = SystemClock.elapsedRealtime()
         stoodSecond = ScreenClock.millis() / 1000
         shake(BUZZ_MS)
-        look(null)
+        look(pulse)
+    }
+
+    /** A pulse that has just arrived from the band. */
+    fun hear(bpm: Int) {
+        val now = SystemClock.elapsedRealtime()
+        if (bpm <= 0 || now - heard < 1000) return
+        heard = now
+        val up = stoodAt?.let { now - it }
+        if (up == null) lying += (now - began) to bpm else standing += up to bpm
     }
 
     fun look(bpm: Int?) {
         val now = SystemClock.elapsedRealtime()
         val up = stoodAt?.let { now - it }
         pulse = bpm
-        if (bpm != null && now - heard >= 1000) {
-            heard = now
-            if (up == null) lying += (now - began) to bpm else standing += up to bpm
-        }
         val next = StandTest.phase(now - began, up)
         if (next != phase) {
             phase = next
@@ -100,7 +132,7 @@ private class Lying(private val shake: (Long) -> Unit) {
         left = (until + 999) / 1000
     }
 
-    fun tried(dizzy: Boolean): StandTry {
+    fun tried(): StandTry {
         // Whoever lay past the five minutes: the last minute before getting up is the one that counts.
         val last = lying.lastOrNull()?.first ?: 0
         val rested = lying.map { (at, bpm) -> at - (last - StandTest.REST_MS).coerceAtLeast(0) to bpm }
@@ -113,17 +145,17 @@ private class Lying(private val shake: (Long) -> Unit) {
 }
 
 @Composable
-private fun StandCover(vm: HomeTestsViewModel, onBack: () -> Unit, onMade: (StandTry) -> Unit) = WholeScreen(onBack) {
+private fun StandCover(vm: HomeTestsViewModel, run: StandRun, onBack: () -> Unit, onMade: (StandTry) -> Unit) = WholeScreen(onBack) {
     val c = Omb.colors
     val context = LocalContext.current
-    val run = remember { Lying(shake = { context.shake(VibrationEffect.createOneShot(it, VibrationEffect.DEFAULT_AMPLITUDE)) }) }
-    var dizzy by remember { mutableStateOf(false) }
+    SideEffect { run.shake = { context.shake(VibrationEffect.createOneShot(it, VibrationEffect.DEFAULT_AMPLITUDE)) } }
     ScreenDoesNotTurn()
     ScreenStaysOn(true)
     DisposableEffect(vm) {
         vm.watchPulse(true)
         onDispose { vm.watchPulse(false) }
     }
+    LaunchedEffect(run) { vm.pulses.collect { stats -> stats.heartRate?.let(run::hear) } }
     LaunchedEffect(run) {
         withContext(Dispatchers.Main) {
             while (run.phase != Phase.OVER) {
@@ -157,8 +189,8 @@ private fun StandCover(vm: HomeTestsViewModel, onBack: () -> Unit, onMade: (Stan
                 CoverNote(run.pulse?.let { stringResource(R.string.stand_cover_pulse, it) } ?: stringResource(R.string.stand_cover_no_pulse))
                 if (phase == Phase.LYING) PillButton(stringResource(R.string.stand_cover_up), run::stand, Modifier.fillMaxWidth(), large = true)
                 if (phase == Phase.OVER) {
-                    SwitchListRow(stringResource(R.string.stand_dizzy), checked = dizzy) { dizzy = it }
-                    PillButton(stringResource(R.string.stand_see), { onMade(run.tried(dizzy)) }, Modifier.fillMaxWidth(), large = true)
+                    SwitchListRow(stringResource(R.string.stand_dizzy), checked = run.dizzy) { run.dizzy = it }
+                    PillButton(stringResource(R.string.stand_see), { onMade(run.tried()) }, Modifier.fillMaxWidth(), large = true)
                 }
             }
         }

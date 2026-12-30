@@ -361,4 +361,6 @@
     <string name="stand_dizzy">I felt dizzy or my sight went dark</string>
     <string name="stand_see">See the result</string>
     <string name="ov_n_stand_rise">Pulse on standing</string>
+    <string name="stand_cut">The test was interrupted</string>
+    <string name="stand_cut_body">Android closed the app in the middle, so nothing was kept. Lie down and start again.</string>
 </resources>

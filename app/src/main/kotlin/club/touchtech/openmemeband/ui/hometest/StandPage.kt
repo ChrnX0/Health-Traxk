@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui.hometest
 
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.protocol.hometest.StandTest
 import club.touchtech.openmemeband.protocol.hometest.StandTest.Pressure
 import club.touchtech.openmemeband.protocol.hometest.StandTry
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** Everything that the page of lying and standing is told by. [tries] has the newest first, and [cuff] what the monitor measured around them. */
 internal data class StandPage(val tries: List<StandTry>, val cuff: List<Cuff>, val zone: ZoneId) {
@@ -27,8 +29,12 @@ internal data class StandPage(val tries: List<StandTry>, val cuff: List<Cuff>, v
     }
 
     companion object {
-        /** A measure lying is taken at most so long before one gets up, and the last one standing ends so long after. In seconds. */
+        /** A measure lying is taken at most so long before one gets up, and the last one standing by so long after: a measure taken later is one sitting again. In seconds. */
         const val BEFORE_S = 3 * 60L
-        const val AFTER_S = 6 * 60L
+        const val AFTER_S = 4 * 60L + 30
+
+        /** The measures that may tell of a fall: one that the monitor says was badly taken may be off by more than the fall itself. */
+        fun cuffs(rows: List<ExternalRow>): List<Cuff> =
+            rows.filterNot { it.badlyTaken }.map { Cuff(it.start, it.value.roundToInt(), it.value2?.roundToInt() ?: 0) }
     }
 }

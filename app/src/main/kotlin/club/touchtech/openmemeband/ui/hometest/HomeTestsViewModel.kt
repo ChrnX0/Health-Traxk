@@ -70,7 +70,7 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
             val tries = HomeTestStore.stands(getApplication()).sortedByDescending { it.at }
             val cuff = if (tries.isEmpty()) emptyList()
             else health.store.measured("pressure", tries.last().at - StandPage.BEFORE_S, tries.first().at + StandPage.AFTER_S)
-            StandPage(tries, cuff.map { StandPage.Cuff(it.start, it.value.roundToInt(), it.value2?.roundToInt() ?: 0) }, zone)
+            StandPage(tries, StandPage.cuffs(cuff), zone)
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     internal fun keepStand(stood: StandTry) {
@@ -83,6 +83,12 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** The pulse the band tells of, while [watchPulse] is on. */
     internal val pulse get() = health.live.value?.heartRate
+
+    /** Each pulse as it arrives, unlike [pulse], which stays for a while after the band stops telling. */
+    internal val pulses = health.liveUpdates
+
+    /** The test of lying and standing that is under way: it outlives the screen, which Android may make anew. */
+    internal var standRun: StandRun? = null
 
     internal fun watchPulse(on: Boolean) = health.watchLive(on)
 

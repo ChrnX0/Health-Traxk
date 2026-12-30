@@ -361,4 +361,6 @@
     <string name="stand_dizzy">Senti tontura ou vista escura</string>
     <string name="stand_see">Ver o resultado</string>
     <string name="ov_n_stand_rise">Pulso ao levantar</string>
+    <string name="stand_cut">O teste foi interrompido</string>
+    <string name="stand_cut_body">O Android fechou o app no meio, e nada foi guardado. Deite e comece de novo.</string>
 </resources>
