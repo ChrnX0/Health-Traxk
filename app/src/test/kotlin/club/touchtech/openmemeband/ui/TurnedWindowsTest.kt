@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -108,6 +109,7 @@ class TurnedWindowsTest : WholeTexts() {
         show()
         assertTrue("no alarms were read", await { app.features.alarms.book.value != null })
         go(Tab.TODAY)
+        tap(app.getString(R.string.line_open_day))
         fun later(n: SemanticsNode) = n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label.replace('\u00a0', ' ') == "15 minutos mais tarde" }
         assertTrue(texts().toString(), await { nodes().any { later(it) != null } })
         later(nodes().first { later(it) != null })!!.action()

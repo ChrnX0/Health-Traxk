@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="line_subtitle">Your pulse hour by hour. The band is your usual. Hold the line to read an hour.</string>
+    <string name="line_slept">Slept</string>
+    <string name="line_from_to">from&#160;%1$s to&#160;%2$s</string>
+    <string name="line_steps_so_far">Steps so far</string>
+    <string name="line_above_usual">above your usual</string>
+    <string name="line_below_usual">below your usual</string>
+    <string name="line_within_usual">within your usual</string>
+    <string name="line_workout">%1$s, %2$s</string>
+    <string name="line_up_to">up&#160;to&#160;%1$d&#160;bpm</string>
+    <string name="line_at">at&#160;%1$s</string>
+    <string name="line_lowest">lowest: %1$d&#160;bpm</string>
+    <string name="line_night">Sleep and body at night</string>
+    <string name="line_deep">Deep</string>
+    <string name="line_rem">REM</string>
+    <string name="line_light">Light</string>
+    <string name="line_bpm">%1$s&#160;bpm</string>
+    <string name="line_hour_usual">within your usual for this hour</string>
+    <string name="line_hour_above">%1$d&#160;above your usual for this hour</string>
+    <string name="line_hour_below">%1$d&#160;below your usual for this hour</string>
+    <string name="line_hour_none">no reading at this hour</string>
+    <string name="line_spoken">Your pulse through the day, from %1$d&#160;to&#160;%2$d&#160;bpm.</string>
+    <string name="line_open_day">See the day by moments</string>
+    <string name="line_close_day">Close the day by moments</string>
+    <string name="line_no_usual">Your usual isn\'t known yet</string>
+    <string name="line_no_score">No score this morning</string>
+</resources>

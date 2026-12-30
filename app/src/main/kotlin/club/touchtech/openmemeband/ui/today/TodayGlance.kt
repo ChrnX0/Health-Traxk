@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.today
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.NavRow
-import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.QualityMark
 import androidx.annotation.StringRes
@@ -12,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,25 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.DayAhead
-import club.touchtech.openmemeband.protocol.activity.DayRibbon
-import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
@@ -63,133 +53,14 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
-import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.health.meaning
 import club.touchtech.openmemeband.ui.health.NIGHT_ORDER
 import club.touchtech.openmemeband.ui.health.icon
 import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.health.tint
-import club.touchtech.openmemeband.ui.ribbon.drawRibbon
-import club.touchtech.openmemeband.ui.ribbon.momentText
-import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.abs
-
-/** One of the three rings. [figure] and [fraction] are null when there is nothing to show yet. */
-private class Dial(
-    val name: String,
-    val figure: String?,
-    val note: String,
-    val fraction: Float?,
-    val color: Color,
-    val spoken: String? = figure,
-    val onClick: () -> Unit,
-)
-
-@Composable
-private fun Dial.said(): String = "$name: ${listOf(spoken ?: stringResource(R.string.no_data), note).distinct().joinToString(", ")}"
-
-/** Sleep, recovery and steps side by side: the morning's three questions answered before any scrolling. They head the day's card. */
-@Composable
-internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep: () -> Unit, onRecovery: () -> Unit, onSteps: () -> Unit) {
-    val c = Omb.colors
-    val none = stringResource(R.string.no_data)
-    val slept = extras?.inputs?.sleepMin
-    val night = extras?.nightScore
-    val score = extras?.readiness?.score
-    val dials = listOf(
-        Dial(
-            stringResource(R.string.h_sleep),
-            // The app's own estimate never passes for the band's score.
-            night?.let { if (it.estimated) "~${it.value}" else it.value.toString() },
-            slept?.let { formatMinutes(it) } ?: extras?.inBedMin?.let { stringResource(R.string.ux_dial_in_bed, formatMinutes(it)) } ?: none, night?.let { it.value / 100f }, c.sleep,
-            spoken = night?.let { if (it.estimated) stringResource(R.string.ux_dial_estimate, it.value) else it.value.toString() },
-            onClick = onSleep,
-        ),
-        Dial(
-            stringResource(R.string.readiness_title), score?.value?.toString(),
-            when (score?.level) {
-                Readiness.Level.READY -> stringResource(R.string.ux_dial_good)
-                Readiness.Level.STEADY -> stringResource(R.string.ux_dial_steady)
-                Readiness.Level.TAKE_IT_EASY -> stringResource(R.string.ux_dial_low)
-                null -> if (extras?.readiness?.hasHrv == true) stringResource(R.string.ux_dial_learning) else none
-            },
-            score?.let { it.value / 100f }, if (score?.level == Readiness.Level.TAKE_IT_EASY) c.energy else c.move, onClick = onRecovery,
-        ),
-        Dial(
-            stringResource(R.string.h_steps), steps?.let { formatInt(it) }, stringResource(R.string.ux_dial_of, formatInt(stepGoal)),
-            steps?.let { it.toFloat() / stepGoal.coerceAtLeast(1) }, c.water, onClick = onSteps,
-        ),
-    )
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val names = wordWidth(dials.map { it.name }, Omb.text.chip)
-        val notes = wordWidth(dials.map { it.note }, Omb.text.rowSub)
-        if (largeText || maxOf(names, notes) > maxWidth / dials.size) DialList(dials) else DialRow(dials)
-    }
-}
-
-/** One under the other, where a name has no room under its ring. */
-@Composable
-private fun DialList(dials: List<Dial>) {
-    val c = Omb.colors
-    Column(Modifier.fillMaxWidth()) {
-        dials.forEach { d ->
-            val said = d.said()
-            Row(
-                Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
-                    .clearAndSetSemantics { contentDescription = said },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Ring(d.fraction, d.color, Modifier.size(48.dp))
-                TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { FigureText(d.figure, Omb.text.figureM, c.text) }) {
-                    Column {
-                        WholeText(d.name, style = Omb.text.rowTitle, color = c.text)
-                        WholeText(d.note, style = Omb.text.rowSub, color = c.textSecondary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DialRow(dials: List<Dial>) {
-    val c = Omb.colors
-    Row(Modifier.fillMaxWidth()) {
-        dials.forEach { d ->
-            val said = d.said()
-            Column(
-                Modifier.weight(1f).clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(vertical = 10.dp)
-                    .clearAndSetSemantics { contentDescription = said },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Ring(d.fraction, d.color, Modifier.size(84.dp))
-                    FigureText(d.figure, if ((d.figure?.length ?: 0) > 5) Omb.text.figureS else Omb.text.figureM, c.text, maxLines = 1)
-                }
-                Text(d.name, Modifier.padding(top = 8.dp), style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center)
-                Text(d.note, style = Omb.text.rowSub, color = c.textSecondary, textAlign = TextAlign.Center)
-            }
-        }
-    }
-}
-
-/** A ring from 12 o'clock on a track of its own colour. */
-@Composable
-internal fun Ring(fraction: Float?, color: Color, modifier: Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.095f
-        val inset = stroke / 2
-        drawCircle(color.copy(alpha = 0.16f), (size.minDimension - stroke) / 2, style = Stroke(stroke))
-        if (fraction != null && fraction > 0f) {
-            drawArc(
-                color, -90f, 360f * fraction.coerceIn(0.02f, 1f), useCenter = false, topLeft = Offset(inset, inset),
-                size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round),
-            )
-        }
-    }
-}
 
 /** Where a number falls in this person's own range, in words. */
 @get:StringRes
@@ -297,39 +168,6 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
             RangeBar(v.value, range.low, range.high, v.metric.tint())
         }
         Text(stringResource(v.position.place), style = Omb.text.meta, color = if (v.position.out) c.energy else c.textSecondary)
-    }
-}
-
-/** The day lying down, midnight to midnight: what was read, and dashed what is still to come. */
-@Composable
-internal fun DayStrip(day: DayRibbon.Day, sports: Map<Long, Int>, ahead: List<DayAhead.Item>, now: Long?) {
-    val c = Omb.colors
-    val colors = ribbonColors()
-    val clock = rememberClock()
-    val end = day.date.plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
-    val span = (end - day.start).coerceAtLeast(1L).toFloat()
-    val spoken = day.moments.map { "${clock.at(it.start)}, ${momentText(it, sports[it.start] ?: 0)}" }.joinToString(". ")
-    Column(Modifier.semantics { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-            fun x(at: Long) = size.width * (at - day.start) / span
-            for (hour in 0..24 step 6) {
-                val at = size.width * hour / 24f
-                drawLine(c.textSecondary.copy(alpha = 0.18f), Offset(at, 0f), Offset(at, size.height), 1.dp.toPx())
-            }
-            if (now != null && now < end) {
-                drawLine(
-                    c.textSecondary.copy(alpha = 0.6f), Offset(x(now), size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx())),
-                )
-            }
-            drawRibbon(day, colors, across = true, at = ::x)
-            ahead.filter { it.start < end }.forEach {
-                drawCircle(c.surfaceContainer, 5.dp.toPx(), Offset(x(it.start), size.height / 2))
-                drawCircle(c.primary, 5.dp.toPx(), Offset(x(it.start), size.height / 2), style = Stroke(2.5.dp.toPx()))
-            }
-            if (now != null && now < end) drawLine(c.primary, Offset(x(now), 0f), Offset(x(now), size.height), 2.dp.toPx(), StrokeCap.Round)
-        }
-        HourAxis(c.textSecondary, Modifier.clearAndSetSemantics {})
     }
 }
 

@@ -20,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import club.touchtech.openmemeband.protocol.activity.DayLine
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.sin
@@ -61,6 +63,17 @@ class NewTodayRenderTest {
                 DayAhead.Item(DayAhead.Kind.ALARM, at(date.plusDays(1), 6)),
             ),
             DayPace.of(days, zone), null, false, emptyList(),
+            line = line(listOf(night)),
+        )
+    }
+
+    private fun line(nights: List<DayRibbon.Night>): LineData {
+        val days = (1..20L).map { date.minusDays(it) }
+        fun rates(of: List<DayRibbon.Reading>) = of.sortedBy { it.time }.let { rows -> HeartRates(rows.map { it.time }.toLongArray(), rows.map { it.hr!! }.toIntArray()) }
+        val history = rates(days.flatMapIndexed { i, day -> readings(day, i + 1) })
+        return LineData(
+            at(date, 0), DayLine.of(date, zone, rates(readings(date, 3))), DayLine.usual(days, zone, history),
+            nights.first().let { LineNight(it.start, it.end, it.stages) },
         )
     }
 
@@ -68,7 +81,8 @@ class NewTodayRenderTest {
         val p = page()
         val shown = if (now != null) p.ribbon.until(now) else p.ribbon
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            StoryCard(p, null, 4_812, null, now, true)
+            StoryCard(p, null, 4_812, null, now)
+            DayPulse(p, null, 4_812, null, now, {}, {}, {}, {}, {})
             if (list) {
                 LivingList(shown, p.sports, p.ahead, now, "agora, 72 bpm") {}
             } else {

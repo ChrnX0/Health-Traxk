@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="line_subtitle">Seu pulso hora a hora. A faixa é o seu normal. Segure a linha para ler uma hora.</string>
+    <string name="line_slept">Dormiu</string>
+    <string name="line_from_to">das&#160;%1$s às&#160;%2$s</string>
+    <string name="line_steps_so_far">Passos até agora</string>
+    <string name="line_above_usual">acima do seu normal</string>
+    <string name="line_below_usual">abaixo do seu normal</string>
+    <string name="line_within_usual">no seu normal</string>
+    <string name="line_workout">%1$s, %2$s</string>
+    <string name="line_up_to">até&#160;%1$d&#160;bpm</string>
+    <string name="line_at">às&#160;%1$s</string>
+    <string name="line_lowest">menor: %1$d&#160;bpm</string>
+    <string name="line_night">Sono e corpo à noite</string>
+    <string name="line_deep">Profundo</string>
+    <string name="line_rem">REM</string>
+    <string name="line_light">Leve</string>
+    <string name="line_bpm">%1$s&#160;bpm</string>
+    <string name="line_hour_usual">no seu normal desta hora</string>
+    <string name="line_hour_above">%1$d&#160;acima do seu normal desta hora</string>
+    <string name="line_hour_below">%1$d&#160;abaixo do seu normal desta hora</string>
+    <string name="line_hour_none">sem leitura nesta hora</string>
+    <string name="line_spoken">Seu pulso ao longo do dia, de %1$d&#160;a&#160;%2$d&#160;bpm.</string>
+    <string name="line_open_day">Ver o dia por momentos</string>
+    <string name="line_close_day">Fechar o dia por momentos</string>
+    <string name="line_no_usual">Ainda sem o seu normal</string>
+    <string name="line_no_score">Sem nota nesta manhã</string>
+</resources>

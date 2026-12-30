@@ -32,7 +32,7 @@ class CoveredTabTest : RealApp() {
     fun `what a sync brings is read when the tab is seen again`() {
         open()
         sync(steps = 41)
-        assertSees("41 passos")
+        assertSees("Passos até agora 41")
         go(Route.WorldClocks)
         pass(Duration.ofSeconds(8))
         waitForReaders()
@@ -42,7 +42,7 @@ class CoveredTabTest : RealApp() {
         val asked = store.operations() - before
         assertTrue("the tab underneath asked $asked times", asked < 40)
         back()
-        assertSees("57 passos")
+        assertSees("Passos até agora 57")
         assertTrue("it asks more than that when it is seen", store.operations() - before - asked > 40)
     }
 

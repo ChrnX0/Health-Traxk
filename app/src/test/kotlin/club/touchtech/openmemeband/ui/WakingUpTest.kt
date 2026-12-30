@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.os.SystemClock
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSleep
@@ -394,6 +395,7 @@ class WakingUpTest : RealUse() {
         sleepWell()
         use()
         assertNightArrives()
+        tap(app.getString(R.string.line_open_day))
         assertTrue("the night isn't on the ribbon: ${texts()}", await(::nightOnRibbon))
         ScreenClock.millis = { System.currentTimeMillis() - 9 * 3600_000 }
         rotate()

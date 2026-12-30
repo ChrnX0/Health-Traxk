@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -171,7 +172,8 @@ class UpdateScreensTest : RealUse() {
         ScreenClock.millis = { now }
         try {
             openWithIt()
-            assertEquals("the page and its ribbon go by other names", rest, madeAgain())
+            tap(app.getString(R.string.line_open_day))
+            assertTrue("the page and its ribbon go by other names: ${madeAgain()}", await { madeAgain() == rest })
             github.stuckAt = 10_000
             tap("Atualizar")
             assertSees("10% de 100 kB")

@@ -250,10 +250,10 @@ class LongListsTest : RealApp() {
     @Test
     fun `the cards of a day`() {
         showYesterday()
-        // Sleep and steps say no figure of their own here: the rings over them have the same one.
+        // Sleep and steps say no figure of their own here: the line over them has the same one. The card of the steps is told by its chart of hours.
         val cards = listOf("Sono 23:00", "Frequência cardíaca", "Oxigênio no sangue", "Estresse", "Passos ", "Minutos ativos")
         val made = mutableListOf<List<String>>()
-        down { made += cards.filter { card -> texts().any { it.startsWith(card) && "Aprendendo" !in it } } }
+        down { made += cards.filter { card -> texts().any { it.startsWith(card) && "Aprendendo" !in it && (card != "Passos " || "00 06" in it) } } }
         assertEquals(cards, made.flatten().distinct())
         assertTrue("all at once: $made", made.first { it.isNotEmpty() }.size < cards.size)
     }

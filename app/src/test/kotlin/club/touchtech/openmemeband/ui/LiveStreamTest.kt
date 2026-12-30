@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import android.os.SystemClock
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
@@ -146,7 +147,8 @@ class LiveStreamTest : RealUse() {
         try {
             loggedIn()
             assertTrue("${texts()}", await { live() })
-            assertEquals("the page and its ribbon go by other names", rest, madeAgain())
+            tap(app.getString(R.string.line_open_day))
+            assertTrue("the page and its ribbon go by other names: ${madeAgain()}", await { madeAgain() == rest })
             assertFirstSync()
             waitForReaders()
             // What the band brought may still be read once more, and that may come with one of them.
@@ -276,7 +278,7 @@ class LiveStreamTest : RealUse() {
         assertTrue("${texts()}", await { !sees("4.200") })
         band.counters = Counters(steps = 12, kcal = 1, heartRate = 88)
         later(3)
-        assertSees("12 passos")
+        assertSees("Passos até agora 12")
     }
 
     @Test

@@ -172,13 +172,12 @@ class RareButtonsTest : RealApp() {
     }
 
     @Test
-    fun `the day closes to a strip and opens again moment by moment`() {
+    fun `the day opens moment by moment and closes again`() {
         nights(1)
         open()
-        tap(s(R.string.ux_day_close))
-        assertGone(s(R.string.ux_day_close))
-        tap(s(R.string.ux_day_open))
-        assertSees(s(R.string.ux_day_close))
+        tap(s(R.string.line_open_day))
+        tap(s(R.string.line_close_day))
+        assertSees(s(R.string.line_open_day))
     }
 
     @Test

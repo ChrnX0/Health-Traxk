@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.today
 
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -16,7 +15,6 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -98,10 +97,19 @@ import club.touchtech.openmemeband.ui.ribbon.RibbonLegend
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.lineInk
 import club.touchtech.openmemeband.ui.update.UpdateCard
 import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
+import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.ui.health.NIGHT_ORDER
+import club.touchtech.openmemeband.ui.health.meaning
+import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.workouts.sportName
+import club.touchtech.openmemeband.ui.components.arrives
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -178,7 +186,7 @@ internal fun NewTodayTab(
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var legend by rememberSaveable { mutableStateOf(false) }
-    var whole by rememberSaveable { mutableStateOf(true) }
+    var whole by rememberSaveable { mutableStateOf(false) }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
 
     val syncCard: @Composable () -> Unit = {
@@ -209,7 +217,22 @@ internal fun NewTodayTab(
         } else {
             if (p.rhythm.isNotEmpty()) item(key = "rhythm") { RhythmRow(p.rhythm) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, p.date)) } }
             item(key = "story") {
-                StoryCard(p, extras, steps(), counted.value?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday }, settings.todayTone)
+                StoryCard(p, extras, steps(), counted.value?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday })
+            }
+            item(key = "line") {
+                Column(Modifier.fillMaxWidth().daySwipe(asked, today, health::showDay).arrives(day, 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DayPulse(
+                        p, extras, steps(), counted.value?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday },
+                        onSleep = { navigator.push(Route.Sleep(day)) }, onRecovery = { sheet = TodaySheet.RECOVERY },
+                        onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) }, onWorkout = { navigator.push(Route.Workout(it)) },
+                        onNight = { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) },
+                    )
+                    if (isToday) {
+                        p.ribbon.until(now).readUntil?.takeIf { now - it > STALE_SECONDS }?.let {
+                            Text(stringResource(R.string.day_read_until, rememberClock().at(it)), Modifier.onPage(), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                        }
+                    }
+                }
             }
             item(key = "day") {
                 val shown = remember(p, now, isToday) { if (isToday) p.ribbon.until(now) else p.ribbon }
@@ -235,53 +258,28 @@ internal fun NewTodayTab(
                         .map { if (it.kind == DayAhead.Kind.ALARM && movedTo != null) it.copy(start = movedTo) else it }.sortedBy { it.start }
                 }
                 val open = { item: DayItem -> openItem(item, day, navigator) { context.startActivity(it) } }
-                Column(
-                    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)
-                        .daySwipe(asked, today, health::showDay).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GlanceDials(
-                        extras, steps, vm.target(GoalKind.STEPS), onSleep = { navigator.push(Route.Sleep(day)) },
-                        onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!whole) Column(Modifier.onPage()) { ComingUp(ahead, open) }
+                    PillButton(
+                        stringResource(if (whole) R.string.line_close_day else R.string.line_open_day), { whole = !whole }, Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        style = PillStyle.TONAL, icon = if (whole) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
                     )
-                    BothEnds(
-                        Modifier.padding(top = 8.dp),
-                        start = { Text(stringResource(R.string.day_section), style = Omb.text.cardTitle, color = Omb.colors.text) },
-                        end = { if (!settings.todayList) TextButton(onClick = { legend = true }, Modifier.inLine()) { Text(stringResource(R.string.ribbon_legend_title)) } },
-                    )
-                    if (settings.todayList) {
-                        LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
-                    } else if (whole) {
-                        LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, nowNote = steps?.let { stringResource(R.string.day_steps, formatInt(it)) }, onOpen = open)
-                    } else {
-                        // Lying down the whole day fits in a glance; standing up it has room for every name and for moving the alarm.
-                        Box(Modifier.clickable(onClickLabel = stringResource(R.string.ux_day_open), role = Role.Button) { whole = true }) {
-                            DayStrip(shown, p.sports, ahead, now.takeIf { isToday })
+                    if (whole) {
+                        if (settings.todayList) {
+                            LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
+                        } else {
+                            TextButton(onClick = { legend = true }, Modifier.inLine()) { Text(stringResource(R.string.ribbon_legend_title)) }
+                            LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, nowNote = steps?.let { stringResource(R.string.day_steps, formatInt(it)) }, onOpen = open)
                         }
-                        ComingUp(ahead, open)
+                        if (move != null) Text(stringResource(R.string.day_alarm_hint), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                     }
-                    if (!settings.todayList) {
-                        PillButton(
-                            stringResource(if (whole) R.string.ux_day_close else R.string.ux_day_open), { whole = !whole }, Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            style = PillStyle.TONAL, icon = if (whole) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
-                        )
-                    }
-                    if (move != null && whole) Text(stringResource(R.string.day_alarm_hint), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                    if (isToday) {
-                        shown.readUntil?.takeIf { now - it > STALE_SECONDS }?.let {
-                            Text(stringResource(R.string.day_read_until, rememberClock().at(it)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                        }
-                        if (!p.calendar) {
-                            TextButton(onClick = { askCalendar.launch(Manifest.permission.READ_CALENDAR) }, Modifier.inLine()) { Text(stringResource(R.string.day_show_calendar)) }
-                        }
+                    if (isToday && !p.calendar) {
+                        TextButton(onClick = { askCalendar.launch(Manifest.permission.READ_CALENDAR) }, Modifier.inLine()) { Text(stringResource(R.string.day_show_calendar)) }
                     }
                 }
             }
             effort?.let { e ->
                 item(key = "effort") { EffortCard(e, isToday) { navigator.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
-            }
-            if (p.vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "vitals") {
-                VitalGrid(p.vitals) { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) }
             }
         }
         if (extras != null) item(key = "goals") {
@@ -460,25 +458,13 @@ private fun Arrow(icon: Int, label: String, enabled: Boolean, onClick: () -> Uni
     }
 }
 
-/** The colours of the hour: morning sun, plain day, evening violet, quiet night. */
-@Composable
-private fun toneOf(phase: TodayStory.Phase?): Pair<Color, Color> {
-    val c = Omb.colors
-    return when (phase) {
-        TodayStory.Phase.MORNING -> c.sunContainer to c.onSunContainer
-        TodayStory.Phase.EVENING -> c.sleepContainer to c.onSleepContainer
-        TodayStory.Phase.NIGHT -> c.surfaceContainer to c.text
-        TodayStory.Phase.DAY, null -> c.primaryContainer to c.onPrimaryContainer
-    }
-}
-
 /** The minute of the day the step count reaches: the last reading or, when later, when the band [counted]; the whole day with no [now]. */
 private fun stepsMinute(page: TodayPage, now: Long?, counted: Long?): Int? =
     if (now == null) 1440 else listOfNotNull(page.ribbon.until(now).readUntil, counted).maxOrNull()?.let { minuteOf(it) }
 
 /** The conclusion, the number behind it, and why. */
 @Composable
-internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCounted: Long?, now: Long?, followHour: Boolean) {
+internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCounted: Long?, now: Long?) {
     val zone = ZoneId.systemDefault()
     // Steps are only as recent as the last reading, so they are held against the same time on other days.
     val minute = stepsMinute(page, now, stepsCounted)
@@ -488,27 +474,60 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         steps = steps?.takeIf { minute != null }, stepsNormal = minute?.let { page.pace.usual(it, page.date) }, bedtimeMinute = bedtime?.typicalMinute,
     )
     val headline = if (now != null) TodayStory.now(facts, now, zone) else TodayStory.past(facts)
-    val phase = now?.takeIf { followHour }?.let { TodayStory.phase(Instant.ofEpochSecond(it).atZone(zone).hour) }
-    val (container, ink) = toneOf(phase)
     val clock = rememberClock()
+    // The numbers stand beside the line below; here only what they add up to is said, and why.
     val figure = when (headline.kind) {
-        TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT, TodayStory.Kind.IN_BED,
-        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.WORKOUT_NEXT,
-        -> formatMinutes(headline.value)
-        TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE, TodayStory.Kind.MOVED ->
-            stringResource(R.string.day_steps, formatInt(headline.value))
+        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.WORKOUT_NEXT -> formatMinutes(headline.value)
         TodayStory.Kind.BEDTIME -> clock.ofDay(page.date, headline.value * 60)
-        TodayStory.Kind.NO_NIGHT, TodayStory.Kind.NOTHING -> null
+        else -> null
     }
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).saidAsOne().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)
-        if (figure != null) Text(figure, style = Omb.text.figureL, color = ink)
-        normalText(headline, page, now)?.let { WholeText(it, style = Omb.text.body, color = ink) }
-        whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = ink) }
+    Column(Modifier.fillMaxWidth().onPage(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      // What the day adds up to is heard as one thing; how to read the line below is heard by itself.
+      Column(Modifier.fillMaxWidth().saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        figure?.let { Text(it, style = Omb.text.figureL, color = Omb.colors.text) }
+        normalText(headline, page, now)?.let { WholeText(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+        whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+      }
+        Text(stringResource(R.string.line_subtitle), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
+}
+
+/** The line of the day with what stands beside it, and under it the night in large letters and what its numbers mean. */
+@Composable
+internal fun DayPulse(
+    page: TodayPage, extras: DayExtras?, steps: Int?, stepsCounted: Long?, now: Long?,
+    onSleep: () -> Unit, onRecovery: () -> Unit, onSteps: () -> Unit, onWorkout: (Long) -> Unit, onNight: (NightMetric) -> Unit,
+) {
+    val minute = stepsMinute(page, now, stepsCounted)
+    val usualSteps = minute?.let { page.pace.usual(it, page.date) }
+    val score = extras?.readiness?.score
+    val word = when (score?.level) {
+        Readiness.Level.READY -> stringResource(R.string.ux_dial_good)
+        Readiness.Level.STEADY -> stringResource(R.string.ux_dial_steady)
+        Readiness.Level.TAKE_IT_EASY -> stringResource(R.string.ux_dial_low)
+        null -> null
+    }
+    val workouts = page.ribbon.moments.filter { it.kind == MomentKind.WORKOUT && it.start >= page.line.dayStart }
+        .map { LineWorkout(sportName(page.sports[it.start] ?: 0), it.start, it.minutes, page.tops[it.start]) }
+    val numbers = LineNumbers(
+        sleptMinutes = extras?.inputs?.sleepMin ?: page.facts.sleptMinutes,
+        inBedMinutes = extras?.inBedMin,
+        recovery = score?.value,
+        recoveryWord = word,
+        steps = steps,
+        stepsPlace = steps?.let { taken -> usualSteps?.let { if (taken > it.high) 1 else if (taken < it.low) -1 else 0 } },
+        workouts = workouts,
+        vitals = page.vitals,
+    )
+    val clock = rememberClock()
+    PulseDay(page.line, numbers, now, { clock.at(it) }, onSleep, onRecovery, onSteps, onWorkout, onNight)
+    val body = page.vitals.filter { it.metric != NightMetric.SLEEP_MINUTES }
+    if (nightBelow() && (page.line.night != null || body.isNotEmpty())) {
+        Column(Modifier.onPage()) { NightBlock(page.line.night, body, lineInk(), onNight) }
+    }
+    val meanings = body.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.mapNotNull { it.metric.meaning }.map { stringResource(it) }
+    if (meanings.isNotEmpty()) Explain(*meanings.toTypedArray(), label = stringResource(R.string.ux_numbers_what))
 }
 
 /** [before] is the kind of day that the usual bedtime told is of, when only of one. */

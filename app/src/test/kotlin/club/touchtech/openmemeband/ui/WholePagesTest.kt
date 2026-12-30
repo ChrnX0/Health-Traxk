@@ -52,6 +52,7 @@ class WholePagesTest : WholeTexts() {
     /** Everything beside the ribbon at 22:20: the night, the workout, now, and the hour to sleep. */
     private fun ribbon(language: String, fontScale: Float, twelve: Boolean, vararg names: String) {
         show(language, fontScale, twelve)
+        tap(app.resources.getString(R.string.line_open_day))
         names.forEach(::assertSees)
         assertWhole("Hoje in $language at $fontScale")
     }
@@ -359,6 +360,7 @@ class WholePagesTest : WholeTexts() {
             fun look(where: String) = still().forEach { found += "$where $it" }
             assertSees(word(R.string.missing_night_charging, "22:48", "10:40"))
             look("last night in Hoje")
+            tap(word(R.string.line_open_day))
             app.features.update { it.copy(todayList = true) }
             assertSees(word(R.string.missing_charging) + ",")
             look("today as a list")

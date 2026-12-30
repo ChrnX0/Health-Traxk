@@ -111,7 +111,7 @@ class NightStagesTest : InTheMorning() {
         back()
         assertSees(NEAR)
         tap("Dia anterior")
-        assertSees("Acima do seu normal")
+        assertSees("acima do seu normal")
         assertSees(NEAR)
         assertFalse(sees("O que destoou"))
         tap("Dia anterior")

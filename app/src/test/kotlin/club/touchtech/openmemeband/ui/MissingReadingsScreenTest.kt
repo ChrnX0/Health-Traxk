@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
@@ -194,6 +195,7 @@ class MissingReadingsScreenTest : RealUse() {
         worn(at(0, date = today), at(14, date = today))
         worn(at(17, date = today), at(22, 20, today))
         open(height = 5200, width = 384)
+        tap(app.getString(R.string.line_open_day))
         assertSees("Fora do pulso 14:00 · 3h 00m")
         app.features.update { it.copy(todayList = true) }
         assertSees("Fora do pulso, 3h 00m, carga de 35% a 100%")

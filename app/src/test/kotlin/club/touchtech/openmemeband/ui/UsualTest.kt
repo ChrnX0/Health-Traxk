@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.R
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -594,6 +595,7 @@ class UsualTest : InTheMorning() {
         val band = SimulatedBand(app)
         open()
         band.connect()
+        tap(app.getString(R.string.line_open_day))
         fun earlier() = nodes().firstNotNullOfOrNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label.replace('\u00a0', ' ') == "15 minutos mais cedo" } }
         assertTrue("no alarm to move: ${texts()}", await { earlier() != null })
         earlier()!!.action()
