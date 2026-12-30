@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.get
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Letters
+import club.touchtech.openmemeband.ui.theme.WIDTH
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +29,7 @@ class BoldTextTest : RealApp() {
     private fun inTheFile(@FontRes file: Int, weight: Int) = Paint().run {
         typeface = app.resources.getFont(file)
         textSize = SIZE * activity.resources.displayMetrics.density
-        fontVariationSettings = "'wght' $weight"
+        fontVariationSettings = "'wght' $weight, 'wdth' $WIDTH"
         measureText(WORDS).roundToInt()
     }
 

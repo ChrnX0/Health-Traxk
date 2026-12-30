@@ -77,8 +77,8 @@ data class OmbColors(
 }
 
 val LightOmbColors = OmbColors(
-    surface = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF2F4F8),
+    surface = Color(0xFFF4F6F9),
+    surfaceContainer = Color(0xFFFFFFFF),
     primary = Color(0xFF1A49C4),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFE0E9FD),
