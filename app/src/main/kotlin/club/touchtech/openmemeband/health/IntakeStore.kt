@@ -42,8 +42,8 @@ internal object IntakeStore {
     /** Saves [one] under its own id, over what had it: for what may be told twice, or changed where it was told. */
     fun put(context: Context, one: Intake) = change(context) { list -> list.filterNot { it.id == one.id } + one }
 
-    /** The one with the same id takes its place. */
-    fun replace(context: Context, one: Intake) = change(context) { list -> list.map { if (it.id == one.id) one else it } }
+    /** Changes the one of [id] as it is now, not as a page had it: two taps before the page is drawn again are two changes. */
+    fun update(context: Context, id: Long, what: (Intake) -> Intake) = change(context) { list -> list.map { if (it.id == id) what(it) else it } }
 
     fun remove(context: Context, ids: Set<Long>) = change(context) { list -> list.filterNot { it.id in ids } }
 

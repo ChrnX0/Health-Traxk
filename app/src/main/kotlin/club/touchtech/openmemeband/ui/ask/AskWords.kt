@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.protocol.ask.Limit
 import club.touchtech.openmemeband.protocol.ask.Question
 import club.touchtech.openmemeband.protocol.ask.Row
 import club.touchtech.openmemeband.protocol.ask.Said
+import club.touchtech.openmemeband.protocol.ask.Side
 import club.touchtech.openmemeband.protocol.ask.Span
 import club.touchtech.openmemeband.protocol.ask.Sports
 import club.touchtech.openmemeband.protocol.ask.Want
@@ -339,8 +340,17 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             Told(days(said.count), stringResource(R.string.ask_workouts), lines)
         }
         is Said.Two -> {
-            val one = said.one.amount?.let { value(about, it) } ?: said.one.total?.let { plain(it) } ?: stringResource(R.string.ask_no_data)
-            val other = said.other.amount?.let { value(question.other ?: about, it) } ?: said.other.total?.let { plain(it) } ?: stringResource(R.string.ask_no_data)
+            // Where what lies between them is between what each has together, those are the two figures: an average of each beside it would not add up.
+            @Composable
+            fun of(side: Side, what: About): String {
+                val total = side.total
+                return when {
+                    said.sums && total != null && side.amount != null -> value(what, Amount(total))
+                    else -> side.amount?.let { value(what, it) } ?: total?.let { plain(it) } ?: stringResource(R.string.ask_no_data)
+                }
+            }
+            val one = of(said.one, about)
+            val other = of(said.other, question.other ?: about)
             val lines = mutableListOf<String>()
             val by = said.by
             if (by != null) {
@@ -408,18 +418,19 @@ internal fun told(answer: Answer, sports: SportNames): Told {
         is Said.Together -> {
             val result = said.result
             val first = subject(about, sports)
-            val second = question.other?.let { subject(it, sports) } ?: keyName("sleep")
+            val beside = question.other ?: About.Number("sleep")
+            val second = subject(beside, sports)
             when (result.kind) {
                 TwoMeasures.Kind.TOO_FEW -> Told(stringResource(R.string.ask_too_few, days(result.days), days(TwoMeasures.MIN_DAYS)), lines = listOf("$first\u00a0· $second"))
                 TwoMeasures.Kind.NONE -> Told(stringResource(R.string.ask_no), lines = listOf(stringResource(R.string.ask_together_no), "$first\u00a0· $second"))
                 else -> {
                     val way = stringResource(if (result.kind == TwoMeasures.Kind.TOGETHER) R.string.ask_together_same else R.string.ask_together_opposite)
-                    val other = question.other ?: About.Number("sleep")
+                    // What the two thirds hold is of what was asked about, told apart by the other one.
                     val rows = listOfNotNull(
-                        result.whenHigh?.let { stringResource(R.string.ask_when_high, first) to value(other, Amount(it)) },
-                        result.whenLow?.let { stringResource(R.string.ask_when_low, first) to value(other, Amount(it)) },
+                        result.whenHigh?.let { stringResource(R.string.ask_when_high, second) to value(about, Amount(it)) },
+                        result.whenLow?.let { stringResource(R.string.ask_when_low, second) to value(about, Amount(it)) },
                     )
-                    Told(stringResource(R.string.ask_yes), second, listOf(stringResource(R.string.ask_together_yes, way)), rows)
+                    Told(stringResource(R.string.ask_yes), first, listOf(stringResource(R.string.ask_together_yes, way)), rows)
                 }
             }
         }
@@ -429,12 +440,22 @@ internal fun told(answer: Answer, sports: SportNames): Told {
                 stringResource(R.string.ask_cause, which(it.which, sports), value(about, Amount(it.with)), value(about, Amount(it.without)), days(it.days))
             } + listOfNotNull(if (said.causes.isEmpty()) null else stringResource(R.string.ask_cause_note)),
         )
+        // Each of them says what it would say by itself: a count of days, two sides or a record, not only one figure.
         is Said.Report -> Told(
             null,
             rows = said.numbers.mapNotNull { one ->
-                val number = one.question.about
-                val amount = (one.said as? Said.One)?.amount ?: return@mapNotNull null
-                subject(number, sports) to value(number, amount)
+                val part = told(one, sports)
+                val figure = part.headline ?: part.rows.firstOrNull()?.second ?: return@mapNotNull null
+                // A record is told by what it is of, the way or the figure, and by its sport and day.
+                // Week by week is rows too, but of one subject, which has to be named.
+                val best = (one.said as? Said.Rows)?.takeIf { one.question.about is About.Workouts && one.question.want != Want.EACH }
+                val of = if (best == null) {
+                    listOfNotNull(subject(one.question.about, sports), part.label.takeIf { one.said is Said.Rows }).joinToString("\u00a0· ")
+                } else {
+                    val what = best.metres?.let { figureText(Figure.DISTANCE, it) } ?: (one.question.about as? About.Workouts)?.figure?.let { figureName(it) }
+                    listOfNotNull(what, part.label).joinToString("\u00a0· ")
+                }
+                of to figure
             },
         )
         is Said.Health -> Told(null, lines = listOf(stringResource(R.string.ask_areas)))
@@ -497,3 +518,10 @@ internal fun basis(answer: Answer): List<String> {
     if (apps.isNotEmpty()) lines += stringResource(R.string.ask_from, listed(apps))
     return lines
 }
+
+/** The words of [value] and [subject], for the chart under an answer. */
+@Composable
+internal fun valueText(about: About, amount: Amount): String = value(about, amount)
+
+@Composable
+internal fun subjectText(about: About, sports: SportNames): String = subject(about, sports)

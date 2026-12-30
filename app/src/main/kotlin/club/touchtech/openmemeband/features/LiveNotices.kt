@@ -335,15 +335,21 @@ internal class LiveNotices(
 
     /** What the person's rules say of it now, or null when they let nothing of it through. The others hold only the vibration. */
     private fun judge(one: Live): Verdict? {
+        val verdict = heardNow(one)
+        return verdict.takeIf { it != Verdict.FILTERED && lets(one.words.title) }
+    }
+
+    /** The verdict without the person's rules, which are asked once a turn. */
+    private fun heardNow(one: Live): Verdict {
         val words = one.words
-        val verdict = notifications.verdict(one.packageName, words.title, (listOf(words.text) + words.extras).joinToString("\n"))
-        return verdict.takeIf { it != Verdict.FILTERED && lets(words.title) }
+        return notifications.verdict(one.packageName, words.title, (listOf(words.text) + words.extras).joinToString("\n"))
     }
 
     /** False when the band went out of reach: then nothing was told. */
     private fun tell(one: Live, verdict: Verdict, now: Long): Boolean {
         val alert = one.alert
-        val loud = verdict == Verdict.SEND && alert != null && now - alert <= LATE_MS
+        // Asked again: one told a moment ago, in this same turn, may have begun the pause of its app.
+        val loud = verdict == Verdict.SEND && alert != null && now - alert <= LATE_MS && heardNow(one) == Verdict.SEND
         val anew = one.id == 0
         val id = if (anew) notifications.newId() else one.id
         val notice = LiveNotice(

@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.cpap.byHour
 import club.touchtech.openmemeband.protocol.cpap.highestPressure
 import club.touchtech.openmemeband.protocol.cpap.over
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
@@ -98,15 +99,15 @@ internal fun ColumnScope.CpapMinutes(both: CpapWithSleep, minutes: List<CpapMinu
     val laneTall = 56.dp
     val names = labelWidth(lanes.map { it.name } + under, Omb.text.meta).coerceIn(64.dp, 140.dp)
     val total = (span.end - span.start).toFloat()
-    fun at(time: Long) = (time - span.start) / total
+    fun at(time: Long) = ((time - span.start) / total).coerceIn(0f, 1f)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Column(Modifier.width(names)) {
                 lanes.forEachIndexed { i, lane ->
                     Box(Modifier.height(laneTall), contentAlignment = Alignment.CenterStart) {
                         Column {
-                            Text(lane.name, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
-                            Text(under[i], style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
+                            Text(lane.name, Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
+                            Text(under[i], Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -175,7 +176,9 @@ private fun Said(both: CpapWithSleep, minutes: List<CpapMinute>, settings: AirSe
     if (limit != null) minutes.over(limit)?.let { over ->
         val rate = stringResource(R.string.cpap_air_value, oneDecimal(limit))
         val said = when {
-            over.minutes == 0 -> stringResource(R.string.cpap_leak_stayed, rate)
+            // A tenth of the night may be missing and it is still the night; with more gone, only what was measured is told.
+            over.minutes == 0 && minutes.count { it.leak != null } * 10 >= (both.night.usageMinutes ?: 0) * 9 -> stringResource(R.string.cpap_leak_stayed, rate)
+            over.minutes == 0 -> stringResource(R.string.cpap_leak_stayed_measured, rate)
             over.near == null -> stringResource(R.string.cpap_leak_passed, rate, lengthOf(over.minutes))
             else -> stringResource(R.string.cpap_leak_passed_near, rate, lengthOf(over.minutes), hour(over.near!!))
         }

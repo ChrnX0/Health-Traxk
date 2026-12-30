@@ -206,10 +206,13 @@ internal fun HealthStore.cpapDetail(evening: LocalDate): CpapDetail? {
     return CpapDetail(numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], spread(0), spread(1), spread(2), spread(3), spread(4), spread(5), spread(6))
 }
 
+/** By how many seconds the CPAP's clock was ahead of the phone's that night. 0 when nobody knows, and the night is told by the CPAP's own. */
+internal fun HealthStore.cpapAhead(evening: LocalDate): Int = ownRow(readableDatabase, evening.toEpochDay())?.ahead ?: 0
+
 /** That night minute by minute, by the phone's clock where somebody knows how far the CPAP's was from it. Empty when nobody told. */
 internal fun HealthStore.cpapMinutes(evening: LocalDate): List<CpapMinute> {
     val day = evening.toEpochDay()
-    val ahead = ownRow(readableDatabase, day)?.ahead ?: 0
+    val ahead = cpapAhead(evening)
     return minutes(readableDatabase, day).map { it.copy(time = it.time - ahead) }
 }
 

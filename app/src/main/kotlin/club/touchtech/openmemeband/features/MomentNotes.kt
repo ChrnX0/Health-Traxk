@@ -53,7 +53,11 @@ class MomentNotes internal constructor(
             for (work in queue) runCatching { work() }.onFailure { unnoted(it) }
         }
         scope.launch {
+            var before: Set<MomentSource>? = null
             moments.distinctUntilChanged().collect {
+                // What went on while a source was turned off is no part of what is noted once it is on again.
+                before?.let { was -> startAfresh(it - was) }
+                before = it
                 sources = it
                 check()
             }
@@ -227,13 +231,21 @@ class MomentNotes internal constructor(
 
     /** Forgets all that was noted, also the beginning of what goes on right now. */
     suspend fun erase() {
-        val at = synchronized(this) {
-            now().also {
-                playing?.going = Going()
-                talks.values.forEach { talk -> talk.going = Going() }
-            }
-        }
+        val at = synchronized(this) { now().also { startAfresh(MomentSource.entries.toSet()) } }
         inTurn { log.erase(at) }
+    }
+
+    /** What goes on right now begins anew for these: otherwise what was before would be noted with it. */
+    @Synchronized
+    private fun startAfresh(of: Set<MomentSource>) {
+        if (MomentSource.MUSIC in of) playing?.going = Going()
+        if (MomentSource.CALLS in of) talks.values.forEach { talk -> talk.going = Going() }
+    }
+
+    /** For a deletion that takes what was noted by a way of its own: after this, nothing of before is noted again. */
+    suspend fun forgetBeginnings() {
+        startAfresh(MomentSource.entries.toSet())
+        inTurn { }
     }
 
     private suspend fun inTurn(work: suspend () -> Unit) {

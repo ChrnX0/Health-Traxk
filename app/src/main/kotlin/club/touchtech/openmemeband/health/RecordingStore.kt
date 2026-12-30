@@ -33,6 +33,9 @@ internal object RecordingStore {
     /** The ID, the head and the CRC: less than this and the last bytes of the head would be the CRC's. */
     private const val WITH_HEAD = RecordingHead.SIZE + 4L
 
+    /** Under this a file holds no stretch of ten minutes: it costs little to read it all and see whether there is any pulse in it. */
+    private const val SMALL = 12_000L
+
     private val _changes = MutableStateFlow(0L)
 
     /** Moves when a recording comes, grows or goes. */
@@ -76,6 +79,14 @@ internal object RecordingStore {
     /** Null when there is none, or when not even its head came. */
     @Synchronized
     fun read(context: Context, key: String): NightRecording? = file(context, key)?.let(NightRecording::parse)
+
+    /**
+     * Whether the band recorded nothing in [night]: a whole file without a single beat of any light. A Band 10 sends such ones, an hour long by
+     * their count and a few hundred bytes large. They are kept and exported like the others, and left out of what the person reads.
+     */
+    @Synchronized
+    fun isEmpty(context: Context, night: KeptRecording): Boolean =
+        night.size < SMALL && read(context, night.key)?.let { it.whole && it.inSight() == null } == true
 
     /** The recording as the band sent it. */
     @Synchronized

@@ -358,6 +358,21 @@ class MomentNotesTest {
         assertEquals(listOf("Djavan" to 5L), played())
     }
 
+    @Test
+    fun `what played while music was turned off stays out once it is on again`() {
+        val songs = mediaApp(app, "songs")
+        songs.says(true, "Djavan")
+        pass(5)
+        assertEquals(listOf("Djavan" to 5L), played())
+        turn(MomentSource.MUSIC, on = false)
+        pass(20)
+        done() // what was told meanwhile is looked at while it is still off
+        turn(MomentSource.MUSIC, on = true)
+        pass(5)
+        notes.onPlayer(null)
+        assertEquals(listOf("Djavan" to 5L, "Djavan" to 5L), played())
+    }
+
     /** From the player that Android tells of to the log, with no band near. */
     @Test
     fun `the player of the phone is heard`() {

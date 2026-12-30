@@ -369,10 +369,16 @@ internal fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(
 /** Bars from zero for what adds up in a day; dots joined by a line for what is measured. */
 @Composable
 private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>) {
+    DaysChart(points, kind.ink(), kind.day == ExternalDays.Rule.TOTAL, externalName(kind.key)) { i ->
+        points[i]?.let { p -> "${daysText(p)}\u00A0· ${externalText(kind.key, p.value, p.second)}" }
+    }
+}
+
+/** Bars from zero with [bars], or else dots joined by a line, one place for each of [points]: the chart, and the days under it. */
+@Composable
+internal fun DaysChart(points: List<ExternalDays.Point?>, ink: Color, bars: Boolean, name: String, tip: @Composable (Int) -> String?) {
     val c = Omb.colors
-    val ink = kind.ink()
     val known = points.filterNotNull()
-    val bars = kind.day == ExternalDays.Rule.TOTAL
     val top = known.maxOf { it.value }
     val bottom = if (bars) 0.0 else known.minOf { it.value }
     val room = ((top - bottom) * 0.1).takeIf { it > 0 } ?: 1.0
@@ -380,8 +386,8 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     val low = if (bars) 0.0 else bottom - room
     ChartScrub(
         slots = points.size,
-        name = externalName(kind.key),
-        tip = { i -> points[i]?.let { p -> "${daysText(p)}\u00A0· ${externalText(kind.key, p.value, p.second)}" } },
+        name = name,
+        tip = tip,
         modifier = Modifier.fillMaxWidth().height(180.dp),
         guide = if (bars) null else c.text,
     ) { picked ->
