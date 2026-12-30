@@ -177,6 +177,10 @@ sealed interface Route : Serializable {
     /** Every number week by week. */
     data object HealthWeeks : Route
 
+    /** The score of heart health, and what the person answers for it. */
+    data object HealthHeart : Route
+    data object HealthHeartAnswers : Route
+
     data object HeartMoversAll : Route
 
     /** One of them. */

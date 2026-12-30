@@ -148,6 +148,9 @@ saude-ligacoes|tall|cpap>omron>route:HealthLinks>wait:4000>O que são esses núm
 saude-ligacoes-escuro|tall night|cpap>omron>route:HealthLinks>wait:4000
 saude-semanas|tall|cpap>omron>route:HealthWeeks>wait:4000>O que é esse número
 saude-semanas-escuro|tall night|cpap>omron>route:HealthWeeks>wait:4000
+saude-nota|tall|cpap>omron>route:HealthHeart>wait:4000
+saude-nota-escuro|tall night|cpap>omron>route:HealthHeart>wait:4000
+saude-nota-respostas|tall|route:HealthHeartAnswers>wait:4000
 saude-sono|tall|cpap>omron>route:HealthArea:SLEEP>wait:2000
 saude-coracao|tall night|cpap>omron>route:HealthArea:HEART>wait:2000
 saude-pressao|tall|cpap>omron>route:HealthArea:PRESSURE>wait:2000
