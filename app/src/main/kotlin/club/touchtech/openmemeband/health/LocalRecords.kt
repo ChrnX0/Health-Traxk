@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
@@ -66,8 +67,8 @@ internal class LocalRecords(private val context: Context, private val store: Hea
      * database refuses, as on a phone without room.
      */
     fun delete(kind: RecordKind, time: RecordTime, there: HealthConnectExport? = null): Int {
-        // First what waits for room, or some of it would come back later.
-        store.owed.makeAll()
+        // First what waits for room, or some of it would come back later. What still waits keeps the deletion from being made at all.
+        if (!store.owed.makeAll() && kind in IN_THE_HISTORY) throw SQLiteFullException("Changes to the history still wait for room")
         return erase(kind, time, there).also { DriveBackup.get(context).onErased() }
     }
 
@@ -101,4 +102,9 @@ internal class LocalRecords(private val context: Context, private val store: Hea
     private fun RecordTime.now() = seconds(System.currentTimeMillis() / 1000)
 
     private fun RecordTime.today() = days(LocalDate.now().toEpochDay())
+
+    private companion object {
+        /** The kinds kept in the history, which is what a full phone makes wait. */
+        val IN_THE_HISTORY = setOf(RecordKind.SLEEP, RecordKind.WORKOUTS, RecordKind.OMRON)
+    }
 }

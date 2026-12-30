@@ -107,8 +107,9 @@ public object IntakeText {
     private fun kindOf(part: String): Pair<IntakeKind, MatchResult>? {
         MEALS.find(part)?.let { return IntakeKind.MEAL to it }
         MEDICINES.find(part)?.let { return IntakeKind.MEDICINE to it }
-        DRINKS.find(part)?.let { return IntakeKind.DRINK to it }
+        // Before the drinks: the "drinks" of "energy drinks" are no alcohol.
         COFFEES.find(part)?.let { return IntakeKind.COFFEE to it }
+        DRINKS.find(part)?.let { return IntakeKind.DRINK to it }
         return TOOK.find(part)?.let { IntakeKind.MEDICINE to it }
     }
 

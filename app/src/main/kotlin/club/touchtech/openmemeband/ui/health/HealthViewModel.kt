@@ -499,6 +499,8 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** With [there], what was sent of them leaves Health Connect too: at once, or as soon as it can. */
     internal fun deleteRecords(kind: RecordKind, time: RecordTime, there: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
+            // Of what was noted around the person, also what goes on right now: its beginning is among what is deleted.
+            if (kind == RecordKind.MOMENTS && time != RecordTime.OLDER_90D) getApplication<Application>().features.moments.forgetBeginnings()
             erasing { records.delete(kind, time, hub.healthConnect.takeIf { there }) }
             if (there) HealthConnectWorker.enqueue(getApplication())
         }
