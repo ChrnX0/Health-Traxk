@@ -35,7 +35,7 @@ internal fun HeartAnswersScreen(model: HeartScoreViewModel = viewModel()) {
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
     // What is ticked and not yet saved; null until something is.
-    var ticked by rememberSaveable { mutableStateOf<ArrayList<Int>?>(null) }
+    var ticked by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     PushedScreen(stringResource(R.string.le8_answers), onBack = { navigator.back() }) {
         val s = state
         if (s == null) {
@@ -49,7 +49,7 @@ internal fun HeartAnswersScreen(model: HeartScoreViewModel = viewModel()) {
         item(key = "diet") {
             RowGroup {
                 foods.forEachIndexed { i, food ->
-                    row { TickRow(stringResource(food), i in chosen) { on -> ticked = ArrayList(if (on) chosen + i else chosen - i) } }
+                    row { TickRow(stringResource(food), i in chosen) { on -> ticked = (if (on) chosen + i else chosen - i).toList() } }
                 }
             }
         }
