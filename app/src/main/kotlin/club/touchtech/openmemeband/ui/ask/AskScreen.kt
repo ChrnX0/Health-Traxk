@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,15 +102,16 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
     /** By what was sent: an answer that has changed since has no explanation yet. Gone with the page, as the questions are. */
     val explained = MutableStateFlow(emptyMap<String, Explained>())
 
-    fun explain(sent: String, model: String, key: String) {
-        if (explained.value[sent]?.busy == true) return
+    /** [sent] is what leaves; [about] is the same answer with its dates, which is what the page knows the explanation by. */
+    fun explain(about: String, sent: String, dates: Boolean, model: String, key: String) {
+        if (explained.value[about]?.busy == true) return
         val told = getApplication<Application>().resources
         val wording = AssistantWording(
             told.getString(R.string.ask_ai_instructions), "", told.getString(R.string.ask_ai_instructions_question),
             told.getString(R.string.ask_ai_instructions_data), "",
         )
-        explained.update { it + (sent to Explained(model, busy = true)) }
-        AssistantHistoryStore.record(getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = true, category = AssistantHistoryStore.CATEGORY_HISTORY)
+        explained.update { it + (about to Explained(model, busy = true)) }
+        AssistantHistoryStore.record(getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = dates, category = AssistantHistoryStore.CATEGORY_HISTORY)
         viewModelScope.launch {
             val result = try {
                 Explained(model, text = SleepAssistant.ask(SleepAssistantProvider.CLAUDE, key, model, told.getString(R.string.ask_ai_task), sent, wording))
@@ -120,7 +122,7 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
             } catch (_: Exception) {
                 Explained(model)
             }
-            explained.update { it + (sent to result) }
+            explained.update { it + (about to result) }
         }
     }
 
@@ -165,8 +167,9 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
     val explained by viewModel.explained.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var ai by remember { mutableStateOf(AskAiPrefs.on(context)) }
-    // What is about to be sent, while its sheet is open.
-    var sending by rememberSaveable { mutableStateOf<String?>(null) }
+    // Which question's sheet is open, by its number: what would be sent is health data, and isn't saved with the state of the page.
+    var sending by rememberSaveable { mutableStateOf<Int?>(null) }
+    var dates by rememberSaveable { mutableStateOf(false) }
     fun ask(text: String) {
         if (text.isBlank()) return
         texts = ArrayList((texts + text.trim()).takeLast(20))
@@ -199,8 +202,10 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
             item(key = "asked-$n") {
                 ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty(), explanation = {
                     if (ai && exchange.answers.isNotEmpty()) {
-                        val sent = sentText(exchange, sports)
-                        Explanation(explained[sent]) { sending = sent }
+                        Explanation(explained[sentText(exchange, sports)]) {
+                            dates = false
+                            sending = n
+                        }
                     }
                 }) { ask(it) }
             }
@@ -210,11 +215,18 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
             item(key = "suggestions") { Suggestions(suggestions) { ask(it) } }
         }
     }
-    sending?.let { sent ->
-        AskAiSheet(sent, onSend = { model, key ->
-            sending = null
-            viewModel.explain(sent, model, key)
-        }, onDismiss = { sending = null })
+    sending?.let { n ->
+        // None while the answers are being read again, after Android closed the app under the open sheet.
+        val exchange = asked?.exchanges?.getOrNull(n - 1) ?: return@let
+        val sports = asked?.sports.orEmpty()
+        val about = sentText(exchange, sports)
+        CompositionLocalProvider(LocalDateless provides !dates) {
+            val sent = sentText(exchange, sports)
+            AskAiSheet(sent, dates, { dates = it }, onSend = { model, key ->
+                sending = null
+                viewModel.explain(about, sent, dates, model, key)
+            }, onDismiss = { sending = null })
+        }
     }
 }
 

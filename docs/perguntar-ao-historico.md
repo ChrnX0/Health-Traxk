@@ -6,7 +6,7 @@ Este arquivo diz o que as perguntas podem dizer, o que foi decidido onde a líng
 
 ## Explicar com IA
 
-Desligado de fábrica. Ligado, cada resposta ganha o botão "Explicar com o Claude". Antes de sair, a página mostra o texto exato que vai para a Anthropic: a pergunta e o que o app respondeu, sem mais nada. A chave é de quem usa. A IA é instruída a não calcular nem diagnosticar, e o que ela diz aparece com o nome dela, separado das respostas do app.
+Desligado de fábrica. Ligado, cada resposta ganha o botão "Explicar com o Claude". Antes de sair, a página mostra o texto exato que vai para a Anthropic: a pergunta e o que o app respondeu, sem mais nada. As datas vão como "há N dias", a menos que se ligue "Enviar também as datas" naquele envio; a pergunta vai como foi escrita. A chave é de quem usa. A IA é instruída a não calcular nem diagnosticar, e o que ela diz aparece com o nome dela, separado das respostas do app.
 
 ## Regras
 

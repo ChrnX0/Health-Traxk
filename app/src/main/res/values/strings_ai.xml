@@ -13,4 +13,12 @@
     <string name="ask_ai_instructions">Answer in English, in eight sentences at most. The Health-Traxk app already worked out the results below from the health data of the person who asks. Explain what they mean. Use only the numbers given: don’t calculate or make up others. Say what is missing to be sure. Don’t diagnose or prescribe treatment.</string>
     <string name="ask_ai_instructions_question">Request:</string>
     <string name="ask_ai_instructions_data">The app’s results:</string>
+    <string name="ask_ai_dates">Send the dates too</string>
+    <string name="ask_ai_dates_sub">Off, each day goes as how long ago it was. Your question goes as you typed it.</string>
+    <string name="ask_ai_today">today</string>
+    <string name="ask_ai_between">from %1$s to %2$s</string>
+    <plurals name="ask_ai_days_ago">
+        <item quantity="one">%1$d\u00A0day ago</item>
+        <item quantity="other">%1$d\u00A0days ago</item>
+    </plurals>
 </resources>

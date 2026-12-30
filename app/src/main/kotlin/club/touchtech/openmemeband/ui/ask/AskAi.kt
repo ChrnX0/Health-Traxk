@@ -61,7 +61,7 @@ internal fun sentText(exchange: Exchange, sports: SportNames): String {
  * long as the page, unless it was asked to be saved.
  */
 @Composable
-internal fun AskAiSheet(sent: String, onSend: (model: String, key: String) -> Unit, onDismiss: () -> Unit) {
+internal fun AskAiSheet(sent: String, dates: Boolean, onDates: (Boolean) -> Unit, onSend: (model: String, key: String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val guardExport = rememberSensitiveExport()
     val provider = SleepAssistantProvider.CLAUDE
@@ -81,6 +81,7 @@ internal fun AskAiSheet(sent: String, onSend: (model: String, key: String) -> Un
         }
         if (!saved) SecretField(stringResource(R.string.phase10_ai_key_for, provider.label), typed)
         RowGroup {
+            row { SwitchListRow(stringResource(R.string.ask_ai_dates), stringResource(R.string.ask_ai_dates_sub), dates, onChange = onDates) }
             row {
                 SwitchListRow(
                     stringResource(R.string.traxk_ai_save_key), if (saved) stringResource(R.string.traxk_ai_saved_key) else null, keep || saved,

@@ -64,7 +64,13 @@ class AskScreenTest : RealApp() {
         assertTrue(texts().toString(), await { "Explicar com o Claude" in texts() })
         tap("Explicar com o Claude")
         assertTrue(texts().toString(), await { "O que sai do celular" in texts() })
-        assertTrue(texts().toString(), texts().any { it.startsWith("Perguntei: quanto dormi essa semana?") && "Entendi:" in it })
+        val sent = { texts().first { it.startsWith("Perguntei: quanto dormi essa semana?") && "Entendi:" in it } }
+        // No date leaves unless asked: each day goes as how long ago it was.
+        val month = Regex("\\d\\s(de\\s)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)", RegexOption.IGNORE_CASE)
+        assertFalse(sent(), month.containsMatchIn(sent()))
+        assertTrue(sent(), "hoje" in sent() || "há " in sent())
+        tap("Enviar também as datas")
+        assertTrue(texts().toString(), await { month.containsMatchIn(sent()) })
         assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
     }
 
