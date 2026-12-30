@@ -23,7 +23,7 @@
     <string name="effort_legend_days">Dias anteriores</string>
     <string name="effort_legend_target">Faixa deste dia</string>
     <string name="effort_bars_spoken">Os dias anteriores foram de %1$d\u00A0a\u00A0%2$d pontos</string>
-    <string name="effort_zone_time">Z%1$d %2$s</string>
+    <string name="effort_zone_time">Zona\u00A0%1$d: %2$s</string>
     <string name="effort_no_zone_time">O coração ainda não chegou à zona 1.</string>
     <string name="effort_how_points">Cada minuto vale pela zona de frequência cardíaca: 1 ponto na zona 1, até 5 na zona 5. É o método de Edwards (1993), feito para treinos; somar o dia inteiro é escolha deste app.</string>
     <string name="effort_how_target">A faixa sai só dos seus últimos 28\u00A0dias com pelo menos 10\u00A0horas medidas. Ela usa a parte mais leve quando a recuperação está baixa e a mais forte quando está boa, como faz o treino guiado pela VFC (Kiviniemi et al., 2007). O tamanho de cada parte é escolha deste app.</string>

@@ -95,4 +95,5 @@
     <string name="ux_what_hrv">VFC (variabilidade da frequência cardíaca): quanto o tempo entre um batimento e o seguinte varia, em milésimos de segundo (ms). Acima do seu normal costuma indicar corpo descansado; abaixo, esforço, sono ruim, álcool ou doença chegando. Não compare com o número de outra pessoa.</string>
     <string name="ux_what_breathing">Respiração no sono: quantas vezes por minuto você respirou dormindo. O app estima isso pelos batimentos do coração.</string>
     <string name="ux_what_spo2">Oxigênio no sangue: a porcentagem do sangue que está carregando oxigênio. Em pessoas saudáveis costuma ficar entre 95% e 100%. O sensor de pulso erra, então uma leitura baixa sozinha diz pouco.</string>
+    <string name="ux_what_stress">A pulseira calcula a pontuação sozinha, de 1\u00A0a\u00A0100. Abaixo de 40 é relaxado, de 40\u00A0a\u00A059 leve, de 60\u00A0a\u00A079 moderado e de 80 para cima alto. É uma estimativa da pulseira, não uma medida do que você sente.</string>
 </resources>
