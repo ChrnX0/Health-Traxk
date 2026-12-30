@@ -75,6 +75,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
     private fun erase(kind: RecordKind, time: RecordTime, there: HealthConnectExport?): Int = when (kind) {
         RecordKind.SLEEP -> time.now().let {
             there.also(kind, it) {
+                EveningsStore.deleteRange(context, it)
                 store.deleteSleepRange(it.first, it.last) + store.deleteCpapRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) +
                     store.deleteSoundRange(it.first, it.last)
             }

@@ -477,6 +477,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         phoneAlarm.start(state.map { it.phoneAlarm })
         alarmOnWrist.start(state.map { it.phoneAlarm })
         phoneUse.start(state.map { it.phoneUseAtBedtime })
+        EveningWatch(context, scope, alarms, daysOff.held).start()
         manager.addReporter(::report)
         // What was stored before bands were told apart came from the one that is paired now: it gets the first number.
         scope.launch(Dispatchers.IO) { manager.settings.settings.first().band?.let { health.store.bandNumber(it.address) } }

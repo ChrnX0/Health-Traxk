@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui
 import club.touchtech.openmemeband.protocol.labs.LabSign
 import club.touchtech.openmemeband.protocol.labs.LabResult
 import club.touchtech.openmemeband.protocol.labs.LabMarker
+import club.touchtech.openmemeband.health.EveningsStore
+import club.touchtech.openmemeband.protocol.activity.Evenings
 import club.touchtech.openmemeband.health.LabStore
 import org.robolectric.shadows.ShadowChoreographer
 import club.touchtech.openmemeband.data.BandFaces
@@ -259,6 +261,7 @@ class ScreenTour {
                 step == "unwritten" -> unwritten(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
+                step == "evenings" -> evenings(app)
                 step == "used" -> used(app)
                 step == "stood" -> stood(app)
                 step == "walked" -> walked(app)
@@ -508,6 +511,18 @@ class ScreenTour {
      * The morning diary of every night of the database. After a drink, mostly before a day off, the heart rests 5 bpm higher, its variability is a quarter
      * lower and the night gets a point less. A late coffee, a screen, a nap and a tea, in the user's own words, change nothing. Once a tour.
      */
+    /** An alarm ended two nights in three, at times that nobody keeps to, and the bedtime reminder was turned on a month ago. */
+    private fun evenings(app: OpenMemeBandApp) {
+        val luck = Random(5)
+        val nights = app.features.health.store.sleeps(0, System.currentTimeMillis() / 1000).filter { !it.nap }.sortedBy { it.start }.takeLast(90)
+        nights.forEachIndexed { i, night ->
+            if (i == 0) EveningsStore.reminder(app, false, night.start - 3_600)
+            if (i == nights.size - 30) EveningsStore.reminder(app, true, night.start - 3_600)
+            val alarm = if (luck.nextInt(3) < 2) night.end + 60 else Evenings.NONE
+            EveningsStore.look(app, Evenings.Alarm(night.end - 8 * 3_600, alarm, Evenings.NONE))
+        }
+    }
+
     private fun diary(app: OpenMemeBandApp) {
         if (SleepDiaryStore.all(app).isNotEmpty()) return
         val store = app.features.health.store

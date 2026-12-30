@@ -44,6 +44,7 @@ internal object BedtimeReminder {
             // A new time still ahead rings today as well; one whose half hour is running would ring twice in a row.
             if (time != minute(context) && BedtimeWindow.scheduledDay(now, time) == null) remove("last_day")
         }
+        EveningsStore.reminder(context, enabled && notificationsAvailable(context), now.toEpochSecond())
         if (enabled) schedule(context)
         else {
             context.plan(WORK) { cancelUniqueWork(it) }

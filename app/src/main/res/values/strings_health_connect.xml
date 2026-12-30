@@ -163,6 +163,7 @@
     <string name="hc_privacy_here_tv">The TVs you paired: their name, their address on the network and the key they accept, kept out of backups and of a move to another phone. All a TV gets is the name of the app and the keys you tap on the band.</string>
     <string name="hc_privacy_here_count">To count the reps of a set, Traxk on the band reads the movement of your arm there. Only the count and the times of the set come here.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes. The results of blood tests that you note go into backups and are not sent to Health Connect.</string>
+    <string name="hc_privacy_here_evenings">Which alarm of the phone and of the band comes next, and whether the bedtime reminder is on, to compare nights later. It goes into backups and is not sent anywhere else.</string>
     <string name="hc_privacy_here_moments">What goes on in your day, to compare with your pulse: who texted you or called by an app, the artists you listened to, the apps on the screen and the places where you stayed. The text of messages isn’t kept. The calendar, the calls and the contacts of the phone are read there, with no copy here. None of it goes into backups, a move to another phone or AI requests.</string>
     <string name="hc_privacy_here_home_tests">The tests you take at home, balance, chair rises, standing up and the 6-minute walk. During the walk the app uses the phone’s location to measure the distance and keeps no route. They go into backups and are not sent to Health Connect.</string>
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
@@ -186,6 +187,7 @@
     <string name="hc_privacy_out_files">Backups and exports have no password: whoever gets the file can read it.</string>
     <string name="hc_privacy_erase_title">To delete it</string>
     <string name="hc_privacy_erase_here">In the app, open %1$s, %2$s and %3$s. “%4$s” is there.</string>
+    <string name="hc_privacy_erase_evenings">What was noted of alarms and of the reminder is erased along with “%1$s”.</string>
     <string name="hc_privacy_erase_copies">What came from other apps: on the app’s %1$s page, turn the sync off and open %2$s. “%3$s” is there.</string>
     <string name="hc_privacy_erase_cpap">The nights of the CPAP: on the page %1$s, tap “%2$s” if you paired the machine and “%3$s” if you signed in to myAir, which deletes the key, the email and the password from here. “%4$s” shows up there after that.</string>
     <string name="hc_privacy_erase_omron">The key of the scale and that of the monitor: on the page of each one, in %1$s, tap “%2$s”. A single measurement is deleted on that same page and, with Health Connect on, it leaves there too.</string>
