@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,8 +25,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.IntakeStore
+import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.RecordsStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.ask.About
+import club.touchtech.openmemeband.protocol.ask.Amount
 import club.touchtech.openmemeband.protocol.ask.Answer
 import club.touchtech.openmemeband.protocol.ask.Answers
+import club.touchtech.openmemeband.protocol.ask.Figure
 import club.touchtech.openmemeband.protocol.ask.QuestionReader
 import club.touchtech.openmemeband.protocol.ask.Understood
 import club.touchtech.openmemeband.ui.components.EmptyCard
@@ -38,8 +47,10 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.overview.OverviewChanges
 import club.touchtech.openmemeband.ui.settings.SettingsCard
-import club.touchtech.openmemeband.ui.settings.ChartDays
+import club.touchtech.openmemeband.ui.settings.DaysChart
+import club.touchtech.openmemeband.ui.settings.daysText
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import java.time.ZoneId
@@ -73,7 +84,10 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
     private val person = hub.store.state.map { Triple(it.weights.now, it.profile?.maxHeartRate, it.dailyGoals) }.distinctUntilChanged()
 
     /** Null until the first answer is ready. The history is read again only after something new was stored or said. */
-    val asked = combine(store.changes, store.copied, person) { _, _, person -> person }
+    /** What else changes an answer: what is said and set, the diary, what was taken, what is left out of the records and the day itself. */
+    private val said = combine(OverviewChanges.flow, SleepDiaryStore.changes, IntakeStore.changes, RecordsStore.changes, PhoneDay.current) { values: Array<Any> -> values.toList() }
+
+    val asked = combine(store.changes, store.copied, said, person) { _, _, _, person -> person }
         .mapLatest { (weight, maxHeartRate, goals) ->
             val zone = ZoneId.systemDefault()
             AskHistory(getApplication(), store, weight, maxHeartRate, goals, LocalDate.now(zone), zone)
@@ -186,7 +200,7 @@ private fun AnswerCard(answer: Answer, sports: SportNames) {
             told.label?.let { Text(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
         }
         told.lines.forEach { Text(it, style = Omb.text.body, color = Omb.colors.text) }
-        if (answer.points.count { it != null } > 1) ChartDays(answer.points, Modifier.fillMaxWidth())
+        if (answer.points.size > 1) AnswerChart(answer, sports)
         told.rows.take(ROWS).forEach { (name, value) ->
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
                 Text(name, style = Omb.text.footnote, color = Omb.colors.textSecondary)
@@ -197,3 +211,42 @@ private fun AnswerCard(answer: Answer, sports: SportNames) {
         basis(answer).forEach { Footnote(it) }
     }
 }
+
+/** What an answer looked at: bars from zero for what adds up in a day, dots joined by a line for what is measured, with the days under them. */
+@Composable
+private fun AnswerChart(answer: Answer, sports: SportNames) {
+    val about = answer.question.about
+    val bars = when (about) {
+        is About.Workouts -> about.figure?.let { it != Figure.PACE && it != Figure.HEART && it != Figure.PEAK } ?: true
+        is About.Number -> about.key in SUMMED
+        else -> false
+    }
+    val points = remember(answer) { spaced(answer.points) }
+    DaysChart(points, Omb.colors.text, bars, subjectText(about, sports)) { i ->
+        points[i]?.let { "${daysText(it)}\u00A0· ${valueText(about, Amount(it.value, it.second))}" }
+    }
+}
+
+/** [points] with a gap for each day, week or month nothing is known of, so that each stands where its days are. */
+internal fun spaced(points: List<ExternalDays.Point>): List<ExternalDays.Point?> {
+    val longest = points.maxOfOrNull { it.to - it.from + 1 } ?: return emptyList()
+    fun after(day: Long): Long = when {
+        longest == 1L -> day + 1
+        longest <= 7 -> day + 7
+        else -> LocalDate.ofEpochDay(day).plusMonths(1).toEpochDay()
+    }
+    val all = ArrayList<ExternalDays.Point?>()
+    var next = points.first().from
+    for (point in points) {
+        while (after(next) <= point.from) {
+            all += null
+            next = after(next)
+        }
+        all += point
+        next = point.to + 1
+    }
+    return all
+}
+
+/** Numbers whose days add up to something: their chart begins at zero. */
+private val SUMMED = setOf("steps", "distance", "active_kcal", "total_kcal", "active", "exercise", "water", "standing", "mindfulness")
