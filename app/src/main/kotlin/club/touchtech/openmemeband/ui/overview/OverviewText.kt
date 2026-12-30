@@ -201,6 +201,8 @@ internal fun amountText(kind: NumberKind, amount: Double): String {
 @Composable
 internal fun sourceName(kind: NumberKind, source: String?, app: String?): String = when {
     source != null -> otherAppName(source)
+    // One that an app told has its source: without one it was worked out here.
+    kind.key == "lean_mass" -> stringResource(R.string.ov_lean_worked_out)
     kind.key in OF_TESTS -> stringResource(R.string.home_tests)
     kind.key in OF_BODY -> if (app == null) stringResource(R.string.traxk_weight_typed) else otherAppName(app)
     kind.key in OF_CPAP -> stringResource(R.string.cpap_title)

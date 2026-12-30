@@ -233,6 +233,7 @@ class OverviewPartsTest {
             "steps" to month(Metric.STEPS), "distance" to month(Metric.STEPS), "standing" to month(Metric.STEPS), "active_kcal" to month(Metric.CALORIES),
             "active" to (Route.ActiveMinutes() to Route.ActiveMinutes(day)), "movement" to light, "vo2" to same(Route.Vo2Max), "walk6" to same(Route.WalkTest), "balance_open" to same(Route.BalanceTest), "balance_closed" to same(Route.BalanceTest), "exercise" to same(Route.TrainingWeeks()),
             "weight" to same(Route.OtherAppMetric("weight")), "height" to same(Route.SettingsSub(SettingsPage.PROFILE)), "body_fat" to same(Route.OtherAppMetric("body_fat")), "bmr" to same(Route.Omron(OmronModel.SCALE)),
+            "lean_mass" to same(Route.OtherAppMetric("weight")),
             "stress" to month(Metric.STRESS), "stress_alerts" to month(Metric.STRESS), "energy" to sleep, "mood" to same(Route.TraxkBand), "symptoms" to same(Route.Symptoms),
             "mindfulness" to same(Route.Breathing), "effort" to none, "readiness" to none, "protein" to none, "carbs" to none,
         )

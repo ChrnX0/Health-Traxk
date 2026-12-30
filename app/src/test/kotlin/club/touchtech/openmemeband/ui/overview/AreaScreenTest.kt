@@ -321,7 +321,7 @@ class AreaScreenTest : RealOverview() {
             HealthArea.BREATHING to listOf("Oxigênio no sangue", "Respiração no sono", "Uso do CPAP", "Eventos por hora com o CPAP"),
             HealthArea.MOVEMENT to listOf("Passos", "Minutos ativos", "Horas em pé", "Distância", "Calorias ativas"),
             HealthArea.FITNESS to listOf("VO₂ máximo", "Esforço do dia", "Tempo de treino"),
-            HealthArea.BODY to listOf("Peso", "Gordura corporal", "Metabolismo basal"),
+            HealthArea.BODY to listOf("Peso", "Gordura corporal", "Massa magra", "Metabolismo basal"),
             HealthArea.RECOVERY to listOf("Recuperação", "Estresse"),
             HealthArea.METABOLISM to listOf("Glicose no sangue"),
             HealthArea.MIND to listOf("Meditação e respiração"),
