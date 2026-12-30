@@ -233,7 +233,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                         val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
                         NavRow(
                             stringResource(R.string.today_calories), "$figure\u00A0· ${stringResource(averageLabel(t) { it.activeKcal })}",
-                            R.drawable.ic_local_fire_department,
+                            R.drawable.ic_local_fire_department, Omb.colors.surface, Omb.colors.textSecondary,
                         ) { navigator.push(Route.MetricDetail(Metric.CALORIES, end, detail)) }
                     }
                 }
@@ -244,7 +244,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                     NavRow(
                         stringResource(R.string.light_got),
                         if (average == null) stringResource(R.string.active_few) else stringResource(R.string.light_average_day, formatMinutes(average)),
-                        R.drawable.ic_light_mode,
+                        R.drawable.ic_light_mode, Omb.colors.surface, Omb.colors.textSecondary,
                     ) { navigator.push(Route.LightMovement(end)) }
                 }
             }
@@ -279,7 +279,7 @@ private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, ac
             else -> stringResource(R.string.active_few)
         }
     }
-    NavRow(stringResource(R.string.active_title), says, R.drawable.ic_directions_run, onClick = onOpen)
+    NavRow(stringResource(R.string.active_title), says, R.drawable.ic_directions_run, Omb.colors.surface, Omb.colors.textSecondary, onClick = onOpen)
 }
 
 /** The screens that look at the whole history, so they are here whatever this period has. */
