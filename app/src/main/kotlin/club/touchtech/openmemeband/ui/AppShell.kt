@@ -94,6 +94,9 @@ import club.touchtech.openmemeband.ui.sounds.SoundsScreen
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.ui.intake.IntakeScreen
+import club.touchtech.openmemeband.ui.labs.LabDayScreen
+import club.touchtech.openmemeband.ui.labs.LabSeriesScreen
+import club.touchtech.openmemeband.ui.labs.LabsScreen
 import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.bandManager
@@ -638,6 +641,9 @@ private fun RouteScreen(route: Route) {
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
         Route.Intake -> IntakeScreen()
+        Route.Labs -> LabsScreen()
+        is Route.LabDay -> LabDayScreen(route.day)
+        is Route.LabSeries -> LabSeriesScreen(route.series)
         Route.HeartMovers -> HeartMoversScreen()
         Route.Ask -> AskScreen()
         Route.HeartMoversAll -> HeartMoversAllScreen()

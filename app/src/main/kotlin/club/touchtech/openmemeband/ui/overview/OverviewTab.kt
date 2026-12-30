@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui.overview
 
+import java.time.LocalDate
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.health.LabStore
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -146,6 +150,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
         card("tests") {
             RowGroup {
                 row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
+                row { LabsRow { navigator.push(Route.Labs) } }
             }
         }
         card("how") {
@@ -159,6 +164,16 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
         }
     }
     if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
+}
+
+/** The way to the blood tests, with the day of the last collection once there is one. */
+@Composable
+private fun LabsRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val changed by LabStore.changes.collectAsStateWithLifecycle()
+    val last = remember(changed) { LabStore.all(context).lastOrNull()?.day }
+    val told = last?.let { stringResource(R.string.labs_last, dayName(LocalDate.ofEpochDay(it), inside = true)) }
+    NavRow(stringResource(R.string.labs_title), told, R.drawable.ic_labs, onClick = onOpen)
 }
 
 /** Asks Health Connect for what other apps have written since, each time that the page comes to the front. */

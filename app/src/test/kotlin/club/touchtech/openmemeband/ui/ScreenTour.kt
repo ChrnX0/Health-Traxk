@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.protocol.labs.LabSign
+import club.touchtech.openmemeband.protocol.labs.LabResult
+import club.touchtech.openmemeband.protocol.labs.LabMarker
+import club.touchtech.openmemeband.health.LabStore
 import org.robolectric.shadows.ShadowChoreographer
 import club.touchtech.openmemeband.data.BandFaces
 import club.touchtech.openmemeband.data.BandPreferences
@@ -258,6 +262,7 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "stood" -> stood(app)
                 step == "walked" -> walked(app)
+                step == "labs" -> labs(app)
                 step.startsWith("age:") -> app.features.update { it.copy(profile = it.profile?.copy(birthday = LocalDate.now().minusYears(step.drop(4).toLong()).minusDays(100))) }
                 step == "cpap" -> cpap(app)
                 step == "moments" -> LivedDays(app).moments()
@@ -451,6 +456,20 @@ class ScreenTour {
     }
 
     /** Walks of six minutes in the last half year: five by GPS, one on a course of 30 metres, and yesterday two by GPS, the second one without an answer to how hard it was. */
+    /** Three collections of a person that nobody is, half a year apart. */
+    private fun labs(app: OpenMemeBandApp) {
+        val today = LocalDate.now().toEpochDay()
+        fun keep(back: Long, marker: LabMarker, value: Double, low: Double?, high: Double?) =
+            LabStore.put(app, LabResult(0, today - back, marker.key, "", value, unit = marker.unit, low = low, high = high))
+        listOf(370L to 0, 185L to 1, 6L to 2).forEach { (back, i) ->
+            keep(back, LabMarker.CHOLESTEROL, listOf(232.0, 214.0, 183.0)[i], null, 190.0)
+            keep(back, LabMarker.HDL, listOf(38.0, 41.0, 46.0)[i], 40.0, null)
+            keep(back, LabMarker.GLUCOSE, listOf(104.0, 97.0, 92.0)[i], 70.0, 99.0)
+            keep(back, LabMarker.PLATELETS, listOf(231_000.0, 244_000.0, 250_000.0)[i], 150_000.0, 450_000.0)
+        }
+        LabStore.put(app, LabResult(0, today - 6, LabMarker.CRP.key, "", 0.5, LabSign.UNDER, "mg/L", high = 5.0))
+    }
+
     private fun walked(app: OpenMemeBandApp) {
         fun walk(daysAgo: Long, minute: Int, metres: Double, pace: List<Double>, body: WalkBody.Told, effort: Int?, grade: Grade = Grade.GOOD, course: WalkDone.Course? = null) {
             val at = LocalDate.now().minusDays(daysAgo).atTime(9, minute).atZone(ZoneId.systemDefault()).toEpochSecond()
@@ -732,6 +751,8 @@ class ScreenTour {
             "HeartMover" -> Route.HeartMover(LifeThing.Kind.valueOf(arg.substringBefore(':')), arg.substringAfter(':'))
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
             "HealthArea" -> Route.HealthArea(HealthArea.valueOf(arg))
+            "LabDay" -> Route.LabDay(LocalDate.now().toEpochDay() - 6)
+            "LabSeries" -> Route.LabSeries(LabStore.all(RuntimeEnvironment.getApplication()).last { it.marker == arg }.series)
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }
