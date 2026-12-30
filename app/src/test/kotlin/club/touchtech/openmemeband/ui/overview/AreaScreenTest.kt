@@ -288,6 +288,8 @@ class AreaScreenTest : RealOverview() {
 
     @Test
     fun `the titles lead through a page`() {
+        // There before the app opens, so that no page is read ahead of it.
+        HomeTestStore.save(app, StandTry(System.currentTimeMillis() / 1000 - 86400, StandTest.Pulses(60, 80, 82)))
         openAreas()
         openArea(HealthArea.MOVEMENT)
         assertEquals(
@@ -296,9 +298,6 @@ class AreaScreenTest : RealOverview() {
         )
         back()
         // Everything there is to know of it was measured: a warning that never came isn't missing. The test of getting up is one of its numbers.
-        val rose = StandTry(System.currentTimeMillis() / 1000 - 86400, StandTest.Pulses(60, 80, 82))
-        HomeTestStore.save(app, rose)
-        settle(600)
         openArea(HealthArea.HEART)
         assertEquals(listOf("Coração", "Mudou em 4 semanas", "Mais sobre isto"), nodes().filter { SemanticsProperties.Heading in it.config }.map(::words))
     }
