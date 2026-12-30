@@ -163,6 +163,9 @@ sealed interface Route : Serializable {
 
     data object Ask : Route
 
+    /** What goes along with what between the parts of the health. */
+    data object HealthLinks : Route
+
     data object HeartMoversAll : Route
 
     /** One of them. */

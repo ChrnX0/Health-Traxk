@@ -316,6 +316,18 @@ Medida com o código do app nos dias daquelas 47 pessoas, também com leituras m
 - **O que é guardado, e onde.** A agenda e o registro de chamadas são lidos, e não copiados. O resto fica em `moments.db`: quem escreveu e quando, o artista e a hora, o app e o tempo, os lugares. Nunca o texto, a música nem o caminho entre dois lugares. O que a pessoa decide fica à parte, em `moment_choices.json`: os nomes dos lugares, o que deixou de fora e quando apagou tudo. Num celular sem espaço uma anotação se perde, e uma decisão espera até caber. Esses arquivos não vão para o backup do app nem do Android, para exportações, para registros de diagnóstico nem para a IA. Se o primeiro se estragar, o Android começa outro vazio, e as decisões continuam. Tudo se apaga na própria página, e só um período, em **Gerenciar e apagar dados**.
 - **Cada fonte pode ser desligada, e tudo pode ser apagado, na própria página.** Lugares começam desligados e pedem a localização exata o tempo todo, porque a aproximada só diz a região, de [cerca de 3 km²](https://developer.android.com/develop/sensors-and-location/location/permissions). As outras cinco começam ligadas e só leem depois que o Android permite cada uma. Antes de distribuir o app, todas devem começar desligadas.
 
+## O que anda junto, entre as partes da saúde
+
+A mesma conta dos hábitos (`TwoGroups`), com os dias de muito (terço mais alto) contra os de pouco (terço mais baixo) do primeiro número, do mesmo tipo de dia, a até 42 dias, em 365 dias; os pares de uma mesma causa são julgados como um grupo. Medida em 29 de dezembro de 2026 com os dias de 58 pessoas do LifeSnaps (Yfantidou e outros, 2022, [doi 10.5281/zenodo.6832242](https://doi.org/10.5281/zenodo.6832242), CC BY 4.0), em 7 pares de atividade e sono com passos, sono, batimento em repouso, VFC e estresse (o LifeSnaps não tem luz nem humor nessa forma):
+
+| Os efeitos de cada pessoa | Comparações | Ditas |
+|---|---|---|
+| De outra pessoa, nas mesmas datas (nada é verdade) | 5.329 | 0,5% |
+| Da própria pessoa, movidos semanas inteiras | 3.771 | 1,1% |
+| Como são | 276 | 4,0% |
+
+Pôr de propósito algo nas noites depois de dias ativos: 2 bpm a mais no batimento em repouso foi dito em 15 de 52 pessoas; 4 ms a menos na VFC, em 3 de 30; 25 minutos a menos de sono, em nenhuma de 45. Nunca ao contrário. Com cerca de quatro meses por pessoa a conta é cautelosa e perde coisa: o sono varia de uma noite para outra muito mais do que 25 minutos.
+
 ## O que foi medido em simulação
 
 Noites inventadas, sem nada para achar. A meta era ficar em silêncio em pelo menos 95% das vezes; os testes repetem essa conta.

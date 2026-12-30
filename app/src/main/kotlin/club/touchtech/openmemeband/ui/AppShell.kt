@@ -159,6 +159,7 @@ import club.touchtech.openmemeband.ui.lists.SosContactsScreen
 import club.touchtech.openmemeband.ui.movers.HeartMoverScreen
 import club.touchtech.openmemeband.ui.movers.HeartMoversAllScreen
 import club.touchtech.openmemeband.ui.movers.HeartMoversScreen
+import club.touchtech.openmemeband.ui.overview.LinksScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -645,6 +646,7 @@ private fun RouteScreen(route: Route) {
         is Route.LabDay -> LabDayScreen(route.day)
         is Route.LabSeries -> LabSeriesScreen(route.series)
         Route.HeartMovers -> HeartMoversScreen()
+        Route.HealthLinks -> LinksScreen()
         Route.Ask -> AskScreen()
         Route.HeartMoversAll -> HeartMoversAllScreen()
         is Route.HeartMover -> HeartMoverScreen(route)
