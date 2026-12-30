@@ -287,7 +287,7 @@ private fun ExerciseSheet(said: Exercise?, onDismiss: () -> Unit, onSay: (Exerci
 internal fun Vo2Row(latest: List<Vo2>?, onOpen: () -> Unit) = NavRow(
     stringResource(R.string.trends_vo2),
     latest?.firstOrNull()?.let { stringResource(R.string.today_sub, amount(it.value), dayName(it.time, inside = true)) } ?: if (latest == null) " " else stringResource(R.string.vo2_door),
-    R.drawable.ic_monitor_heart, onClick = onOpen,
+    R.drawable.ic_monitor_heart, Omb.colors.surface, Omb.colors.textSecondary, onClick = onOpen,
 )
 
 // ---------------------------------------------------------------- Words
