@@ -322,7 +322,7 @@ internal fun PulseDay(
                         val from = x(max(data.pulse[at], data.usual.high[at].takeUnless { it.isNaN() } ?: data.pulse[at])) + 9.dp.toPx()
                         val room = (column.toPx() - from - 4.dp.toPx()).toInt()
                         val first = measurer.measure(lowestText!!, lowestStyle, softWrap = false)
-                        if (first.size.width > room) null else Triple(Offset(from, max(0f, y(at.toFloat()) - first.size.height)), first, measurer.measure(lowestWhen!!, hourStyle))
+                        if (first.size.width > room) null else Triple(Offset(from, y(at.toFloat()) - first.size.height), first, measurer.measure(lowestWhen!!, hourStyle))
                     }
                     onDrawBehind {
                         data.night?.stages?.forEach { s ->

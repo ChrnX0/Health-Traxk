@@ -57,7 +57,8 @@ import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.theme.Letters
+import club.touchtech.openmemeband.ui.theme.Bricolage
+import club.touchtech.openmemeband.ui.theme.Nunito
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.HeroTile
@@ -286,7 +287,7 @@ class RoomForWordsTest : RealApp() {
             }
         }
         assertEquals("${styles.keys}", 30, styles.size)
-        assertEquals("other letters", emptySet<String>(), styles.filterValues { it.fontFamily !in setOf(Letters) }.keys)
+        assertEquals("other letters", emptySet<String>(), styles.filterValues { it.fontFamily !in setOf(Nunito, Bricolage) }.keys)
         assertEquals("room between the letters", emptyMap<String, Any>(), styles.mapValues { it.value.letterSpacing }.filterValues { it.isSp && it.value != 0f })
         assertEquals("a line that isn't a share of the letters", emptySet<String>(), styles.filterValues { !it.lineHeight.isEm }.keys)
         // Material centres each line of what it styles in its height, which changes no letter.

@@ -259,5 +259,5 @@ internal fun ProfileEditorSheet(
 @Composable
 private fun TwoFields(@StringRes one: Int, @StringRes other: Int, first: @Composable (String, Modifier) -> Unit, second: @Composable (String, Modifier) -> Unit) {
     val names = listOf(stringResource(one), stringResource(other))
-    AdaptiveFields(names, FieldName, gap = 12.dp, inset = 32.dp, labels = emptyList(), { first(names[0], it) }) { second(names[1], it) }
+    AdaptiveFields(names, FieldName, gap = 12.dp, inset = 32.dp, { first(names[0], it) }) { second(names[1], it) }
 }

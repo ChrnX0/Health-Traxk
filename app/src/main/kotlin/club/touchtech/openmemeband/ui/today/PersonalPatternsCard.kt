@@ -54,8 +54,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
     }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-        // 12 and not 8: this font keeps little room of its own over its letters, and the button under the note came too near it.
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)

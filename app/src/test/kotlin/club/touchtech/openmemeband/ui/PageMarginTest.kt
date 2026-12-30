@@ -248,8 +248,7 @@ class PageMarginTest : WholeTexts() {
         val (onBar, options) = parts().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab && inWindow(it) }.partition { it.boundsInRoot.bottom > page.height - 100 * it.dp }
         // Under the last card of a tab comes the bar at the bottom.
         val end = (onBar.minOfOrNull { it.boundsInRoot.top - 40 * it.dp } ?: page.height.toFloat()) / texts.first().dp
-        // In the 64 dp of the title bar there are no cards: a line that crosses the back button, a letter of the title and a seal looks like one.
-        val holes = page.betweenCards(texts.first().dp).map { (y, high) -> y / texts.first().dp to high / texts.first().dp }.filter { (y, high) -> y > 64 && high > 18 && y + high < end }
+        val holes = page.betweenCards(texts.first().dp).map { (y, high) -> y / texts.first().dp to high / texts.first().dp }.filter { (y, high) -> high > 18 && y + high < end }
             .map { (y, high) -> "$where: $high dp of nothing between two cards, at $y dp" }
         val close = others.mapNotNull { text -> page.lastOnLine(text)?.takeIf { it < 15.5f }?.let { "$where: what ends the line of '${words(text).take(40)}' stands $it dp before the edge of its card" } }
         // A field that opens a calendar or a list, its name over what it holds, lies on a card as the rest of a page does.

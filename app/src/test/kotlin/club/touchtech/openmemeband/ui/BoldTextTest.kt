@@ -16,8 +16,8 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.get
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.ui.theme.Letters
-import club.touchtech.openmemeband.ui.theme.WIDTH
+import club.touchtech.openmemeband.ui.theme.Bricolage
+import club.touchtech.openmemeband.ui.theme.Nunito
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +29,7 @@ class BoldTextTest : RealApp() {
     private fun inTheFile(@FontRes file: Int, weight: Int) = Paint().run {
         typeface = app.resources.getFont(file)
         textSize = SIZE * activity.resources.displayMetrics.density
-        fontVariationSettings = "'wght' $weight, 'wdth' $WIDTH"
+        fontVariationSettings = "'wght' $weight"
         measureText(WORDS).roundToInt()
     }
 
@@ -48,8 +48,9 @@ class BoldTextTest : RealApp() {
     @Test
     fun `with Android's bold text each weight is one step heavier, not all of them the heaviest`() {
         open(bold = true)
-        // Asked for 800, 900 and 1000, the file gives the heaviest that it has, 700: heavier than each asks without bold text.
-        assertEquals(listOf(700, 700, 700).map { inTheFile(R.font.instrument_sans, it) }, drawn(Letters, listOf(500, 600, 700)))
+        assertEquals("letters", listOf(800, 900, 1000).map { inTheFile(R.font.nunito, it) }, drawn(Nunito, listOf(500, 600, 700)))
+        // The heaviest that these have.
+        assertEquals("figures", listOf(700, 800, 800).map { inTheFile(R.font.bricolage_grotesque, it) }, drawn(Bricolage, listOf(400, 600, 700)))
     }
 
     @Test
@@ -59,9 +60,9 @@ class BoldTextTest : RealApp() {
                 dropScreen()
                 open()
             }
-            drawn(Letters, USUAL)
+            drawn(Nunito, USUAL)
         }
-        assertEquals(USUAL.map { inTheFile(R.font.instrument_sans, it) }, drawn(Letters, USUAL))
+        assertEquals(USUAL.map { inTheFile(R.font.nunito, it) }, drawn(Nunito, USUAL))
     }
 
     /** The file has no arrow: Android draws it with letters of its own. */
@@ -71,7 +72,7 @@ class BoldTextTest : RealApp() {
         val (light, heavy) = listOf(400, 700).map { weight ->
             val drawn = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
             Canvas(drawn).drawText("→", 20f, 140f, Paint().apply {
-                typeface = createFontFamilyResolver(app).resolve(Letters, FontWeight(weight)).value as Typeface
+                typeface = createFontFamilyResolver(app).resolve(Nunito, FontWeight(weight)).value as Typeface
                 textSize = 150f
             })
             (0 until 200 * 200).count { Color.alpha(drawn[it % 200, it / 200]) > 127 }

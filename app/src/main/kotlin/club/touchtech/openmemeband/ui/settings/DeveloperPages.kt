@@ -94,7 +94,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
             SettingsCard(stringResource(R.string.settings_inspector_send)) {
                 val names = listOf(stringResource(R.string.inspector_type), stringResource(R.string.inspector_subtype))
                 AdaptiveFields(
-                    names, FieldName, gap = 8.dp, inset = 32.dp, labels = emptyList(),
+                    names, FieldName, gap = 8.dp, inset = 32.dp,
                     { NumberField(names[0], type, { typed -> type = typed }, it, max = 3) },
                     { NumberField(names[1], subtype, { typed -> subtype = typed }, it, max = 3) },
                 )

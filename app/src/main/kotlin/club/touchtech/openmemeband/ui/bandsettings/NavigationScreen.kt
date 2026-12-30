@@ -359,6 +359,6 @@ private fun ShowsCard() {
 @Composable
 internal fun Note(icon: Int, text: String, onClick: (() -> Unit)? = null) {
     val color = if (onClick != null) Omb.colors.primary else Omb.colors.textSecondary
-    val pressed = if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 2.dp) else Modifier
+    val pressed = if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier
     TextWithIcon(icon, color, text, Omb.text.rowSub, color, pressed, size = 16.dp)
 }

@@ -249,14 +249,9 @@ fun EmptyCard(title: String, vararg notes: String?) {
 
 /** Two fields side by side, or one under the other where one of [texts], in [style], would be cut or split. [inset] is what a field holds beside its text. */
 @Composable
-internal fun AdaptiveFields(
-    texts: List<String>, style: TextStyle, gap: Dp, inset: Dp,
-    // The names over the values: with large text one can be wider than its value, and has to fit too. None where they are short.
-    labels: List<String>,
-    first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit,
-) {
+internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inset: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (fitSideBySide(texts, style, maxWidth, gap, inset, labels = labels, labelStyle = Omb.text.tag)) {
+        if (fitSideBySide(texts, style, maxWidth, gap, inset)) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 first(Modifier.weight(1f))
                 second(Modifier.weight(1f))

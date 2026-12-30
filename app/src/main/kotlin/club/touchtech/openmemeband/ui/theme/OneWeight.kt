@@ -23,9 +23,6 @@ internal class OneWeight(@param:FontRes val file: Int, override val weight: Font
     override val style: FontStyle get() = FontStyle.Normal
 }
 
-/** How wide the letters are, of 100: at its full width Instrument Sans tore words that had fitted their place. A file without this axis ignores it. */
-internal const val WIDTH = 90
-
 private object FromTheApp : AndroidFont.TypefaceLoader {
     /** The files as they are, unpacked once for all of their weights. */
     private val files = ConcurrentHashMap<Int, ByteBuffer>()
@@ -33,7 +30,7 @@ private object FromTheApp : AndroidFont.TypefaceLoader {
     override fun loadBlocking(context: Context, font: AndroidFont): Typeface {
         val file = files.computeIfAbsent((font as OneWeight).file) { Font.Builder(context.resources, it).build().buffer }
         val weight = font.weight.weight
-        val letters = Font.Builder(file).setWeight(weight).setSlant(FONT_SLANT_UPRIGHT).setFontVariationSettings("'wght' $weight, 'wdth' $WIDTH").build()
+        val letters = Font.Builder(file).setWeight(weight).setSlant(FONT_SLANT_UPRIGHT).setFontVariationSettings("'wght' $weight").build()
         // The style is for the signs that the file lacks, as the arrow: Android draws them with letters of its own, of this weight.
         return Typeface.CustomFallbackBuilder(FontFamily.Builder(letters).build()).setStyle(letters.style).build()
     }
