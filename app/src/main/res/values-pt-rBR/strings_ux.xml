@@ -2,18 +2,14 @@
 <resources>
     <!-- Palavras mais curtas para as telas redesenhadas (Hoje primeiro). -->
     <string name="no_data">sem dados</string>
-    <string name="ux_dial_learning">aprendendo</string>
     <string name="ux_dial_good">boa</string>
     <string name="ux_dial_steady">moderada</string>
     <string name="ux_dial_low">pegue leve</string>
-    <string name="ux_dial_of">de %1$s</string>
-    <string name="ux_dial_estimate">cerca de %1$d</string>
     <string name="ux_vital_section">Números da noite</string>
     <string name="ux_vital_within">No seu normal</string>
     <string name="ux_vital_above">Acima do seu normal</string>
     <string name="ux_vital_below">Abaixo do seu normal</string>
     <string name="ux_vital_learning">Aprendendo seu normal</string>
-    <string name="ux_day_open">Ver momento a momento</string>
     <string name="ux_day_close">Mostrar menos</string>
     <string name="ux_day_next">A seguir</string>
     <string name="ux_goal_line">%1$s %2$s</string>

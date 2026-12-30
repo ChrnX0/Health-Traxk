@@ -38,7 +38,7 @@ class FeatureSettingsTest {
         bandLanguage = "pt_BR", calendarOn = true, favouritesOn = true, quietHours = QuietHours(enabled = true, startMinute = 23 * 60 + 5, endMinute = 6 * 60 + 40),
         followPhoneDnd = true, appRules = mapOf("com.chat" to AppRule(onlyIf = listOf("urgente"), priority = true)), themeMode = ThemeMode.DARK, highContrast = true,
         reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, sendRecordsToBand = true, phoneUseAtBedtime = false, bandScreenshots = true,
-        hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "light", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true, todayTone = false,
+        hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "light", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true,
         countReps = false,
         moments = setOf(MomentSource.CALENDAR, MomentSource.PLACES),
     )

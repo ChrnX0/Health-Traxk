@@ -2,18 +2,14 @@
 <resources>
     <!-- Shorter words for the redesigned screens (Today first). -->
     <string name="no_data">no data</string>
-    <string name="ux_dial_learning">learning</string>
     <string name="ux_dial_good">good</string>
     <string name="ux_dial_steady">moderate</string>
     <string name="ux_dial_low">take it easy</string>
-    <string name="ux_dial_of">of %1$s</string>
-    <string name="ux_dial_estimate">about %1$d</string>
     <string name="ux_vital_section">The night\'s numbers</string>
     <string name="ux_vital_within">In your usual</string>
     <string name="ux_vital_above">Above your usual</string>
     <string name="ux_vital_below">Below your usual</string>
     <string name="ux_vital_learning">Learning your usual</string>
-    <string name="ux_day_open">See moment by moment</string>
     <string name="ux_day_close">Show less</string>
     <string name="ux_day_next">Coming up</string>
     <string name="ux_goal_line">%1$s %2$s</string>

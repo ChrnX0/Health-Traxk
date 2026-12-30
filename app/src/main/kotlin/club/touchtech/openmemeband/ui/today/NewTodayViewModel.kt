@@ -52,6 +52,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import club.touchtech.openmemeband.protocol.activity.DayLine
+import club.touchtech.openmemeband.health.minuteHeartRates
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -88,6 +90,10 @@ internal data class TodayPage(
     val stages: NightStages? = null,
     /** Why there is no night, when the band says so. */
     val noNight: MissingReadings.Stretch? = null,
+    /** The day's pulse beside what is usual at each time. */
+    val line: LineData,
+    /** The fastest pulse of each recorded workout, by its start. */
+    val tops: Map<Long, Int> = emptyMap(),
 )
 
 internal class NewTodayViewModel(application: Application) : AndroidViewModel(application) {
@@ -198,6 +204,15 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             }.sortedBy { it.start }
         }
         val night = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }
+        val rates = store.minuteHeartRates(from, dayEnd)
+        val slept24 = RibbonSource.nights(store, from, dayEnd).filter { !it.nap && it.end > dayStart && it.end <= dayEnd }.maxByOrNull { it.end - it.start }
+        val line = LineData(dayStart, DayLine.of(date, zone, rates), usualLine(date, nightHistory.unusual), slept24?.let { LineNight(it.start, it.end, it.stages) })
+        val tops = workouts.mapNotNull { w ->
+            var top = 0
+            var i = rates.placeOf(w.start)
+            while (i < rates.size && rates.times[i] <= w.end) top = maxOf(top, rates.bpm[i++])
+            if (top > 0) w.start to top else null
+        }.toMap()
         return TodayPage(
             date = date,
             facts = TodayStory.Facts(
@@ -219,6 +234,18 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             usual = usual,
             stages = nightHistory.stagesOf(day),
             noNight = if (night == null) store.whyNoNight(date, zone) else null,
+            line = line,
+            tops = tops,
         )
+    }
+
+    /** From the same weeks the ribbon takes its normal from, so that days next to each other are held against the same band. */
+    private fun usualLine(date: LocalDate, unusual: Set<Long>): DayLine.Usual {
+        val anchor = RibbonSource.anchor(date)
+        return store.kept(listOf("line", anchor, zone, unusual)) {
+            val days = List(RibbonSource.HISTORY_DAYS.toInt()) { anchor.minusDays(it + 1L) }
+            val history = store.minuteHeartRates(LocalDayWindow.bounds(days.last(), zone).first, LocalDayWindow.bounds(anchor, zone).first)
+            DayLine.usual(days, zone, history, unusual)
+        }
     }
 }

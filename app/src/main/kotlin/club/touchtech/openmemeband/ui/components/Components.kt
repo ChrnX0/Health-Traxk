@@ -165,6 +165,9 @@ fun TabScreen(
     gap: Dp = CARD_GAP,
     content: LazyListScope.() -> Unit,
 ) {
+    val toTop = LocalToTop.current
+    val begun = remember { toTop.taps }
+    LaunchedEffect(toTop.taps) { if (toTop.taps != begun) state.animateScrollToItem(0) }
     CardList(
         modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
         PaddingValues(start = 16.dp, end = 16.dp, top = TAB_TOP, bottom = 20.dp),

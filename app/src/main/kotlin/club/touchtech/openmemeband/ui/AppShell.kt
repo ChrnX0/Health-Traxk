@@ -65,6 +65,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -138,6 +139,12 @@ import club.touchtech.openmemeband.ui.components.LocalTabWindows
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.TabWindows
+import club.touchtech.openmemeband.ui.components.arrives
+import club.touchtech.openmemeband.ui.components.Opening
+import club.touchtech.openmemeband.ui.components.LocalToTop
+import club.touchtech.openmemeband.ui.components.ToTop
+import club.touchtech.openmemeband.ui.components.LocalOpenedFrom
+import club.touchtech.openmemeband.ui.components.OpenedFrom
 import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
@@ -454,7 +461,13 @@ fun AppShell(startOnSetup: Boolean) {
     // Read through this, so the shell isn't recomposed for every step of the swipe.
     val swiping by remember { derivedStateOf { backSwipe >= 0f } }
     val still = LocalReduceMotion.current
+    // What each page was opened from, when it was opened from something on the screen: it grows out of it and Back takes it into it again.
+    val openedFrom = remember { OpenedFrom() }
+    val origins = remember { mutableStateMapOf<String, Rect>() }
+    val toTop = remember { ToTop() }
     LaunchedEffect(entry, swiping) {
+        openedFrom.next?.let { from -> if (entry != null) origins[entry.place] = from }
+        openedFrom.next = null
         if (swiping) {
             // The screen follows the swipe, showing what Back would return to.
             val below = navigator.stack.getOrNull(navigator.stack.lastIndex - 1)?.let { PushedEntry(navigator.stack.size - 1, it) }
@@ -467,6 +480,8 @@ fun AppShell(startOnSetup: Boolean) {
 
     CompositionLocalProvider(
         LocalNav provides navigator,
+        LocalOpenedFrom provides openedFrom,
+        LocalToTop provides toTop,
         LocalOpenSheets provides sheets,
         LocalFootHeights provides feet,
         LocalChartFocus provides chartFocus,
@@ -497,7 +512,11 @@ fun AppShell(startOnSetup: Boolean) {
                 Modifier
                     .fillMaxSize()
                     .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
-                    .graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered },
+                    .graphicsLayer {
+                        // Under a page that grows out of it, the tab stays where it is.
+                        val grows = (slide.to ?: entry)?.place in origins
+                        translationX = if (grows) 0f else -dir * size.width * UNDER_SHIFT * slide.covered
+                    },
             ) {
                 Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.sides).consumeWindowInsets(bottomBar).imePadding()) {
                     if (navigator.setupRoot) {
@@ -505,6 +524,7 @@ fun AppShell(startOnSetup: Boolean) {
                     } else {
                         // Each tab keeps its saveable state (scroll position, expanded rows) when you switch away.
                         val tab = navigator.tab
+                        Box(Modifier.arrives(tab)) {
                         places.Keep(tab.place) {
                             CompositionLocalProvider(LocalTabWindows provides windows, LocalLifecycleOwner provides tabLife) {
                                 when (tab) {
@@ -516,9 +536,12 @@ fun AppShell(startOnSetup: Boolean) {
                                 }
                             }
                         }
+                        }
                     }
                 }
-                if (!navigator.setupRoot) BottomBar(navigator.tab, Modifier.onSizeChanged { bar = it.height }) { navigator.select(it) }
+                if (!navigator.setupRoot) BottomBar(navigator.tab, Modifier.onSizeChanged { bar = it.height }) {
+                    if (it == navigator.tab && navigator.top == null) toTop.taps++ else navigator.select(it)
+                }
             }
             // Pushed screens slide in from the end over what they cover, which shifts aside a little;
             // Back slides them out the way they came. The deeper screen is always the one on top.
@@ -530,7 +553,20 @@ fun AppShell(startOnSetup: Boolean) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { translationX = dir * size.width * slide.offsetOf(shown) }
+                            .graphicsLayer {
+                                val from = origins[shown.place]
+                                val away = slide.offsetOf(shown)
+                                when {
+                                    from == null -> translationX = dir * size.width * away
+                                    // [away] is 0 in place and 1 gone; negative is being covered by a deeper page, which slides as usual.
+                                    away > 0f -> {
+                                        shape = Opening(from, 1f - away)
+                                        clip = true
+                                        alpha = ((1f - away) * 3f).coerceAtMost(1f)
+                                    }
+                                    else -> translationX = dir * size.width * away
+                                }
+                            }
                             .background(surface)
                             // Touches on a screen's empty parts stop here, not on what it covers.
                             .pointerInput(Unit) {}
@@ -564,7 +600,7 @@ fun AppShell(startOnSetup: Boolean) {
             LaunchedEffect(live, settled) {
                 seen.addAll(live)
                 if (!settled) return@LaunchedEffect
-                (seen - live).forEach(places::forget)
+                (seen - live).forEach { places.forget(it); origins.remove(it) }
                 seen.retainAll(live)
             }
             ChartBackdrop(chartFocus)
