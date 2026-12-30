@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PausePulse
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.pausePulses
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.health.cpapNight
@@ -60,6 +61,9 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
 
     /** Moves when a night comes or goes, of the CPAP or of the band; one that is open is read again when it does. */
     val changes: StateFlow<Long> get() = store.changes
+
+    /** Moves when a night recording comes, grows or goes, which [changes] says nothing of. */
+    val recorded: StateFlow<Long> get() = RecordingStore.changes
 
     /** The night that began on [evening], beside the band's sleep. Null when it isn't on the phone. */
     internal suspend fun night(evening: LocalDate, zone: ZoneId): CpapWithSleep? = withContext(Dispatchers.IO) { store.cpapNight(evening, zone) }

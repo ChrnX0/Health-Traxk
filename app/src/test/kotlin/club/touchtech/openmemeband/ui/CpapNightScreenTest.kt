@@ -136,6 +136,17 @@ class CpapNightScreenTest : RealCpap() {
     }
 
     @Test
+    fun `a recording that comes while the page is open shows its pulse`() {
+        used(ago = 1)
+        signedIn()
+        page()
+        tap("Cada evento")
+        assertSees("RERA")
+        kept(ago = 1, blocks = 48)
+        assertSees("O app só mostra")
+    }
+
+    @Test
     fun `a minute in which the band saw no pulse says so`() {
         used(ago = 1)
         kept(ago = 1, blocks = 48, seen = listOf(0, 0, 0))

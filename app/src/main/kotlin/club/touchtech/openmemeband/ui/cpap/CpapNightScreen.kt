@@ -74,7 +74,8 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
     val here = currentZone()
     val proven by vm.proven.collectAsStateWithLifecycle()
     val changes by vm.changes.collectAsStateWithLifecycle()
-    val read by produceState<Read?>(null, evening, here, changes) { value = vm.night(evening, here).let { Read(it, if (it?.detail == null) emptyList() else vm.minutes(it), if (it?.detail == null) null else vm.settings(it), if (it == null) emptyMap() else vm.pulses(it)) } }
+    val recorded by vm.recorded.collectAsStateWithLifecycle()
+    val read by produceState<Read?>(null, evening, here, changes, recorded) { value = vm.night(evening, here).let { Read(it, if (it?.detail == null) emptyList() else vm.minutes(it), if (it?.detail == null) null else vm.settings(it), if (it == null) emptyMap() else vm.pulses(it)) } }
     var eachOpen by rememberSaveable { mutableStateOf(false) }
 
     val both = read?.both
