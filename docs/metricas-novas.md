@@ -120,6 +120,10 @@ O que não pode esperar aparece no alto, com o que fazer:
 
 **Aba Saúde → O que anda junto** olha pares de números de partes diferentes da saúde no último ano: o sono e o dia que ele abre (estresse, passos, minutos ativos, humor, batimentos), os minutos ativos e o próprio dia (humor, estresse), a luz e o humor de um dia e a noite que vem depois. A lista está em `overview/HealthLinks.kt` e é curta de propósito: cada par tem um caminho plausível, e o que os hábitos das noites já respondem (passos, estresse, treino, deitar tarde) fica só em Descobertas. Cada cartão diz os dois lados em números, quantos dias, e o que é cada número. A conta está em `discovery/DayLinks.kt` e a medida dela no [motor de descobertas](motor-de-descobertas.md#o-que-anda-junto-entre-as-partes-da-saúde).
 
+### Semanas lado a lado
+
+**Aba Saúde → Semanas lado a lado** mostra as últimas 12 semanas de cada número contra o normal da pessoa naquela época, com o que é cada número no próprio cartão. Os cartões da semana escolhida vêm em três grupos: fora do normal, dentro e ainda aprendendo. Não há juízo de bom ou ruim.
+
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
 Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.
