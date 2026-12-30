@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.ask.Amount
 import club.touchtech.openmemeband.protocol.ask.Answer
 import club.touchtech.openmemeband.protocol.ask.Figure
 import club.touchtech.openmemeband.protocol.ask.Question
+import club.touchtech.openmemeband.protocol.ask.Row
 import club.touchtech.openmemeband.protocol.ask.Said
 import club.touchtech.openmemeband.protocol.ask.Side
 import club.touchtech.openmemeband.protocol.ask.Want
@@ -14,6 +15,7 @@ import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
 import club.touchtech.openmemeband.ui.RealApp
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -57,6 +59,21 @@ class AskWordsTest : RealApp() {
         val told = words(Answer(Question(About.Goals, Want.AMOUNT), Said.Report(listOf(days))))
         assertEquals("${told.rows}", 1, told.rows.size)
         assertTrue("${told.rows}", "3" in told.rows.single().second && "7" in told.rows.single().second)
+    }
+
+    @Test
+    fun `week by week in a report still says what it is of`() {
+        open("en-rUS")
+        val row = Row(100, 106, amount = Amount(5000.0))
+        val weeks = Answer(Question(About.Number("steps"), Want.EACH), Said.Rows(listOf(row)))
+        val told = words(Answer(Question(About.Everything, Want.EACH), Said.Report(listOf(weeks))))
+        assertTrue("${told.rows}", "step" in told.rows.single().first.lowercase())
+    }
+
+    @Test
+    fun `a year with nothing known keeps one place in a chart of years`() {
+        val year = { y: Int -> ExternalDays.Point(LocalDate.of(y, 1, 1).toEpochDay(), LocalDate.of(y, 12, 31).toEpochDay(), 1.0, null) }
+        assertEquals(3, spaced(listOf(year(2023), year(2025))).size)
     }
 
     @Test

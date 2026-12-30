@@ -447,9 +447,10 @@ internal fun told(answer: Answer, sports: SportNames): Told {
                 val part = told(one, sports)
                 val figure = part.headline ?: part.rows.firstOrNull()?.second ?: return@mapNotNull null
                 // A record is told by what it is of, the way or the figure, and by its sport and day.
-                val best = one.said as? Said.Rows
+                // Week by week is rows too, but of one subject, which has to be named.
+                val best = (one.said as? Said.Rows)?.takeIf { one.question.about is About.Workouts && one.question.want != Want.EACH }
                 val of = if (best == null) {
-                    subject(one.question.about, sports)
+                    listOfNotNull(subject(one.question.about, sports), part.label.takeIf { one.said is Said.Rows }).joinToString("\u00a0· ")
                 } else {
                     val what = best.metres?.let { figureText(Figure.DISTANCE, it) } ?: (one.question.about as? About.Workouts)?.figure?.let { figureName(it) }
                     listOfNotNull(what, part.label).joinToString("\u00a0· ")

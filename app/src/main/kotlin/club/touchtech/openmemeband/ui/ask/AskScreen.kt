@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.protocol.ask.Amount
 import club.touchtech.openmemeband.protocol.ask.Answer
 import club.touchtech.openmemeband.protocol.ask.Answers
 import club.touchtech.openmemeband.protocol.ask.Figure
+import club.touchtech.openmemeband.protocol.ask.Grain
 import club.touchtech.openmemeband.protocol.ask.QuestionReader
 import club.touchtech.openmemeband.protocol.ask.Understood
 import club.touchtech.openmemeband.ui.components.EmptyCard
@@ -221,19 +223,23 @@ private fun AnswerChart(answer: Answer, sports: SportNames) {
         is About.Number -> about.key in SUMMED
         else -> false
     }
-    val points = remember(answer) { spaced(answer.points) }
-    DaysChart(points, Omb.colors.text, bars, subjectText(about, sports)) { i ->
+    val points = remember(answer) { spaced(answer.points, answer.question.by) }
+    DaysChart(points, ink(about), bars, subjectText(about, sports)) { i ->
         points[i]?.let { "${daysText(it)}\u00A0· ${valueText(about, Amount(it.value, it.second))}" }
     }
 }
 
 /** [points] with a gap for each day, week or month nothing is known of, so that each stands where its days are. */
-internal fun spaced(points: List<ExternalDays.Point>): List<ExternalDays.Point?> {
+internal fun spaced(points: List<ExternalDays.Point>, by: Grain? = null): List<ExternalDays.Point?> {
     val longest = points.maxOfOrNull { it.to - it.from + 1 } ?: return emptyList()
-    fun after(day: Long): Long = when {
-        longest == 1L -> day + 1
-        longest <= 7 -> day + 7
-        else -> LocalDate.ofEpochDay(day).plusMonths(1).toEpochDay()
+    // What was asked for says it; otherwise the longest of them does, as the first and the last may be cut short.
+    val grain = by?.takeIf { it == Grain.DAY || it == Grain.WEEK || it == Grain.MONTH || it == Grain.YEAR }
+        ?: if (longest == 1L) Grain.DAY else if (longest <= 7) Grain.WEEK else if (longest <= 31) Grain.MONTH else Grain.YEAR
+    fun after(day: Long): Long = when (grain) {
+        Grain.WEEK -> day + 7
+        Grain.MONTH -> LocalDate.ofEpochDay(day).plusMonths(1).toEpochDay()
+        Grain.YEAR -> LocalDate.ofEpochDay(day).plusYears(1).toEpochDay()
+        else -> day + 1
     }
     val all = ArrayList<ExternalDays.Point?>()
     var next = points.first().from
@@ -246,6 +252,23 @@ internal fun spaced(points: List<ExternalDays.Point>): List<ExternalDays.Point?>
         next = point.to + 1
     }
     return all
+}
+
+/** The app's one hue per subject. */
+@Composable
+private fun ink(about: About): Color = when (about) {
+    is About.Workouts -> Omb.colors.move
+    is About.Number -> when (about.key) {
+        "sleep", "deep", "rem", "light", "awake", "bedtime", "wake", "bedtime_off", "rating", "sleep_score", "until_asleep", "moves", "wakeups",
+        "evening_light", "night_light", "bright_light" -> Omb.colors.sleep
+        "resting_hr", "sleep_hr", "night_low", "hrv", "heart_rate", "hr_max", "hr_min", "alerts", "pressure", "systolic", "diastolic" -> Omb.colors.heart
+        "spo2", "breathing", "cpap_use", "cpap_events", "spo2_alerts" -> Omb.colors.water
+        "steps", "active", "standing", "movement", "distance", "active_kcal", "total_kcal", "floors", "climb", "wheelchair", "vo2", "effort", "exercise",
+        "speed", "cadence", "pedaling", "power", "planned" -> Omb.colors.move
+        "readiness", "stress" -> Omb.colors.energy
+        else -> Omb.colors.primary
+    }
+    else -> Omb.colors.primary
 }
 
 /** Numbers whose days add up to something: their chart begins at zero. */
