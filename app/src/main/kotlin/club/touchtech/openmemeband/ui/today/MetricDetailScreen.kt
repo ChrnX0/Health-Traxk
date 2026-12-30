@@ -992,6 +992,14 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
             }
         }
     }
+    item(key = "about") {
+        val c = Omb.colors
+        DetailCard {
+            // The same question and the same card as on the page of the day's energy.
+            Text(stringResource(R.string.truth_energy_about_title), style = Omb.text.cardTitle, color = c.text)
+            Text(stringResource(R.string.ux_what_stress), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+    }
     item(key = "settings") {
         val navigator = nav
         val s = x.bandSettings[SettingKind.STRESS]?.let { StressSettings.read(it) }

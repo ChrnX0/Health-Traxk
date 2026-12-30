@@ -89,4 +89,11 @@
     <string name="ux_workout_export_plain_sub">GPX, TCX or FIT, for another app</string>
     <string name="field_show">Show: %1$s</string>
     <string name="field_hide">Hide: %1$s</string>
+    <string name="ux_numbers_what">What these numbers mean</string>
+    <string name="ux_numbers_bar">On each bar, the coloured part is your usual and the dot is this night.</string>
+    <string name="ux_what_resting">Resting heart rate: how many times your heart beats in a minute while your body is still. It tends to rise with tiredness, illness, alcohol or heat.</string>
+    <string name="ux_what_hrv">HRV (heart rate variability): how much the time between one beat and the next changes, in thousandths of a second (ms). Above your usual tends to mean a rested body; below it, strain, poor sleep, alcohol or an illness coming on. Don\'t compare it with someone else\'s number.</string>
+    <string name="ux_what_breathing">Breathing in sleep: how many times a minute you breathed while asleep. The app estimates it from your heartbeats.</string>
+    <string name="ux_what_spo2">Blood oxygen: the share of your blood that is carrying oxygen. In healthy people it is usually between 95% and 100%. The wrist sensor makes mistakes, so one low reading says little.</string>
+    <string name="ux_what_stress">The band works the score out by itself, from 1\u00A0to\u00A0100. Below 40 is relaxed, 40\u00A0to\u00A059 mild, 60\u00A0to\u00A079 medium and 80 or more high. It is an estimate by the band, not a measure of what you feel.</string>
 </resources>

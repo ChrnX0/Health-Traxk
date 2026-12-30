@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.FigureText
@@ -64,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.discoveries.amount
+import club.touchtech.openmemeband.ui.health.meaning
 import club.touchtech.openmemeband.ui.health.NIGHT_ORDER
 import club.touchtech.openmemeband.ui.health.icon
 import club.touchtech.openmemeband.ui.health.metricName
@@ -267,6 +269,10 @@ internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = n
             Text(stringResource(R.string.ux_vital_reference), Modifier.padding(horizontal = 4.dp), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
         EvenColumns(most = if (largeText) 1 else 2, gap = CARD_GAP) { shown.forEach { v -> VitalTile(v, onOpen?.let { { it(v.metric) } }) } }
+        // In plain words what each of the numbers shown is, and only those.
+        val what = shown.mapNotNull { it.metric.meaning }.map { stringResource(it) }
+        val bar = if (shown.any { it.range != null }) stringResource(R.string.ux_numbers_bar) else null
+        Explain(*(what + listOfNotNull(bar)).toTypedArray(), label = stringResource(R.string.ux_numbers_what))
     }
 }
 
