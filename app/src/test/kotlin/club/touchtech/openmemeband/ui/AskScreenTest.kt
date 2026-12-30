@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,6 +50,29 @@ class AskScreenTest : RealApp() {
 
     @Test
     fun `with the largest text on a narrow screen nothing is cut`() = look(2f, 320)
+
+    /** Off until turned on; then the button opens all that would leave, and nothing leaves without a key. */
+    private fun explain(fontScale: Float, width: Int) {
+        seed()
+        open(height = 14_000, fontScale = fontScale, width = width)
+        go(Route.Ask)
+        assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+        tap("quanto dormi essa semana?")
+        assertTrue(texts().toString(), await { answered == 1 })
+        assertFalse(texts().toString(), "Explicar com o Claude" in texts())
+        tap("Explicar com IA")
+        assertTrue(texts().toString(), await { "Explicar com o Claude" in texts() })
+        tap("Explicar com o Claude")
+        assertTrue(texts().toString(), await { "O que sai do celular" in texts() })
+        assertTrue(texts().toString(), texts().any { it.startsWith("Perguntei: quanto dormi essa semana?") && "Entendi:" in it })
+        assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+    }
+
+    @Test
+    fun `what the AI would get is shown before it leaves`() = explain(1f, 384)
+
+    @Test
+    fun `what the AI would get is whole with the largest text on a narrow screen`() = explain(2f, 320)
 
     @Test
     fun `every question that the page offers is one that it reads`() {

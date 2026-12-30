@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_intro_ai">The sums are done on this phone. Only what you confirm goes to the AI.</string>
+    <string name="ask_ai_switch">Explain with AI</string>
+    <string name="ask_ai_switch_sub">Claude, over the internet, with your key. You see all of it before it leaves.</string>
+    <string name="ask_ai_explain">Explain with Claude</string>
+    <string name="ask_ai_sheet_title">What leaves the phone</string>
+    <string name="ask_ai_sheet_note">The text below goes to Anthropic, with a request to explain without calculating or diagnosing.</string>
+    <string name="ask_ai_by">Claude %1$s</string>
+    <string name="ask_ai_log">Question to the history</string>
+    <string name="ask_ai_sent_question">I asked: %1$s</string>
+    <string name="ask_ai_task">Explain what these results mean for me.</string>
+    <string name="ask_ai_instructions">Answer in English, in eight sentences at most. The Health-Traxk app already worked out the results below from the health data of the person who asks. Explain what they mean. Use only the numbers given: don’t calculate or make up others. Say what is missing to be sure. Don’t diagnose or prescribe treatment.</string>
+    <string name="ask_ai_instructions_question">Request:</string>
+    <string name="ask_ai_instructions_data">The app’s results:</string>
+</resources>

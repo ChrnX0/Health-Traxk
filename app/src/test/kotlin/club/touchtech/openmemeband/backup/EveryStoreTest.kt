@@ -41,6 +41,7 @@ class EveryStoreTest {
         "shared_prefs/health_connect_sync.xml" to "a count of the work this phone has queued",
         "shared_prefs/night_recordings.xml" to "when to ask each band again",
         "shared_prefs/assistant_vault.xml" to "a secret",
+        "shared_prefs/ask_ai.xml" to "whether questions may be sent to an AI is turned on for each phone",
         "shared_prefs/myair_vault.xml" to "the e-mail and the password of a myAir account, sealed by this phone",
         "shared_prefs/myair.xml" to "whose account it is, and when it was last read from this phone",
         "shared_prefs/airsense_vault.xml" to "the key that the AirSense knows this phone by, sealed by it",

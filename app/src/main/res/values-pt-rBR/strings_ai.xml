@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_intro_ai">As contas são feitas neste celular. Para a IA só vai o que você confirmar.</string>
+    <string name="ask_ai_switch">Explicar com IA</string>
+    <string name="ask_ai_switch_sub">Claude, pela internet, com a sua chave. Você vê tudo antes de sair.</string>
+    <string name="ask_ai_explain">Explicar com o Claude</string>
+    <string name="ask_ai_sheet_title">O que sai do celular</string>
+    <string name="ask_ai_sheet_note">O texto abaixo vai para a Anthropic, com o pedido de explicar sem calcular nem diagnosticar.</string>
+    <string name="ask_ai_by">Claude %1$s</string>
+    <string name="ask_ai_log">Pergunta ao histórico</string>
+    <string name="ask_ai_sent_question">Perguntei: %1$s</string>
+    <string name="ask_ai_task">Explique o que estes resultados querem dizer para mim.</string>
+    <string name="ask_ai_instructions">Responda em português do Brasil, em no máximo oito frases. O app Health-Traxk já calculou os resultados abaixo com os dados de saúde de quem pergunta. Explique o que eles querem dizer. Use somente os números dados: não calcule nem invente outros. Diga o que falta para ter certeza. Não diagnostique nem prescreva tratamentos.</string>
+    <string name="ask_ai_instructions_question">Pedido:</string>
+    <string name="ask_ai_instructions_data">Resultados do app:</string>
+</resources>

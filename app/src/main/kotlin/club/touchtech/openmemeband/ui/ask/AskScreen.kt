@@ -14,6 +14,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import club.touchtech.openmemeband.health.AskAiPrefs
+import club.touchtech.openmemeband.health.AssistantHistoryStore
+import club.touchtech.openmemeband.health.AssistantWording
+import club.touchtech.openmemeband.health.SleepAssistant
+import club.touchtech.openmemeband.health.SleepAssistantHttpError
+import club.touchtech.openmemeband.health.SleepAssistantProvider
+import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.trends.AnswerText
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,6 +85,9 @@ private const val ROWS = 8
 /** One thing that was typed, what it was taken for, and what there is to say. */
 internal class Exchange(val text: String, val understood: Understood, val answers: List<Answer>)
 
+/** What the AI said about one answer, or that it is being asked, or the reason it wasn't had. */
+internal data class Explained(val model: String, val busy: Boolean = false, val text: String? = null, val status: Int? = null)
+
 internal class Asked(val exchanges: List<Exchange>, val sports: SportNames)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -82,6 +97,32 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
 
     /** The questions so far, oldest first: each is read after the one before it, which "and last month?" leans on. */
     val texts = MutableStateFlow(emptyList<String>())
+
+    /** By what was sent: an answer that has changed since has no explanation yet. Gone with the page, as the questions are. */
+    val explained = MutableStateFlow(emptyMap<String, Explained>())
+
+    fun explain(sent: String, model: String, key: String) {
+        if (explained.value[sent]?.busy == true) return
+        val told = getApplication<Application>().resources
+        val wording = AssistantWording(
+            told.getString(R.string.ask_ai_instructions), "", told.getString(R.string.ask_ai_instructions_question),
+            told.getString(R.string.ask_ai_instructions_data), "",
+        )
+        explained.update { it + (sent to Explained(model, busy = true)) }
+        AssistantHistoryStore.record(getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = true, category = AssistantHistoryStore.CATEGORY_HISTORY)
+        viewModelScope.launch {
+            val result = try {
+                Explained(model, text = SleepAssistant.ask(SleepAssistantProvider.CLAUDE, key, model, told.getString(R.string.ask_ai_task), sent, wording))
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: SleepAssistantHttpError) {
+                Explained(model, status = failure.status)
+            } catch (_: Exception) {
+                Explained(model)
+            }
+            explained.update { it + (sent to result) }
+        }
+    }
 
     private val person = hub.store.state.map { Triple(it.weights.now, it.profile?.maxHeartRate, it.dailyGoals) }.distinctUntilChanged()
 
@@ -113,7 +154,7 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
     }
 }
 
-/** The question in the person's own words, answered from what this phone has stored. Nothing that is typed leaves the phone or is kept once the page is gone. */
+/** The question in the person's own words, answered from what this phone has stored. Nothing that is typed is kept once the page is gone, and it leaves the phone only where the person turned the AI on and sends it. */
 @Composable
 internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
     val navigator = nav
@@ -121,6 +162,11 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
     var texts by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     LaunchedEffect(texts) { viewModel.texts.value = texts.toList() }
     val asked by viewModel.asked.collectAsStateWithLifecycle()
+    val explained by viewModel.explained.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var ai by remember { mutableStateOf(AskAiPrefs.on(context)) }
+    // What is about to be sent, while its sheet is open.
+    var sending by rememberSaveable { mutableStateOf<String?>(null) }
     fun ask(text: String) {
         if (text.isBlank()) return
         texts = ArrayList((texts + text.trim()).takeLast(20))
@@ -134,7 +180,15 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SearchField(typed, { typed = it }, label = stringResource(R.string.ask_field), onSearch = { ask(typed) })
                 PillButton(stringResource(R.string.ask_send), { ask(typed) }, Modifier.fillMaxWidth(), large = true, enabled = typed.isNotBlank())
-                Footnote(stringResource(R.string.ask_intro))
+                Footnote(stringResource(if (ai) R.string.ask_intro_ai else R.string.ask_intro))
+                RowGroup {
+                    row {
+                        SwitchListRow(stringResource(R.string.ask_ai_switch), stringResource(R.string.ask_ai_switch_sub), ai) {
+                            ai = it
+                            AskAiPrefs.setOn(context, it)
+                        }
+                    }
+                }
             }
         }
         val exchanges = asked?.exchanges.orEmpty()
@@ -142,11 +196,39 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
         // The newest first: it is the one that was just asked, and it is right under the field.
         exchanges.asReversed().forEachIndexed { i, exchange ->
             val n = exchanges.size - i
-            item(key = "asked-$n") { ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty()) { ask(it) } }
+            item(key = "asked-$n") {
+                ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty(), explanation = {
+                    if (ai && exchange.answers.isNotEmpty()) {
+                        val sent = sentText(exchange, sports)
+                        Explanation(explained[sent]) { sending = sent }
+                    }
+                }) { ask(it) }
+            }
         }
         if (texts.isEmpty()) {
             item(key = "try") { SectionTitle(stringResource(R.string.ask_try)) }
             item(key = "suggestions") { Suggestions(suggestions) { ask(it) } }
+        }
+    }
+    sending?.let { sent ->
+        AskAiSheet(sent, onSend = { model, key ->
+            sending = null
+            viewModel.explain(sent, model, key)
+        }, onDismiss = { sending = null })
+    }
+}
+
+/** The button that opens what would be sent and, once asked, what came of it. It says who is speaking: these are not the app's own words. */
+@Composable
+private fun Explanation(explained: Explained?, onExplain: () -> Unit) {
+    val name = explained?.let { kept -> AskAiPrefs.MODELS.firstOrNull { it.first == kept.model }?.second ?: kept.model }
+    when {
+        explained == null -> PillButton(stringResource(R.string.ask_ai_explain), onExplain, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
+        explained.busy -> Footnote(stringResource(R.string.traxk_ai_asking))
+        explained.text != null -> SettingsCard(stringResource(R.string.ask_ai_by, name.orEmpty())) { AnswerText(explained.text) }
+        else -> {
+            Footnote(explained.status?.let { stringResource(R.string.traxk_ai_http, it) } ?: stringResource(R.string.traxk_ai_failed))
+            PillButton(stringResource(R.string.ask_ai_explain), onExplain, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
         }
     }
 }
@@ -167,7 +249,7 @@ private fun Choices(texts: List<String>, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun ExchangeCards(exchange: Exchange, sports: SportNames, followUps: List<String>, onAsk: (String) -> Unit) {
+private fun ExchangeCards(exchange: Exchange, sports: SportNames, followUps: List<String>, explanation: @Composable () -> Unit, onAsk: (String) -> Unit) {
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(exchange.text)
         val understood = exchange.understood
@@ -187,6 +269,7 @@ private fun ExchangeCards(exchange: Exchange, sports: SportNames, followUps: Lis
             )
         }
         exchange.answers.forEach { AnswerCard(it, sports) }
+        explanation()
         if (followUps.isNotEmpty() && exchange.answers.isNotEmpty()) Choices(followUps, onAsk)
     }
 }
