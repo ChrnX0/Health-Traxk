@@ -142,6 +142,10 @@ public object Labs {
         return read.toDoubleOrNull()?.takeIf { it <= MOST }
     }
 
+    /** A saved number as text for its field: every digit of it, no thousands mark, so that [number] reads the same one back. */
+    public fun typed(value: Double, comma: Boolean): String =
+        java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().let { if (comma) it.replace('.', ',') else it }
+
     /** Each test in each unit, its results oldest first; the series with the newest result first. */
     public fun series(all: List<LabResult>): List<List<LabResult>> =
         all.sortedWith(compareBy({ it.day }, { it.id })).groupBy { it.series }.values.sortedByDescending { it.last().day }

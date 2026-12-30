@@ -59,8 +59,8 @@ internal fun Resources.labName(marker: String, name: String): String = LabMarker
 @Composable
 internal fun labName(result: LabResult): String = LabMarker.of(result.marker)?.let { stringResource(it.title) } ?: result.name.ifEmpty { result.marker }
 
-/** Up to four decimals, as reports have them, with thousands parted. */
-internal fun labNumber(value: Double, locale: Locale): String = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 4 }.format(value)
+/** Every decimal a report has (four at most would show 0.00001 as 0), with thousands parted. */
+internal fun labNumber(value: Double, locale: Locale): String = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 10 }.format(value)
 
 /** "< 0,3", without the unit: the number never stands apart from its sign. */
 internal fun labValue(result: LabResult, locale: Locale): String =
