@@ -632,6 +632,20 @@ class LiveNoticesTest : PhoneNotices() {
         assertWrist("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
     }
 
+    /** Both waited for the band, so both are looked at in the same turn: the first one's vibration has to count for the second. */
+    @Test
+    fun `two that waited for the band vibrate once within the pause of their app`() = runTest {
+        state = state.copy(appRules = mapOf(FOOD to AppRule(cooldownSeconds = 3_600)))
+        begin()
+        link.isReady = false
+        post(order())
+        post(order(title = "Outro pedido", id = 2))
+        comesBack()
+        runCurrent()
+        assertEquals(2, wrist.cards.size)
+        assertEquals(1, wrist.buzzes)
+    }
+
     /** Of a number that sounds each second the rules would be asked each second, and a message would go each time. */
     @Test
     fun `quiet hours hold an app that sounds for each number as little as the others`() = runTest {

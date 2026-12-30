@@ -67,4 +67,11 @@ class IntakeTextTest {
         assertEquals(false, IntakeNights.lateMeal(meal(19), night, 0))
         assertEquals(true, IntakeNights.lateMeal(meal(21), night, 0))
     }
+
+    @Test
+    fun energyDrinksAreCaffeineAndNoAlcohol() {
+        val one = read("two energy drinks").single()
+        assertEquals(IntakeKind.COFFEE to 2, one.kind to one.count)
+        assertEquals(IntakeKind.DRINK, read("two drinks").single().kind)
+    }
 }

@@ -44,4 +44,6 @@
     <string name="medicine_daily">Todo dia às %1$s</string>
     <string name="medicine_no_permission">As notificações estão desligadas, então o lembrete não aparece.</string>
     <string name="medicine_delete">Apagar este lembrete</string>
+    <string name="hc_privacy_here_intake">O que você anota de café, bebida, refeição e remédio, com os nomes e os horários. Entra nos backups e não vai para o Health Connect. A pergunta de um lembrete de remédio, com o nome dele, vai para a pulseira.</string>
+    <string name="hc_privacy_erase_intake">O que você anotou de café, bebida, refeição e remédio é apagado junto com “%1$s”. Um lembrete de remédio se apaga na própria página.</string>
 </resources>

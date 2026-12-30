@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.cpapNight
 import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.airsense.AirSenseSettings
 import club.touchtech.openmemeband.health.cpapSettings
+import club.touchtech.openmemeband.health.cpapAhead
 import club.touchtech.openmemeband.health.cpapMinutes
 import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.health.deletedCpap
@@ -64,12 +65,14 @@ class CpapViewModel(application: Application) : BandScreenViewModel(application)
     /** The night of [both] by the minute, no further than the hours that its page draws. */
     internal suspend fun minutes(both: CpapWithSleep): List<CpapMinute> = withContext(Dispatchers.IO) {
         val span = both.hours ?: return@withContext emptyList()
-        store.cpapMinutes(both.night.evening).filter { it.time >= span.start && it.time < span.end }
+        // A minute is told by when it began: the one that the mask went on in began before that.
+        store.cpapMinutes(both.night.evening).filter { it.time + 60 > span.start && it.time < span.end }
     }
 
     /** How the CPAP was set when the night of [both] ended. Null when it didn't say. */
     internal suspend fun settings(both: CpapWithSleep): AirSenseSettings? = withContext(Dispatchers.IO) {
-        both.night.ended?.let { AirSenseSettings.inForce(store.cpapSettings(), it) }
+        // The settings are told by the CPAP's clock, and the night's end by the phone's.
+        both.night.ended?.let { AirSenseSettings.inForce(store.cpapSettings(), it + store.cpapAhead(both.night.evening)) }
     }
 
     internal suspend fun signIn(email: String, password: String): MyAirEntry = cpap.signIn(email, password)

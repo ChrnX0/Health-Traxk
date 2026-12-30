@@ -44,4 +44,6 @@
     <string name="medicine_daily">Every day at %1$s</string>
     <string name="medicine_no_permission">Notifications are off, so no reminder can show.</string>
     <string name="medicine_delete">Delete this reminder</string>
+    <string name="hc_privacy_here_intake">What you note of coffee, drink, meals and medicines, with the names and the times. It goes into backups and is not sent to Health Connect. The question of a medicine reminder, with its name, goes to the band.</string>
+    <string name="hc_privacy_erase_intake">What you noted of coffee, drink, meals and medicines is erased together with “%1$s”. A reminder of a medicine is deleted on its own page.</string>
 </resources>

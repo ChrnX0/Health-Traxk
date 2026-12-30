@@ -14,7 +14,9 @@ import club.touchtech.openmemeband.protocol.cpap.CpapMinute
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.cpap.Spread
+import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -99,5 +101,50 @@ class CpapMinutesScreenTest : RealCpap() {
         go(Route.CpapNight(evening(2)))
         assertSees("Tempo de uso 6h 40m")
         assertFalse(sees("Minuto a minuto") || sees("Ajustes daquela noite"))
+    }
+
+    /** A night whose mask went on twenty seconds into a minute, with the leak large in that minute alone, on a CPAP whose clock was [ahead] seconds fast. */
+    private fun short(ahead: Int = 0, measured: Int = 450) {
+        val on = time("23:50")
+        val off = time("07:20")
+        val minutes = (0 until measured).map { i -> CpapMinute(on + i * 60, 9.0, 7.0, if (i == 0) 30.0 else 4.0, 14.0, 6.5) }
+        val night = CpapNight(evening(1), usageMinutes = 450, machine = listOf(MachineEvent("maskOn", on + 20), MachineEvent("maskOff", off)))
+        app.features.health.store.putCpapRead(listOf(CpapRead(night, CpapDetail(), off, minutes, ahead)))
+    }
+
+    private fun set(applied: Long, mask: MaskKind) = AirSenseSettings(applied, TherapyMode.CPAP, 9.0, 9.0, 9.0, 0.0, false, 0, false, mask, false, 4, 27.0)
+
+    @Test
+    fun `the minute that the mask went on in is one of the night`() {
+        short()
+        app.features.health.store.putCpapSettings(listOf(set(time("12:00") - 86_400, MaskKind.NASAL)))
+        page()
+        assertSees("por 1 min")
+    }
+
+    @Test
+    fun `the settings of a night are those of its end by the clock of the CPAP`() {
+        short(ahead = 3_600)
+        app.features.health.store.putCpapSettings(listOf(set(time("12:00") - 86_400, MaskKind.NASAL), set(time("07:00"), MaskKind.FULL_FACE)))
+        page()
+        assertSees("Máscara Facial")
+    }
+
+    @Test
+    fun `a night measured only in part is not said to have leaked little all of it`() {
+        short(measured = 200)
+        app.features.health.store.putCpapSettings(listOf(set(time("12:00") - 86_400, MaskKind.FULL_FACE)))
+        page()
+        assertFalse("half of the night was never measured", sees("a noite toda"))
+        assertSees("nos minutos medidos")
+    }
+
+    @Test
+    fun `the chart of the minutes is one stop for a screen reader`() {
+        machine()
+        page()
+        val lanes = parts().filter { words(it).startsWith("até ") }
+        assertEquals(4, lanes.size)
+        assertTrue("read out one by one", lanes.all { SemanticsProperties.HideFromAccessibility in it.config })
     }
 }

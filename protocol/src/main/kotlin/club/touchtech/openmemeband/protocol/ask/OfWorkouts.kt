@@ -64,6 +64,12 @@ private fun List<Workout>.average(figure: Figure): Double? {
     return if (weights > 0) known.sumOf { (workout, value) -> value * workout.weight(figure) } / weights else known.map { it.second }.average()
 }
 
+/** The one in the middle of those that have [figure]: one long workout doesn't pull it, as it pulls an average. */
+private fun List<Workout>.median(figure: Figure): Double? {
+    val known = mapNotNull { it.figure(figure) }.ifEmpty { return null }
+    return quantile(known.toDoubleArray().apply { sort() }, 0.5)
+}
+
 /** Answers what is asked of workouts one by one, sport by sport, or of all of them. What is asked of the days that have them is of [OfDays], as for any number. */
 internal class OfWorkouts(private val history: History, private val days: OfDays) {
     private val data = history.data
@@ -168,8 +174,9 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
     private fun average(q: Question, figure: Figure): Answer {
         val some = recent(q) ?: return nothing(q)
         if (some.all.isEmpty()) return nothing(q)
-        val value = some.all.average(figure) ?: return nothing(q, Said.Nothing.Why.NOT_OF_IT)
-        return told(q, some, Said.One(Said.How.AVERAGE, Amount(value), also = some.all.figure(figure)?.takeIf { figure.adds && figure != Figure.LOAD }, hourly = hourly(some.all, figure)), figure)
+        val middle = q.want == Want.MEDIAN
+        val value = (if (middle) some.all.median(figure) else some.all.average(figure)) ?: return nothing(q, Said.Nothing.Why.NOT_OF_IT)
+        return told(q, some, Said.One(if (middle) Said.How.MEDIAN else Said.How.AVERAGE, Amount(value), also = some.all.figure(figure)?.takeIf { figure.adds && figure != Figure.LOAD }, hourly = hourly(some.all, figure)), figure)
     }
 
     /** What an hour burns, by all workouts whose energy is known. */
@@ -188,7 +195,10 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         if (some.all.isEmpty()) return nothing(q)
         within(q, figure)?.let { return it }
         val known = some.all.filter { it.figure(figure) != null }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
-        val able = known.filter { it.start !in data.leftOut && possible(it, figure) }.ifEmpty { known }
+        // What was left out of the records, or can't have been done, doesn't come back for want of another.
+        val kept = known.filter { it.start !in data.leftOut }
+        val able = kept.filter { possible(it, figure) }.ifEmpty { if (figure == Figure.PACE) kept else emptyList() }
+        if (able.isEmpty()) return nothing(q, Said.Nothing.Why.NOT_OF_IT)
         val high = when (q.want) {
             Want.MOST -> true
             Want.LEAST -> false

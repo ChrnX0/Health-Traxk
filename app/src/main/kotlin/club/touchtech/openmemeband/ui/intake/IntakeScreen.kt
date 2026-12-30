@@ -239,8 +239,8 @@ private fun Change(one: Intake, zone: ZoneId, onDismiss: () -> Unit) {
     OmbSheet(onDismiss) {
         SheetHead(told(one.kind, one.count, one.name), stringResource(R.string.workouts_day_at, dayName(moment.toLocalDate()), moment.format(timeFormat())))
         LineButton(stringResource(R.string.intake_change_time), { picking = true }, icon = R.drawable.ic_schedule)
-        if (one.count < IntakeText.MAX_COUNT) LineButton(stringResource(R.string.intake_one_more), { IntakeStore.replace(context, one.copy(count = one.count + 1)) }, icon = R.drawable.ic_add)
-        if (one.count > 1) LineButton(stringResource(R.string.intake_one_less), { IntakeStore.replace(context, one.copy(count = one.count - 1)) })
+        if (one.count < IntakeText.MAX_COUNT) LineButton(stringResource(R.string.intake_one_more), { IntakeStore.update(context, one.id) { it.copy(count = (it.count + 1).coerceAtMost(IntakeText.MAX_COUNT)) } }, icon = R.drawable.ic_add)
+        if (one.count > 1) LineButton(stringResource(R.string.intake_one_less), { IntakeStore.update(context, one.id) { it.copy(count = (it.count - 1).coerceAtLeast(1)) } })
         LineButton(stringResource(R.string.intake_delete), {
             IntakeStore.remove(context, setOf(one.id))
             onDismiss()
@@ -252,7 +252,7 @@ private fun Change(one: Intake, zone: ZoneId, onDismiss: () -> Unit) {
             var picked = moment.toLocalDate().atTime(hour, minute).atZone(zone)
             // A note is of what was had: a time still to come was the day before.
             if (picked.toEpochSecond() > System.currentTimeMillis() / 1000) picked = picked.minusDays(1)
-            IntakeStore.replace(context, one.copy(at = picked.toEpochSecond()))
+            IntakeStore.update(context, one.id) { it.copy(at = picked.toEpochSecond()) }
             picking = false
         }, onDismiss = { picking = false })
     }
