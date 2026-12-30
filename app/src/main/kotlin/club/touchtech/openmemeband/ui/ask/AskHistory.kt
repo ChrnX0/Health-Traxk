@@ -123,7 +123,7 @@ internal class AskHistory(
             "vo2" -> facts("vo2", reader::vo2)
             "rating", "energy", "mood", "mindfulness", "symptoms", "height" -> facts("told", reader::told)
             "cpap_use", "cpap_events" -> facts("cpap", reader::cpap)
-            "weight", "body_fat", "bmr" -> facts("scale", reader::scale)
+            "weight", "body_fat", "lean_mass", "bmr" -> facts("scale", reader::scale)
             "systolic", "diastolic" -> facts("pressure", reader::pressure)
             "light", "wake", "wakeups", "sleep_hr" -> group("sleeps") { ofSleeps() }
             "hr_max", "hr_min" -> group("pulse") { ofPulse() }
