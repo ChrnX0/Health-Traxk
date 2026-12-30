@@ -26,6 +26,7 @@
       <text if="{{ !hasNight }}" class="emptyTitle">{{ t.noNight }}</text>
       <text if="{{ !hasNight }}" class="emptyText">{{ emptyHint }}</text>
       <div class="homeMood" onclick="openMood"><text class="bigText">{{ t.mood }}</text></div>
+      <div class="homeJot" onclick="openJot"><text class="bigText">{{ t.jot }}</text></div>
       <div class="homeIron" onclick="openIron"><text class="bigTextDark">{{ hasSession ? t.ironOpen : t.iron }}</text></div>
       <text class="pending">{{ pending }}</text>
     </div>
@@ -36,6 +37,15 @@
       <div for="{{ (n, m) in moods }}" class="mood" style="top: {{ m.top }}px;" onclick="pickMood(n)">
         <div class="moodDot" style="background-color: {{ m.c }};"></div>
         <text class="moodText">{{ m.text }}</text>
+      </div>
+      <div class="low" onclick="goHome"><text class="lowText">{{ t.back }}</text></div>
+    </div>
+    <!-- Coffee, drink, meal, medicine: one more tap, with the time of the tap. -->
+    <div if="{{ state === 'jot' }}" class="full">
+      <text class="eyebrow">{{ t.what }}</text>
+      <div for="{{ (n, j) in jots }}" class="mood" style="top: {{ j.top }}px;" onclick="pickJot(n)">
+        <div class="moodDot" style="background-color: {{ j.c }};"></div>
+        <text class="moodText">{{ j.text }}</text>
       </div>
       <div class="low" onclick="goHome"><text class="lowText">{{ t.back }}</text></div>
     </div>
@@ -295,7 +305,18 @@
   position: absolute;
   left: 14px;
   top: 342px;
-  width: 184px;
+  width: 89px;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.homeJot {
+  position: absolute;
+  left: 109px;
+  top: 342px;
+  width: 89px;
   height: 52px;
   border-radius: 26px;
   background-color: #2a2a2a;
@@ -1063,6 +1084,8 @@ try { storage = require('@system.storage') } catch (e) {}
 try { sensor = require('@system.sensor') } catch (e) {}
 
 const MOOD_COLOURS = ['#ff6b6b', '#ff9f5a', '#ffd25a', '#8fdc7a', '#3ee08f']
+// What can be noted, by the key that the phone knows it by, in the order of t.intakes.
+const INTAKES = [['coffee', '#c8905a'], ['drink', '#ffd25a'], ['meal', '#8fdc7a'], ['medicine', '#6fb7ff']]
 // The letters an exercise shows whole in, the largest first: in the list and on the page of a set,
 // which has room for about 60 letters. And a load: "102,25" is wider than its place at full size.
 const ROW_ROOM = 156
@@ -1162,6 +1185,7 @@ let rest = null // {until, total}
 let restS = 0 // the rest chosen here for this workout, 0 for that of the phone
 let step = 2.5
 let moodId = null // the note just made, so Change replaces it
+let jotId = null // the same for a coffee, drink, meal or medicine
 let noteId = null // the last note made, to say whether it reached the phone
 let motion = null // the readings of the wrist: motion.js
 let counter = null // the count of the set being done, from the end of the one before until it is closed
@@ -1226,6 +1250,7 @@ export default {
     emptyHint: '',
     pending: '',
     moods: [],
+    jots: [],
     noted: { c: '#000000', text: '', at: '' },
     where: '',
     pickTitle: '',
@@ -1515,6 +1540,7 @@ export default {
     this.tick()
     if (this.state === 'home') this.drawNight()
     else if (this.state === 'mood') this.drawMoods()
+    else if (this.state === 'jot') this.drawJots()
     else if (this.state === 'pick') this.drawPick()
     else if (this.state === 'set' || this.state === 'live') this.drawSet()
     else if (this.state === 'rest') this.drawRest()
@@ -1569,6 +1595,7 @@ export default {
     if (!loaded) return
     if (notedTimer) { clearTimeout(notedTimer); notedTimer = null }
     moodId = null
+    jotId = null
     this.deafen()
     this.keepOn(false)
     this.drawNight()
@@ -1613,7 +1640,11 @@ export default {
     if (!moodId) moodId = newId(now)
     buzz('short')
     this.note({ k: 'mood', m: moodId, at: Math.floor(now / 1000), v })
-    this.noted = { c: MOOD_COLOURS[v - 1], text: this.t.moods[v - 1], at: this.t.noted + clock(now, cfg.o, cfg.h24) }
+    this.showNoted(MOOD_COLOURS[v - 1], this.t.moods[v - 1], now)
+  },
+
+  showNoted(c, text, now) {
+    this.noted = { c, text, at: this.t.noted + clock(now, cfg.o, cfg.h24) }
     this.state = 'noted'
     if (notedTimer) clearTimeout(notedTimer)
     notedTimer = setTimeout(() => {
@@ -1624,7 +1655,27 @@ export default {
 
   changeMood() {
     if (notedTimer) { clearTimeout(notedTimer); notedTimer = null }
-    this.openMood()
+    if (jotId) this.openJot()
+    else this.openMood()
+  },
+
+  // ---- coffee, drink, meal, medicine ----
+
+  openJot() {
+    this.drawJots()
+    this.state = 'jot'
+  },
+
+  drawJots() {
+    this.jots = INTAKES.map((one, n) => ({ text: this.t.intakes[n], c: one[1], top: 68 + n * 72 }))
+  },
+
+  pickJot(n) {
+    const now = Date.now()
+    if (!jotId) jotId = newId(now)
+    buzz('short')
+    this.note({ k: 'in', m: jotId, at: Math.floor(now / 1000), w: INTAKES[n][0] })
+    this.showNoted(INTAKES[n][1], this.t.intakes[n], now)
   },
 
   // ---- strength ----

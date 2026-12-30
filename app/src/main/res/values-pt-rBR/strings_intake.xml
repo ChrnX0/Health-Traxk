@@ -33,4 +33,15 @@
     <string name="intake_late_meal_note">Refeição anotada até 3 horas antes de deitar, contra um jantar anotado mais cedo.</string>
     <string name="control_words_intake">café bebida cerveja refeição jantar remédio comprimido anotar registrar</string>
     <string name="intake_row_sub">Café, bebida, refeição e remédio</string>
+    <string name="medicine_ask_phone">Hora do remédio</string>
+    <string name="medicine_ask_body">“Abrir no celular” quer dizer que tomou.</string>
+    <string name="medicine_yes">Tomei</string>
+    <string name="medicine_no">Ainda não</string>
+    <string name="medicine_reminders">Lembretes</string>
+    <string name="medicine_add">Lembrar de um remédio</string>
+    <string name="medicine_name">Nome do remédio</string>
+    <string name="medicine_question">Tomou %1$s?</string>
+    <string name="medicine_daily">Todo dia às %1$s</string>
+    <string name="medicine_no_permission">As notificações estão desligadas, então o lembrete não aparece.</string>
+    <string name="medicine_delete">Apagar este lembrete</string>
 </resources>

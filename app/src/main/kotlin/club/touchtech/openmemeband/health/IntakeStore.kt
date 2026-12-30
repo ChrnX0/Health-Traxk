@@ -39,6 +39,9 @@ internal object IntakeStore {
         return added
     }
 
+    /** Saves [one] under its own id, over what had it: for what may be told twice, or changed where it was told. */
+    fun put(context: Context, one: Intake) = change(context) { list -> list.filterNot { it.id == one.id } + one }
+
     /** The one with the same id takes its place. */
     fun replace(context: Context, one: Intake) = change(context) { list -> list.map { if (it.id == one.id) one else it } }
 

@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui.intake
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,12 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.IntakeStore
+import club.touchtech.openmemeband.health.WristQuestionStore
+import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.intake.Intake
 import club.touchtech.openmemeband.protocol.intake.IntakeKind
 import club.touchtech.openmemeband.protocol.intake.IntakeText
 import club.touchtech.openmemeband.protocol.intake.ReadIntake
 import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.alerts.clockText
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.LineButton
@@ -51,6 +58,7 @@ import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.UUID
 
 /** How many days of notes the page lists. Older ones stay saved, and count. */
 private const val SHOWN_DAYS = 14L
@@ -104,6 +112,7 @@ internal fun IntakeScreen() {
         if (medicines.isNotEmpty()) item(key = "medicines") {
             RowGroup { medicines.forEach { one -> row { NavRow(one.name, stringResource(R.string.intake_medicines), IntakeKind.MEDICINE.icon) { note(IntakeKind.MEDICINE, one.name) } } } }
         }
+        item(key = "reminders") { Reminders() }
         item(key = "say") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OmbField(stringResource(R.string.intake_say), written, { written = it }, placeholder = stringResource(R.string.intake_example), max = 120)
@@ -145,6 +154,73 @@ internal fun IntakeScreen() {
     }
 
     opened?.let { id -> all.firstOrNull { it.id == id } }?.let { one -> Change(one, zone, onDismiss = { opened = null }) }
+}
+
+/** The medicines to be reminded of each day. The answer "I took it", on the phone or the wrist, notes it. */
+@Composable
+private fun Reminders() {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val changed by WristQuestionStore.changes.collectAsStateWithLifecycle()
+    val reminders = remember(changed) { WristQuestionStore.questions(context).filter { it.medicine.isNotEmpty() } }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var allowed by remember { mutableStateOf(WristClock.allowed(context)) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = WristClock.allowed(context) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (reminders.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.medicine_reminders))
+            RowGroup {
+                reminders.forEach { q -> row { NavRow(q.medicine, stringResource(R.string.medicine_daily, clockText(q.minute)), IntakeKind.MEDICINE.icon) { opened = q.id } } }
+            }
+            if (!allowed) BodyNote(stringResource(R.string.medicine_no_permission), Modifier.onPage(), error = true)
+        }
+        LineButton(stringResource(R.string.medicine_add), { adding = true }, icon = R.drawable.ic_add)
+    }
+
+    if (adding) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var minute by rememberSaveable { mutableIntStateOf(8 * 60) }
+        var picking by rememberSaveable { mutableStateOf(false) }
+        OmbSheet({ adding = false }) {
+            SheetHead(stringResource(R.string.medicine_add), stringResource(R.string.medicine_daily, clockText(minute)))
+            OmbField(stringResource(R.string.medicine_name), name, { name = it }, max = IntakeText.MAX_NAME)
+            LineButton(stringResource(R.string.intake_change_time), { picking = true }, icon = R.drawable.ic_schedule)
+            LineButton(stringResource(R.string.intake_confirm), {
+                val medicine = name.trim()
+                val text = resources.getString(R.string.medicine_question, medicine)
+                WristQuestionStore.save(context, WristQuestions.Question(UUID.randomUUID().toString(), text, minute, medicine = medicine))
+                WristClock.schedule(context)
+                adding = false
+                if (!allowed && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }, enabled = name.isNotBlank())
+            Cancel { adding = false }
+        }
+        if (picking) OmbTimePickerDialog(minute / 60, minute % 60, onPick = { h, m -> minute = h * 60 + m; picking = false }, onDismiss = { picking = false })
+    }
+
+    reminders.firstOrNull { it.id == opened }?.let { q ->
+        var picking by rememberSaveable { mutableStateOf(false) }
+        OmbSheet({ opened = null }) {
+            SheetHead(q.medicine, stringResource(R.string.medicine_daily, clockText(q.minute)))
+            LineButton(stringResource(R.string.intake_change_time), { picking = true }, icon = R.drawable.ic_schedule)
+            LineButton(stringResource(R.string.medicine_delete), {
+                WristQuestionStore.delete(context, q.id)
+                WristClock.schedule(context)
+                WristClock.withdraw(context, q.id)
+                opened = null
+            }, icon = R.drawable.ic_delete_outline, erases = true)
+            Cancel { opened = null }
+        }
+        if (picking) {
+            OmbTimePickerDialog(q.minute / 60, q.minute % 60, onPick = { h, m ->
+                WristQuestionStore.save(context, q.copy(minute = h * 60 + m))
+                WristClock.schedule(context)
+                picking = false
+            }, onDismiss = { picking = false })
+        }
+    }
 }
 
 /** "2× Bebida", "Remédio: losartana". */

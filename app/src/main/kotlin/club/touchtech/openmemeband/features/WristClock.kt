@@ -77,7 +77,8 @@ internal object WristClock {
     /** On the phone with Yes and No; on the band, where "Open on phone" is the one button a notification has, as a yes. */
     private fun askNow(context: Context, ask: WristQuestions.Ask) {
         val q = ask.question
-        context.features.notifications.ask(q.id, ask.day, q.text, context.getString(R.string.wrist_ask_body))
+        val medicine = q.medicine.isNotEmpty()
+        context.features.notifications.ask(q.id, ask.day, q.text, context.getString(if (medicine) R.string.medicine_ask_body else R.string.wrist_ask_body))
         channel(context, CHANNEL_QUESTIONS, R.string.wrist_title, NotificationManager.IMPORTANCE_DEFAULT)
         fun action(yes: Boolean) = PendingIntent.getBroadcast(
             context, 0,
@@ -89,11 +90,11 @@ internal object WristClock {
         post(
             context, q.id, ID_QUESTION,
             NotificationCompat.Builder(context, CHANNEL_QUESTIONS)
-                .setContentTitle(context.getString(R.string.wrist_ask_phone))
+                .setContentTitle(context.getString(if (medicine) R.string.medicine_ask_phone else R.string.wrist_ask_phone))
                 .says(q.text)
-                .setContentIntent(RouteRequest.onTap(context, ID_QUESTION, RouteRequest.QUESTIONS))
-                .addAction(0, context.getString(R.string.wrist_yes), action(true))
-                .addAction(0, context.getString(R.string.wrist_no), action(false)),
+                .setContentIntent(RouteRequest.onTap(context, ID_QUESTION, if (medicine) RouteRequest.INTAKE else RouteRequest.QUESTIONS))
+                .addAction(0, context.getString(if (medicine) R.string.medicine_yes else R.string.wrist_yes), action(true))
+                .addAction(0, context.getString(if (medicine) R.string.medicine_no else R.string.wrist_no), action(false)),
         )
     }
 

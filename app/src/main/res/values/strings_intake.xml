@@ -33,4 +33,15 @@
     <string name="intake_late_meal_note">A meal noted up to 3 hours before bed, against a dinner noted earlier.</string>
     <string name="control_words_intake">coffee drink beer meal dinner medicine pill note log</string>
     <string name="intake_row_sub">Coffee, drink, meal and medicine</string>
+    <string name="medicine_ask_phone">Medicine time</string>
+    <string name="medicine_ask_body">“Open on phone” means you took it.</string>
+    <string name="medicine_yes">I took it</string>
+    <string name="medicine_no">Not yet</string>
+    <string name="medicine_reminders">Reminders</string>
+    <string name="medicine_add">Remind me of a medicine</string>
+    <string name="medicine_name">Name of the medicine</string>
+    <string name="medicine_question">Did you take %1$s?</string>
+    <string name="medicine_daily">Every day at %1$s</string>
+    <string name="medicine_no_permission">Notifications are off, so no reminder can show.</string>
+    <string name="medicine_delete">Delete this reminder</string>
 </resources>
