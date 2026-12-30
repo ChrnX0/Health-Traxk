@@ -138,6 +138,10 @@ sealed interface Route : Serializable {
     data object ChairTest : Route
     data object ChairTry : Route
 
+    /** Lying and then standing: how it went so far, and the test itself. */
+    data object StandTest : Route
+    data object StandRun : Route
+
     /** The walk of six minutes: how it went so far, and the one that is about to begin or under way. */
     data object WalkTest : Route
     data object WalkRun : Route

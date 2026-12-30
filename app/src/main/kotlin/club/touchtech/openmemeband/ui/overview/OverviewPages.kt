@@ -55,6 +55,7 @@ private fun pageOf(kind: NumberKind, source: String?, typed: Boolean, day: Local
         "walk6" -> Route.WalkTest
         "balance_open", "balance_closed" -> Route.BalanceTest
         "chair5" -> Route.ChairTest
+        "stand_rise" -> Route.StandTest
         "exercise" -> Route.TrainingWeeks()
         "mood" -> Route.TraxkBand
         "symptoms" -> Route.Symptoms

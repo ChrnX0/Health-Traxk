@@ -6,6 +6,8 @@ import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.hometest.ChairTry
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.protocol.hometest.StandTest
+import club.touchtech.openmemeband.protocol.hometest.StandTry
 import club.touchtech.openmemeband.protocol.hometest.WalkBody
 import club.touchtech.openmemeband.protocol.hometest.WalkDone
 import club.touchtech.openmemeband.protocol.hometest.Walked
@@ -19,6 +21,7 @@ internal object HomeTestStore {
     private const val WALKS = "walks"
     private const val TAPPED = "tapped"
     private const val CHAIR = "chair"
+    private const val STAND = "stand"
     private const val ID = "id"
     private val file = JsonFile("home_tests.json")
     val changes: StateFlow<Long> = file.changes
@@ -37,6 +40,27 @@ internal object HomeTestStore {
     }
 
     fun deleteChair(context: Context, at: Long) = file.edit(context) { it.put(CHAIR, JSONArray(it.others(CHAIR, setOf(at)))) }
+
+    /** The tests of lying and standing, in the order they were kept. */
+    val stands: (Context) -> List<StandTry> = file.kept { root -> root.objects(STAND) { it.stood() } }
+
+    fun save(context: Context, stood: StandTry) = file.edit(context) { it.put(STAND, JSONArray(it.others(STAND, setOf(stood.at)) + stood.entry())) }
+
+    fun deleteStand(context: Context, at: Long) = file.edit(context) { it.put(STAND, JSONArray(it.others(STAND, setOf(at)))) }
+
+    private fun StandTry.entry() = JSONObject().put(ID, at.toString()).put("at", at)
+        .putOpt("lyingPulse", pulses.lying).putOpt("onePulse", pulses.one).putOpt("threePulse", pulses.three).put("dizzy", dizzy)
+        .putOpt("lying", lying?.text()).putOpt("one", one?.text()).putOpt("three", three?.text())
+
+    private fun JSONObject.stood() = StandTry(
+        getLong("at"), StandTest.Pulses(intOrNull("lyingPulse"), intOrNull("onePulse"), intOrNull("threePulse")), optBoolean("dizzy"),
+        pressureOrNull("lying"), pressureOrNull("one"), pressureOrNull("three"),
+    )
+
+    private fun StandTest.Pressure.text() = "$systolic/$diastolic"
+
+    private fun JSONObject.pressureOrNull(key: String): StandTest.Pressure? =
+        if (has(key)) getString(key).split('/').let { StandTest.Pressure(it[0].toInt(), it[1].toInt()) } else null
 
     /** Whether somebody else taps the time of whoever stands on one leg, as it was chosen last. Null before anybody did. */
     val tapped: (Context) -> Boolean? = file.kept { root -> if (root.has(TAPPED)) root.optBoolean(TAPPED) else null }
