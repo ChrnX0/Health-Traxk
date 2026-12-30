@@ -279,4 +279,38 @@
     <string name="home_walk_notice_unmeasured_text">Tap to try again. The satellite signal failed during the walk.</string>
     <string name="ov_n_balance_open">Balance, eyes open</string>
     <string name="ov_n_balance_closed">Balance, eyes closed</string>
+
+    <!-- Levantar da cadeira cinco vezes. -->
+    <string name="chair_title">Five chair rises</string>
+    <string name="chair_try">Chair test</string>
+    <string name="chair_none_about">Sit down and stand up 5\u00A0times, as quickly as you can. The phone keeps the time, which tells of the strength of your legs.</string>
+    <string name="chair_place">Quicker than about %1$d in 100 %2$s your age</string>
+    <string name="chair_place_best">Quicker than more than %1$d in 100 %2$s your age</string>
+    <string name="chair_place_worst">More than %1$d in 100 %2$s your age take less time</string>
+    <string name="chair_weak">Over %1$d\u00A0seconds counts as low leg strength. It is worth telling a doctor.</string>
+    <string name="chair_slower">%1$s slower than in the test before (%2$s)</string>
+    <string name="chair_quicker">%1$s quicker than in the test before (%2$s)</string>
+    <string name="chair_by_chance">A difference of under 2.5\u00A0seconds may come from chance</string>
+    <string name="chair_chart">Time of each test</string>
+    <string name="chair_chart_about">The lower, the quicker.</string>
+    <string name="chair_delete_q">Delete the test of %1$s?</string>
+    <string name="chair_how_what">Rising from a chair without your arms takes the strength and power of thighs and hips, the same as for stairs and for catching yourself after a trip. The time grows with age, and shrinks with strength training.</string>
+    <string name="chair_how_place">From 45\u00A0to\u00A085, your time is compared with that of people of your sex and age, among 25,046 in Canada, on a chair 47\u00A0cm high (Mayhew and others, 2023). On a chair of another height the number does not compare.</string>
+    <string name="chair_how_weak">The European consensus on muscle loss takes more than 15\u00A0seconds as a sign of low strength (Cruz-Jentoft and others, 2019). It is a reason to look further, not a diagnosis.</string>
+    <string name="chair_how_chance">In 29 women of about 74, only a difference of 2.5\u00A0seconds or more was beyond chance (Goldberg and others, 2012). We found no such figure for younger people.</string>
+    <string name="chair_how_limits">It is no examination. Pain in a knee or hip changes the time without changing the strength.</string>
+    <string name="chair_step_chair">Use a steady chair without arms or wheels, its seat about 47\u00A0cm high, against a wall. Always use the same one.</string>
+    <string name="chair_step_sit">Sit in the middle of the seat, feet on the floor.</string>
+    <string name="chair_step_hold">Tap “Start”, cross your arms and hold the phone against your chest, screen outwards.</string>
+    <string name="chair_step_go">Touch the screen. There are three short buzzes and a long one: at the long one, stand and sit as quickly as you can.</string>
+    <string name="chair_step_end">Once you stand fully the fifth time, touch the screen again.</string>
+    <string name="chair_safe">Only if you can stand up unaided</string>
+    <string name="chair_safe_body">If you need your hands or help to stand, don’t do it. Stop if you feel pain, dizziness or shortness of breath.</string>
+    <string name="chair_cover_touch">Touch the screen when you are ready</string>
+    <string name="chair_cover_wait">Wait for the long buzz</string>
+    <string name="chair_cover_stop">Touch when you stand the fifth time</string>
+    <string name="chair_too_quick">Under 3\u00A0seconds does not count. Try again.</string>
+    <string name="chair_too_long">It went past 90\u00A0seconds, and the test stopped.</string>
+    <string name="chair_lost">The app left the screen and the time was lost. Try again.</string>
+    <string name="ov_n_chair5">Five chair rises</string>
 </resources>

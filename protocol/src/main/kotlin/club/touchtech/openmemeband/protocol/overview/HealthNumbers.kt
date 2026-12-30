@@ -150,6 +150,7 @@ public object HealthNumbers {
         last("walk6", HealthArea.FITNESS),
         last("balance_open", HealthArea.FITNESS),
         last("balance_closed", HealthArea.FITNESS),
+        last("chair5", HealthArea.FITNESS),
         day("effort", HealthArea.FITNESS, null),
         day("exercise", HealthArea.FITNESS, 10.0, 0.1),
         day("speed", HealthArea.FITNESS, 0.5),

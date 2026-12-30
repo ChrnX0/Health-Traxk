@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.measured
 import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.weighings
+import club.touchtech.openmemeband.protocol.hometest.ChairTry
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
 import club.touchtech.openmemeband.service.HomeWalkService
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,19 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
     /** Deletes the tries on one leg that were begun at one of these seconds. */
     internal fun deleteTries(begun: Set<Long>) {
         viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteTries(getApplication(), begun) }
+    }
+
+    /** What the page of the five rises from a chair is told by. */
+    internal fun chair(zone: ZoneId): Flow<ChairPage> =
+        combine(HomeTestStore.changes, profile) { _, profile -> ChairPage(HomeTestStore.chairs(getApplication()), profile, zone) }
+            .distinctUntilChanged().flowOn(Dispatchers.IO)
+
+    internal fun keepChair(tried: ChairTry) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.save(getApplication(), tried) }
+    }
+
+    internal fun deleteChair(at: Long) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteChair(getApplication(), at) }
     }
 
     /** The walk of six minutes that somebody prepares, that is under way, or whose result nobody has seen yet. */

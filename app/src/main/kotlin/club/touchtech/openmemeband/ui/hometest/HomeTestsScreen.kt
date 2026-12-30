@@ -30,7 +30,9 @@ internal fun HomeTestsScreen(vm: HomeTestsViewModel = viewModel()) {
     val zone = currentZone()
     val balances = remember(vm, zone) { vm.balance(zone) }
     val walks = remember(vm, zone) { vm.walk(zone) }
+    val chairs = remember(vm, zone) { vm.chair(zone) }
     val balance by balances.collectAsStateWithLifecycle(null)
+    val chair by chairs.collectAsStateWithLifecycle(null)
     val walk by walks.collectAsStateWithLifecycle(null)
     val walking by vm.walking.collectAsStateWithLifecycle()
     PushedScreen(stringResource(R.string.home_tests), onBack = { n.back() }) {
@@ -47,6 +49,20 @@ internal fun HomeTestsScreen(vm: HomeTestsViewModel = viewModel()) {
                     val held = b.held(latest, Eyes.OPEN) ?: b.held(latest, Eyes.CLOSED)
                     held?.let { standing(it, b.profile?.sex) }?.let { Note(it) }
                     held?.change?.let { Note(secondsChange(it)) }
+                }
+            }
+        }
+        item(key = "chair") {
+            val p = chair ?: return@item
+            val latest = p.newest.firstOrNull()
+            TestCard(stringResource(R.string.chair_title), latest?.let { dayName(it.at, zone) }, R.drawable.ic_chair, { n.push(Route.ChairTest) }) {
+                if (latest == null) {
+                    Note(stringResource(R.string.home_tests_none))
+                    Note(stringResource(R.string.chair_none_about))
+                } else {
+                    Note(secondsOf(latest.seconds))
+                    chairStanding(p, latest)?.let { Note(it) }
+                    p.change(latest)?.let { Note(chairChange(it)) }
                 }
             }
         }

@@ -420,7 +420,7 @@ private fun BalanceCover(eyes: Eyes, leg: Leg, tapped: Boolean, onBack: () -> Un
  * Tells of one finger on this part of the screen: that it came down, and that the same one left. Others beside it change nothing, and what a button takes for
  * itself is none. When Android takes the touch away, for a call or because it looks like a palm, it is [onLost] in the place of [onLift].
  */
-private fun Modifier.oneFinger(onTouch: (Long) -> Unit, onLift: (Long) -> Unit, onLost: () -> Unit) = pointerInput(Unit) {
+internal fun Modifier.oneFinger(onTouch: (Long) -> Unit, onLift: (Long) -> Unit, onLost: () -> Unit) = pointerInput(Unit) {
     awaitPointerEventScope {
         var finger: PointerId? = null
         while (true) {

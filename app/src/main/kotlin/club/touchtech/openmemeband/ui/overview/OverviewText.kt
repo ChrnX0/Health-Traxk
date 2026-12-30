@@ -114,6 +114,7 @@ private val LOOKS: Map<String, Look> = mapOf(
     "walk6" to Look(R.string.walk6_title, R.drawable.ic_directions_walk, OmbColors::move),
     "balance_open" to Look(R.string.ov_n_balance_open, R.drawable.ic_one_leg, OmbColors::move),
     "balance_closed" to Look(R.string.ov_n_balance_closed, R.drawable.ic_one_leg, OmbColors::move),
+    "chair5" to Look(R.string.ov_n_chair5, R.drawable.ic_chair, OmbColors::move),
     "exercise" to Look(R.string.traxk_plan_goal_week, R.drawable.ic_fitness_center, OmbColors::move),
 
     "readiness" to Look(R.string.readiness_title, R.drawable.ic_self_improvement, OmbColors::energy),
@@ -165,7 +166,7 @@ internal fun numberText(kind: NumberKind, value: Double, source: String? = null)
         "standing" -> stringResource(R.string.trends_hours, whole)
         "effort" -> counted(R.plurals.effort_points, whole)
         "walk6" -> stringResource(R.string.walk6_metres, whole)
-        "balance_open", "balance_closed" -> stringResource(R.string.balance_seconds, number(value, 1))
+        "balance_open", "balance_closed", "chair5" -> stringResource(R.string.balance_seconds, number(value, 1))
         "vo2" -> if (source == null) stringResource(R.string.workouts_value_vo2, whole) else externalText(kind.key, value, null)
         "protein", "carbs" -> stringResource(R.string.ov_u_grams, number(value, 0))
         else -> externalText(kind.key, value, null)
@@ -214,7 +215,7 @@ internal fun sourceName(kind: NumberKind, source: String?, app: String?): String
 /** What the own scale and monitor measure, together with other apps, or the person typed. */
 private val OF_BODY = setOf("weight", "height", "body_fat", "bmr", "systolic", "diastolic")
 private val OF_CPAP = setOf("cpap_use", "cpap_events")
-private val OF_TESTS = setOf("walk6", "balance_open", "balance_closed")
+private val OF_TESTS = setOf("walk6", "balance_open", "balance_closed", "chair5")
 private val OF_DIARY = setOf("rating", "energy", "symptoms")
 private const val DAY_MINUTES = 24 * 60
 

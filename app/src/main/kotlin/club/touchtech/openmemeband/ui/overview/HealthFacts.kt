@@ -262,6 +262,7 @@ internal class FactsReader(
         return listOf(
             latest("walk6", WalkSession.of(HomeTestStore.walks(context)).map { it.at to it.best.walked.metres }),
             latest("balance_open", stood(Eyes.OPEN)), latest("balance_closed", stood(Eyes.CLOSED)),
+            latest("chair5", HomeTestStore.chairs(context).sortedByDescending { it.at }.map { it.at to it.seconds }),
         )
     }
 

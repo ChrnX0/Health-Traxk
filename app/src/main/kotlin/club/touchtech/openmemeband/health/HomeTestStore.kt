@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.hometest.ChairTry
 import club.touchtech.openmemeband.protocol.hometest.OneLegStand
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
 import club.touchtech.openmemeband.protocol.hometest.WalkBody
@@ -17,6 +18,7 @@ internal object HomeTestStore {
     private const val BALANCE = "balance"
     private const val WALKS = "walks"
     private const val TAPPED = "tapped"
+    private const val CHAIR = "chair"
     private const val ID = "id"
     private val file = JsonFile("home_tests.json")
     val changes: StateFlow<Long> = file.changes
@@ -26,6 +28,15 @@ internal object HomeTestStore {
 
     /** The walks of six minutes, in the order they were kept. */
     val walks: (Context) -> List<WalkDone> = file.kept { root -> root.objects(WALKS) { it.walk() } }
+
+    /** The times of five rises from a chair, in the order they were kept. */
+    val chairs: (Context) -> List<ChairTry> = file.kept { root -> root.objects(CHAIR) { ChairTry(it.getLong("at"), it.getDouble("seconds")) } }
+
+    fun save(context: Context, tried: ChairTry) = file.edit(context) {
+        it.put(CHAIR, JSONArray(it.others(CHAIR, setOf(tried.at)) + JSONObject().put(ID, tried.at.toString()).put("at", tried.at).put("seconds", tried.seconds)))
+    }
+
+    fun deleteChair(context: Context, at: Long) = file.edit(context) { it.put(CHAIR, JSONArray(it.others(CHAIR, setOf(at)))) }
 
     /** Whether somebody else taps the time of whoever stands on one leg, as it was chosen last. Null before anybody did. */
     val tapped: (Context) -> Boolean? = file.kept { root -> if (root.has(TAPPED)) root.optBoolean(TAPPED) else null }
