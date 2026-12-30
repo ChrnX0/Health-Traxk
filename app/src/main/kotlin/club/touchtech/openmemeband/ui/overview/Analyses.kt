@@ -16,6 +16,7 @@ internal fun AnalysisRows(navigator: Navigator) {
         row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
         row { NavRow(stringResource(R.string.movers_title), stringResource(R.string.movers_row_sub), R.drawable.ic_favorite) { navigator.push(Route.HeartMovers) } }
         row { NavRow(stringResource(R.string.links_title), stringResource(R.string.links_row_sub), R.drawable.ic_straighten) { navigator.push(Route.HealthLinks) } }
+        row { NavRow(stringResource(R.string.side_title), stringResource(R.string.side_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.HealthWeeks) } }
         row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
         row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
     }

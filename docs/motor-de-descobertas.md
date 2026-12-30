@@ -352,3 +352,20 @@ O silêncio tem preço, e a tela deve dizer isso:
 - `HeartMovers` rodou no pulso de outro aparelho, com as leituras mais raras tiradas das de cada minuto. Falta a Band 10, com a agenda e as conversas de verdade, e o que só um celular da Samsung mostra: a lista está nas pendências do [guia de retomada](handoff-codex.md).
 - A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.
 - A VFC já sai sem o erro da própria pulseira ([spec-hrv-vo2-load.md](protocol/spec-hrv-vo2-load.md) §8.3). Isso foi conferido em noites públicas, com o erro somado por cima, e em pessoas acordadas com um relógio no pulso e uma cinta no peito. Nunca numa Band 10 ao lado de um eletrocardiograma. Os resultados desta página em pessoas reais não mudaram: a VFC delas é a que o Fitbit deu.
+
+## Semanas lado a lado
+
+Cada uma das 12 semanas (sete dias terminando hoje) é comparada com os 42 dias antes do primeiro dia dela, sem os atípicos, pela mesma conta das médias (`PersonalRange.rangeOfAverage`). Uma semana precisa de 4 dias; fora do normal é estar fora da faixa e a pelo menos o que vale notar do meio dela (`protocol/.../overview/Weeks.kt`).
+
+Medido em 30/12/2026 nos dias reais de 58 pessoas do LifeSnaps (Fitbit; [Yfantidou et al. 2022](https://doi.org/10.1038/s41597-022-01764-x)), semanas ditas fora do normal:
+
+| Número | Semanas com faixa | Fora |
+|---|---|---|
+| Sono | 203 | 8,9% |
+| Minutos ativos | 160 | 9,4% |
+| Passos | 271 | 14,8% |
+| VFC | 144 | 15,3% |
+| Estresse | 66 | 18,2% |
+| Frequência em repouso | 264 | 34,1% |
+
+A faixa foi desenhada para deixar cerca de 1 em cada 10 de fora. Na frequência em repouso sai 1 em cada 3: ela muda devagar de uma semana para outra, mais do que o `CARRY` de 0,3 supõe (a base é Fitbit, que alisa esse número entre dias; isso não foi verificado aqui). A mesma conta serve às médias do Histórico, então o ajuste, se vier, é nos dois juntos. Por isso a tela não escolhe "a semana mais diferente": mostra cada semana e diz o quanto é comum sair.
