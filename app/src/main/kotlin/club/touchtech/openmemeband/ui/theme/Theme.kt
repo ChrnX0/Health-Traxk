@@ -219,17 +219,14 @@ object Omb {
 
 private fun family(@FontRes file: Int, vararg weights: Int) = FontFamily(weights.map { OneWeight(file, FontWeight(it)) })
 
-/** Body and UI text. With Android's bold text each style asks for a weight 300 heavier, up to the last one here. */
-val Nunito = family(R.font.nunito, 400, 500, 600, 700, 800, 900, 1000)
-
-/** Big numbers (steps, bpm, times). */
-val Bricolage = family(R.font.bricolage_grotesque, 400, 600, 700, 800)
+/** The letters of the whole app, those of the day's line. With Android's bold text each style asks for a weight 300 heavier. */
+val Letters = family(R.font.instrument_sans, 400, 500, 600, 700, 800, 900, 1000)
 
 /**
  * [tracking] is in sp at the normal font size, kept as a share of the text size: Android enlarges small sp values more
  * than big ones, so a tracking in sp glued the digits of the big figures together with enlarged text.
  */
-private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspecified, tracking: Float = 0f, family: FontFamily = Nunito) =
+private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspecified, tracking: Float = 0f, family: FontFamily = Letters) =
     TextStyle(
         fontFamily = family,
         fontSize = size.sp,
@@ -252,13 +249,13 @@ fun TextStyle.ofSize(size: Dp): TextStyle = copy(fontSize = with(LocalDensity.cu
 
 /**
  * The text styles the designs use, by role. Sizes and weights come from the design file
- * (Nunito for text, Bricolage Grotesque for figures). Three steps only: 700 for titles and figures, 600 for small
+ * (Instrument Sans for words and figures). Three steps only: 700 for titles and figures, 600 for small
  * labels, 500 for reading. With everything bold nothing leads. A text takes one of them as it is, and only its colour is
  * given besides: a size of its own made two texts of one role look unlike.
  */
 object OmbType {
     /** Screen titles on tab roots ("Thursday", "Band"): 28 / 700. */
-    val screenTitle = style(28, 700, 1.2.em, -0.5f, Bricolage)
+    val screenTitle = style(28, 700, 1.2.em, -0.5f)
 
     /** Titles in a top app bar with a back arrow ("Sleep", "Alerts & calls"): 22 / 700. */
     val barTitle = style(22, 700, 1.2.em, -0.3f)
@@ -311,23 +308,23 @@ object OmbType {
     /** Navigation bar labels: 12 / 600 (700 when selected). */
     val navLabel = style(12, 600)
 
-    /** The one number that a page is about: 56 / Bricolage 700. */
-    val figureXXL = style(56, 700, 1.05.em, -2f, Bricolage)
+    /** The one number that a page is about: 56 / 700. */
+    val figureXXL = style(56, 700, 1.05.em, -2f)
 
-    /** Hero figure (steps on Today): 40 / Bricolage 700. */
-    val figureXL = style(40, 700, 1.05.em, -1f, Bricolage)
+    /** Hero figure (steps on Today): 40 / 700. */
+    val figureXL = style(40, 700, 1.05.em, -1f)
 
-    /** Large figure (sleep duration hero): 48 / Bricolage 700. */
-    val figureHero = style(48, 700, 1.0.em, -1.4f, Bricolage)
+    /** Large figure (sleep duration hero): 48 / 700. */
+    val figureHero = style(48, 700, 1.0.em, -1.4f)
 
-    /** Tile figure ("72", "97%"): 30 / Bricolage 700. */
-    val figureL = style(30, 700, 1.07.em, -0.75f, Bricolage)
+    /** Tile figure ("72", "97%"): 30 / 700. */
+    val figureL = style(30, 700, 1.07.em, -0.75f)
 
-    /** Row figure ("6h 43m"): 20 / Bricolage 700. */
-    val figureM = style(20, 700, 1.1.em, -0.4f, Bricolage)
+    /** Row figure ("6h 43m"): 20 / 700. */
+    val figureM = style(20, 700, 1.1.em, -0.4f)
 
-    /** Small figures in stat grids: 17 / Bricolage 700. */
-    val figureS = style(17, 700, 1.15.em, -0.2f, Bricolage)
+    /** Small figures in stat grids: 17 / 700. */
+    val figureS = style(17, 700, 1.15.em, -0.2f)
 }
 
 /**
@@ -337,10 +334,10 @@ object OmbType {
 private val AppTypography = Typography().let { t ->
     // Material puts up to half a point between the letters. A line is as high as a share of them, as in the app's styles: the label of a field goes from bodyLarge
     // to bodySmall, and Compose can't go from a share to a size.
-    fun TextStyle.ours(weight: Int = 700, family: FontFamily = Nunito) =
+    fun TextStyle.ours(weight: Int = 700, family: FontFamily = Letters) =
         copy(fontFamily = family, fontWeight = FontWeight(weight), letterSpacing = TextUnit.Unspecified, lineHeight = (lineHeight.value / fontSize.value).em)
     Typography(
-        displayLarge = t.displayLarge.ours(family = Bricolage), displayMedium = t.displayMedium.ours(family = Bricolage), displaySmall = t.displaySmall.ours(family = Bricolage),
+        displayLarge = t.displayLarge.ours(family = Letters), displayMedium = t.displayMedium.ours(family = Letters), displaySmall = t.displaySmall.ours(family = Letters),
         headlineLarge = t.headlineLarge.ours(), headlineMedium = t.headlineMedium.ours(), headlineSmall = t.headlineSmall.ours(),
         titleLarge = t.titleLarge.ours(), titleMedium = t.titleMedium.ours(), titleSmall = t.titleSmall.ours(),
         bodyLarge = OmbType.body, bodyMedium = t.bodyMedium.ours(500), bodySmall = t.bodySmall.ours(600),
@@ -390,7 +387,7 @@ fun isAppDark(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.DARK -> true
 }
 
-/** The OpenMemeBand look from the design file: fixed blue "story" palette, Nunito and Bricolage Grotesque. */
+/** The OpenMemeBand look from the design file: fixed blue "story" palette, Instrument Sans. */
 @Composable
 fun OpenMemeBandTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

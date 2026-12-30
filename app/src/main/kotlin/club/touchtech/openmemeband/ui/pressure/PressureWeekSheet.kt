@@ -66,9 +66,9 @@ internal fun WeekSheet(under: WeekSoFar?, before: Week?, now: LocalDateTime, not
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val hours = listOf(morning, evening).map { it.format(clock) }
         AdaptiveFields(
-            hours, Omb.text.rowTitle, gap = 8.dp, inset = 62.dp,
-            { PickerField(stringResource(R.string.bp_morning), hours[0], R.drawable.ic_schedule, { picking = Part.MORNING }, it) },
-            { PickerField(stringResource(R.string.bp_evening), hours[1], R.drawable.ic_schedule, { picking = Part.EVENING }, it) },
+            hours, Omb.text.rowTitle, gap = 8.dp, inset = 62.dp, labels = listOf(stringResource(R.string.bp_morning), stringResource(R.string.bp_evening)),
+            first = { PickerField(stringResource(R.string.bp_morning), hours[0], R.drawable.ic_schedule, { picking = Part.MORNING }, it) },
+            second = { PickerField(stringResource(R.string.bp_evening), hours[1], R.drawable.ic_schedule, { picking = Part.EVENING }, it) },
         )
         val parts = listOf(HomePressure.DAY_STARTS, HomePressure.MORNING_ENDS, HomePressure.EVENING_STARTS).map { it.format(clock) }
         BodyNote(stringResource(R.string.bp_week_hours, *parts.toTypedArray()), Modifier.saidWhenChanged(), error = !fits)
