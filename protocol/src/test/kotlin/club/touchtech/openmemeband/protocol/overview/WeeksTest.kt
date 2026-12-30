@@ -35,4 +35,14 @@ class WeeksTest {
         val weeks = rows({ back -> if (back % 2 == 0L) 1_430.0 else 10.0 }, bedtime).single().weeks
         assertTrue(weeks.all { it.place == null || it.place == Weeks.Place.USUAL }, "${weeks.map { it.average }}")
     }
+
+    /** A tenth of an HRV is a tenth of what it was in the days a week is held against, not of weeks that came later. */
+    @Test
+    fun `a week is judged by the days before it, whatever came after`() {
+        val hrv = HealthNumbers["hrv"]
+        val early = rows({ back -> when { back >= 84 -> 20.0; back >= 77 -> 25.0; else -> 100.0 } }, hrv).single().weeks
+        // The week of 25 ms, the oldest one shown, after six weeks of 20 ms.
+        assertEquals(25.0, early.first().average)
+        assertEquals(Weeks.Place.ABOVE, early.first().place)
+    }
 }
