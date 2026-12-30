@@ -23,7 +23,7 @@
     <string name="effort_legend_days">Days before</string>
     <string name="effort_legend_target">Range for this day</string>
     <string name="effort_bars_spoken">The days before went from %1$d\u00A0to\u00A0%2$d points</string>
-    <string name="effort_zone_time">Z%1$d %2$s</string>
+    <string name="effort_zone_time">Zone\u00A0%1$d: %2$s</string>
     <string name="effort_no_zone_time">Your heart hasn’t reached zone 1 yet.</string>
     <string name="effort_how_points">Every minute counts by its heart-rate zone: 1 point in zone 1, up to 5 in zone 5. It is Edwards’ method (1993), made for workouts; adding up the whole day is this app’s choice.</string>
     <string name="effort_how_target">The range comes only from your last 28\u00A0days with at least 10\u00A0hours measured. It takes the lighter part when recovery is low and the harder part when it is good, as training guided by HRV does (Kiviniemi et al., 2007). How large each part is, is this app’s choice.</string>
