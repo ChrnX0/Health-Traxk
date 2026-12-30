@@ -77,17 +77,17 @@ data class OmbColors(
 }
 
 val LightOmbColors = OmbColors(
-    surface = Color(0xFFF1F4F0),
-    surfaceContainer = Color(0xFFFFFFFF),
-    primary = Color(0xFF236653),
+    surface = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFF2F4F8),
+    primary = Color(0xFF1A49C4),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD8EAE1),
-    onPrimaryContainer = Color(0xFF123F32),
-    text = Color(0xFF1A2520),
-    textSecondary = Color(0xFF4C5B53),
+    primaryContainer = Color(0xFFE0E9FD),
+    onPrimaryContainer = Color(0xFF0E2A78),
+    text = Color(0xFF10151F),
+    textSecondary = Color(0xFF4A5363),
     inverseSurface = Color(0xFF2E3036),
     inverseOnSurface = Color(0xFFEFF0F7),
-    inversePrimary = Color(0xFF9CD2BB),
+    inversePrimary = Color(0xFFA9C3FF),
     sunContainer = Color(0xFFF4E7CF),
     onSunContainer = Color(0xFF231B00),
     mintContainer = Color(0xFFDCEBE4),
@@ -96,29 +96,29 @@ val LightOmbColors = OmbColors(
     onRoseContainer = Color(0xFF3E0019),
     error = Color(0xFFBA1A1A),
     isDark = false,
-    sleepContainer = Color(0xFFE7E6FA),
-    onSleepContainer = Color(0xFF1F1B57),
-    waterContainer = Color(0xFFDCECF6),
-    onWaterContainer = Color(0xFF06283A),
-    sleep = Color(0xFF5B57C8),
-    heart = Color(0xFFC93A55),
+    sleepContainer = Color(0xFFE2EAFE),
+    onSleepContainer = Color(0xFF0E2A78),
+    waterContainer = Color(0xFFD8EFF2),
+    onWaterContainer = Color(0xFF05292F),
+    sleep = Color(0xFF1F55E0),
+    heart = Color(0xFFC0324E),
     move = Color(0xFF1F7A5C),
     energy = Color(0xFFB06A00),
-    water = Color(0xFF1C78A8),
+    water = Color(0xFF0F7C8F),
 )
 
 val DarkOmbColors = OmbColors(
-    surface = Color(0xFF0E1311),
-    surfaceContainer = Color(0xFF1B2320),
-    primary = Color(0xFFA0D3BB),
-    onPrimary = Color(0xFF14392D),
-    primaryContainer = Color(0xFF294A3D),
-    onPrimaryContainer = Color(0xFFD2EDE0),
-    text = Color(0xFFE5ECE7),
-    textSecondary = Color(0xFFB8C5BD),
+    surface = Color(0xFF0C0F15),
+    surfaceContainer = Color(0xFF181D27),
+    primary = Color(0xFFA8C4FF),
+    onPrimary = Color(0xFF0A1B45),
+    primaryContainer = Color(0xFF1E3263),
+    onPrimaryContainer = Color(0xFFDCE6FF),
+    text = Color(0xFFF1F4F9),
+    textSecondary = Color(0xFFB9C1CE),
     inverseSurface = Color(0xFFE2E2E9),
     inverseOnSurface = Color(0xFF2E3036),
-    inversePrimary = Color(0xFF236653),
+    inversePrimary = Color(0xFF1F55E0),
     sunContainer = Color(0xFF493D28),
     onSunContainer = Color(0xFFF1DBB0),
     mintContainer = Color(0xFF263D33),
@@ -127,52 +127,52 @@ val DarkOmbColors = OmbColors(
     onRoseContainer = Color(0xFFFFD9E2),
     error = Color(0xFFFFB4AB),
     isDark = true,
-    sleepContainer = Color(0xFF302F58),
-    onSleepContainer = Color(0xFFE4E2FF),
-    waterContainer = Color(0xFF1F3A4A),
-    onWaterContainer = Color(0xFFD0EAF9),
-    sleep = Color(0xFFA9A6FF),
+    sleepContainer = Color(0xFF1E3263),
+    onSleepContainer = Color(0xFFDCE6FF),
+    waterContainer = Color(0xFF163A42),
+    onWaterContainer = Color(0xFFCDEFF5),
+    sleep = Color(0xFF7FA8FF),
     heart = Color(0xFFFF8FA2),
     move = Color(0xFF7FD6AE),
     energy = Color(0xFFF0B65C),
-    water = Color(0xFF7CC4EE),
+    water = Color(0xFF6FCBDA),
 )
 
 /** High contrast (idea 078): every text pair at 7:1 or more, black or white behind it, nothing in mid-grey. */
 val LightContrastColors = LightOmbColors.copy(
     surface = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFEDF0EB),
-    primary = Color(0xFF0B4A38),
-    onPrimaryContainer = Color(0xFF062A20),
+    surfaceContainer = Color(0xFFECEFF4),
+    primary = Color(0xFF0B2F8A),
+    onPrimaryContainer = Color(0xFF071E5C),
     text = Color(0xFF000000),
-    textSecondary = Color(0xFF29312C),
+    textSecondary = Color(0xFF262E3D),
     inverseSurface = Color(0xFF000000),
     inverseOnSurface = Color(0xFFFFFFFF),
-    inversePrimary = Color(0xFFB9EBD3),
+    inversePrimary = Color(0xFFC3D4FF),
     onSunContainer = Color(0xFF1A1400),
     onMintContainer = Color(0xFF001A12),
     onRoseContainer = Color(0xFF2E0012),
-    onSleepContainer = Color(0xFF120F40),
+    onSleepContainer = Color(0xFF071E5C),
     error = Color(0xFF8C0009),
-    sleep = Color(0xFF3A36A0),
+    sleep = Color(0xFF0B2F8A),
     heart = Color(0xFF8F1530),
     move = Color(0xFF0B4A38),
     energy = Color(0xFF6B3F00),
-    water = Color(0xFF0A4A6B),
+    water = Color(0xFF064B57),
 )
 
 val DarkContrastColors = DarkOmbColors.copy(
     surface = Color(0xFF000000),
-    surfaceContainer = Color(0xFF1A1F1C),
-    primary = Color(0xFFB9EBD3),
-    onPrimary = Color(0xFF06251A),
-    primaryContainer = Color(0xFF1F3B30),
-    onPrimaryContainer = Color(0xFFE8FFF4),
+    surfaceContainer = Color(0xFF161B25),
+    primary = Color(0xFFD6E3FF),
+    onPrimary = Color(0xFF05102E),
+    primaryContainer = Color(0xFF1B2F66),
+    onPrimaryContainer = Color(0xFFEEF3FF),
     text = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFDDE6E0),
+    textSecondary = Color(0xFFDDE3EE),
     inverseSurface = Color(0xFFFFFFFF),
     inverseOnSurface = Color(0xFF000000),
-    inversePrimary = Color(0xFF0B4A38),
+    inversePrimary = Color(0xFF0B2F8A),
     sunContainer = Color(0xFF3A3020),
     onSunContainer = Color(0xFFFFEFCF),
     mintContainer = Color(0xFF1C3028),
@@ -219,17 +219,14 @@ object Omb {
 
 private fun family(@FontRes file: Int, vararg weights: Int) = FontFamily(weights.map { OneWeight(file, FontWeight(it)) })
 
-/** Body and UI text. With Android's bold text each style asks for a weight 300 heavier, up to the last one here. */
-val Nunito = family(R.font.nunito, 400, 500, 600, 700, 800, 900, 1000)
-
-/** Big numbers (steps, bpm, times). */
-val Bricolage = family(R.font.bricolage_grotesque, 400, 600, 700, 800)
+/** The letters of the whole app, those of the day's line. With Android's bold text each style asks for a weight 300 heavier. */
+val Letters = family(R.font.instrument_sans, 400, 500, 600, 700, 800, 900, 1000)
 
 /**
  * [tracking] is in sp at the normal font size, kept as a share of the text size: Android enlarges small sp values more
  * than big ones, so a tracking in sp glued the digits of the big figures together with enlarged text.
  */
-private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspecified, tracking: Float = 0f, family: FontFamily = Nunito) =
+private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspecified, tracking: Float = 0f, family: FontFamily = Letters) =
     TextStyle(
         fontFamily = family,
         fontSize = size.sp,
@@ -252,13 +249,13 @@ fun TextStyle.ofSize(size: Dp): TextStyle = copy(fontSize = with(LocalDensity.cu
 
 /**
  * The text styles the designs use, by role. Sizes and weights come from the design file
- * (Nunito for text, Bricolage Grotesque for figures). Three steps only: 700 for titles and figures, 600 for small
+ * (Instrument Sans for words and figures). Three steps only: 700 for titles and figures, 600 for small
  * labels, 500 for reading. With everything bold nothing leads. A text takes one of them as it is, and only its colour is
  * given besides: a size of its own made two texts of one role look unlike.
  */
 object OmbType {
     /** Screen titles on tab roots ("Thursday", "Band"): 28 / 700. */
-    val screenTitle = style(28, 700, 1.2.em, -0.5f, Bricolage)
+    val screenTitle = style(28, 700, 1.2.em, -0.5f)
 
     /** Titles in a top app bar with a back arrow ("Sleep", "Alerts & calls"): 22 / 700. */
     val barTitle = style(22, 700, 1.2.em, -0.3f)
@@ -311,23 +308,23 @@ object OmbType {
     /** Navigation bar labels: 12 / 600 (700 when selected). */
     val navLabel = style(12, 600)
 
-    /** The one number that a page is about: 56 / Bricolage 700. */
-    val figureXXL = style(56, 700, 1.05.em, -2f, Bricolage)
+    /** The one number that a page is about: 56 / 700. */
+    val figureXXL = style(56, 700, 1.05.em, -2f)
 
-    /** Hero figure (steps on Today): 40 / Bricolage 700. */
-    val figureXL = style(40, 700, 1.05.em, -1f, Bricolage)
+    /** Hero figure (steps on Today): 40 / 700. */
+    val figureXL = style(40, 700, 1.05.em, -1f)
 
-    /** Large figure (sleep duration hero): 48 / Bricolage 700. */
-    val figureHero = style(48, 700, 1.0.em, -1.4f, Bricolage)
+    /** Large figure (sleep duration hero): 48 / 700. */
+    val figureHero = style(48, 700, 1.0.em, -1.4f)
 
-    /** Tile figure ("72", "97%"): 30 / Bricolage 700. */
-    val figureL = style(30, 700, 1.07.em, -0.75f, Bricolage)
+    /** Tile figure ("72", "97%"): 30 / 700. */
+    val figureL = style(30, 700, 1.07.em, -0.75f)
 
-    /** Row figure ("6h 43m"): 20 / Bricolage 700. */
-    val figureM = style(20, 700, 1.1.em, -0.4f, Bricolage)
+    /** Row figure ("6h 43m"): 20 / 700. */
+    val figureM = style(20, 700, 1.1.em, -0.4f)
 
-    /** Small figures in stat grids: 17 / Bricolage 700. */
-    val figureS = style(17, 700, 1.15.em, -0.2f, Bricolage)
+    /** Small figures in stat grids: 17 / 700. */
+    val figureS = style(17, 700, 1.15.em, -0.2f)
 }
 
 /**
@@ -337,10 +334,10 @@ object OmbType {
 private val AppTypography = Typography().let { t ->
     // Material puts up to half a point between the letters. A line is as high as a share of them, as in the app's styles: the label of a field goes from bodyLarge
     // to bodySmall, and Compose can't go from a share to a size.
-    fun TextStyle.ours(weight: Int = 700, family: FontFamily = Nunito) =
+    fun TextStyle.ours(weight: Int = 700, family: FontFamily = Letters) =
         copy(fontFamily = family, fontWeight = FontWeight(weight), letterSpacing = TextUnit.Unspecified, lineHeight = (lineHeight.value / fontSize.value).em)
     Typography(
-        displayLarge = t.displayLarge.ours(family = Bricolage), displayMedium = t.displayMedium.ours(family = Bricolage), displaySmall = t.displaySmall.ours(family = Bricolage),
+        displayLarge = t.displayLarge.ours(family = Letters), displayMedium = t.displayMedium.ours(family = Letters), displaySmall = t.displaySmall.ours(family = Letters),
         headlineLarge = t.headlineLarge.ours(), headlineMedium = t.headlineMedium.ours(), headlineSmall = t.headlineSmall.ours(),
         titleLarge = t.titleLarge.ours(), titleMedium = t.titleMedium.ours(), titleSmall = t.titleSmall.ours(),
         bodyLarge = OmbType.body, bodyMedium = t.bodyMedium.ours(500), bodySmall = t.bodySmall.ours(600),
@@ -390,7 +387,7 @@ fun isAppDark(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.DARK -> true
 }
 
-/** The OpenMemeBand look from the design file: fixed blue "story" palette, Nunito and Bricolage Grotesque. */
+/** The OpenMemeBand look from the design file: fixed blue "story" palette, Instrument Sans. */
 @Composable
 fun OpenMemeBandTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
