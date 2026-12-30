@@ -375,15 +375,18 @@ O silêncio tem preço, e a tela deve dizer isso:
 
 Cada uma das 12 semanas (sete dias terminando hoje) é comparada com os 42 dias antes do primeiro dia dela, sem os atípicos, pela mesma conta das médias (`PersonalRange.rangeOfAverage`). Uma semana precisa de 4 dias; fora do normal é estar fora da faixa e a pelo menos o que vale notar do meio dela (`protocol/.../overview/Weeks.kt`).
 
-Medido em 30/12/2026 nos dias reais de 58 pessoas do LifeSnaps (Fitbit; [Yfantidou et al. 2022](https://doi.org/10.1038/s41597-022-01764-x)), semanas ditas fora do normal:
+Medido em 30/12/2026 nos dias reais do LifeSnaps (Fitbit; [Yfantidou et al. 2022](https://doi.org/10.1038/s41597-022-01764-x)), com cada pessoa uma vez e as últimas 12 semanas dela. Semanas ditas fora do normal, como foram vividas e com os mesmos dias em ordem sorteada, em que nada mudou de verdade:
 
-| Número | Semanas com faixa | Fora |
-|---|---|---|
-| Sono | 203 | 8,9% |
-| Minutos ativos | 160 | 9,4% |
-| Passos | 271 | 14,8% |
-| VFC | 144 | 15,3% |
-| Estresse | 66 | 18,2% |
-| Frequência em repouso | 264 | 34,1% |
+| Número | Pessoas | Semanas com faixa | Fora | Fora em ordem sorteada |
+|---|---|---|---|---|
+| Sono | 47 | 363 | 7,4% | 7,4% |
+| Passos | 57 | 472 | 12,1% | 4,9% |
+| Estresse | 18 | 140 | 13,6% | 2,1% |
+| VFC | 32 | 252 | 17,9% | 3,2% |
+| Coração no sono não REM | 32 | 247 | 19,4% | 6,9% |
 
-A faixa foi desenhada para deixar cerca de 1 em cada 10 de fora. Na frequência em repouso sai 1 em cada 3: ela muda devagar de uma semana para outra, mais do que o `CARRY` de 0,3 supõe (a base é Fitbit, que alisa esse número entre dias; isso não foi verificado aqui). A mesma conta serve às médias do Histórico, então o ajuste, se vier, é nos dois juntos. Por isso a tela não escolhe "a semana mais diferente": mostra cada semana e diz o quanto é comum sair.
+A faixa foi desenhada para deixar cerca de 1 em cada 10 de fora quando nada muda, e em ordem sorteada deixa menos. O que passa disso nos dias vividos vem do que dura no tempo: uma semana puxada para um lado, que é o que a tela quer mostrar. Alargar a faixa esconderia essas semanas.
+
+A frequência em repouso que o Fitbit entrega não serve para medir isto: saía em 38,6% das semanas (2,0% em ordem sorteada), porque cada dia dela se parece muito com o anterior (correlação de 0,88, contra 0,33 do coração medido em cada noite). É um número alisado entre dias. Se a pulseira alisa o dela do mesmo jeito não foi verificado; se alisar, a frequência em repouso vai sair do normal mais vezes do que as outras.
+
+A tela não escolhe "a semana mais diferente": mostra cada semana e diz o quanto é comum sair. A conta é a mesma das médias do Histórico.

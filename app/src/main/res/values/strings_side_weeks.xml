@@ -17,7 +17,7 @@
     <string name="side_strip">Last 12\u00A0weeks: %1$d above and %2$d below your usual</string>
     <string name="side_what">What this number is</string>
     <string name="side_how">Each column is seven days ending today, the newest on the right. A week is held against the six weeks before it, without unusual nights. A raised mark is above your usual, a lowered one below; neither is good or bad by itself.</string>
-    <string name="side_how_chance">A week out of the usual now and then is to be expected. On other people’s real days it was from 1\u00A0in\u00A011\u00A0weeks for sleep to 1\u00A0in\u00A03\u00A0for resting heart rate.</string>
+    <string name="side_how_chance">A week out of the usual now and then is to be expected. On other people’s real days it was from 1\u00A0in\u00A014\u00A0weeks for sleep to 1\u00A0in\u00A05\u00A0weeks for resting heart rate.</string>
     <string name="control_words_side">weeks compare history trend side by side usual</string>
     <string name="side_what_deep">Deep sleep: the stage in which the body rests and repairs itself most. The band estimates it, so read the trend rather than the exact minutes.</string>
     <string name="side_what_rem">REM sleep: the stage of most dreams, linked to memory. The band estimates it.</string>
