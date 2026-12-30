@@ -95,4 +95,5 @@
     <string name="ux_what_hrv">HRV (heart rate variability): how much the time between one beat and the next changes, in thousandths of a second (ms). Above your usual tends to mean a rested body; below it, strain, poor sleep, alcohol or an illness coming on. Don\'t compare it with someone else\'s number.</string>
     <string name="ux_what_breathing">Breathing in sleep: how many times a minute you breathed while asleep. The app estimates it from your heartbeats.</string>
     <string name="ux_what_spo2">Blood oxygen: the share of your blood that is carrying oxygen. In healthy people it is usually between 95% and 100%. The wrist sensor makes mistakes, so one low reading says little.</string>
+    <string name="ux_what_stress">The band works the score out by itself, from 1 to 100. Below 40 is relaxed, 40 to 59 mild, 60 to 79 medium and 80 or more high. It is an estimate by the band, not a measure of what you feel.</string>
 </resources>
