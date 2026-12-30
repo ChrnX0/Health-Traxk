@@ -26,6 +26,17 @@ internal val NightMetric.title: Int
         NightMetric.SLEEP_MINUTES -> R.string.h_sleep
     }
 
+/** In plain words what the number is. The night's length says so by its name. */
+@get:StringRes
+internal val NightMetric.meaning: Int?
+    get() = when (this) {
+        NightMetric.RESTING_HR -> R.string.ux_what_resting
+        NightMetric.HRV -> R.string.ux_what_hrv
+        NightMetric.SPO2 -> R.string.ux_what_spo2
+        NightMetric.BREATHING -> R.string.ux_what_breathing
+        NightMetric.SLEEP_MINUTES -> null
+    }
+
 @get:DrawableRes
 internal val NightMetric.icon: Int
     get() = when (this) {
