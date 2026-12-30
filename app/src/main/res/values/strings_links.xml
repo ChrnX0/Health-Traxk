@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_words_links">relation link correlation sleep steps stress mood light together compare</string>
+    <string name="links_title">What goes together</string>
+    <string name="links_row_sub">Between sleep, movement, stress, light and mood</string>
+    <string name="links_none_yet">Not enough days yet</string>
+    <string name="links_need">It takes a few weeks with both numbers: days with much of one and days with little of it.</string>
+    <string name="links_none_told">Nothing stands out for now</string>
+    <string name="links_alike">Hardly any difference</string>
+    <string name="links_habits">What goes with coffee, workouts and the other habits is here</string>
+    <string name="links_said">%1$s: %2$s</string>
+    <string name="links_same">%1$s: about the same</string>
+    <string name="links_higher">%1$s: %2$s more</string>
+    <string name="links_lower">%1$s: %2$s less</string>
+    <string name="links_later">%1$s: %2$s later</string>
+    <string name="links_earlier">%1$s: %2$s earlier</string>
+    <string name="links_sides">On those, %1$s on average. %2$s: %3$s. Based on %4$s.</string>
+    <string name="links_what">What these numbers are</string>
+    <string name="links_sleep_much">After your longer nights</string>
+    <string name="links_sleep_little">After the shorter ones</string>
+    <string name="links_active_much">On your more active days</string>
+    <string name="links_active_little">On the less active ones</string>
+    <string name="links_bright_much">After days with more bright light</string>
+    <string name="links_bright_little">After those with less</string>
+    <string name="links_evening_much">With more light before sleep</string>
+    <string name="links_evening_little">With less of it</string>
+    <string name="links_mood_much">After days you felt better</string>
+    <string name="links_mood_little">After those you felt worse</string>
+    <string name="links_what_sleep">Time asleep: how long you slept in the night, without the time awake. Adults are advised 7\u00A0hours or more.</string>
+    <string name="links_what_stress">Stress: the band works it out from how your heartbeat varies, from 0\u00A0to\u00A0100. It is not how you feel: exercise, coffee or a fever raise it too. Lower is calmer.</string>
+    <string name="links_what_steps">Steps: how many the band counted in the day.</string>
+    <string name="links_what_active">Active minutes: minutes of moderate effort or more. A vigorous one counts twice. Adults are advised 150\u00A0or more a week.</string>
+    <string name="links_what_mood">Mood: what you marked yourself, from 1 (very bad) to 5 (very good).</string>
+    <string name="links_what_heart_rate">Heart rate of the day: the average of the whole day. It rises with activity, heat, illness and stress.</string>
+    <string name="links_what_bright">Bright light: time in strong light, such as outdoors by day. It helps the body clock know when it is day.</string>
+    <string name="links_what_evening">Light before sleep: how strong the light was in the hours before bed, in lux. A dim living room has about 50, an office about 500.</string>
+    <string name="links_what_until_asleep">Time to fall asleep: from lying down to sleeping. Under 30\u00A0minutes is usual.</string>
+    <string name="links_what_bedtime">Bedtime: when you fell asleep.</string>
+    <string name="links_how">For each pair, the days with much of the first number (the highest third) are held against those with little (the lowest third), of the same kind of day, work or off, and close in time, over the last year. Unusual nights are left out.</string>
+    <string name="links_how_sure">A difference is told only when luck alone would seldom bring one so large, all pairs judged together: about one in twenty of what is told may not be there.</string>
+    <string name="links_how_cause">Going together is not one causing the other: something else can move both.</string>
+    <plurals name="links_told">
+        <item quantity="one">%d thing goes together</item>
+        <item quantity="other">%d things go together</item>
+    </plurals>
+    <plurals name="links_compared">
+        <item quantity="one">%d pair compared.</item>
+        <item quantity="other">%d pairs compared.</item>
+    </plurals>
+    <plurals name="links_unsure">
+        <item quantity="one">%d more pair can’t be told yet: the days there are don’t settle it.</item>
+        <item quantity="other">%d more pairs can’t be told yet: the days there are don’t settle them.</item>
+    </plurals>
+</resources>

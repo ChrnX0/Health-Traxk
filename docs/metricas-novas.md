@@ -116,6 +116,10 @@ O que não pode esperar aparece no alto, com o que fazer:
 
 **Relatório**, no alto da aba, e **Relatório em PDF**, no fim da página de uma área, fazem um documento para levar ao médico (`OverviewReport.kt`). A pessoa escolhe as áreas, se quer o desenho dia a dia de cada número e o que quer contar ao médico, lê o texto inteiro e só então compartilha: o que foi lido é o que vai para as páginas. Ele traz o que não pode esperar, o que mudou, os limites, cada número com a origem e a faixa dos seus dias, os sintomas anotados nas 4 semanas, os dias marcados como atípicos e de onde vem cada número. Com a área Pressão escolhida e uma média dela para julgar, traz também cada medida dos 7 dias em que a média se baseia, como as diretrizes pedem. Ele não é um diagnóstico e não vai sozinho para lugar nenhum.
 
+### O que anda junto
+
+**Aba Saúde → O que anda junto** olha pares de números de partes diferentes da saúde no último ano: o sono e o dia que ele abre (estresse, passos, minutos ativos, humor, batimentos), os minutos ativos e o próprio dia (humor, estresse), a luz e o humor de um dia e a noite que vem depois. A lista está em `overview/HealthLinks.kt` e é curta de propósito: cada par tem um caminho plausível, e o que os hábitos das noites já respondem (passos, estresse, treino, deitar tarde) fica só em Descobertas. Cada cartão diz os dois lados em números, quantos dias, e o que é cada número. A conta está em `discovery/DayLinks.kt` e a medida dela no [motor de descobertas](motor-de-descobertas.md#o-que-anda-junto-entre-as-partes-da-saúde).
+
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
 Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.

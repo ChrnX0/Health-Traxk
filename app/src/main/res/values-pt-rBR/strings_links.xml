@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_words_links">relação ligação correlação sono passos estresse humor luz junto comparar</string>
+    <string name="links_title">O que anda junto</string>
+    <string name="links_row_sub">Entre sono, movimento, estresse, luz e humor</string>
+    <string name="links_none_yet">Ainda não há dias suficientes</string>
+    <string name="links_need">São precisas algumas semanas com os dois números: dias com muito de um e dias com pouco dele.</string>
+    <string name="links_none_told">Nada se destaca por enquanto</string>
+    <string name="links_alike">Quase sem diferença</string>
+    <string name="links_habits">O que anda junto com café, treinos e outros hábitos está aqui</string>
+    <string name="links_said">%1$s: %2$s</string>
+    <string name="links_same">%1$s: quase igual</string>
+    <string name="links_higher">%1$s: %2$s a mais</string>
+    <string name="links_lower">%1$s: %2$s a menos</string>
+    <string name="links_later">%1$s: %2$s mais tarde</string>
+    <string name="links_earlier">%1$s: %2$s mais cedo</string>
+    <string name="links_sides">Nesses, %1$s em média. %2$s: %3$s. Com base em %4$s.</string>
+    <string name="links_what">O que são esses números</string>
+    <string name="links_sleep_much">Depois das suas noites mais longas</string>
+    <string name="links_sleep_little">Depois das mais curtas</string>
+    <string name="links_active_much">Nos seus dias mais ativos</string>
+    <string name="links_active_little">Nos menos ativos</string>
+    <string name="links_bright_much">Depois de dias com mais luz forte</string>
+    <string name="links_bright_little">Depois dos com menos</string>
+    <string name="links_evening_much">Com mais luz antes de dormir</string>
+    <string name="links_evening_little">Com menos luz</string>
+    <string name="links_mood_much">Depois dos dias em que esteve melhor</string>
+    <string name="links_mood_little">Depois dos em que esteve pior</string>
+    <string name="links_what_sleep">Tempo de sono: quanto você dormiu na noite, sem o tempo acordado. Para adultos, o recomendado são 7\u00A0horas ou mais.</string>
+    <string name="links_what_stress">Estresse: a pulseira calcula pela variação dos batimentos, de 0\u00A0a\u00A0100. Não é o que você sente: exercício, café ou febre também o sobem. Menor é mais calmo.</string>
+    <string name="links_what_steps">Passos: quantos a pulseira contou no dia.</string>
+    <string name="links_what_active">Minutos ativos: minutos de esforço moderado ou mais. Um intenso conta por dois. Para adultos, o recomendado são 150\u00A0ou mais por semana.</string>
+    <string name="links_what_mood">Humor: o que você mesmo marcou, de 1 (muito mal) a 5 (muito bem).</string>
+    <string name="links_what_heart_rate">Batimentos do dia: a média do dia inteiro. Sobe com atividade, calor, doença e estresse.</string>
+    <string name="links_what_bright">Luz forte: tempo em luz intensa, como ao ar livre de dia. Ela ajuda o relógio do corpo a saber quando é dia.</string>
+    <string name="links_what_evening">Luz antes de dormir: quão forte era a luz nas horas antes de deitar, em lux. Uma sala com pouca luz tem uns 50; um escritório, uns 500.</string>
+    <string name="links_what_until_asleep">Tempo até dormir: de deitar até pegar no sono. O comum é menos de 30\u00A0minutos.</string>
+    <string name="links_what_bedtime">Hora de dormir: quando você pegou no sono.</string>
+    <string name="links_how">Em cada par, os dias com muito do primeiro número (o terço mais alto) são comparados com os com pouco (o terço mais baixo), do mesmo tipo de dia, trabalho ou folga, e próximos no tempo, no último ano. Noites atípicas ficam de fora.</string>
+    <string name="links_how_sure">Uma diferença só é dita quando o acaso raramente traria uma tão grande, com todos os pares julgados juntos: cerca de uma em vinte do que é dito pode não existir.</string>
+    <string name="links_how_cause">Andar junto não é um causar o outro: outra coisa pode mexer nos dois.</string>
+    <plurals name="links_told">
+        <item quantity="one">%d ligação apareceu</item>
+        <item quantity="other">%d ligações apareceram</item>
+    </plurals>
+    <plurals name="links_compared">
+        <item quantity="one">%d par comparado.</item>
+        <item quantity="other">%d pares comparados.</item>
+    </plurals>
+    <plurals name="links_unsure">
+        <item quantity="one">Mais %d par ainda não dá para dizer: os dias que há não decidem.</item>
+        <item quantity="other">Mais %d pares ainda não dá para dizer: os dias que há não decidem.</item>
+    </plurals>
+</resources>

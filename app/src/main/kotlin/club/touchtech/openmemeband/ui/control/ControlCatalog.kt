@@ -538,6 +538,7 @@ internal object ControlCatalog {
             key = PhoneSettings.SEND_GOALS, value = { onOff(it.s.sendGoalsToBand) },
         ),
         ControlItem("intake", R.string.intake_title, ControlGroup.YOU, R.drawable.ic_local_cafe, R.string.control_words_intake, Opens.Screen(Route.Intake)),
+        ControlItem("health_links", R.string.links_title, ControlGroup.YOU, R.drawable.ic_straighten, R.string.control_words_links, Opens.Screen(Route.HealthLinks)),
         ControlItem("life_modes", R.string.mode_title, ControlGroup.YOU, R.drawable.ic_event_note, R.string.control_words_mode, Opens.Screen(Route.LifeModes), value = { stringResource(R.string.mode_row_sub) }),
         ControlItem(
             "heart_movers", R.string.movers_title, ControlGroup.YOU, R.drawable.ic_favorite, R.string.control_words_movers, Opens.Screen(Route.HeartMovers),
