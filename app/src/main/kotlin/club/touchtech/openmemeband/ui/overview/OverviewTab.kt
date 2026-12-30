@@ -218,28 +218,33 @@ private val Urgent.key: String
 
 // ---------------------------------------------------------------- At first sight
 
+/** The answer, on the page itself as in Hoje: a ground of its own only where something asks for attention, so that the colour says it. */
 @Composable
 private fun Hero(overview: Overview, onOpen: (HealthArea) -> Unit) {
     val c = Omb.colors
-    val (ground, ink) = if (overview.headline == Overview.Headline.ATTENTION) c.sunContainer to c.onSunContainer else c.primaryContainer to c.onPrimaryContainer
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.hero).background(ground).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.padding(horizontal = 20.dp).saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val asks = overview.headline == Overview.Headline.ATTENTION
+    val (ground, ink) = if (asks) c.sunContainer to c.onSunContainer else c.surface to c.text
+    // On the page it begins where the title of the page does, in a ground of its own where the words of its cards do.
+    val side = if (asks) 20.dp else 4.dp
+    val card = if (asks) Modifier.fillMaxWidth().clip(OmbShapes.hero).background(ground).padding(vertical = 20.dp) else Modifier.fillMaxWidth().padding(vertical = 8.dp)
+    Column(card, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = side).saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             WholeText(headline(overview), Omb.text.hero, ink)
-            WholeText(knownParts(overview), Omb.text.rowSub, ink)
+            WholeText(knownParts(overview), Omb.text.rowSub, if (asks) ink else c.textSecondary)
         }
-        Strip(overview.areas, ground, onOpen)
+        Strip(overview.areas, ground, side, onOpen)
     }
 }
 
 /** All parts of the health side by side, each with its state. A finger finds a page in it; for a screen reader it is one sentence, and the rows below open the same pages. */
 @Composable
-private fun Strip(areas: List<AreaView>, ground: Color, onOpen: (HealthArea) -> Unit) {
+private fun Strip(areas: List<AreaView>, ground: Color, side: Dp, onOpen: (HealthArea) -> Unit) {
     val said = AreaView.State.entries.mapNotNull { state ->
         val of = areas.filter { it.state == state }.map { stringResource(it.area.title).insideText() }
         if (of.isEmpty()) null else stringResource(R.string.control_value, stringResource(state.word), listed(of))
     }.joinToString(". ")
     // What a finger needs around a disc reaches into the margin, so the discs themselves begin and end where the words do.
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp - (TOUCH - DISC) / 2).clearAndSetSemantics { contentDescription = said }) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = (side - (TOUCH - DISC) / 2).coerceAtLeast(0.dp)).clearAndSetSemantics { contentDescription = said }) {
         val across = (maxWidth / TOUCH).toInt().coerceIn(1, STRIP_LINE)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             areas.chunked(across).forEach { line ->
@@ -265,7 +270,7 @@ private fun AreaDisc(view: AreaView, ground: Color, onOpen: () -> Unit) {
     Box(Modifier.size(TOUCH), contentAlignment = Alignment.Center) {
         val disc = if (missing) Modifier.border(1.5.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape) else Modifier.background(c.surfaceContainer, CircleShape)
         Box(Modifier.size(DISC).then(disc), contentAlignment = Alignment.Center) {
-            Icon(painterResource(view.area.icon), null, Modifier.size(22.dp), tint = if (missing) c.textSecondary.copy(alpha = 0.6f) else view.area.ink())
+            Icon(painterResource(view.area.icon), null, Modifier.size(22.dp), tint = if (missing) c.textSecondary.copy(alpha = 0.6f) else c.text)
         }
         // Beside the mark and not around it: what is pressed is cut to its own round shape.
         Box(Modifier.matchParentSize().clip(CircleShape).clickable(onClick = onOpen))
@@ -306,14 +311,15 @@ internal fun StateMark(state: AreaView.State, modifier: Modifier = Modifier, siz
 private fun AreaRow(view: AreaView, vo2: Vo2Rating?, onOpen: () -> Unit) {
     val c = Omb.colors
     val missing = view.state == AreaView.State.MISSING
-    val ink = if (missing) c.textSecondary else view.area.ink()
+    // Colour only where it says something: a part with a mark has its week in the mark's colour.
+    val ink = if (view.state.marked) view.state.ink() else c.textSecondary
     val told = if (missing && view.old.isEmpty()) Told(null, listOf(stringResource(view.area.bring)).asNote()) else view.told(vo2)
     val figure: (@Composable () -> Unit)? = told.figure?.let { { WholeText(it, Omb.text.figureS, c.text) } }
     val weeks = view.lead?.takeIf { it.hasLine }
     val below = largeText
     ListRow(
         stringResource(view.area.title), told.line, onClick = onOpen,
-        leading = { IconTile(view.area.icon, c.surface, ink) },
+        leading = { IconTile(view.area.icon, c.surface, c.textSecondary) },
         mark = figure?.takeIf { below }, markAtEnd = true,
         trailing = {
             if (!below) Column(horizontalAlignment = Alignment.End) {
@@ -352,11 +358,11 @@ private fun LazyListScope.changes(changes: List<Change>, all: Boolean, onAll: (B
 @Composable
 private fun ChangeRow(change: Change, last: Boolean, onOpen: () -> Unit) {
     val c = Omb.colors
-    val ink = change.kind.ink()
+    val ink = c.text
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // As high as a card, so its arrow stands where that of a card does: at the end of the title's line.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(change.kind.icon, c.surface, ink)
+            IconTile(change.kind.icon, c.surface, c.textSecondary)
             Column(Modifier.weight(1f)) {
                 WholeText(if (change.told) changeText(change) else numberName(change.kind), Omb.text.rowTitle, c.text)
                 WholeLines(if (change.told) listOf(marginText(change)).asNote() else changeSentences(change).asNote(), Omb.text.rowSub, c.textSecondary)
