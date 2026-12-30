@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.protocol.hometest.ChairTry
 import club.touchtech.openmemeband.protocol.hometest.OneLegTry
+import club.touchtech.openmemeband.protocol.hometest.StandTry
 import club.touchtech.openmemeband.service.HomeWalkService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** What the pages of the tests done at home are told by. */
 class HomeTestsViewModel(application: Application) : AndroidViewModel(application) {
@@ -61,6 +63,34 @@ class HomeTestsViewModel(application: Application) : AndroidViewModel(applicatio
     internal fun deleteChair(at: Long) {
         viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteChair(getApplication(), at) }
     }
+
+    /** What the page of lying and standing is told by. A pressure of the cuff that comes later fills its place. */
+    internal fun stand(zone: ZoneId): Flow<StandPage> =
+        combine(HomeTestStore.changes, health.store.changes, health.others.state.map { it.version }.distinctUntilChanged()) { _, _, _ ->
+            val tries = HomeTestStore.stands(getApplication()).sortedByDescending { it.at }
+            val cuff = if (tries.isEmpty()) emptyList()
+            else health.store.measured("pressure", tries.last().at - StandPage.BEFORE_S, tries.first().at + StandPage.AFTER_S)
+            StandPage(tries, StandPage.cuffs(cuff), zone)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
+
+    internal fun keepStand(stood: StandTry) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.save(getApplication(), stood) }
+    }
+
+    internal fun deleteStand(at: Long) {
+        viewModelScope.launch(Dispatchers.IO) { HomeTestStore.deleteStand(getApplication(), at) }
+    }
+
+    /** The pulse the band tells of, while [watchPulse] is on. */
+    internal val pulse get() = health.live.value?.heartRate
+
+    /** Each pulse as it arrives, unlike [pulse], which stays for a while after the band stops telling. */
+    internal val pulses = health.liveUpdates
+
+    /** The test of lying and standing that is under way: it outlives the screen, which Android may make anew. */
+    internal var standRun: StandRun? = null
+
+    internal fun watchPulse(on: Boolean) = health.watchLive(on)
 
     /** The walk of six minutes that somebody prepares, that is under way, or whose result nobody has seen yet. */
     internal val walking: StateFlow<HomeWalk.State?> get() = health.walk.state
