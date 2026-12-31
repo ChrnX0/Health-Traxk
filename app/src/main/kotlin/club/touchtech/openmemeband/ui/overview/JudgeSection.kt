@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.health.AssistantWording
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
 import club.touchtech.openmemeband.health.SleepAssistantProvider
+import club.touchtech.openmemeband.protocol.activity.AssistantAnswerText
 import club.touchtech.openmemeband.protocol.discovery.DayLinks
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.overview.DayNotes
@@ -63,7 +64,9 @@ internal object Judge {
         val list = JSONObject(answer.substring(answer.indexOf('{'), answer.lastIndexOf('}') + 1)).getJSONArray("messages")
         List(list.length()) { i ->
             val o = list.getJSONObject(i)
-            Judged.Message(o.getInt("item"), o.getString("text").trim(), o.getString("why").trim(), o.optString("tip").trim())
+            // A model writes Markdown even when nobody asks, and these go into plain notes.
+            fun words(text: String) = AssistantAnswerText.plain(text).trim()
+            Judged.Message(o.getInt("item"), words(o.getString("text")), words(o.getString("why")), words(o.optString("tip")))
         }
     }.getOrNull()
 }
@@ -71,13 +74,15 @@ internal object Judge {
 /** One thing of the portrait: the part of the health it belongs to and what the app says of it, which is all that goes about it. */
 internal data class PortraitItem(val area: HealthArea?, val text: String)
 
-/** The answer, with the items it was about: the portrait may change while the page is open, and each message stays beside what it was told. */
+/**
+ * The answer, with the items it was about and what was [sent]: the portrait may change after it, and each message stays beside what it was told.
+ */
 internal data class Judgement(
-    val day: Long, val busy: Boolean = false, val items: List<PortraitItem> = emptyList(), val kept: Judged.Kept? = null, val status: Int? = null,
+    val day: Long, val sent: String, val busy: Boolean = false, val items: List<PortraitItem> = emptyList(), val kept: Judged.Kept? = null, val status: Int? = null,
 )
 
 internal class JudgeViewModel(application: Application) : AndroidViewModel(application) {
-    /** Gone with the page. */
+    /** Kept while the app runs, so that an answer that cost money isn't lost by leaving the page. */
     val state = MutableStateFlow<Judgement?>(null)
 
     fun ask(day: Long, items: List<PortraitItem>, portrait: String, model: String, key: String) {
@@ -88,20 +93,20 @@ internal class JudgeViewModel(application: Application) : AndroidViewModel(appli
             told.getString(R.string.notes_ai_data), "",
         )
         val task = told.getString(R.string.notes_ai_task)
-        state.value = Judgement(day, busy = true)
+        state.value = Judgement(day, portrait, busy = true)
         AssistantHistoryStore.record(
             getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = false, category = AssistantHistoryStore.CATEGORY_NOTES,
         )
         viewModelScope.launch {
             state.value = try {
                 val said = Judge.read(Judge.ask(key, model, portrait, wording, task))
-                Judgement(day, items = items, kept = said?.let { Judged.check(items.map(PortraitItem::text), it) })
+                Judgement(day, portrait, items = items, kept = said?.let { Judged.check(items.map(PortraitItem::text), it) })
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: SleepAssistantHttpError) {
-                Judgement(day, status = failure.status)
+                Judgement(day, portrait, status = failure.status)
             } catch (_: Exception) {
-                Judgement(day)
+                Judgement(day, portrait)
             }
         }
     }
@@ -146,7 +151,7 @@ internal fun portrait(overview: Overview, page: DayNotes.Page, links: List<DayLi
 
 /** The part of the page where an AI may say what deserves attention, only when asked and only after what leaves has been seen. */
 internal fun LazyListScope.judged(
-    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, hasItems: Boolean, onAsk: () -> Unit,
+    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAsk: () -> Unit,
 ) {
     card("ai-title") { SectionTitle(stringResource(R.string.notes_ai)) }
     card("ai-switch") {
@@ -173,13 +178,17 @@ internal fun LazyListScope.judged(
         }
         if (kept.messages.isEmpty() && kept.refused == 0) card("ai-none") { Footnote(stringResource(R.string.notes_ai_none)) }
         if (kept.refused > 0) card("ai-refused") { Footnote(counted(R.plurals.notes_ai_refused, kept.refused)) }
+        // A sync or a correction since: what would go now is something else.
+        if (portrait.isNotEmpty() && portrait != now.sent) {
+            card("ai-again") { PillButton(stringResource(R.string.notes_ai_again), onAsk, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
+        }
     } else {
         if (now != null) {
             card("ai-failed") {
                 Footnote(now.status?.let { stringResource(R.string.traxk_ai_http, it) } ?: stringResource(R.string.traxk_ai_failed))
             }
         }
-        if (hasItems) {
+        if (portrait.isNotEmpty()) {
             card("ai-ask") { PillButton(stringResource(R.string.notes_ai_ask), onAsk, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         } else {
             card("ai-nothing") { Footnote(stringResource(R.string.notes_ai_nothing)) }

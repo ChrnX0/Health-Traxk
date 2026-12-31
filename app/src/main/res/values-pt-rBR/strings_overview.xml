@@ -258,6 +258,7 @@
     <string name="notes_ai_data">O que o app calculou, um item por número entre colchetes:</string>
     <string name="notes_ai_instructions">Responda em português do Brasil. O app Health-Traxk calculou os itens abaixo a partir dos dados de saúde de quem pergunta. Escolha no máximo três que mereçam a atenção dessa pessoa hoje, ou nenhum. Para cada um dê: item, o número dele; text, o que está acontecendo e que padrão isso mostra, em palavras sobre esta pessoa; why, o que no item faz valer a atenção dela; tip, uma coisa concreta ligada a este item, ou vazio se não houver nada específico. Nada genérico: não escreva frase que serviria para qualquer pessoa. Use só números escritos naquele mesmo item, do mesmo jeito; não calcule, não converta e não traga números de fora. Não diagnostique nem prescreva, não diga que uma coisa causou outra e diga quando pode ser acaso.</string>
     <string name="notes_how_ai">Se você ligar a IA, ela só lê o que você viu e enviou, e um recado com número que o app não calculou é descartado. As palavras são dela: confira com o que o app calculou, escrito embaixo de cada um.</string>
+    <string name="notes_ai_again">Perguntar de novo: o que seria enviado mudou</string>
     <plurals name="notes_ai_refused">
         <item quantity="one">%d recado da IA foi descartado: não batia com o que o app calculou.</item>
         <item quantity="other">%d recados da IA foram descartados: não batiam com o que o app calculou.</item>

@@ -111,7 +111,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                 ai = it
                 AskAiPrefs.setOn(context, it)
             },
-            today, judgement, items.isNotEmpty(),
+            today, judgement, sent,
         ) { sending = true }
         patterns(links) { navigator.push(Route.Discoveries) }
         if (page.quiet.isNotEmpty()) {

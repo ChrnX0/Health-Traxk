@@ -26,6 +26,7 @@ class JudgeSectionTest : RealOverview() {
     fun `reads an answer in the asked form and nothing else`() {
         val read = Judge.read("```json\n{\"messages\":[{\"item\":1,\"text\":\" a \",\"why\":\"b\",\"tip\":\"\"}]}\n```")
         assertEquals("a", read?.single()?.text)
+        assertEquals("35 min less", Judge.read("{\"messages\":[{\"item\":1,\"text\":\"**35 min** less\",\"why\":\"b\",\"tip\":\"\"}]}")?.single()?.text?.replace('\u00A0', ' '))
         assertNull(Judge.read("I think you sleep little."))
         assertNull(Judge.read("{\"other\":1}"))
         val sent = SleepAssistant.request(
