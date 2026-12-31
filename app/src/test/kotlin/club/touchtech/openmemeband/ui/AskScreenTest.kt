@@ -3,15 +3,19 @@ package club.touchtech.openmemeband.ui
 import android.content.res.Configuration
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.OnPhone
+import club.touchtech.openmemeband.health.OnPhoneAi
+import club.touchtech.openmemeband.health.OnPhoneModel
 import club.touchtech.openmemeband.protocol.ask.QuestionReader
 import club.touchtech.openmemeband.protocol.ask.Understood
-import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.ask.AskHistory
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.overview.MadeLife
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,6 +53,78 @@ class AskScreenTest : RealApp() {
 
     @Test
     fun `with the largest text on a narrow screen nothing is cut`() = look(2f, 320)
+
+    /** Off until turned on; then the button opens all that would leave, and nothing leaves without a key. */
+    private fun explain(fontScale: Float, width: Int) {
+        val online = OnPhoneAi.online
+        OnPhoneAi.online = { true }
+        try {
+            seed()
+            open(height = 14_000, fontScale = fontScale, width = width)
+            go(Route.Ask)
+            assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+            tap("quanto dormi essa semana?")
+            assertTrue(texts().toString(), await { answered == 1 })
+            assertFalse(texts().toString(), "Explicar com o Claude" in texts())
+            tap("Explicar com IA")
+            assertTrue(texts().toString(), await { "Explicar com o Claude" in texts() })
+            tap("Explicar com o Claude")
+            assertTrue(texts().toString(), await { "O que sai do celular" in texts() })
+            val sent = { texts().first { it.startsWith("Perguntei: quanto dormi essa semana?") && "Entendi:" in it } }
+            // No date leaves unless asked: each day goes as how long ago it was.
+            val month = Regex("\\d\\s(de\\s)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)", RegexOption.IGNORE_CASE)
+            assertFalse(sent(), month.containsMatchIn(sent()))
+            assertTrue(sent(), "hoje" in sent() || "há " in sent())
+            tap("Enviar também as datas")
+            assertTrue(texts().toString(), await { month.containsMatchIn(sent()) })
+            assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+        } finally {
+            OnPhoneAi.online = online
+        }
+    }
+
+    @Test
+    fun `what the AI would get is shown before it leaves`() = explain(1f, 384)
+
+    @Test
+    fun `what the AI would get is whole with the largest text on a narrow screen`() = explain(2f, 320)
+
+    @Test
+    fun `without internet the phone's own model explains, and nothing is shown to be sent`() {
+        val model = OnPhoneAi.model
+        val online = OnPhoneAi.online
+        var given = ""
+        OnPhoneAi.model = object : OnPhoneModel {
+            override suspend fun status() = OnPhone.READY
+
+            override suspend fun download() = Unit
+
+            override suspend fun write(prompt: String): String {
+                given = prompt
+                return "Você dormiu pouco."
+            }
+        }
+        OnPhoneAi.online = { false }
+        try {
+            seed()
+            open(height = 14_000, fontScale = 2f, width = 320)
+            go(Route.Ask)
+            assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+            tap("quanto dormi essa semana?")
+            assertTrue(texts().toString(), await { answered == 1 })
+            tap("Explicar com IA")
+            assertTrue(texts().toString(), await { "Explicar no celular" in texts() })
+            assertFalse(texts().toString(), "Explicar com o Claude" in texts())
+            tap("Explicar no celular")
+            assertTrue(texts().toString(), await { "Você dormiu pouco." in texts() })
+            assertTrue(texts().toString(), "Gemini Nano, no celular" in texts())
+            assertTrue(given, "Perguntei: quanto dormi essa semana?" in given)
+            assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+        } finally {
+            OnPhoneAi.model = model
+            OnPhoneAi.online = online
+        }
+    }
 
     @Test
     fun `every question that the page offers is one that it reads`() {

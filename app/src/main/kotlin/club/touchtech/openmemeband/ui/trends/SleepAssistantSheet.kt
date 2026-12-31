@@ -349,6 +349,7 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
                     when (entry.category) {
                         AssistantHistoryStore.CATEGORY_SLEEP -> R.string.traxk_ai_log_cat_sleep
                         AssistantHistoryStore.CATEGORY_COMPARISON -> R.string.phase10_ai_log_cat_comparison
+                        AssistantHistoryStore.CATEGORY_HISTORY -> R.string.ask_ai_log
                         else -> R.string.traxk_ai_log_cat_question
                     },
                 )

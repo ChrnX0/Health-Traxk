@@ -24,6 +24,9 @@ internal object AssistantHistoryStore {
     /** The same question and data sent to two providers for comparison (idea 053). */
     const val CATEGORY_COMPARISON = "sleep_comparison"
 
+    /** What "Perguntar" answered, sent to be explained. */
+    const val CATEGORY_HISTORY = "history_question"
+
     private const val MAX_ENTRIES = 100
 
     private val file = JsonFile("assistant_log.json")
@@ -46,13 +49,14 @@ internal object AssistantHistoryStore {
         model: String,
         includedDates: Boolean,
         comparison: Boolean = false,
+        category: String? = null,
     ) {
         val entry = Entry(
             timestampMillis = System.currentTimeMillis(),
             provider = provider.label,
             model = model,
             includedDates = includedDates && provider.usesSleepReport,
-            category = when {
+            category = category ?: when {
                 !provider.usesSleepReport -> CATEGORY_QUESTION
                 comparison -> CATEGORY_COMPARISON
                 else -> CATEGORY_SLEEP
