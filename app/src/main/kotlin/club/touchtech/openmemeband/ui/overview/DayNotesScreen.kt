@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.BedtimeRoutineSheet
 import club.touchtech.openmemeband.ui.today.asNote
 import club.touchtech.openmemeband.ui.today.dayName
 import java.time.LocalDate
@@ -68,6 +69,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
     val judgement by judge.state.collectAsStateWithLifecycle()
     var ai by remember { mutableStateOf(AskAiPrefs.on(context)) }
     var sending by rememberSaveable { mutableStateOf(false) }
+    var bedtime by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val said = remember(changed) { DayNoteStore.all(context) }
     val overview = state?.overview
@@ -78,6 +80,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
     }
     val items = if (ai && overview != null && page != null) portrait(overview, page, links.orEmpty()) else emptyList()
     val sent = items.mapIndexed { i, item -> "[${i + 1}] ${item.text}" }.joinToString("\n\n")
+    val act = { action: NoteAction -> action.route?.let { navigator.push(it) } ?: run { bedtime = true } }
     PushedScreen(stringResource(R.string.notes_title), onBack = { navigator.back() }) {
         val s = state
         if (s == null || page == null) {
@@ -102,6 +105,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                     note, number, answer,
                     onAnswer = { DayNoteStore.answer(context, note, today, it) },
                     onOpen = { navigator.push(Route.HealthArea(note.area)) },
+                    onAct = act,
                 )
             }
         }
@@ -111,7 +115,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                 ai = it
                 AskAiPrefs.setOn(context, it)
             },
-            today, judgement, sent,
+            today, judgement, sent, act,
         ) { sending = true }
         patterns(links) { navigator.push(Route.Discoveries) }
         if (page.quiet.isNotEmpty()) {
@@ -133,6 +137,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
             )
         }
     }
+    if (bedtime) BedtimeRoutineSheet(health) { bedtime = false }
     if (sending && overview != null && items.isNotEmpty()) {
         AskAiSheet(
             sent,
@@ -174,7 +179,9 @@ private fun LazyListScope.patterns(links: List<DayLinks.Link>?, onNights: () -> 
 
 /** One thing said: what it is, why it is said, on what of the person's own data it rests, and whether it helped. */
 @Composable
-private fun NoteCard(note: DayNotes.Note, number: NumberView?, helpful: Boolean?, onAnswer: (Boolean?) -> Unit, onOpen: () -> Unit) {
+private fun NoteCard(
+    note: DayNotes.Note, number: NumberView?, helpful: Boolean?, onAnswer: (Boolean?) -> Unit, onOpen: () -> Unit, onAct: (NoteAction) -> Unit,
+) {
     SettingsCard(stringResource(note.area.title)) {
         when (val reason = note.reason) {
             is Reason.Changed -> {
@@ -200,6 +207,7 @@ private fun NoteCard(note: DayNotes.Note, number: NumberView?, helpful: Boolean?
                     icon = if (on) R.drawable.ic_check else null,
                 )
             }
+            noteAction(note)?.let { action -> LineButton(stringResource(action.label), { onAct(action) }) }
             LineButton(stringResource(R.string.notes_open, stringResource(note.area.title)), onOpen)
         }
     }

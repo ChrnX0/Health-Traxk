@@ -253,6 +253,9 @@
     <string name="notes_ai_instructions">Answer in English. The Health-Traxk app worked out the items below from the health data of the person who asks. Choose at most three that deserve their attention today, or none. For each one give: item, its number; text, what is happening and what pattern it shows, in words about this person; why, what in the item makes it worth their attention; tip, one concrete thing tied to this item, or empty if you have nothing specific. Nothing generic: a sentence that would fit anyone is not to be written. Use only numbers written in that same item, written the same way; don’t calculate, convert or bring figures from elsewhere. Don’t diagnose or prescribe, don’t say one thing caused another, and say when it may be chance.</string>
     <string name="notes_how_ai">If you turn the AI on, it only reads what you saw and sent, and a message with a number the app did not work out is thrown away. Its words are its own: check them against what the app worked out, written under each one.</string>
     <string name="notes_ai_again">Ask again: what would be sent has changed</string>
+    <string name="notes_do_bedtime">Remind me of bedtime</string>
+    <string name="notes_do_pressure">Set up a week of pressure</string>
+    <string name="notes_do_breathe">Breathe with a guide</string>
     <plurals name="notes_ai_refused">
         <item quantity="one">%d message from the AI was thrown away: it didn\'t match what the app worked out.</item>
         <item quantity="other">%d messages from the AI were thrown away: they didn\'t match what the app worked out.</item>
