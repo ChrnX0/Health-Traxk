@@ -97,7 +97,7 @@ internal const val PRESSURE = "pressure"
  * and the readings themselves. A reading alone says little, so what is told of it is only the number, unless it is very high.
  */
 @Composable
-internal fun PressureScreen(health: HealthViewModel = viewModel()) {
+internal fun PressureScreen(health: HealthViewModel = viewModel(), offerWeek: Boolean = false) {
     val navigator = nav
     val others by health.others.collectAsStateWithLifecycle()
     val stored by health.changes.collectAsStateWithLifecycle()
@@ -123,6 +123,13 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     val mine = app?.let { pressures?.of(it) }
     val week = looked?.week
     var toTop by remember { mutableStateOf(false) }
+    // Who came to set up a week finds its choice open, once: the offer itself may be the last card, under all the readings.
+    var offered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(looked != null) {
+        if (!offerWeek || offered || looked == null) return@LaunchedEffect
+        offered = true
+        if (week == null) choosing = Choosing.NEW
+    }
     LaunchedEffect(toTop, week != null) {
         if (!toTop || week == null) return@LaunchedEffect
         list.animateScrollToItem(0)

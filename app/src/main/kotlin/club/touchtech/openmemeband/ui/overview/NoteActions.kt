@@ -16,7 +16,7 @@ internal data class NoteAction(val label: Int, /** Null is the bedtime reminder,
 
 internal fun noteAction(note: DayNotes.Note): NoteAction? {
     val bedtime = NoteAction(R.string.notes_do_bedtime, null)
-    val pressure = NoteAction(R.string.notes_do_pressure, Route.OtherAppMetric(PRESSURE))
+    val pressure = NoteAction(R.string.notes_do_pressure, Route.OtherAppMetric(PRESSURE, week = true))
     return when (val reason = note.reason) {
         is Reason.Limit -> when (reason.standing) {
             is Standing.Sleep -> bedtime

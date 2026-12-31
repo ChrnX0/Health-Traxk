@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DayNoteStore
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
@@ -56,5 +57,16 @@ class DayNotesScreenTest : RealOverview() {
         // Nothing compared yet isn't nothing found.
         assertSees("Ainda não há dias suficientes")
         assertEquals(emptyList<Boolean?>(), answers())
+    }
+
+    @Test
+    fun `the button of a high pressure opens the week itself, not only its page`() {
+        life.whole()
+        life.kept(*(1L..9).flatMap { listOf(life.taken(it, "07:10", 150, 95), life.taken(it, "07:12", 152, 96), life.taken(it, "19:10", 148, 94), life.taken(it, "19:12", 149, 95)) }.toTypedArray())
+        store.notifyChanged()
+        openTab()
+        tap("Recados de hoje")
+        tap("Montar uma semana de pressão")
+        assertSees(plain(app.getString(R.string.bp_week_remind_sub)))
     }
 }

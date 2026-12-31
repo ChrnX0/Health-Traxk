@@ -105,7 +105,7 @@ sealed interface Route : Serializable {
     data class Workout(val start: Long) : Route
 
     /** One kind of record from other apps, by its key in `ExternalKinds`. */
-    data class OtherAppMetric(val kind: String) : Route
+    data class OtherAppMetric(val kind: String, /** Of the pressure: opens on the choice of a week of measurements, where none is under way. */ val week: Boolean = false) : Route
     data object SportZones : Route
     data object TrainingCalendar : Route
     data object StrengthLog : Route
