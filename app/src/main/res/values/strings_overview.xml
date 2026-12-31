@@ -215,4 +215,27 @@
     <string name="ov_how_night">The morning warning compares each night only with the ones before it. It adds up resting heart rate and breathing above your usual, and HRV and blood oxygen below it, on one night or on two in a row. With an illness marked, it doesn’t come.</string>
     <string name="ov_how_score">There is no single score for your health, because a good part would hide one that needs attention.</string>
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
+
+    <string name="notes_title">Today\'s notes</string>
+    <string name="notes_entry">What is worth your attention, without repeating itself</string>
+    <string name="notes_none">Nothing new to say today</string>
+    <string name="notes_none_body">A day without a note is a good answer.</string>
+    <string name="notes_helped">It helped</string>
+    <string name="notes_not_helped">It didn\'t help</string>
+    <string name="notes_open">Open %1$s</string>
+    <string name="notes_quiet">Kept quiet</string>
+    <string name="notes_said">Said %1$s, comes back after a week</string>
+    <string name="notes_refused">You said %1$s that it didn\'t help</string>
+    <string name="notes_others">Others come first today</string>
+    <string name="notes_how">From all that the tab Health knows, at most three things are said in a day, one for each part: first what is short of what every adult is advised, then what changed the most.</string>
+    <string name="notes_how_quiet">What was said comes back after a week, if it still holds, and what you found of no help after a month. What can\'t wait is always shown.</string>
+    <string name="notes_how_here">The app chooses by these rules on this phone, without AI and without sending anything.</string>
+    <string name="notes_patterns">Your patterns</string>
+    <string name="notes_patterns_sure">This went beyond what chance usually gives over your last year. It doesn\'t prove that one brought the other.</string>
+    <string name="notes_patterns_none">Nothing has gone beyond what chance usually gives, so no pattern is claimed yet</string>
+    <string name="notes_patterns_nights">Your nights with and without each habit, and what repeats</string>
+    <string name="notes_why_changed">It shows because it changed by more than the usual variation explains</string>
+    <string name="notes_why_short">It shows because it is outside what is advised for every adult, going by your own data</string>
+    <string name="notes_data_average">In your data: %1$s on average over the last four weeks, measured on %2$s</string>
+    <string name="notes_data_last">In your data: the last measurement is %1$s</string>
 </resources>

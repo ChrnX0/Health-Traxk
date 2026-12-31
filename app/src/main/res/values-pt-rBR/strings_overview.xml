@@ -221,4 +221,27 @@
     <string name="ov_how_night">O aviso da manhã compara cada noite só com as anteriores a ela. Contam juntos a frequência em repouso e a respiração acima do seu normal, e a VFC e o oxigênio abaixo dele, numa noite ou em duas seguidas. Com doença marcada, ele não vem.</string>
     <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
+
+    <string name="notes_title">Recados de hoje</string>
+    <string name="notes_entry">O que merece a sua atenção, sem ficar repetindo</string>
+    <string name="notes_none">Hoje não há nada novo a dizer</string>
+    <string name="notes_none_body">Um dia sem recado é uma boa resposta.</string>
+    <string name="notes_helped">Ajudou</string>
+    <string name="notes_not_helped">Não ajudou</string>
+    <string name="notes_open">Abrir %1$s</string>
+    <string name="notes_quiet">Ficou quieto</string>
+    <string name="notes_said">Dito %1$s, volta depois de uma semana</string>
+    <string name="notes_refused">Você disse %1$s que não ajudou</string>
+    <string name="notes_others">Hoje há outros na frente</string>
+    <string name="notes_how">De tudo o que a aba Saúde sabe, no máximo três coisas são ditas num dia, uma de cada parte: primeiro o que está abaixo do recomendado a todo adulto, depois o que mais mudou.</string>
+    <string name="notes_how_quiet">O que foi dito volta depois de uma semana, se continuar valendo, e o que não ajudou, depois de um mês. O que não pode esperar aparece sempre.</string>
+    <string name="notes_how_here">Quem escolhe é o app, por essas regras, neste celular, sem IA e sem enviar nada.</string>
+    <string name="notes_patterns">Seus padrões</string>
+    <string name="notes_patterns_sure">Isto passou do que a sorte costuma dar no seu último ano. Não prova que uma coisa causou a outra.</string>
+    <string name="notes_patterns_none">Nada passou do que a sorte costuma dar, então ainda não afirmo nenhum padrão</string>
+    <string name="notes_patterns_nights">Suas noites com e sem cada hábito, e o que se repete</string>
+    <string name="notes_why_changed">Aparece porque mudou mais do que a variação normal explica</string>
+    <string name="notes_why_short">Aparece porque, pelos seus próprios dados, está fora do recomendado a todo adulto</string>
+    <string name="notes_data_average">Nos seus dados: média de %1$s nas últimas quatro semanas, medida em %2$s</string>
+    <string name="notes_data_last">Nos seus dados: a última medida é %1$s</string>
 </resources>

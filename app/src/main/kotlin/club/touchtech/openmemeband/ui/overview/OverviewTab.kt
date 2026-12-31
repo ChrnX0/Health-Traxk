@@ -132,6 +132,11 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             }
         } else {
             card("hero") { Hero(overview, open) }
+            card("notes") {
+                RowGroup {
+                    row { NavRow(stringResource(R.string.notes_title), stringResource(R.string.notes_entry), R.drawable.ic_flag) { navigator.push(Route.DayNotes) } }
+                }
+            }
             (AreaView.State.entries - AreaView.State.MISSING).forEach { of ->
                 val areas = overview.areas.filter { it.state == of }
                 if (areas.isEmpty()) return@forEach

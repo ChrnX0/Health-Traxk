@@ -30,6 +30,14 @@ Tests that open the app extend `RealApp`. There a `delay()` in the background, t
 
 `Random*Test` does things in no order, with the real app and the simulated band (`ui/`) or with one part of the app alone, and after each step asks whether what is shown is what has to be true. A failure tells every step, and the same seed does it all again. After changing workouts, rests, notices, calls, alarms or settings, give the one for it some other seeds in `live(seed, acts)` before the pull request, and leave those out of the commit: one that opens the app takes a minute or two.
 
+## Lei da inteligência global
+
+Set by Paulo Eduardo on 2026-12-31, to be followed always, in his words: "Tudo deve ter um motivo e uma explicação ao mesmo tempo que é cirurgico e inteligivel par ao usuário." And of what the app tells: "nao gosto de nada generico e sem profundidade".
+
+- Whatever the app says to the person says why it says it, and on what of their own data it rests, in words they understand.
+- Nothing that would serve just anybody ("sleep better", "drink water"). Without something of theirs to rest on, silence.
+- Say when something may be chance, and never say that one thing caused another, or give a diagnosis.
+
 ## Non-negotiable Conventions
 
 1. **Localization (EN + PT-BR parity):** Every new user-visible string MUST be added to both `app/src/main/res/values/` and `app/src/main/res/values-pt-rBR/`. Keep 0 missing keys.

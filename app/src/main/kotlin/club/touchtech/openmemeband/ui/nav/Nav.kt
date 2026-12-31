@@ -171,6 +171,9 @@ sealed interface Route : Serializable {
 
     data object Ask : Route
 
+    /** What is worth saying today. */
+    data object DayNotes : Route
+
     /** What goes along with what between the parts of the health. */
     data object HealthLinks : Route
 
