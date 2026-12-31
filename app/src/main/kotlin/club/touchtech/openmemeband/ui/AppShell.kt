@@ -663,7 +663,7 @@ private fun RouteScreen(route: Route) {
         is Route.LightMovement -> LightScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         is Route.OtherAppMetric -> when (route.kind) {
-            PRESSURE -> PressureScreen()
+            PRESSURE -> PressureScreen(offerWeek = route.week)
             WEIGHT, BODY_FAT -> ScaleScreen(route.kind)
             else -> OtherAppMetricScreen(route.kind)
         }
