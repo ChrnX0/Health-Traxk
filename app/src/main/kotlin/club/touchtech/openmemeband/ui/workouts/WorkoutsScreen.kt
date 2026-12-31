@@ -204,6 +204,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                     Triple(R.drawable.ic_monitor_heart, R.string.ux_workouts_zones) { n.push(Route.SportZones) },
                     Triple(R.drawable.ic_trophy, R.string.records_title) { n.push(Route.Records) },
                 ),
+                // Four in a row only while each name stays as far from the edges of its tile as words do in every card.
+                side = 16.dp,
             )
         }
         card("vo2") {

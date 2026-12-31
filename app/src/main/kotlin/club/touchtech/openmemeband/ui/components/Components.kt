@@ -223,11 +223,11 @@ internal val largeText: Boolean
 internal val lowWindow: Boolean
     @Composable get() = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
-/** Two cards at regular widths, as tall as each other, or one per row when the available text area is narrow. */
+/** Two cards at regular widths, as tall as each other, or one per row when the available text area is narrower than [least]. */
 @Composable
-fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit, least: Dp = 340.dp) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = CARD_GAP, always = true) {
+        EvenColumns(if (maxWidth < least || largeText) 1 else 2, gap = CARD_GAP, always = true) {
             first(Modifier)
             second(Modifier)
         }

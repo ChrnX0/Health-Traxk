@@ -322,11 +322,14 @@ private fun AreaRow(view: AreaView, vo2: Vo2Rating?, onOpen: () -> Unit) {
         leading = { IconTile(view.area.icon, c.surface, c.textSecondary) },
         mark = figure?.takeIf { below }, markAtEnd = true,
         trailing = {
-            if (!below) Column(horizontalAlignment = Alignment.End) {
-                figure?.invoke()
-                weeks?.let { WeekLine(it, ink) }
+            // The arrow stands 4 dp from the figure, not the row's 12, or "Condicionamento" loses its place beside them and both go under it.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!below) Column(horizontalAlignment = Alignment.End) {
+                    figure?.invoke()
+                    weeks?.let { WeekLine(it, ink) }
+                }
+                Chevron()
             }
-            Chevron()
         },
     )
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
@@ -259,12 +260,12 @@ internal fun ToolShortcuts(onNote: () -> Unit, onBreathe: () -> Unit, onSymptom:
 
 /** Three or four things one tap away, each an icon over its name (icon, name, action); two a row where a name has no room. */
 @Composable
-internal fun Shortcuts(tools: List<Triple<Int, Int, () -> Unit>>) {
+internal fun Shortcuts(tools: List<Triple<Int, Int, () -> Unit>>, side: Dp = 6.dp) {
     val c = Omb.colors
     EvenColumns(most = if (largeText) 2 else tools.size, gap = CARD_GAP) {
         tools.forEach { (icon, label, onClick) ->
             Column(
-                Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 14.dp),
+                Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(painterResource(icon), null, Modifier.size(24.dp), tint = c.primary)
