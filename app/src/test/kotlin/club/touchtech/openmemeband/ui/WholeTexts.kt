@@ -110,7 +110,7 @@ abstract class WholeTexts : RealUse() {
     ) {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if (twelve) "12" else "24")
         // Tall enough for the end of each page, which is farther where a line holds less.
-        open(language, height = if (width < 384 && fontScale > 1f) 15_000 else if (fontScale >= 2f) 8000 else 7000, fontScale = fontScale, width = width, bold = bold)
+        open(language, height = if (width < 384 && fontScale > 1f) 16_000 else if (fontScale >= 2f) 8000 else 7000, fontScale = fontScale, width = width, bold = bold)
         band.connect(model = model)
         settle(1200)
     }
