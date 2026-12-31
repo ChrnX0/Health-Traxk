@@ -89,7 +89,7 @@ private fun meaning(key: String): Int = when (key) {
 
 /** One link: what was found in a sentence, both sides in numbers, and behind a tap what the two numbers are. */
 @Composable
-private fun LinkCard(link: DayLinks.Link) {
+internal fun LinkCard(link: DayLinks.Link) {
     val cause = HealthNumbers[link.cause]
     val effect = HealthNumbers[link.effect]
     val words = causeOf(link.cause)
