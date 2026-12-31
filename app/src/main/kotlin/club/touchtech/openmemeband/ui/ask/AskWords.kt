@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.ui.ask
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayKind
@@ -32,6 +34,7 @@ import club.touchtech.openmemeband.ui.overview.listed
 import club.touchtech.openmemeband.ui.overview.numberName
 import club.touchtech.openmemeband.ui.overview.numberText
 import club.touchtech.openmemeband.ui.settings.otherAppName
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.trends.hm
@@ -140,15 +143,27 @@ private fun apart(about: About, amount: Amount): String {
 private fun plain(value: Double): String =
     if (abs(value - value.roundToInt()) < 0.05) value.roundToInt().toString() else "%.1f".format(locale(), value)
 
+/** True while what is being written must carry no date: the text that goes to an AI, unless the person asks for the dates to go. */
+internal val LocalDateless = compositionLocalOf { false }
+
 @Composable
-private fun day(epochDay: Long): String = shortDate(LocalDate.ofEpochDay(epochDay))
+private fun day(epochDay: Long): String {
+    if (!LocalDateless.current) return shortDate(LocalDate.ofEpochDay(epochDay))
+    // How long ago instead of when: the order and the distances stay, the calendar doesn't.
+    val ago = (currentDate().toEpochDay() - epochDay).toInt()
+    return if (ago == 0) stringResource(R.string.ask_ai_today) else pluralStringResource(R.plurals.ask_ai_days_ago, ago, ago)
+}
 
 @Composable
 private fun span(span: Span): String = when (val first = span.first) {
-    null -> stringResource(R.string.ask_until, shortDate(span.last))
-    span.last -> shortDate(first)
-    else -> dateRange(first, span.last)
+    null -> stringResource(R.string.ask_until, day(span.last.toEpochDay()))
+    span.last -> day(first.toEpochDay())
+    else -> between(first.toEpochDay(), span.last.toEpochDay())
 }
+
+@Composable
+private fun between(first: Long, last: Long): String =
+    if (LocalDateless.current) stringResource(R.string.ask_ai_between, day(first), day(last)) else dateRange(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(last))
 
 @Composable
 private fun limit(about: About, limit: Limit): String = when (limit) {
@@ -261,7 +276,7 @@ private fun rowName(row: Row, sports: SportNames): String {
     return when {
         row.weekday != null -> row.weekday!!.getDisplayName(TextStyle.FULL, locale()).replaceFirstChar(Char::uppercase)
         row.part != null -> stringResource(if (row.part == HomePressure.Part.MORNING) R.string.ask_morning else R.string.ask_night)
-        first != null && last != null && last != first -> dateRange(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(last))
+        first != null && last != null && last != first -> between(first, last)
         first != null -> if (row.sport != null) "${day(first)}\u00a0· ${sportName(row.sport, sports)}" else day(first)
         row.sport != null -> sportName(row.sport, sports)
         else -> stringResource(R.string.ask_no_data)

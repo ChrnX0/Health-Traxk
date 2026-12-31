@@ -182,7 +182,7 @@
     <string name="hc_privacy_out_hc">O que a pulseira, a balança e o medidor de pressão mediram, o peso e a altura que você digitou e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
     <string name="hc_privacy_out_drive">Uma cópia automática, criptografada com a sua senha.</string>
     <string name="hc_privacy_out_ai_title">Consultas à IA</string>
-    <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
+    <string name="hc_privacy_out_ai">Sua pergunta e o que vai com ela, que você confere antes de enviar, para o serviço que você escolher: o relatório da noite ou, numa pergunta sobre o histórico, as respostas do app para ela (como sono, peso, pressão ou treinos).</string>
     <string name="hc_privacy_out_cpap">O e-mail e a senha dela, só para a ResMed, para ler as noites do seu CPAP.</string>
     <string name="hc_privacy_out_share">Passos, batimentos, sono ou treinos, só para ler, com uma chave que vence e que você pode cancelar.</string>
     <string name="hc_privacy_out_map">Onde fica um lugar, sem o nome dele, para o app de mapas do celular.</string>
