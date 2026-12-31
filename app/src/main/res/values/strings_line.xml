@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="line_subtitle">Your pulse hour by hour. The band is your usual. Hold the line to read an hour.</string>
+    <string name="line_subtitle">Your pulse hour by hour. The band is your usual; orange is above it. Hold the line to read an hour.</string>
     <string name="line_slept">Slept</string>
     <string name="line_from_to">from&#160;%1$s to&#160;%2$s</string>
     <string name="line_steps_so_far">Steps so far</string>

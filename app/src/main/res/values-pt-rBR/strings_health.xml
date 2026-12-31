@@ -193,7 +193,7 @@
         <item quantity="one">Falta %d\u00A0hora em pé.</item>
         <item quantity="other">Faltam %d\u00A0horas em pé.</item>
     </plurals>
-    <string name="today_spo2_meta">Mínima de %1$d%% às %2$s</string>
+    <string name="today_spo2_meta">Mínima\u00A0de\u00A0%1$d%%\u00A0às\u00A0%2$s</string>
     <string name="today_goals_swap">Trocar %1$s por</string>
     <string name="today_goals_send_sub">Metas de passos, calorias e tempo em pé</string>
     <string name="today_goals_send_no_profile">Configure o perfil primeiro</string>
@@ -259,7 +259,7 @@
     <string name="today_calmest_day">Dia com menor estresse</string>
     <string name="today_stress_per_day">Estresse por dia</string>
     <string name="today_spo2_per_day">Oxigênio no sangue por dia</string>
-    <string name="today_lowest_value">Mínima de %1$d%%</string>
+    <string name="today_lowest_value">Mínima\u00A0de\u00A0%1$d%%</string>
     <string name="today_kcal_active">kcal ativas</string>
     <string name="today_kcal_per_day">Calorias ativas por dia</string>
     <string name="readiness_reason_hrv">A VFC noturna ficou mais baixa que na maioria das suas noites.</string>

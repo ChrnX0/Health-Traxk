@@ -255,10 +255,11 @@ private fun StressTile(d: DayData, modifier: Modifier) {
         val min = d.extremes.lowestStress?.value
         val max = d.extremes.highestStress?.value
         val meta = when {
-            value != null && min != null && max != null && min != max ->
-                stringResource(R.string.today_stress_range_meta, stressLevel(value).replaceFirstChar { it.titlecase() }, min, max)
-            value != null -> stressLevel(value).replaceFirstChar { it.titlecase() }
-            else -> stringResource(R.string.today_no_readings)
+            value == null -> stringResource(R.string.today_no_readings)
+            avg == null -> stringResource(R.string.stress_of_reading, stressLevel(value).replaceFirstChar { it.titlecase() })
+            min != null && max != null && min != max ->
+                stringResource(R.string.stress_of_day, stressLevel(value).replaceFirstChar { it.titlecase() }, min, max)
+            else -> stringResource(R.string.stress_of_day_one, stressLevel(value).replaceFirstChar { it.titlecase() })
         }
         Text(meta, style = Omb.text.meta, color = c.textSecondary)
     }
@@ -354,10 +355,13 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
             if (night.stages.isNotEmpty()) {
                 MiniHypnogram(night.stages, night.session.start, night.session.end, slices = 32)
             }
-            Text(
-                stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
-                style = Omb.text.rowSub, color = c.onSleepContainer,
-            )
+            // The same night's hours stand beside the line already.
+            if (measured == null || measured != above?.sleepMinutes) {
+                Text(
+                    stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
+                    style = Omb.text.rowSub, color = c.onSleepContainer,
+                )
+            }
             // An estimate or an imported score still says which it is: the ring shows only its number.
             score?.takeUnless { !it.estimated && !night.session.imported && it.value == above?.sleepScore }?.let {
                 val label = when {
@@ -401,6 +405,8 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
             value == null -> stringResource(R.string.today_no_readings)
             else -> null
         }
-        meta?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
+        // The night beside the line has an oxygen number of its own: this one says that it is the whole day's.
+        val said = listOfNotNull(value?.let { stringResource(R.string.spo2_day_average) }, meta).joinToString("\u00A0· ")
+        if (said.isNotEmpty()) Text(said, style = Omb.text.meta, color = c.textSecondary)
     }
 }

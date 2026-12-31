@@ -46,7 +46,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
     var expanded by rememberSaveable(day.date.toEpochDay()) { mutableStateOf(false) }
     val note = when {
         sleep != null && usualSleep?.position(sleep.toDouble()) == Position.BELOW ->
-            stringResource(R.string.traxk_pattern_sleep_short, formatMinutes(usualSleep.typical.value.roundToInt() - sleep))
+            usualSleep.typical.value.roundToInt().let { usual -> stringResource(R.string.traxk_pattern_sleep_short, formatMinutes(usual - sleep), formatMinutes(usual)) }
         rest != null && usualRest?.position(rest.toDouble()) == Position.ABOVE -> stringResource(R.string.traxk_pattern_rest_high)
         hrv != null && usualHrv?.position(hrv) == Position.BELOW -> stringResource(R.string.traxk_pattern_hrv_low)
         hasComparison -> stringResource(R.string.traxk_pattern_review)

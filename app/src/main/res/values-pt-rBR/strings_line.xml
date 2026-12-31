@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="line_subtitle">Seu pulso hora a hora. A faixa é o seu normal. Segure a linha para ler uma hora.</string>
+    <string name="line_subtitle">Seu pulso hora a hora. A faixa é o seu normal; em laranja, acima dele. Segure a linha para ler uma hora.</string>
     <string name="line_slept">Dormiu</string>
     <string name="line_from_to">das&#160;%1$s às&#160;%2$s</string>
     <string name="line_steps_so_far">Passos até agora</string>

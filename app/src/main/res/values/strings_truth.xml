@@ -13,7 +13,7 @@
     <string name="truth_live_paused">Paused</string>
     <string name="truth_energy">Body energy</string>
     <string name="truth_energy_sub">1\u00A0to\u00A0100, by the band</string>
-    <string name="truth_energy_meta">At\u00A0%1$s\u00A0· highest\u00A0%2$d, lowest\u00A0%3$d</string>
+    <string name="truth_energy_meta">1\u00A0to\u00A0100, by the band\u00A0· at\u00A0%1$s\u00A0· highest\u00A0%2$d, lowest\u00A0%3$d</string>
     <string name="truth_energy_at">at %1$s</string>
     <string name="truth_energy_wake">On waking</string>
     <string name="truth_energy_high">Highest</string>

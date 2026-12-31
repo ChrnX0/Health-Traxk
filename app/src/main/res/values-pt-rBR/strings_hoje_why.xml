@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="line_of_100">de 100\u00A0· %1$s</string>
+    <string name="line_what_recovery">Recuperação: nota de 0\u00A0a\u00A0100 que o app calcula da VFC noturna, das horas de sono, da frequência em repouso e do treino recente, cada um contra o seu normal. Toque no número para ver quanto pesou cada um.</string>
+    <string name="line_what_stages">Profundo, REM e leve: os estágios do sono, estimadas pela pulseira. No profundo o corpo descansa mais, no REM acontece a maior parte dos sonhos, e o leve é o resto do tempo dormindo.</string>
+    <string name="goals_of_the_day">Metas do dia</string>
+    <string name="spo2_day_average">Média do dia</string>
+    <string name="stress_of_day">%1$s\u00A0· média do dia, de 0\u00A0a\u00A0100\u00A0· foi de %2$d\u00A0a\u00A0%3$d</string>
+    <string name="stress_of_day_one">%1$s\u00A0· média do dia, de 0\u00A0a\u00A0100</string>
+    <string name="stress_of_reading">%1$s\u00A0· última leitura, de 0\u00A0a\u00A0100</string>
+    <string name="tool_home_tests_sub">Equilíbrio, cadeira, levantar e caminhada, para acompanhar no tempo</string>
+    <string name="tool_pause_sub">Dias em que as metas não contam</string>
+    <string name="tool_tips_sub">Experimente uma mudança e diga depois se ajudou</string>
+</resources>

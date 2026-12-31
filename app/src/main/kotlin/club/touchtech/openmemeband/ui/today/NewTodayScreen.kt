@@ -514,7 +514,8 @@ internal fun DayPulse(
         sleptMinutes = extras?.inputs?.sleepMin ?: page.facts.sleptMinutes,
         inBedMinutes = extras?.inBedMin,
         recovery = score?.value,
-        recoveryWord = word,
+        // A bare "71" doesn't say out of how much.
+        recoveryWord = word?.let { stringResource(R.string.line_of_100, it) },
         steps = steps,
         stepsPlace = steps?.let { taken -> usualSteps?.let { if (taken > it.high) 1 else if (taken < it.low) -1 else 0 } },
         workouts = workouts,
@@ -526,7 +527,11 @@ internal fun DayPulse(
     if (nightBelow() && (page.line.night != null || body.isNotEmpty())) {
         Column(Modifier.onPage()) { NightBlock(page.line.night, body, lineInk(), onNight) }
     }
-    val meanings = body.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.mapNotNull { it.metric.meaning }.map { stringResource(it) }
+    // Every name and number beside the line is told here, in the order they stand.
+    val meanings = listOfNotNull(
+        score?.let { R.string.line_what_recovery },
+        R.string.line_what_stages.takeIf { page.line.night?.stages?.isNotEmpty() == true },
+    ).plus(body.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.mapNotNull { it.metric.meaning }).map { stringResource(it) }
     if (meanings.isNotEmpty()) Explain(*meanings.toTypedArray(), label = stringResource(R.string.ux_numbers_what))
 }
 

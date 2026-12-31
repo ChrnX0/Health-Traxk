@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="line_of_100">of 100\u00A0· %1$s</string>
+    <string name="line_what_recovery">Recovery: a score from 0\u00A0to\u00A0100 that the app works out from the night’s HRV, the hours slept, the resting heart rate and recent training, each against your usual. Tap the number to see how much each weighed.</string>
+    <string name="line_what_stages">Deep, REM and light: the stages of sleep, estimated by the band. Deep sleep is the one in which the body rests the most, most dreaming happens in REM, and light sleep is the rest of the night asleep.</string>
+    <string name="goals_of_the_day">Goals of the day</string>
+    <string name="spo2_day_average">Average of the day</string>
+    <string name="stress_of_day">%1$s\u00A0· average of the day, 0\u00A0to\u00A0100\u00A0· from\u00A0%2$d\u00A0to\u00A0%3$d</string>
+    <string name="stress_of_day_one">%1$s\u00A0· average of the day, 0\u00A0to\u00A0100</string>
+    <string name="stress_of_reading">%1$s\u00A0· last reading, 0\u00A0to\u00A0100</string>
+    <string name="tool_home_tests_sub">Balance, chair, standing up and walking, to follow over time</string>
+    <string name="tool_pause_sub">Days on which the goals don’t count</string>
+    <string name="tool_tips_sub">Try a change and say later whether it helped</string>
+</resources>

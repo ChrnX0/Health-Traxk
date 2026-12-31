@@ -320,18 +320,18 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
                 row { NavRow(stringResource(R.string.traxk_breath_title), icon = R.drawable.ic_self_improvement) { go(Route.Breathing) } }
                 row { NavRow(stringResource(R.string.phase9_routine_title), icon = R.drawable.ic_bedtime) { onSheet(TodaySheet.ROUTINE) } }
                 row { NavRow(stringResource(R.string.phase9_rest_title), icon = R.drawable.ic_monitor_heart) { onSheet(TodaySheet.RESTING) } }
-                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { go(Route.HomeTests) } }
+                row { NavRow(stringResource(R.string.home_tests), stringResource(R.string.tool_home_tests_sub), R.drawable.ic_one_leg) { go(Route.HomeTests) } }
             }
             RowGroup {
                 row { NavRow(stringResource(R.string.intake_title), icon = R.drawable.ic_local_cafe) { go(Route.Intake) } }
                 row { NavRow(stringResource(R.string.traxk_symptom_title), icon = R.drawable.ic_event_note) { go(Route.Symptoms) } }
-                row { NavRow(stringResource(R.string.wrist_title), icon = R.drawable.ic_watch) { go(Route.WristQuestions) } }
+                row { NavRow(stringResource(R.string.wrist_title), stringResource(R.string.wrist_row_sub), R.drawable.ic_watch) { go(Route.WristQuestions) } }
                 row { NavRow(stringResource(R.string.phase9_report_title), icon = R.drawable.ic_ios_share) { onSheet(TodaySheet.REPORT) } }
             }
             RowGroup {
-                row { NavRow(stringResource(R.string.mode_title), icon = R.drawable.ic_tune) { go(Route.LifeModes) } }
-                row { NavRow(stringResource(R.string.traxk_pause_title), icon = R.drawable.ic_pause) { go(Route.GoalPauses) } }
-                row { NavRow(stringResource(R.string.traxk_tip_title), icon = R.drawable.ic_star) { go(Route.Tips()) } }
+                row { NavRow(stringResource(R.string.mode_title), stringResource(R.string.mode_row_sub), R.drawable.ic_tune) { go(Route.LifeModes) } }
+                row { NavRow(stringResource(R.string.traxk_pause_title), stringResource(R.string.tool_pause_sub), R.drawable.ic_pause) { go(Route.GoalPauses) } }
+                row { NavRow(stringResource(R.string.traxk_tip_title), stringResource(R.string.tool_tips_sub), R.drawable.ic_star) { go(Route.Tips()) } }
             }
         }
         TodaySheet.RECOVERY -> {
