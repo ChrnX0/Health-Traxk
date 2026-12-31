@@ -214,7 +214,11 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TextWithSide(Modifier.fillMaxWidth(), gap = 8.dp, below = 8.dp, side = { PillButton(stringResource(R.string.ux_goals_edit), onEdit, style = PillStyle.TONAL) }) {
-            WholeText(headline, style = Omb.text.cardTitle, color = c.text)
+            // The sentence alone ("Faltam 595 kcal") doesn't say that the card is about goals.
+            Column {
+                Text(stringResource(R.string.goals_of_the_day), style = Omb.text.rowSub, color = c.textSecondary)
+                WholeText(headline, style = Omb.text.cardTitle, color = c.text)
+            }
         }
         progress.forEach { p ->
             val tint = p.goal.kind.tint()

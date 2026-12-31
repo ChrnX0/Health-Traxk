@@ -255,10 +255,11 @@ private fun StressTile(d: DayData, modifier: Modifier) {
         val min = d.extremes.lowestStress?.value
         val max = d.extremes.highestStress?.value
         val meta = when {
-            value != null && min != null && max != null && min != max ->
-                stringResource(R.string.today_stress_range_meta, stressLevel(value).replaceFirstChar { it.titlecase() }, min, max)
-            value != null -> stressLevel(value).replaceFirstChar { it.titlecase() }
-            else -> stringResource(R.string.today_no_readings)
+            value == null -> stringResource(R.string.today_no_readings)
+            avg == null -> stringResource(R.string.stress_of_reading, stressLevel(value).replaceFirstChar { it.titlecase() })
+            min != null && max != null && min != max ->
+                stringResource(R.string.stress_of_day, stressLevel(value).replaceFirstChar { it.titlecase() }, min, max)
+            else -> stringResource(R.string.stress_of_day_one, stressLevel(value).replaceFirstChar { it.titlecase() })
         }
         Text(meta, style = Omb.text.meta, color = c.textSecondary)
     }
@@ -401,6 +402,8 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
             value == null -> stringResource(R.string.today_no_readings)
             else -> null
         }
-        meta?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
+        // The night beside the line has an oxygen number of its own: this one says that it is the whole day's.
+        val said = listOfNotNull(value?.let { stringResource(R.string.spo2_day_average) }, meta).joinToString("\u00A0· ")
+        if (said.isNotEmpty()) Text(said, style = Omb.text.meta, color = c.textSecondary)
     }
 }

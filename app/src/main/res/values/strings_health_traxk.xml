@@ -95,7 +95,7 @@
     <string name="traxk_google_system">Health Connect backup</string>
     <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination</string>
     <string name="traxk_personal_patterns">Your patterns</string>
-    <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than usual. If short nights repeat, check whether you can make more time for sleep.</string>
+    <string name="traxk_pattern_sleep_short">You slept %1$s less than your usual, which is %2$s.</string>
     <string name="traxk_pattern_rest_high">Your resting heart rate is above your usual range. Compare a few days and note changes in sleep, activity or routine.</string>
     <string name="traxk_pattern_hrv_low">Your overnight HRV is below your usual range. Look at several nights before drawing a conclusion.</string>
     <string name="traxk_pattern_review">Review today’s readings against your own recent history.</string>

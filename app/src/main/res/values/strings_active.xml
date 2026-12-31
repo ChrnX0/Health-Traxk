@@ -5,7 +5,7 @@
     <string name="active_total">Week\'s total</string>
     <string name="active_min">%1$s\u00A0min</string>
     <string name="active_of_minimum">of %1$d\u00A0min</string>
-    <string name="active_week_of">%1$s of %2$d\u00A0min this week</string>
+    <string name="active_week_of">%1$s\u00A0min this week\u00A0· goal of\u00A0%2$d</string>
     <string name="active_week_total">%1$s of %2$d\u00A0min</string>
     <string name="active_week_average">%1$s\u00A0min a week on average</string>
     <plurals name="active_left">

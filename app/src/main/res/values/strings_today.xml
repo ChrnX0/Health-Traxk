@@ -69,7 +69,6 @@
     <string name="today_resting">Resting %1$d</string>
     <string name="today_range">%1$d–%2$d\u00A0bpm</string>
     <string name="today_no_readings">No readings</string>
-    <string name="today_stress_range_meta">%1$s\u00A0· %2$d–%3$d</string>
     <string name="today_stress_relaxed">relaxed</string>
     <string name="today_stress_mild">mild</string>
     <string name="today_stress_medium">medium</string>
@@ -80,7 +79,7 @@
     <string name="today_time_range">%1$s–%2$s</string>
     <string name="today_spo2">SpO₂</string>
     <string name="today_percent">%1$d%%</string>
-    <string name="today_spo2_meta">Lowest %1$d%% at %2$s</string>
+    <string name="today_spo2_meta">Lowest\u00A0%1$d%%\u00A0at\u00A0%2$s</string>
 
     <!-- Daily goals sheet -->
     <string name="today_goals_title">Daily goals</string>
@@ -208,7 +207,7 @@
     <string name="today_stress_per_day">Stress per day</string>
     <string name="today_spo2_per_day">Blood oxygen per day</string>
     <string name="today_percent_scale">%1$d\u00A0–\u00A0100%%</string>
-    <string name="today_lowest_value">Lowest %1$d%%</string>
+    <string name="today_lowest_value">Lowest\u00A0%1$d%%</string>
     <string name="today_kcal_active">active kcal</string>
     <string name="today_kcal_per_day">Active calories per day</string>
 
