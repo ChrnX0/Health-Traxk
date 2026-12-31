@@ -127,7 +127,7 @@ jobs:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
           UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test' || '' }}
-        run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED
+        run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED "-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8"
       # Whoever made them.
       - name: Verify APK signing certificates
         run: |
