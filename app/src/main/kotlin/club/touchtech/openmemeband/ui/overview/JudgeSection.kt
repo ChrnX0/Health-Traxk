@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.protocol.overview.Judged
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -72,7 +73,7 @@ internal object Judge {
 }
 
 /** One thing of the portrait: the part of the health it belongs to and what the app says of it, which is all that goes about it. */
-internal data class PortraitItem(val area: HealthArea?, val text: String)
+internal data class PortraitItem(val area: HealthArea?, val text: String, val action: NoteAction? = null)
 
 /**
  * The answer, with the items it was about and what was [sent]: the portrait may change after it, and each message stays beside what it was told.
@@ -140,7 +141,7 @@ internal fun portrait(overview: Overview, page: DayNotes.Page, links: List<DayLi
             }
             is Reason.Now -> continue
         }
-        items += PortraitItem(note.area, lines.joinToString(". ") { it.trimEnd('.') })
+        items += PortraitItem(note.area, lines.joinToString(". ") { it.trimEnd('.') }, noteAction(note))
     }
     links.filter { it.answer == Habits.Answer.HIGHER || it.answer == Habits.Answer.LOWER }.forEach { link ->
         val (title, sides) = linkSentences(link)
@@ -151,7 +152,7 @@ internal fun portrait(overview: Overview, page: DayNotes.Page, links: List<DayLi
 
 /** The part of the page where an AI may say what deserves attention, only when asked and only after what leaves has been seen. */
 internal fun LazyListScope.judged(
-    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAsk: () -> Unit,
+    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAct: (NoteAction) -> Unit, onAsk: () -> Unit,
 ) {
     card("ai-title") { SectionTitle(stringResource(R.string.notes_ai)) }
     card("ai-switch") {
@@ -173,6 +174,7 @@ internal fun LazyListScope.judged(
                     BodyNote(stringResource(R.string.notes_ai_why, message.why))
                     if (message.tip.isNotBlank()) BodyNote(stringResource(R.string.notes_ai_tip, message.tip))
                     BodyNote(stringResource(R.string.notes_ai_rests, item.text))
+                    item.action?.let { action -> LineButton(stringResource(action.label), { onAct(action) }) }
                 }
             }
         }
