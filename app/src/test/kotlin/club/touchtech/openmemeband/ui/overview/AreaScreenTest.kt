@@ -136,6 +136,14 @@ class AreaScreenTest : RealOverview() {
     }
 
     @Test
+    fun `an area says what each of its numbers is, to who asks`() {
+        openAreas()
+        openArea(HealthArea.HEART)
+        tap("O que significam estes números")
+        assertSees("Frequência em repouso: os batimentos por minuto parado, tirados da noite. Costuma cair com o condicionamento e subir com doença, álcool ou pouco sono.")
+    }
+
+    @Test
     fun `each area leads to what else the app has on it`() {
         openAreas()
         val others = listOf("Dados de outros apps" to Route.SettingsSub(SettingsPage.OTHER_APPS), "Conexão Saúde" to Route.SettingsSub(SettingsPage.HEALTH_CONNECT))

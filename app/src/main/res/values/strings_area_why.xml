@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="labs_row_sub">The values of your lab report, to follow over time</string>
+    <string name="area_what_vo2">VO₂ max: how much oxygen the body can use at its hardest effort, per kilo and per minute. It measures stamina: higher is fitter.</string>
+    <string name="area_what_body_fat">Body fat: the part of your weight that is fat. Scales estimate it with a small current, and the water in the body changes the result.</string>
+    <string name="area_what_lean_mass">Lean mass: all that is not fat, such as muscle, bone and water.</string>
+    <string name="area_what_body_water">Body water: how much of your weight is water, estimated by the scale. It changes during the day.</string>
+    <string name="area_what_bone_mass">Bone mass: how much the minerals of the bones weigh, estimated by the scale. It is not a bone density test.</string>
+    <string name="area_what_bmr">Basal metabolism: the calories the body spends in a day at rest, just to keep going. It is an estimate.</string>
+    <string name="area_what_alerts">Heart warnings: days on which the band warned of a high or low heart rate, or of an irregular rhythm.</string>
+    <string name="area_what_spo2_alerts">Low oxygen warnings: days on which the band warned that blood oxygen was low.</string>
+    <string name="area_what_stress_alerts">High stress warnings: days on which the band warned of high stress.</string>
+</resources>

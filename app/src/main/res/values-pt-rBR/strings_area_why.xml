@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="labs_row_sub">Os valores do seu laudo, para acompanhar no tempo</string>
+    <string name="area_what_vo2">VO₂ máximo: quanto oxigênio o corpo consegue usar no esforço mais forte, por quilo e por minuto. É a medida do fôlego: maior é mais condicionado.</string>
+    <string name="area_what_body_fat">Gordura corporal: a parte do seu peso que é gordura. Balanças estimam pela corrente elétrica, e a água no corpo muda o resultado.</string>
+    <string name="area_what_lean_mass">Massa magra: tudo o que não é gordura, como músculo, osso e água.</string>
+    <string name="area_what_body_water">Água no corpo: quanto do seu peso é água, estimado pela balança. Muda ao longo do dia.</string>
+    <string name="area_what_bone_mass">Massa óssea: quanto pesam os minerais dos ossos, estimado pela balança. Não é um exame de densidade óssea.</string>
+    <string name="area_what_bmr">Metabolismo basal: as calorias que o corpo gasta por dia parado, só para se manter. É uma estimativa.</string>
+    <string name="area_what_alerts">Avisos do coração: dias em que a pulseira avisou de batimento alto ou baixo, ou de ritmo irregular.</string>
+    <string name="area_what_spo2_alerts">Avisos de oxigênio baixo: dias em que a pulseira avisou que o oxigênio no sangue estava baixo.</string>
+    <string name="area_what_stress_alerts">Avisos de estresse alto: dias em que a pulseira avisou de estresse alto.</string>
+</resources>

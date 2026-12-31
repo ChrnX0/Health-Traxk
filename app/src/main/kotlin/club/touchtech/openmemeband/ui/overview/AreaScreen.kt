@@ -101,6 +101,7 @@ internal fun AreaScreen(area: HealthArea, model: OverviewViewModel = viewModel()
         others(view, open)
         lastRecords(view.old, open)
         lacking(view)
+        meanings(view)
         links(view, open)
         if (view.hasAny) card("report") { PillButton(stringResource(R.string.bp_report), { report = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_ios_share) }
         card("how") { How(view) }
@@ -250,6 +251,24 @@ private fun LazyListScope.lacking(view: AreaView) {
             BodyNote("${listed(names).firstInText()}. ${stringResource(R.string.ov_lacking_sub)}")
         }
     }
+}
+
+// ---------------------------------------------------------------- What the numbers are
+
+/** What each number of the page is, for somebody who never heard of it: folded, so it is there only for who asks. */
+private fun LazyListScope.meanings(view: AreaView) {
+    val notes = (view.numbers.map { it.kind.key } + view.old.map { it.kind.key }).distinct().mapNotNull(::meaning)
+    if (notes.isEmpty()) return
+    card("meanings") { Explain(*notes.map { it.words() }.toTypedArray(), modifier = Modifier.onPage(), label = stringResource(R.string.ux_numbers_what)) }
+}
+
+/** A home test is told in the words of its own page, after its name. */
+private fun meaning(key: String): Source? = when (key) {
+    "walk6" -> Source(R.string.walk6_how_what, of = R.string.walk6_title)
+    "balance_open", "balance_closed" -> Source(R.string.balance_how_what, of = R.string.balance_title)
+    "chair5" -> Source(R.string.chair_how_what, of = R.string.chair_title)
+    "stand_rise" -> Source(R.string.stand_how_what, of = R.string.stand_title)
+    else -> about(key)?.let { Source(it) }
 }
 
 // ---------------------------------------------------------------- Where to go on
