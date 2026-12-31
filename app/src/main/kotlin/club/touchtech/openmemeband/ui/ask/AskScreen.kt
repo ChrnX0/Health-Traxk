@@ -75,6 +75,8 @@ import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -85,6 +87,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** How many rows of a table an answer shows before it only counts the rest. */
 private const val ROWS = 8
@@ -112,19 +116,35 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
     /** What the phone's own model can do. Looked at only while the explanations are on. */
     val phone = MutableStateFlow(OnPhone.NONE)
 
+    /** The one look at the model, or fetch of it, that is going on. */
+    private var looking: Job? = null
+
+    /** One question at a time: AICore refuses a second one while it writes. */
+    private val writing = Mutex()
+
     fun lookAtPhone() {
-        if (phone.value == OnPhone.DOWNLOADING) return
-        viewModelScope.launch { phone.value = orNone { OnPhoneAi.model.status() } }
+        if (looking?.isActive == true) return
+        looking = viewModelScope.launch { follow() }
     }
 
     fun download() {
+        looking?.cancel()
         phone.value = OnPhone.DOWNLOADING
-        viewModelScope.launch {
+        looking = viewModelScope.launch {
             orNone {
                 OnPhoneAi.model.download()
                 OnPhone.READY
             }
+            follow()
+        }
+    }
+
+    /** A download that Android began on its own, or for another app, tells nobody here when it ends: asked again until it does. */
+    private suspend fun follow() {
+        while (true) {
             phone.value = orNone { OnPhoneAi.model.status() }
+            if (phone.value != OnPhone.DOWNLOADING) return
+            delay(5_000)
         }
     }
 
@@ -144,7 +164,7 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
         explained.update { it + (about to Explained(ON_PHONE, busy = true)) }
         viewModelScope.launch {
             val result = try {
-                Explained(ON_PHONE, text = OnPhoneAi.model.write(prompt))
+                Explained(ON_PHONE, text = writing.withLock { OnPhoneAi.model.write(prompt) })
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
