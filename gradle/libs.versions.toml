@@ -51,6 +51,7 @@ work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 zip4j = { group = "net.lingala.zip4j", name = "zip4j", version.ref = "zip4j" }
 google-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "googleAuth" }
+mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version = "1.0.0" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 # QR codes and barcodes: read from pictures, drawn for the band app (Apache 2.0).
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }

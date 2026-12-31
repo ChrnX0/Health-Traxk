@@ -34,12 +34,23 @@ import kotlin.math.ceil
 /** How many rows of a table go to the AI: enough for a month of days, and a bound on what a question costs. */
 private const val SENT_ROWS = 40
 
+/** The phone's model reads far less at once (about 4000 tokens), so it gets fewer rows and a bound on the text. */
+internal const val PHONE_ROWS = 14
+private const val PHONE_LETTERS = 8000
+
+/** What the phone's model is given: what it is asked to do and, under it, the answers, cut at a whole line where they are too long. */
+internal fun phonePrompt(instructions: String, answers: String): String =
+    "$instructions\n\n" + if (answers.length <= PHONE_LETTERS) answers else answers.take(PHONE_LETTERS).substringBeforeLast('\n')
+
+/** Who wrote an explanation that the phone's model wrote, in place of a Claude model's name. */
+internal const val ON_PHONE = "nano"
+
 /**
  * What leaves the phone for an explanation: the question and, word for word, what the page answers to it. The AI gets no other data, so every number in what it
  * says can be found on this page.
  */
 @Composable
-internal fun sentText(exchange: Exchange, sports: SportNames): String {
+internal fun sentText(exchange: Exchange, sports: SportNames, rows: Int = SENT_ROWS): String {
     val parts = mutableListOf<String>()
     parts += stringResource(R.string.ask_ai_sent_question, exchange.text)
     if (exchange.understood.unknown.isNotEmpty()) parts += stringResource(R.string.ask_unknown, exchange.understood.unknown.joinToString(", "))
@@ -49,7 +60,7 @@ internal fun sentText(exchange: Exchange, sports: SportNames): String {
         told.headline?.let { lines += it }
         told.label?.let { lines += it }
         lines += told.lines
-        told.rows.take(SENT_ROWS).forEach { (name, value) -> lines += "$name: $value" }
+        told.rows.take(rows).forEach { (name, value) -> lines += "$name: $value" }
         lines += basis(answer)
         parts += lines.joinToString("\n")
     }

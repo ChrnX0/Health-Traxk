@@ -81,6 +81,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                     Exit(R.string.h_hc_title, R.string.hc_privacy_out_hc)
                     Exit(R.string.traxk_drive_title, R.string.hc_privacy_out_drive)
                     Exit(R.string.hc_privacy_out_ai_title, R.string.hc_privacy_out_ai)
+                    Exit(R.string.ask_ai_by_phone, R.string.hc_privacy_out_nano)
                     Exit(R.string.cpap_account, R.string.hc_privacy_out_cpap)
                     Exit(R.string.traxk_move_title, R.string.traxk_move_sub)
                     Exit(R.string.traxk_share_title, R.string.hc_privacy_out_share)

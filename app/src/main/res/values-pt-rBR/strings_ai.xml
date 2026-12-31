@@ -2,7 +2,7 @@
 <resources>
     <string name="ask_intro_ai">As contas são feitas neste celular. Para a IA só vai o que você confirmar.</string>
     <string name="ask_ai_switch">Explicar com IA</string>
-    <string name="ask_ai_switch_sub">Claude, pela internet, com a sua chave. Você vê tudo antes de sair.</string>
+    <string name="ask_ai_switch_sub">Claude pela internet, com a sua chave. Sem internet, o Gemini Nano do celular.</string>
     <string name="ask_ai_explain">Explicar com o Claude</string>
     <string name="ask_ai_sheet_title">O que sai do celular</string>
     <string name="ask_ai_sheet_note">O texto abaixo vai para a Anthropic, com o pedido de explicar sem calcular nem diagnosticar.</string>
@@ -22,4 +22,12 @@
         <item quantity="many">há %1$d\u00A0dias</item>
         <item quantity="other">há %1$d\u00A0dias</item>
     </plurals>
+    <string name="ask_ai_by_phone">Gemini Nano, no celular</string>
+    <string name="ask_ai_phone_explain">Explicar no celular</string>
+    <string name="ask_ai_phone_download">Baixar o Gemini Nano para usar sem internet</string>
+    <string name="ask_ai_phone_downloading">Baixando o Gemini Nano…</string>
+    <string name="ask_ai_phone_none">Sem internet, e o Gemini Nano não está pronto neste celular.</string>
+    <string name="ask_ai_phone_failed">O celular não conseguiu escrever. Deixe o app na tela e tente de novo.</string>
+    <string name="ask_ai_phone_instructions">Responda em português do Brasil, em no máximo cinco frases curtas. Um app já calculou os resultados abaixo com os dados de saúde de quem pergunta. Explique o que eles querem dizer. Use somente os números dados: não calcule nem invente outros. Não diagnostique nem prescreva tratamentos.</string>
+    <string name="hc_privacy_out_nano">Sem internet, o Gemini Nano explica no próprio celular. A biblioteca do Google que o chama envia ao Google dados do aparelho e de como rodou, nunca suas perguntas ou respostas.</string>
 </resources>
