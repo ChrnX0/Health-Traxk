@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.work.Data
@@ -796,7 +797,13 @@ class DriveBackupTest : RealApp() {
         assertSees("Restaurar do Drive")
         val (opens, acts) = listOf("Escolher ou autorizar a conta novamente", "Restaurar do Drive") to listOf("Desvincular conta", "Fazer backup agora")
         val page = screen()
-        assertEquals("with an arrow", opens, (opens + acts).filter { page.ink(it, -36, -16) > 0 })
+        // A line under a title may run to the edge of the card, where an arrow would stand: with an arrow, every text stops before it.
+        fun arrow(title: String): Boolean {
+            val row = rowSaying(title)
+            val edge = row.boundsInRoot.right - 36 * row.layoutInfo.density.density
+            return page.ink(title, -36, -16) > 0 && parts().none { SemanticsActions.GetTextLayoutResult in it.config && it.boundsInRoot.right > edge && it.boundsInRoot.center.y in row.boundsInRoot.top..row.boundsInRoot.bottom }
+        }
+        assertEquals("with an arrow", opens, (opens + acts).filter(::arrow))
         assertEquals("with a picture", opens + acts, (opens + acts).filter { page.ink(it, 16, 56) > 0 })
         assertTrue("the copy of each day is a switch, and it is on", automatic())
         // It explains, as the line under it does, and was larger and darker.

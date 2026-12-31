@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.RestingBurn
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.LastAtFoot
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
@@ -805,7 +806,8 @@ internal fun HeroStats(
                 TextWithSide(
                     Modifier.fillMaxWidth().clip(OmbShapes.inner).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 8.dp),
                     gap = 8.dp,
-                    side = { FigureText(value, Omb.text.figureM, color) },
+                    // A pressure has no good place to break: where it has no room it is drawn smaller, never torn at its slash.
+                    side = { if (value != null && '/' in value) FitText(value, Omb.text.figureM, color) else FigureText(value, Omb.text.figureM, color) },
                 ) {
                     Text(label, style = Omb.text.note, color = color)
                 }

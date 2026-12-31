@@ -285,7 +285,7 @@ fun TimeField(label: String, time: String, modifier: Modifier = Modifier, enable
 fun TimeFields(start: Int, end: Int, onPick: (start: Boolean) -> Unit) {
     val hours = listOf(clockText(start), clockText(end))
     // Beside the hour, a field holds its icon, the gap after it and 14 dp at each side.
-    AdaptiveFields(hours, Omb.text.figureM, gap = 8.dp, inset = 58.dp, { TimeField(stringResource(R.string.set_from), hours[0], it) { onPick(true) } }) {
+    AdaptiveFields(hours, Omb.text.figureM, gap = 8.dp, inset = 58.dp, labels = emptyList(), { TimeField(stringResource(R.string.set_from), hours[0], it) { onPick(true) } }) {
         TimeField(stringResource(R.string.set_until), hours[1], it) { onPick(false) }
     }
 }

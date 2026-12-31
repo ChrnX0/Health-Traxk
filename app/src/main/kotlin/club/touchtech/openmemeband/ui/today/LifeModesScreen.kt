@@ -288,7 +288,7 @@ private fun DayFields(from: LocalDate, to: LocalDate, firstUntil: LocalDate, las
     val days = listOf(dayName(from), dayName(to))
     // The icon, the space beside it and the sides of a field.
     AdaptiveFields(
-        days, Omb.text.rowTitle, gap = 10.dp, inset = 62.dp,
+        days, Omb.text.rowTitle, gap = 10.dp, inset = 62.dp, labels = emptyList(),
         { PickerField(stringResource(R.string.mode_first_day), days[0], R.drawable.ic_calendar_today, { pickingFirst = true }, it) },
         { PickerField(stringResource(R.string.mode_last_day), days[1], R.drawable.ic_calendar_today, { pickingLast = true }, it) },
     )

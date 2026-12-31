@@ -252,6 +252,8 @@ fun ControlTab(
             AdaptiveCards(
                 first = { AlarmsTile(alarms, vm::alarmsReadAt, daysOff, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
                 second = { FacesTile(faces, facePreviews, apps?.size, mode, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
+                // Narrower than this, "Mostradores e apps" would be cut into two lines beside the other.
+                least = 370.dp,
             )
         }
         item(key = "changes") {

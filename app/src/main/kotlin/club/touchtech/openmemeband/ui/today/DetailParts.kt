@@ -209,7 +209,8 @@ internal fun PartLine(name: String, color: Color, about: String? = null, figure:
         val c = Omb.colors
         val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = c.text) }
         val value = @Composable { if (figure != null) Text(figure, style = Omb.text.figureS, color = c.text) }
-        TextWithSide(Modifier.weight(1f), gap = 8.dp, below = 0.dp, side = { if (!largeText) value() }) {
+        // At the top, so that the name keeps to the line of its colour where the figure is the taller of the two.
+        TextWithSide(Modifier.weight(1f), gap = 8.dp, below = 0.dp, beside = Alignment.Top, side = { if (!largeText) value() }) {
             Column {
                 if (largeText && figure != null) BothEnds(start = title, end = value) else title()
                 if (about != null) WholeText(about, style = Omb.text.rowSub, color = c.textSecondary)
