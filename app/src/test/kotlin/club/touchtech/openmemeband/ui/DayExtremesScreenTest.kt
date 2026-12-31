@@ -201,7 +201,7 @@ class DayExtremesScreenTest : RealApp() {
         (0..23).forEach { minute(at(it, 30), "stress" to 20 + it) }
         summary("avg_stress" to 31, "max_stress" to 88, "min_stress" to 5)
         hoje()
-        assertSees("Relaxado · 5 – 88")
+        assertSees("Relaxado · média do dia, de 0 a 100 · foi de 5 a 88")
     }
 
     private fun look(fontScale: Float = 1f, language: String = "pt-rBR") {

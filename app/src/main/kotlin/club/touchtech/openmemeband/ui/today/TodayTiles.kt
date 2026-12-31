@@ -355,13 +355,10 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
             if (night.stages.isNotEmpty()) {
                 MiniHypnogram(night.stages, night.session.start, night.session.end, slices = 32)
             }
-            // The same night's hours stand beside the line already.
-            if (measured == null || measured != above?.sleepMinutes) {
-                Text(
-                    stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
-                    style = Omb.text.rowSub, color = c.onSleepContainer,
-                )
-            }
+            Text(
+                stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
+                style = Omb.text.rowSub, color = c.onSleepContainer,
+            )
             // An estimate or an imported score still says which it is: the ring shows only its number.
             score?.takeUnless { !it.estimated && !night.session.imported && it.value == above?.sleepScore }?.let {
                 val label = when {

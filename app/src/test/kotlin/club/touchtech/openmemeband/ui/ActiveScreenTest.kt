@@ -193,7 +193,7 @@ class ActiveScreenTest : RealApp() {
         wornUntilNow()
         active(at(today, 0, 1), moderate = 4, vigorous = 3)
         open()
-        says("Minutos ativos 10 min 10 de 150 min na semana")
+        says("Minutos ativos 10 min 10 min na semana · meta de 150")
         tap("Minutos ativos")
         says("10 de 150 min")
     }
