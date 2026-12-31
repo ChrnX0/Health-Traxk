@@ -72,7 +72,16 @@ internal fun sentText(exchange: Exchange, sports: SportNames, rows: Int = SENT_R
  * long as the page, unless it was asked to be saved.
  */
 @Composable
-internal fun AskAiSheet(sent: String, dates: Boolean, onDates: (Boolean) -> Unit, onSend: (model: String, key: String) -> Unit, onDismiss: () -> Unit) {
+internal fun AskAiSheet(
+    sent: String,
+    onSend: (model: String, key: String) -> Unit,
+    onDismiss: () -> Unit,
+    note: String = stringResource(R.string.ask_ai_sheet_note),
+    instructions: String = stringResource(R.string.ask_ai_instructions),
+    /** Null where what is sent has no dates to leave out. */
+    dates: Boolean? = null,
+    onDates: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val guardExport = rememberSensitiveExport()
     val provider = SleepAssistantProvider.CLAUDE
@@ -84,7 +93,7 @@ internal fun AskAiSheet(sent: String, dates: Boolean, onDates: (Boolean) -> Unit
     val key = typed.text.toString().trim()
     val ready = saved || SleepAssistant.valid(key, model)
     OmbSheet(onDismiss = onDismiss) {
-        SheetHead(stringResource(R.string.ask_ai_sheet_title), stringResource(R.string.ask_ai_sheet_note))
+        SheetHead(stringResource(R.string.ask_ai_sheet_title), note)
         SettingsCard(null) { Text(sent, style = Omb.text.footnote, color = Omb.colors.text) }
         ChoicePills(AskAiPrefs.MODELS, model) {
             model = it
@@ -92,7 +101,7 @@ internal fun AskAiSheet(sent: String, dates: Boolean, onDates: (Boolean) -> Unit
         }
         if (!saved) SecretField(stringResource(R.string.phase10_ai_key_for, provider.label), typed)
         RowGroup {
-            row { SwitchListRow(stringResource(R.string.ask_ai_dates), stringResource(R.string.ask_ai_dates_sub), dates, onChange = onDates) }
+            dates?.let { row { SwitchListRow(stringResource(R.string.ask_ai_dates), stringResource(R.string.ask_ai_dates_sub), it, onChange = onDates) } }
             row {
                 SwitchListRow(
                     stringResource(R.string.traxk_ai_save_key), if (saved) stringResource(R.string.traxk_ai_saved_key) else null, keep || saved,
@@ -106,7 +115,6 @@ internal fun AskAiSheet(sent: String, dates: Boolean, onDates: (Boolean) -> Unit
                 }
             }
         }
-        val instructions = stringResource(R.string.ask_ai_instructions)
         AssistantCostEstimate.estimate(model, sent.length + instructions.length, SleepAssistant.MAX_TOKENS)?.let {
             // Up to the next cent, as it is the most that it may be.
             Footnote(stringResource(R.string.traxk_ai_cost_estimate, ceil(it.estimatedUsd * 100) / 100, it.inputTokens, it.maxOutputTokens))

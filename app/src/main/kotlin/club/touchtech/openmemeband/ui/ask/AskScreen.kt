@@ -305,10 +305,14 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
         val about = sentText(exchange, sports)
         CompositionLocalProvider(LocalDateless provides !dates) {
             val sent = sentText(exchange, sports)
-            AskAiSheet(sent, dates, { dates = it }, onSend = { model, key ->
-                sending = null
-                viewModel.explain(about, sent, dates, model, key)
-            }, onDismiss = { sending = null })
+            AskAiSheet(
+                sent,
+                onSend = { model, key ->
+                    sending = null
+                    viewModel.explain(about, sent, dates, model, key)
+                },
+                onDismiss = { sending = null }, dates = dates, onDates = { dates = it },
+            )
         }
     }
 }

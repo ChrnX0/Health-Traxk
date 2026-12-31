@@ -6,7 +6,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -16,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.AskAiPrefs
 import club.touchtech.openmemeband.health.DayNoteStore
 import club.touchtech.openmemeband.protocol.discovery.DayLinks
 import club.touchtech.openmemeband.protocol.discovery.Habits
@@ -24,6 +28,7 @@ import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Reason
+import club.touchtech.openmemeband.ui.ask.AskAiSheet
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
@@ -50,15 +55,19 @@ import java.time.LocalDate
 
 /**
  * What is worth saying today of all that the tab Saúde knows: a few things at most, none said twice in a week; the person's patterns over the last year,
- * with how much of them may be chance; and what was left unsaid with the reason. The app chooses by fixed rules, on the phone; nothing is sent anywhere.
+ * with how much of them may be chance; and what was left unsaid with the reason. The app chooses by fixed rules, on the phone.
+ * Only if the person asks, after seeing what would leave, does an AI say which of it deserves attention.
  */
 @Composable
-internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: HealthViewModel = viewModel(), linked: LinksViewModel = viewModel()) {
+internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: HealthViewModel = viewModel(), linked: LinksViewModel = viewModel(), judge: JudgeViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
     val links by linked.state.collectAsStateWithLifecycle()
     val changed by DayNoteStore.changes.collectAsStateWithLifecycle()
+    val judgement by judge.state.collectAsStateWithLifecycle()
+    var ai by remember { mutableStateOf(AskAiPrefs.on(context)) }
+    var sending by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val said = remember(changed) { DayNoteStore.all(context) }
     val overview = state?.overview
@@ -67,6 +76,8 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
     LaunchedEffect(page) {
         if (overview != null && page != null) DayNoteStore.said(context, overview.today, page.told)
     }
+    val items = if (ai && overview != null && page != null) portrait(overview, page, links.orEmpty()) else emptyList()
+    val sent = items.mapIndexed { i, item -> "[${i + 1}] ${item.text}" }.joinToString("\n\n")
     PushedScreen(stringResource(R.string.notes_title), onBack = { navigator.back() }) {
         val s = state
         if (s == null || page == null) {
@@ -94,6 +105,14 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                 )
             }
         }
+        judged(
+            ai,
+            onSwitch = {
+                ai = it
+                AskAiPrefs.setOn(context, it)
+            },
+            today, judgement, items.isNotEmpty(),
+        ) { sending = true }
         patterns(links) { navigator.push(Route.Discoveries) }
         if (page.quiet.isNotEmpty()) {
             card("quiet-title") { SectionTitle(stringResource(R.string.notes_quiet)) }
@@ -108,8 +127,22 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
             }
         }
         card("how") {
-            Explain(stringResource(R.string.notes_how), stringResource(R.string.notes_how_quiet), stringResource(R.string.notes_how_here), modifier = Modifier.onPage())
+            Explain(
+                stringResource(R.string.notes_how), stringResource(R.string.notes_how_quiet), stringResource(R.string.notes_how_here),
+                stringResource(R.string.notes_how_ai), modifier = Modifier.onPage(),
+            )
         }
+    }
+    if (sending && overview != null && items.isNotEmpty()) {
+        AskAiSheet(
+            sent,
+            onSend = { model, key ->
+                sending = false
+                judge.ask(overview.today, items, sent, model, key)
+            },
+            onDismiss = { sending = false },
+            note = stringResource(R.string.notes_ai_sheet_note), instructions = stringResource(R.string.notes_ai_instructions),
+        )
     }
 }
 
@@ -174,7 +207,7 @@ private fun NoteCard(note: DayNotes.Note, number: NumberView?, helpful: Boolean?
 
 /** The person's own number behind a change: what it is now, and from how many days or nights. */
 @Composable
-private fun restsOn(number: NumberView): String? {
+internal fun restsOn(number: NumberView): String? {
     val figure = number.figure() ?: return null
     return when (number.kind.told) {
         NumberKind.Told.AVERAGE -> stringResource(R.string.notes_data_average, figure, daysOf(number.kind, number.known))
