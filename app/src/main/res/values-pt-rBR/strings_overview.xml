@@ -262,7 +262,6 @@
     <string name="notes_do_bedtime">Lembrar a hora de dormir</string>
     <string name="notes_do_pressure">Montar uma semana de pressão</string>
     <string name="notes_do_breathe">Respirar com guia</string>
-    <string name="notes_do_strength">Anotar treino de força</string>
     <plurals name="notes_ai_refused">
         <item quantity="one">%d recado da IA foi descartado: não batia com o que o app calculou.</item>
         <item quantity="other">%d recados da IA foram descartados: não batiam com o que o app calculou.</item>

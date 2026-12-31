@@ -256,7 +256,6 @@
     <string name="notes_do_bedtime">Remind me of bedtime</string>
     <string name="notes_do_pressure">Set up a week of pressure</string>
     <string name="notes_do_breathe">Breathe with a guide</string>
-    <string name="notes_do_strength">Note a strength workout</string>
     <plurals name="notes_ai_refused">
         <item quantity="one">%d message from the AI was thrown away: it didn\'t match what the app worked out.</item>
         <item quantity="other">%d messages from the AI were thrown away: they didn\'t match what the app worked out.</item>

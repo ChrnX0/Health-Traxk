@@ -21,7 +21,6 @@ internal fun noteAction(note: DayNotes.Note): NoteAction? {
         is Reason.Limit -> when (reason.standing) {
             is Standing.Sleep -> bedtime
             is Standing.Pressure -> pressure
-            is Standing.Strength -> NoteAction(R.string.notes_do_strength, Route.StrengthLog)
             else -> null
         }
         is Reason.Changed -> {
