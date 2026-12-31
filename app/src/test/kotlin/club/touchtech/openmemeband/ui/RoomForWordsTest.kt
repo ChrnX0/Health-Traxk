@@ -57,8 +57,7 @@ import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.theme.Bricolage
-import club.touchtech.openmemeband.ui.theme.Nunito
+import club.touchtech.openmemeband.ui.theme.Letters
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.HeroTile
@@ -287,7 +286,7 @@ class RoomForWordsTest : RealApp() {
             }
         }
         assertEquals("${styles.keys}", 30, styles.size)
-        assertEquals("other letters", emptySet<String>(), styles.filterValues { it.fontFamily !in setOf(Nunito, Bricolage) }.keys)
+        assertEquals("other letters", emptySet<String>(), styles.filterValues { it.fontFamily !in setOf(Letters) }.keys)
         assertEquals("room between the letters", emptyMap<String, Any>(), styles.mapValues { it.value.letterSpacing }.filterValues { it.isSp && it.value != 0f })
         assertEquals("a line that isn't a share of the letters", emptySet<String>(), styles.filterValues { !it.lineHeight.isEm }.keys)
         // Material centres each line of what it styles in its height, which changes no letter.
@@ -411,7 +410,7 @@ class RoomForWordsTest : RealApp() {
     fun `lines of a row that say different things stand apart, also where one of them takes two`() {
         val (newer, older) = "24 de dez., 22:41 · Conectado" to "24 de dez., 22:10 · Desconectado"
         show { ListRow("Conexões recentes", "$newer\n$older") }
-        val taken = listOf(400, 200).map { room ->
+        val taken = listOf(400, 180).map { room ->
             within(room.dp)
             assertEquals("in $room dp", 4f, at(older)!!.top - at(newer)!!.bottom, 0.5f)
             lines(newer).size

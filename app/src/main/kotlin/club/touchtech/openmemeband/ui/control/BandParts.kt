@@ -37,6 +37,9 @@ private class BandPart(val name: Int, val group: ControlGroup, val draw: DrawSco
 private val GAP = 10.dp
 private val SIDE = 2.dp
 
+/** Side by side only while the longest name stays this far from the edges of its card, as words do in every other card. */
+private val CLEAR = 16.dp
+
 /** The band seen from three sides. Touching a part opens the settings that act on it. */
 @Composable
 internal fun BandParts(onPick: (ControlGroup) -> Unit) {
@@ -63,7 +66,7 @@ internal fun BandParts(onPick: (ControlGroup) -> Unit) {
     )
     val words = parts.flatMap { stringResource(it.name).split(' ') }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (labelWidth(words, Omb.text.rowSub) <= (maxWidth - GAP * (parts.size - 1)) / parts.size - SIDE * 2) {
+        if (labelWidth(words, Omb.text.rowSub) <= (maxWidth - GAP * (parts.size - 1)) / parts.size - CLEAR * 2) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(GAP)) {
                 for (part in parts) {
                     Column(

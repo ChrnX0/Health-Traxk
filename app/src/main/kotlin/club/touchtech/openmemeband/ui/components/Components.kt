@@ -223,11 +223,11 @@ internal val largeText: Boolean
 internal val lowWindow: Boolean
     @Composable get() = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
-/** Two cards at regular widths, as tall as each other, or one per row when the available text area is narrow. */
+/** Two cards at regular widths, as tall as each other, or one per row when the available text area is narrower than [least]. */
 @Composable
-fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit, least: Dp = 340.dp) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = CARD_GAP, always = true) {
+        EvenColumns(if (maxWidth < least || largeText) 1 else 2, gap = CARD_GAP, always = true) {
             first(Modifier)
             second(Modifier)
         }
@@ -249,9 +249,14 @@ fun EmptyCard(title: String, vararg notes: String?) {
 
 /** Two fields side by side, or one under the other where one of [texts], in [style], would be cut or split. [inset] is what a field holds beside its text. */
 @Composable
-internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inset: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+internal fun AdaptiveFields(
+    texts: List<String>, style: TextStyle, gap: Dp, inset: Dp,
+    // The names over the values: with large text one can be wider than its value, and has to fit too. None where they are short.
+    labels: List<String>,
+    first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (fitSideBySide(texts, style, maxWidth, gap, inset)) {
+        if (fitSideBySide(texts, style, maxWidth, gap, inset, labels = labels, labelStyle = Omb.text.tag)) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 first(Modifier.weight(1f))
                 second(Modifier.weight(1f))

@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -218,7 +219,7 @@ private fun rememberWeek(reminder: PressureReminder, begun: Week?, others: Long,
 private fun LastCard(mine: PressureReadings, zone: ZoneId) = SettingsCard(null) {
     val last = mine.rows.first()
     Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(externalText(PRESSURE, last.value, last.value2), style = Omb.text.figureM, color = Omb.colors.text)
+        FitText(externalText(PRESSURE, last.value, last.value2), Omb.text.figureM, Omb.colors.text)
         val about = listOfNotNull(otherAppName(last.app), dateText(last, zone, inside = true), notes(last, mine.leftOut.first(), named = false))
         Text(about.joinToString(DOT), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
@@ -252,7 +253,8 @@ private fun AverageCard(week: HomePressure.Period, onReport: () -> Unit) = Setti
         else -> {
             Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(pressureText(all), style = Omb.text.figureL, color = c.text)
+                    // One line that shrinks: at the largest text the two pressures were torn in the middle.
+                    FitText(pressureText(all), Omb.text.figureL, c.text)
                     if (week.enough) {
                         InfoChip(
                             stringResource(if (all.high) R.string.bp_high else R.string.bp_normal),
