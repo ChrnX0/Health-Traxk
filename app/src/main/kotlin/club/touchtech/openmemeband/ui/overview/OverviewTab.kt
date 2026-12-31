@@ -155,7 +155,7 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
         card("links") { AnalysisRows(navigator) }
         card("tests") {
             RowGroup {
-                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
+                row { NavRow(stringResource(R.string.home_tests), stringResource(R.string.tool_home_tests_sub), R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
                 row { LabsRow { navigator.push(Route.Labs) } }
             }
         }
@@ -172,13 +172,13 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
     if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
 }
 
-/** The way to the blood tests, with the day of the last collection once there is one. */
+/** The way to the blood tests, with the day of the last collection once there is one; until then, what it is for. */
 @Composable
 private fun LabsRow(onOpen: () -> Unit) {
     val context = LocalContext.current
     val changed by LabStore.changes.collectAsStateWithLifecycle()
     val last = remember(changed) { LabStore.all(context).lastOrNull()?.day }
-    val told = last?.let { stringResource(R.string.labs_last, dayName(LocalDate.ofEpochDay(it), inside = true)) }
+    val told = last?.let { stringResource(R.string.labs_last, dayName(LocalDate.ofEpochDay(it), inside = true)) } ?: stringResource(R.string.labs_row_sub)
     NavRow(stringResource(R.string.labs_title), told, R.drawable.ic_labs, onClick = onOpen)
 }
 

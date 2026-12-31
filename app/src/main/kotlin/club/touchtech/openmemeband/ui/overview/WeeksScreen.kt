@@ -140,7 +140,7 @@ private fun Strip(row: Weeks.Row, chosen: Int) {
 
 /** What a number is, for somebody who never heard of it. Null for one of another app that this app has no words for. */
 @StringRes
-private fun about(key: String): Int? = when (key) {
+internal fun about(key: String): Int? = when (key) {
     "sleep" -> R.string.links_what_sleep
     "stress" -> R.string.links_what_stress
     "steps" -> R.string.links_what_steps
@@ -193,5 +193,14 @@ private fun about(key: String): Int? = when (key) {
     "carbs" -> R.string.side_what_carbs
     "energy" -> R.string.side_what_energy
     "mindfulness" -> R.string.side_what_mindfulness
+    "vo2" -> R.string.area_what_vo2
+    "body_fat" -> R.string.area_what_body_fat
+    "lean_mass" -> R.string.area_what_lean_mass
+    "body_water" -> R.string.area_what_body_water
+    "bone_mass" -> R.string.area_what_bone_mass
+    "bmr" -> R.string.area_what_bmr
+    "alerts" -> R.string.area_what_alerts
+    "spo2_alerts" -> R.string.area_what_spo2_alerts
+    "stress_alerts" -> R.string.area_what_stress_alerts
     else -> null
 }
