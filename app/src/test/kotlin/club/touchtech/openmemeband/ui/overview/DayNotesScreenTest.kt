@@ -35,6 +35,7 @@ class DayNotesScreenTest : RealOverview() {
         openTab()
         tap("Recados de hoje")
         assertSees("Ajudou")
+        assertSees("Aparece porque")
         assertTrue("nothing remembered", await { DayNoteStore.all(app).isNotEmpty() })
         val told = DayNoteStore.all(app)
         assertTrue("$told", told.size in 1..3 && told.all { it.helpful == null })

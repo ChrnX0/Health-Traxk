@@ -20,8 +20,11 @@ import club.touchtech.openmemeband.health.DayNoteStore
 import club.touchtech.openmemeband.protocol.discovery.DayLinks
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.overview.DayNotes
+import club.touchtech.openmemeband.protocol.overview.NumberKind
+import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Reason
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LineButton
@@ -34,6 +37,7 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -79,9 +83,12 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
         }
         page.told.forEach { note ->
             val answer = said.firstOrNull { it.id == note.id && it.day == today }?.helpful
+            val number = (note.reason as? Reason.Changed)?.change?.let { change ->
+                s.overview.areas.first { it.area == note.area }.numbers.firstOrNull { it.kind == change.kind }
+            }
             card("told-${note.id}") {
                 NoteCard(
-                    note, answer,
+                    note, number, answer,
                     onAnswer = { DayNoteStore.answer(context, note.id, today, it) },
                     onOpen = { navigator.push(Route.HealthArea(note.area)) },
                 )
@@ -94,7 +101,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                 RowGroup {
                     page.quiet.forEach { quiet ->
                         row {
-                            ListRow(noteName(quiet.note), whyQuiet(quiet), onClick = { navigator.push(Route.HealthArea(quiet.note.area)) })
+                            ListRow(noteName(quiet.note), whyQuiet(quiet), onClick = { navigator.push(Route.HealthArea(quiet.note.area)) }, trailing = { Chevron() })
                         }
                     }
                 }
@@ -127,18 +134,21 @@ private fun LazyListScope.patterns(links: List<DayLinks.Link>?, onNights: () -> 
     }
 }
 
-/** One thing said: what it is, how sure it is or what is advised, and whether it helped. */
+/** One thing said: what it is, why it is said, on what of the person's own data it rests, and whether it helped. */
 @Composable
-private fun NoteCard(note: DayNotes.Note, helpful: Boolean?, onAnswer: (Boolean?) -> Unit, onOpen: () -> Unit) {
+private fun NoteCard(note: DayNotes.Note, number: NumberView?, helpful: Boolean?, onAnswer: (Boolean?) -> Unit, onOpen: () -> Unit) {
     SettingsCard(stringResource(note.area.title)) {
         when (val reason = note.reason) {
             is Reason.Changed -> {
                 WholeText(changeText(reason.change), Omb.text.rowTitle, Omb.colors.text)
                 BodyNote(changeSentences(reason.change).asNote())
+                BodyNote(stringResource(R.string.notes_why_changed))
+                number?.let { restsOn(it) }?.let { BodyNote(it) }
             }
             is Reason.Limit -> {
-                StandingFigure(reason.standing)
+                StandingFigure(reason.standing, Modifier.saidAsOne())
                 standingNote(reason.standing)?.let { BodyNote(it) }
+                BodyNote(stringResource(R.string.notes_why_short))
             }
             // What can't wait has a banner of its own, over the notes.
             is Reason.Now -> Unit
@@ -154,6 +164,17 @@ private fun NoteCard(note: DayNotes.Note, helpful: Boolean?, onAnswer: (Boolean?
             }
             LineButton(stringResource(R.string.notes_open, stringResource(note.area.title)), onOpen)
         }
+    }
+}
+
+/** The person's own number behind a change: what it is now, and from how many days or nights. */
+@Composable
+private fun restsOn(number: NumberView): String? {
+    val figure = number.figure() ?: return null
+    return when (number.kind.told) {
+        NumberKind.Told.AVERAGE -> stringResource(R.string.notes_data_average, figure, daysOf(number.kind, number.known))
+        NumberKind.Told.LATEST -> stringResource(R.string.notes_data_last, figure)
+        NumberKind.Told.DAYS -> null
     }
 }
 

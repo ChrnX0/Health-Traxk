@@ -225,7 +225,7 @@
     <string name="notes_title">Recados de hoje</string>
     <string name="notes_entry">O que merece a sua atenção, sem ficar repetindo</string>
     <string name="notes_none">Hoje não há nada novo a dizer</string>
-    <string name="notes_none_body">Um dia sem recado é uma boa resposta</string>
+    <string name="notes_none_body">Um dia sem recado é uma boa resposta.</string>
     <string name="notes_helped">Ajudou</string>
     <string name="notes_not_helped">Não ajudou</string>
     <string name="notes_open">Abrir %1$s</string>
@@ -240,4 +240,8 @@
     <string name="notes_patterns_sure">Isto passou do que a sorte costuma dar no seu último ano. Não prova que uma coisa causou a outra.</string>
     <string name="notes_patterns_none">Nada passou do que a sorte costuma dar, então ainda não afirmo nenhum padrão</string>
     <string name="notes_patterns_nights">Suas noites com e sem cada hábito, e o que se repete</string>
+    <string name="notes_why_changed">Aparece porque mudou mais do que a variação normal explica</string>
+    <string name="notes_why_short">Aparece porque, pelos seus próprios dados, está fora do recomendado a todo adulto</string>
+    <string name="notes_data_average">Nos seus dados: média de %1$s nas últimas quatro semanas, medida em %2$s</string>
+    <string name="notes_data_last">Nos seus dados: a última medida é %1$s</string>
 </resources>
