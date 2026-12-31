@@ -17,8 +17,8 @@ public object DayNotes {
     /** One thing to say. [id] is the same on another day for the same thing, and holds no value: what is measured, or what it is held against, and which way. */
     public data class Note(val id: String, val area: HealthArea, val reason: Reason)
 
-    /** That [id] was said on [day] and, if the person answered, whether it helped. */
-    public data class Said(val id: String, val day: Long, val helpful: Boolean? = null)
+    /** That [id], of the [area], was said on [day] and, if the person answered, whether it helped. */
+    public data class Said(val id: String, val area: HealthArea, val day: Long, val helpful: Boolean? = null)
 
     public enum class Why { SAID_BEFORE, NOT_HELPFUL, OTHERS_FIRST }
 
@@ -40,8 +40,12 @@ public object DayNotes {
         val all = candidates(overview)
         val today = overview.today
         // What was said today stays on the page all day, and takes its place before anything that comes in later.
-        val saidToday = said.filter { it.day == today }.mapTo(HashSet()) { it.id }
+        // It counts even where it no longer holds: a sync or a correction takes a note away, and doesn't make room for a fourth.
+        val spent = said.filter { it.day == today }
+        val saidToday = spent.mapTo(HashSet()) { it.id }
         val told = all.filter { it.id in saidToday }.toMutableList()
+        var count = saidToday.size
+        val areas = spent.mapTo(HashSet()) { it.area }
         val quiet = mutableListOf<Quiet>()
         for (note in all) {
             if (note.id in saidToday) continue
@@ -52,8 +56,12 @@ public object DayNotes {
                 refused != null -> quiet += Quiet(note, Why.NOT_HELPFUL, refused)
                 last != null && today - last < AGAIN_DAYS -> quiet += Quiet(note, Why.SAID_BEFORE, last)
                 // One of each part: the stages of the sleep move together, and three of them would be one thing said three times.
-                told.size >= MOST || told.any { it.area == note.area } -> quiet += Quiet(note, Why.OTHERS_FIRST)
-                else -> told += note
+                count >= MOST || note.area in areas -> quiet += Quiet(note, Why.OTHERS_FIRST)
+                else -> {
+                    told += note
+                    count++
+                    areas += note.area
+                }
             }
         }
         return Page(told, quiet)

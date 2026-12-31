@@ -53,6 +53,8 @@ class DayNotesScreenTest : RealOverview() {
         openTab()
         go(Route.DayNotes)
         assertSees("Como é calculado")
+        // Nothing compared yet isn't nothing found.
+        assertSees("Ainda não há dias suficientes")
         assertEquals(emptyList<Boolean?>(), answers())
     }
 }

@@ -65,7 +65,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
     val page = remember(overview, said) { overview?.let { DayNotes.pick(it, said) } }
     // Being on the page is what counts as said.
     LaunchedEffect(page) {
-        if (overview != null && page != null) DayNoteStore.said(context, overview.today, page.told.map { it.id })
+        if (overview != null && page != null) DayNoteStore.said(context, overview.today, page.told)
     }
     PushedScreen(stringResource(R.string.notes_title), onBack = { navigator.back() }) {
         val s = state
@@ -89,7 +89,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
             card("told-${note.id}") {
                 NoteCard(
                     note, number, answer,
-                    onAnswer = { DayNoteStore.answer(context, note.id, today, it) },
+                    onAnswer = { DayNoteStore.answer(context, note, today, it) },
                     onOpen = { navigator.push(Route.HealthArea(note.area)) },
                 )
             }
@@ -118,6 +118,11 @@ private fun LazyListScope.patterns(links: List<DayLinks.Link>?, onNights: () -> 
     card("patterns-title") { SectionTitle(stringResource(R.string.notes_patterns)) }
     if (links == null) {
         card("patterns-reading") { Reading() }
+        return
+    }
+    // Nothing could be compared yet: that isn't the same as nothing found.
+    if (links.isEmpty()) {
+        card("patterns-none") { EmptyCard(stringResource(R.string.links_none_yet), stringResource(R.string.links_need)) }
         return
     }
     val told = links.filter { it.answer == Habits.Answer.HIGHER || it.answer == Habits.Answer.LOWER }

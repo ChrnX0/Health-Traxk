@@ -2,13 +2,14 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.overview.DayNotes
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * What the page of the day's notes has said, and whether it helped, so that it doesn't say the same every day. In `files/day_notes.json`, which app backups
- * include: which subject, on which day, and the answer. No measured value.
+ * include: which subject, of which part of the health, on which day, and the answer. No measured value.
  */
 internal object DayNoteStore {
     private val file = JsonFile("day_notes.json")
@@ -17,23 +18,26 @@ internal object DayNoteStore {
     /** A year is far more than any rule looks back, and keeps the file small. */
     private const val KEPT_DAYS = 365
 
-    fun all(context: Context): List<DayNotes.Said> = file.read(context).objects(JsonFile.LIST) { o ->
-        DayNotes.Said(o.getString("id"), o.getLong("day"), if (o.has("helpful")) o.getBoolean("helpful") else null)
+    /** Kept in memory until the file changes: pages ask for it while they are drawn. */
+    val all: (Context) -> List<DayNotes.Said> = file.kept { root ->
+        root.objects(JsonFile.LIST) { o ->
+            DayNotes.Said(o.getString("id"), HealthArea.valueOf(o.getString("area")), o.getLong("day"), if (o.has("helpful")) o.getBoolean("helpful") else null)
+        }
     }
 
-    /** Notes that [ids] were said on [day]. Writes nothing where that is already there. */
-    fun said(context: Context, day: Long, ids: List<String>) {
+    /** Keeps that [notes] were said on [day]. Writes nothing where that is already there. */
+    fun said(context: Context, day: Long, notes: List<DayNotes.Note>) {
         val before = all(context)
-        val new = ids.filter { id -> before.none { it.id == id && it.day == day } }
-        if (new.isNotEmpty()) save(context, before.filter { it.day > day - KEPT_DAYS } + new.map { DayNotes.Said(it, day) })
+        val new = notes.filter { note -> before.none { it.id == note.id && it.day == day } }
+        if (new.isNotEmpty()) save(context, before.filter { it.day > day - KEPT_DAYS } + new.map { DayNotes.Said(it.id, it.area, day) })
     }
 
     /** The answer to what was said on [day]; null takes it back. */
-    fun answer(context: Context, id: String, day: Long, helpful: Boolean?) {
-        save(context, all(context).filterNot { it.id == id && it.day == day } + DayNotes.Said(id, day, helpful))
+    fun answer(context: Context, note: DayNotes.Note, day: Long, helpful: Boolean?) {
+        save(context, all(context).filterNot { it.id == note.id && it.day == day } + DayNotes.Said(note.id, note.area, day, helpful))
     }
 
     private fun save(context: Context, list: List<DayNotes.Said>) = file.edit(context) { root ->
-        root.put(JsonFile.LIST, JSONArray(list.map { JSONObject().put("id", it.id).put("day", it.day).putOpt("helpful", it.helpful) }))
+        root.put(JsonFile.LIST, JSONArray(list.map { JSONObject().put("id", it.id).put("area", it.area.name).put("day", it.day).putOpt("helpful", it.helpful) }))
     }
 }

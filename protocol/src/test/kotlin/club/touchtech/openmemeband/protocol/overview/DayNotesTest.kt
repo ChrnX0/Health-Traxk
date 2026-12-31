@@ -20,6 +20,8 @@ class DayNotesTest {
     private val pulse = HealthArea.HEART to changed(HealthNumbers.RESTING_HR, 3.0)
     private val stress = HealthArea.RECOVERY to changed(HealthNumbers["stress"]!!, 2.0)
 
+    private fun said(id: String, day: Long, helpful: Boolean? = null) = DayNotes.Said(id, HealthArea.MOVEMENT, day, helpful)
+
     private fun DayNotes.Page.ids() = told.map { it.id }
     private fun DayNotes.Page.why() = quiet.associate { it.note.id to it.why }
 
@@ -39,31 +41,40 @@ class DayNotesTest {
     @Test
     fun `what was said waits a week, and stays on the page on the day it was said`() {
         val of = overview(steps)
-        fun said(ago: Long) = DayNotes.pick(of, listOf(DayNotes.Said("changed:steps:down", today - ago)))
-        assertEquals(listOf("changed:steps:down"), said(0).ids())
-        assertEquals(mapOf("changed:steps:down" to DayNotes.Why.SAID_BEFORE), said(6).why())
-        assertEquals(listOf("changed:steps:down"), said(7).ids())
+        fun told(ago: Long) = DayNotes.pick(of, listOf(said("changed:steps:down", today - ago)))
+        assertEquals(listOf("changed:steps:down"), told(0).ids())
+        assertEquals(mapOf("changed:steps:down" to DayNotes.Why.SAID_BEFORE), told(6).why())
+        assertEquals(listOf("changed:steps:down"), told(7).ids())
     }
 
     @Test
     fun `what did not help waits a month`() {
         val of = overview(steps)
-        fun refused(ago: Long) = DayNotes.pick(of, listOf(DayNotes.Said("changed:steps:down", today - ago, helpful = false)))
+        fun refused(ago: Long) = DayNotes.pick(of, listOf(said("changed:steps:down", today - ago, helpful = false)))
         assertEquals(mapOf("changed:steps:down" to DayNotes.Why.NOT_HELPFUL), refused(29).why())
         assertEquals(listOf("changed:steps:down"), refused(30).ids())
     }
 
     @Test
     fun `the same number going the other way is another thing to say`() {
-        val page = DayNotes.pick(overview(steps), listOf(DayNotes.Said("changed:steps:up", today - 1)))
+        val page = DayNotes.pick(overview(steps), listOf(said("changed:steps:up", today - 1)))
         assertEquals(listOf("changed:steps:down"), page.ids())
     }
 
     @Test
     fun `what was said today keeps its place when something more pressing comes in`() {
-        val before = listOf("changed:steps:down", "changed:resting_hr:up", "changed:stress:up").map { DayNotes.Said(it, today) }
+        val before = listOf("changed:steps:down", "changed:resting_hr:up", "changed:stress:up").zip(listOf(HealthArea.MOVEMENT, HealthArea.HEART, HealthArea.RECOVERY)) { id, area -> DayNotes.Said(id, area, today) }
         val page = DayNotes.pick(overview(shortSleep, steps, pulse, stress), before)
         assertEquals(before.map { it.id }.toSet(), page.ids().toSet())
+        assertEquals(mapOf("limit:sleep" to DayNotes.Why.OTHERS_FIRST), page.why())
+    }
+
+    @Test
+    fun `a note that no longer holds still counts for the day`() {
+        val before = listOf("changed:steps:down" to HealthArea.MOVEMENT, "changed:resting_hr:up" to HealthArea.HEART, "changed:stress:up" to HealthArea.RECOVERY)
+            .map { (id, area) -> DayNotes.Said(id, area, today) }
+        val page = DayNotes.pick(overview(steps, pulse, shortSleep), before)
+        assertEquals(listOf("changed:steps:down", "changed:resting_hr:up"), page.ids())
         assertEquals(mapOf("limit:sleep" to DayNotes.Why.OTHERS_FIRST), page.why())
     }
 }
