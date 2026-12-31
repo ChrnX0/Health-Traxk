@@ -19,9 +19,11 @@ Additional permission under GNU GPL version 3 section 7
 -------------------------------------------------------
 
 If you modify this Program, or any covered work, by linking or combining it
-with the Google Play services client libraries (com.google.android.gms, or a
-modified version of those libraries), containing parts covered by the terms of
-the Android Software Development Kit License Agreement, the licensors of this
+with the Google Play services client libraries (com.google.android.gms) or the
+ML Kit libraries (com.google.mlkit) and the Google libraries that they need
+(com.google.firebase, com.google.android.datatransport), or modified versions
+of those libraries, containing parts covered by the terms of the Android
+Software Development Kit License Agreement or of ML Kit, the licensors of this
 Program grant you additional permission to convey the resulting work.
 
 
@@ -98,3 +100,8 @@ Exercise Recognition from Wearable      CDLA-Permissive-2.0 recofit-CDLA-Permiss
   repetitions; twelve are in its tests)
 Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
                                         License (not free)
+Google ML Kit GenAI Prompt (calls       ML Kit terms        https://developers.google.com/ml-kit/terms
+  Gemini Nano on the phone)             (not free)
+Firebase components and encoders,       Apache-2.0          material-symbols-Apache-2.0.txt
+  Google datatransport and Guava,                             (same licence text)
+  that ML Kit needs

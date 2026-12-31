@@ -185,6 +185,8 @@ dependencies {
     // Reads the password-protected Mi Fitness export (ZipCrypto or AES). Apache-2.0.
     implementation(libs.zip4j)
     implementation(libs.google.auth)
+    // Gemini Nano, on the phone: what explains an answer when there is no internet.
+    implementation(libs.mlkit.genai.prompt)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
 
