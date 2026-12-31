@@ -88,7 +88,7 @@ jobs:
         env:
           # The publication puts its own in the place of this one, which is as long (tools/ci/renumber.py), instead of building the app again.
           OMB_VERSION_NAME: build.000000+0000000
-        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test --continue
+        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test --continue "-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8"
       - name: Ask for the libraries of the tests too, for they are kept here
         if: github.event_name == 'push'
         run: ./gradlew :app:testDebugUnitTest --test-dry-run

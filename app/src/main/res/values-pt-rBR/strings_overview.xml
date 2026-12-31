@@ -244,4 +244,23 @@
     <string name="notes_why_short">Aparece porque, pelos seus próprios dados, está fora do recomendado a todo adulto</string>
     <string name="notes_data_average">Nos seus dados: média de %1$s nas últimas quatro semanas, medida em %2$s</string>
     <string name="notes_data_last">Nos seus dados: a última medida é %1$s</string>
+    <string name="notes_ai">O que a IA destacaria</string>
+    <string name="notes_ai_switch_sub">Claude pela internet, com a sua chave, só quando você pede. É a mesma chave liga-desliga do Perguntar.</string>
+    <string name="notes_ai_ask">Perguntar à IA o que merece atenção</string>
+    <string name="notes_ai_nothing">Hoje não há o que enviar: nenhuma mudança nem padrão para julgar.</string>
+    <string name="notes_ai_none">A IA não achou nada que mereça mais atenção do que o que já está acima.</string>
+    <string name="notes_ai_why">Por quê: %1$s</string>
+    <string name="notes_ai_tip">O que você pode fazer: %1$s</string>
+    <string name="notes_ai_rests">O que o app calculou: %1$s</string>
+    <string name="notes_ai_log">Recados de hoje</string>
+    <string name="notes_ai_sheet_note">O texto abaixo vai para a Anthropic, para ela escolher no máximo três coisas e explicar. Não vão datas nem nome.</string>
+    <string name="notes_ai_task">Diga o que disto merece a minha atenção hoje e explique.</string>
+    <string name="notes_ai_data">O que o app calculou, um item por número entre colchetes:</string>
+    <string name="notes_ai_instructions">Responda em português do Brasil. O app Health-Traxk calculou os itens abaixo a partir dos dados de saúde de quem pergunta. Escolha no máximo três que mereçam a atenção dessa pessoa hoje, ou nenhum. Para cada um dê: item, o número dele; text, o que está acontecendo e que padrão isso mostra, em palavras sobre esta pessoa; why, o que no item faz valer a atenção dela; tip, uma coisa concreta ligada a este item, ou vazio se não houver nada específico. Nada genérico: não escreva frase que serviria para qualquer pessoa. Use só números escritos naquele mesmo item, do mesmo jeito; não calcule, não converta e não traga números de fora. Não diagnostique nem prescreva, não diga que uma coisa causou outra e diga quando pode ser acaso.</string>
+    <string name="notes_how_ai">Se você ligar a IA, ela só lê o que você viu e enviou, e um recado com número que o app não calculou é descartado. As palavras são dela: confira com o que o app calculou, escrito embaixo de cada um.</string>
+    <string name="notes_ai_again">Perguntar de novo: o que seria enviado mudou</string>
+    <plurals name="notes_ai_refused">
+        <item quantity="one">%d recado da IA foi descartado: não batia com o que o app calculou.</item>
+        <item quantity="other">%d recados da IA foram descartados: não batiam com o que o app calculou.</item>
+    </plurals>
 </resources>

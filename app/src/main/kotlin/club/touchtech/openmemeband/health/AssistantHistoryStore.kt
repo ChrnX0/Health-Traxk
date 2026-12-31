@@ -27,6 +27,9 @@ internal object AssistantHistoryStore {
     /** What "Perguntar" answered, sent to be explained. */
     const val CATEGORY_HISTORY = "history_question"
 
+    /** The day's portrait, sent for the AI to say what deserves attention. */
+    const val CATEGORY_NOTES = "day_notes"
+
     private const val MAX_ENTRIES = 100
 
     private val file = JsonFile("assistant_log.json")

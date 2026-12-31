@@ -69,13 +69,13 @@ internal object SleepAssistant {
 
     fun valid(providerKey: String, model: String): Boolean = keyFormat.matches(providerKey) && modelId.matches(model)
 
-    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String?, wording: AssistantWording): String =
+    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String?, wording: AssistantWording, shape: JSONObject? = null): String =
         withContext(Dispatchers.IO) {
             require(valid(key, model) && question.isNotBlank() && question.length <= 2_000)
             val prompt = if (provider.usesSleepReport) {
                 "${wording.question} $question\n\n${wording.data}\n${requireNotNull(report)}"
             } else question
-            val request = request(provider, model, prompt, wording)
+            val request = request(provider, model, prompt, wording, shape)
             val connection = URL(endpoint(provider, model)).openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
@@ -111,7 +111,7 @@ internal object SleepAssistant {
         SleepAssistantProvider.PERPLEXITY -> "https://api.perplexity.ai/v1/agent"
     }
 
-    internal fun request(provider: SleepAssistantProvider, model: String, prompt: String, wording: AssistantWording): JSONObject {
+    internal fun request(provider: SleepAssistantProvider, model: String, prompt: String, wording: AssistantWording, shape: JSONObject? = null): JSONObject {
         val instructions = wording.instructions
         return when (provider) {
             SleepAssistantProvider.CLAUDE -> JSONObject()
@@ -119,6 +119,8 @@ internal object SleepAssistant {
                 .put("max_tokens", MAX_TOKENS)
                 .put("system", instructions)
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+                // The answer in a given form, where one is asked for: only Claude is asked that way.
+                .apply { shape?.let { put("output_config", JSONObject().put("format", JSONObject().put("type", "json_schema").put("schema", it))) } }
             SleepAssistantProvider.GEMINI -> JSONObject()
                 .put("systemInstruction", JSONObject().put("parts", textParts(instructions)))
                 .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", textParts(prompt))))

@@ -87,9 +87,9 @@ private fun meaning(key: String): Int = when (key) {
     else -> R.string.links_what_bedtime
 }
 
-/** One link: what was found in a sentence, both sides in numbers, and behind a tap what the two numbers are. */
+/** What a link says, in two sentences: the card shows them, and they are what goes to the AI. */
 @Composable
-internal fun LinkCard(link: DayLinks.Link) {
+internal fun linkSentences(link: DayLinks.Link): Pair<String, String> {
     val cause = HealthNumbers[link.cause]
     val effect = HealthNumbers[link.effect]
     val words = causeOf(link.cause)
@@ -101,14 +101,21 @@ internal fun LinkCard(link: DayLinks.Link) {
             else -> stringResource(higherOrLower(effect, link.answer), name, amountText(effect, link.by.value))
         },
     )
+    val sides = stringResource(
+        R.string.links_sides, numberText(effect, link.with), stringResource(words.little), numberText(effect, link.without),
+        counted(R.plurals.count_days, link.by.nights),
+    )
+    return title to sides
+}
+
+/** One link: what was found in a sentence, both sides in numbers, and behind a tap what the two numbers are. */
+@Composable
+internal fun LinkCard(link: DayLinks.Link) {
+    val cause = HealthNumbers[link.cause]
+    val (title, sides) = linkSentences(link)
     SettingsCard(null) {
         Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
-        BodyNote(
-            stringResource(
-                R.string.links_sides, numberText(effect, link.with), stringResource(words.little), numberText(effect, link.without),
-                counted(R.plurals.count_days, link.by.nights),
-            ),
-        )
+        BodyNote(sides)
         Explain(stringResource(meaning(link.effect)), stringResource(meaning(cause.key)), label = stringResource(R.string.links_what))
     }
 }
