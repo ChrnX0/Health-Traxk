@@ -269,4 +269,22 @@
     <string name="notes_notice_down">%1$s went down, more than your usual variation. Tap to see your number.</string>
     <string name="notes_notice_short">By your own data, it is outside what is advised for every adult. Tap to see your number.</string>
     <string name="notes_notice_hidden">You have a health note</string>
+    <string name="daily_channel">Daily summary by Claude</string>
+    <string name="daily_switch">Daily summary by Claude</string>
+    <string name="daily_switch_sub">Every day at 9:00 the day\'s picture goes to Claude on its own, with your key. You can see everything that left.</string>
+    <string name="daily_no_key">Nothing is being sent: your Claude key is no longer on this phone. Switch off and on to enter it again.</string>
+    <string name="daily_allow">Allow it every day</string>
+    <string name="daily_sheet_note">This is what would leave today. Once a day that day\'s picture leaves on its own, with what the app worked out and no dates. A day with nothing new sends nothing. Each sending is paid with your key.</string>
+    <string name="daily_history">What has already left</string>
+    <string name="daily_history_note">Word for word, newest first. Kept on this phone only.</string>
+    <string name="daily_erase">Erase this history</string>
+    <string name="daily_no_answer">No answer could be read</string>
+    <string name="daily_said">Claude: %1$s</string>
+    <string name="daily_spent">%1$s, at most US$ %2$.2f</string>
+    <string name="daily_notice_title">Claude saw something in your day</string>
+    <string name="daily_log">Daily summary</string>
+    <plurals name="daily_count">
+        <item quantity="one">%d\u00A0sending</item>
+        <item quantity="other">%d\u00A0sendings</item>
+    </plurals>
 </resources>

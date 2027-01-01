@@ -13,7 +13,7 @@ Para parar: desvincule a conta na tela do backup ou remova o acesso em [myaccoun
 ## Outros serviços
 
 - **Tempo e ar:** o [Open-Meteo](https://open-meteo.com) recebe as coordenadas do lugar consultado, ou o nome que você procurar.
-- **Assistente com chave sua:** quando você pede, o texto vai ao provedor que você escolheu (Anthropic, OpenAI, Google, Perplexity ou xAI).
+- **Assistente com chave sua:** quando você pede, o texto vai ao provedor que você escolheu (Anthropic, OpenAI, Google, Perplexity ou xAI). Se você autorizar o resumo diário, o retrato do dia vai à Anthropic uma vez por dia sem outro toque; o app guarda no celular o que saiu, e desligar para os envios.
 - **Gemini Nano:** sem internet, a explicação é escrita no próprio celular. A biblioteca ML Kit, do Google, que chama o modelo, envia ao Google dados do aparelho, do app, identificadores para diagnóstico e medidas de desempenho ([o que ela coleta](https://developers.google.com/ml-kit/android-data-disclosure)); o texto perguntado e a resposta não são enviados ([termos](https://developers.google.com/ml-kit/terms)).
 - **myAir:** se você ligar a sua conta, o app entra na ResMed com o seu e-mail e senha para ler as suas noites.
 - **Atualizações:** o app consulta o GitHub para saber se há versão nova.

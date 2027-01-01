@@ -17,13 +17,14 @@ import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
 import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.health.DailySummary
 import club.touchtech.openmemeband.health.DailyWork
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
-import club.touchtech.openmemeband.health.NoteNotice
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
+import club.touchtech.openmemeband.health.NoteNotice
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
 import club.touchtech.openmemeband.health.RecordingSyncer
@@ -372,6 +373,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
             BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
             NoteNotice.schedule(context, DailyWork.Change.CLOCK)
+            DailySummary.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
         pressureWeek.check()
         runCatching { calendar.onClockChanged() }.onFailure { LogBook.w("Calendar sync failed", it) }

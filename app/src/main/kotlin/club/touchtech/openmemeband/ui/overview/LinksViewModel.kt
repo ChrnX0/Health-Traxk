@@ -31,17 +31,18 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
     /** Null until it has been worked out once. */
     internal val state: StateFlow<List<DayLinks.Link>?> = combine(store.changes, store.copied, OverviewChanges.flow, maxHeartRate) { _, _, _, max -> max }
         .conflate()
-        .map { read(getApplication(), store, it, ZoneId.systemDefault()) }
+        .map { readLinks(getApplication(), store, it, ZoneId.systemDefault()) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
 
-    private fun read(context: Context, store: HealthStore, maxHeartRate: Int?, zone: ZoneId): List<DayLinks.Link> {
-        val today = LocalDate.now(zone)
-        return store.kept(listOf("links", today, zone, maxHeartRate, OverviewChanges.now)) {
-            // The same reader as the overview, a year back and only the groups that have a number of the pairs.
-            val reader = FactsReader(context, store, weight = null, maxHeartRate, today, zone, back = DayLinks.DAYS)
-            val known: List<Known> = (reader.nights() + reader.band() + reader.active() + reader.told()).filterNotNull()
-            HealthLinks.of(known, today.toEpochDay(), reader.history.unusual, reader.history.calendar)
-        }
+/** Call off the main thread. */
+internal fun readLinks(context: Context, store: HealthStore, maxHeartRate: Int?, zone: ZoneId): List<DayLinks.Link> {
+    val today = LocalDate.now(zone)
+    return store.kept(listOf("links", today, zone, maxHeartRate, OverviewChanges.now)) {
+        // The same reader as the overview, a year back and only the groups that have a number of the pairs.
+        val reader = FactsReader(context, store, weight = null, maxHeartRate, today, zone, back = DayLinks.DAYS)
+        val known: List<Known> = (reader.nights() + reader.band() + reader.active() + reader.told()).filterNotNull()
+        HealthLinks.of(known, today.toEpochDay(), reader.history.unusual, reader.history.calendar)
     }
 }

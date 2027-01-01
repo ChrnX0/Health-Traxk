@@ -1,8 +1,8 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.app.Application
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantWording
+import club.touchtech.openmemeband.health.DailySummary
+import club.touchtech.openmemeband.health.DailySummaryStore
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
 import club.touchtech.openmemeband.health.SleepAssistantProvider
@@ -86,6 +88,17 @@ internal class JudgeViewModel(application: Application) : AndroidViewModel(appli
     /** Kept while the app runs, so that an answer that cost money isn't lost by leaving the page. */
     val state = MutableStateFlow<Judgement?>(null)
 
+    /** Today's answer to the summary that went on its own, shown where an answer asked for would be. */
+    fun ofDaily(sent: DailySummaryStore.Sent, now: List<PortraitItem>) = Judgement(
+        sent.day, sent.sent, status = sent.status, kept = sent.kept,
+        items = sent.items.map { (area, text) -> PortraitItem(area, text, now.firstOrNull { it.text == text }?.action) },
+    )
+
+    /** The first one, right after it was allowed, so that the user sees what it brings. */
+    fun sendDaily() {
+        viewModelScope.launch { DailySummary.run(getApplication()) }
+    }
+
     fun ask(day: Long, items: List<PortraitItem>, portrait: String, model: String, key: String) {
         if (state.value?.busy == true) return
         val told = getApplication<Application>().resources
@@ -152,13 +165,15 @@ internal fun portrait(overview: Overview, page: DayNotes.Page, links: List<DayLi
 
 /** The part of the page where an AI may say what deserves attention, only when asked and only after what leaves has been seen. */
 internal fun LazyListScope.judged(
-    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAct: (NoteAction) -> Unit, onAsk: () -> Unit,
+    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAct: (NoteAction) -> Unit,
+    /** The answer is the one of the daily summary, which shows also with the asking switched off. */
+    onItsOwn: Boolean = false, onAsk: () -> Unit,
 ) {
     card("ai-title") { SectionTitle(stringResource(R.string.notes_ai)) }
     card("ai-switch") {
         RowGroup { row { SwitchListRow(stringResource(R.string.ask_ai_switch), stringResource(R.string.notes_ai_switch_sub), on, onChange = onSwitch) } }
     }
-    if (!on) return
+    if (!on && !onItsOwn) return
     val now = judgement?.takeIf { it.day == today }
     if (now?.busy == true) {
         card("ai-busy") { Footnote(stringResource(R.string.traxk_ai_asking)) }
@@ -181,7 +196,7 @@ internal fun LazyListScope.judged(
         if (kept.messages.isEmpty() && kept.refused == 0) card("ai-none") { Footnote(stringResource(R.string.notes_ai_none)) }
         if (kept.refused > 0) card("ai-refused") { Footnote(counted(R.plurals.notes_ai_refused, kept.refused)) }
         // A sync or a correction since: what would go now is something else.
-        if (portrait.isNotEmpty() && portrait != now.sent) {
+        if (on && portrait.isNotEmpty() && portrait != now.sent) {
             card("ai-again") { PillButton(stringResource(R.string.notes_ai_again), onAsk, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         }
     } else {
@@ -190,6 +205,7 @@ internal fun LazyListScope.judged(
                 Footnote(now.status?.let { stringResource(R.string.traxk_ai_http, it) } ?: stringResource(R.string.traxk_ai_failed))
             }
         }
+        if (!on) return
         if (portrait.isNotEmpty()) {
             card("ai-ask") { PillButton(stringResource(R.string.notes_ai_ask), onAsk, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         } else {

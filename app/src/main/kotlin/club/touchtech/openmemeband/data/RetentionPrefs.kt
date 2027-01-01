@@ -1,11 +1,12 @@
 package club.touchtech.openmemeband.data
 
-import club.touchtech.openmemeband.health.countSpentRawFiles
 import android.content.Context
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.AssistantHistoryStore
+import club.touchtech.openmemeband.health.DailySummaryStore
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.countSpentRawFiles
 import club.touchtech.openmemeband.health.deleteSpentRawFiles
 import club.touchtech.openmemeband.protocol.data.Retention
 import java.io.File
@@ -68,7 +69,10 @@ internal object RetentionPrefs {
                 PermissionHistory.prune(context, oldest)
                 SharedAccess.prune(context, oldest)
             }
-            Retention.Kind.ASSISTANT -> AssistantHistoryStore.prune(context, oldest)
+            Retention.Kind.ASSISTANT -> {
+                AssistantHistoryStore.prune(context, oldest)
+                DailySummaryStore.prune(context, oldest)
+            }
             Retention.Kind.EXPORTS -> oldExports(context, oldest).forEach { it.delete() }
             Retention.Kind.RAW_FILES -> {
                 val count = HealthStore.get(context).deleteSpentRawFiles(oldest / 1000)
