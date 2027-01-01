@@ -3,8 +3,8 @@ package club.touchtech.openmemeband.ui.control
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import club.touchtech.openmemeband.sounds.NIGHT_HEARD
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.airsense.AirSenseReader
 import club.touchtech.openmemeband.data.CameraButton
@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.features.TraxkBandApp
+import club.touchtech.openmemeband.health.DailySummary
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
@@ -45,6 +46,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.sounds.NIGHT_HEARD
 import club.touchtech.openmemeband.tv.TvFeature
 import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.band.awayText
@@ -599,6 +601,14 @@ internal object ControlCatalog {
         ControlItem(SENSITIVE_LOCK, R.string.phase10_lock_title, ControlGroup.APP, R.drawable.ic_lock, R.string.control_words_app_lock),
         ControlItem(SLEEP_WIDGET, R.string.traxk_widget_setting, ControlGroup.APP, R.drawable.ic_visibility, R.string.control_words_sleep_widget),
         ControlItem(MORNING, R.string.traxk_morning_notif_title, ControlGroup.APP, R.drawable.ic_bedtime, R.string.control_words_morning),
+        ControlItem(
+            "daily_summary", R.string.daily_row, ControlGroup.APP, R.drawable.ic_event_note, R.string.control_words_daily_summary, Opens.Screen(Route.DayNotes),
+            value = { stringResource(if (DailySummary.enabled(LocalContext.current)) R.string.daily_on else R.string.daily_off) },
+        ),
+        ControlItem(
+            "note_notice", R.string.notes_notice_switch, ControlGroup.APP, R.drawable.ic_notifications_active, R.string.control_words_note_notice, Opens.Screen(Route.DayNotes),
+            listed = false,
+        ),
         ControlItem(GPS, R.string.h_gps_title, ControlGroup.APP, R.drawable.ic_gps_fixed, R.string.control_words_gps),
         ControlItem("guidance", R.string.traxk_guide_title, ControlGroup.APP, R.drawable.ic_help_outline, R.string.control_words_guidance, page(SettingsPage.GUIDANCE), value = { stringResource(R.string.traxk_guide_sub) }),
         ControlItem(UPDATES, R.string.upd_section, ControlGroup.APP, R.drawable.ic_download, R.string.control_words_updates, page(SettingsPage.UPDATES)),

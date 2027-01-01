@@ -30,6 +30,9 @@ internal object AssistantHistoryStore {
     /** The day's portrait, sent for the AI to say what deserves attention. */
     const val CATEGORY_NOTES = "day_notes"
 
+    /** The same portrait, sent once a day on its own. */
+    const val CATEGORY_DAILY = "daily_summary"
+
     private const val MAX_ENTRIES = 100
 
     private val file = JsonFile("assistant_log.json")

@@ -81,6 +81,8 @@ internal fun AskAiSheet(
     /** Null where what is sent has no dates to leave out. */
     dates: Boolean? = null,
     onDates: (Boolean) -> Unit = {},
+    /** For a sending that repeats on its own: the key has to be kept, and the button says what is being allowed. */
+    repeats: String? = null,
 ) {
     val context = LocalContext.current
     val guardExport = rememberSensitiveExport()
@@ -102,7 +104,7 @@ internal fun AskAiSheet(
         if (!saved) SecretField(stringResource(R.string.phase10_ai_key_for, provider.label), typed)
         RowGroup {
             dates?.let { row { SwitchListRow(stringResource(R.string.ask_ai_dates), stringResource(R.string.ask_ai_dates_sub), it, onChange = onDates) } }
-            row {
+            if (repeats == null) row {
                 SwitchListRow(
                     stringResource(R.string.traxk_ai_save_key), if (saved) stringResource(R.string.traxk_ai_saved_key) else null, keep || saved,
                 ) { on ->
@@ -120,11 +122,11 @@ internal fun AskAiSheet(
             Footnote(stringResource(R.string.traxk_ai_cost_estimate, ceil(it.estimatedUsd * 100) / 100, it.inputTokens, it.maxOutputTokens))
         }
         SheetFoot(
-            stringResource(R.string.traxk_ai_send, provider.label),
+            repeats ?: stringResource(R.string.traxk_ai_send, provider.label),
             {
                 guardExport {
                     val use = if (saved) runCatching { AssistantVault.load(context, provider) }.getOrNull().orEmpty() else key
-                    if (keep && !saved) runCatching { AssistantVault.save(context, provider, key) }
+                    if ((keep || repeats != null) && !saved) runCatching { AssistantVault.save(context, provider, key) }
                     typed.clearText()
                     onSend(model, use)
                 }

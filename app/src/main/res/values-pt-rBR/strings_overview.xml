@@ -275,4 +275,22 @@
     <string name="notes_notice_down">%1$s: caiu mais que a sua variação normal. Toque para ver o número.</string>
     <string name="notes_notice_short">Pelos seus dados, está fora do recomendado a todo adulto. Toque para ver o seu número.</string>
     <string name="notes_notice_hidden">Você tem um recado de saúde</string>
+    <string name="daily_channel">Resumo diário do Claude</string>
+    <string name="daily_switch">Resumo diário do Claude</string>
+    <string name="daily_switch_sub">Todo dia às 9:00 o retrato do dia vai sozinho ao Claude, com a sua chave. Você vê depois tudo o que saiu.</string>
+    <string name="daily_no_key">Nada está sendo enviado: a sua chave do Claude não está mais neste celular. Desligue e ligue para colocá-la.</string>
+    <string name="daily_allow">Autorizar todo dia</string>
+    <string name="daily_sheet_note">É isto que sairia hoje. Uma vez por dia sai sozinho o retrato daquele dia, com o que o app calculou e sem datas. Dia sem nada novo não envia. Cada envio é cobrado na sua chave.</string>
+    <string name="daily_history">O que já saiu</string>
+    <string name="daily_history_note">Palavra por palavra, o mais novo primeiro. Fica só neste celular.</string>
+    <string name="daily_erase">Apagar este histórico</string>
+    <string name="daily_no_answer">Não deu para ler a resposta</string>
+    <string name="daily_said">Claude: %1$s</string>
+    <string name="daily_spent">%1$s, no máximo US$ %2$.2f</string>
+    <string name="daily_notice_title">O Claude viu algo no seu dia</string>
+    <string name="daily_log">Resumo diário</string>
+    <plurals name="daily_count">
+        <item quantity="one">%d\u00A0envio</item>
+        <item quantity="other">%d\u00A0envios</item>
+    </plurals>
 </resources>

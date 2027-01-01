@@ -351,6 +351,7 @@ private fun Requests(sent: List<AssistantHistoryStore.Entry>, onClear: () -> Uni
                         AssistantHistoryStore.CATEGORY_COMPARISON -> R.string.phase10_ai_log_cat_comparison
                         AssistantHistoryStore.CATEGORY_HISTORY -> R.string.ask_ai_log
                         AssistantHistoryStore.CATEGORY_NOTES -> R.string.notes_ai_log
+                        AssistantHistoryStore.CATEGORY_DAILY -> R.string.daily_log
                         else -> R.string.traxk_ai_log_cat_question
                     },
                 )
