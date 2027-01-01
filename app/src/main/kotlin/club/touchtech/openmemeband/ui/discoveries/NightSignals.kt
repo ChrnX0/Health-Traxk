@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.metricName
 import club.touchtech.openmemeband.ui.health.tint
+import club.touchtech.openmemeband.ui.overview.about
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -70,8 +71,14 @@ internal fun UsualCard(report: DiscoveryReport, history: NightHistory) {
                 if (apart.values.any { it.isNotEmpty() }) stringResource(R.string.disc_usual_apart) else null,
             ).toTypedArray(),
         )
+        val notes = report.usual.mapNotNull { about(it.metric.key) }
+        if (notes.isNotEmpty()) Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.links_what))
     }
 }
+
+/** The name the catalogue of numbers gives to a signal of the night. */
+private val NightMetric.key: String
+    get() = if (this == NightMetric.SLEEP_MINUTES) "sleep" else name.lowercase()
 
 /** The nights drawn up to [day] that its range isn't made of: marked as unusual, of another device or, for the time asleep, before another kind of day. */
 private fun NightHistory.apart(metric: NightMetric, day: Long): Set<Long> {

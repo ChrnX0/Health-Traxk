@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="disc_alike_how">Parecida é a noite em que a pulseira mediu coisas perto das da última noite: frequência em repouso, VFC, oxigênio, respiração e tempo de sono, cada uma pesada pelo quanto a sua costuma variar. A noite precisa de pelo menos %1$d delas para ser comparada.</string>
+    <string name="disc_trial_why_draw">O sorteio impede que você teste só nas noites em que já se sentia bem: assim a diferença não vem da sua escolha.</string>
+    <string name="field_normal_how">O seu normal é o seu coração em cada hora, nos dias mostrados e nas %1$d\u00A0semanas antes deles, dormindo e acordado à parte, sem treinos, cochilos e dias marcados como atípicos.</string>
+</resources>

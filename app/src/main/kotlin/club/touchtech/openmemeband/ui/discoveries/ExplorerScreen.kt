@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.overview.about
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -287,6 +288,9 @@ internal fun Answer(pair: MeasurePair) {
                 stringResource(R.string.explore_caution),
             ).toTypedArray(),
         )
+        // Every measure is named as the catalogue of numbers names it, so its words are already written.
+        val notes = listOf(pair.first, pair.second).mapNotNull { about(it.name.lowercase()) }
+        Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.links_what))
     }
 }
 

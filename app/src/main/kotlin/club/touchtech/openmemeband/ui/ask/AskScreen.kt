@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.protocol.ask.QuestionReader
 import club.touchtech.openmemeband.protocol.ask.Understood
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.ui.components.EmptyCard
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -65,6 +66,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.overview.OverviewChanges
+import club.touchtech.openmemeband.ui.overview.about
 import club.touchtech.openmemeband.ui.settings.DaysChart
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.settings.daysText
@@ -439,6 +441,8 @@ private fun AnswerCard(answer: Answer, sports: SportNames) {
         }
         if (told.rows.size > ROWS) Footnote(stringResource(R.string.ask_more_rows, (told.rows.size - ROWS).toString()))
         basis(answer).forEach { Footnote(it) }
+        // What the number is, for who never heard of it: folded, as on the pages of Saúde.
+        (answer.question.about as? About.Number)?.let { about(it.key) }?.let { Explain(stringResource(it), label = stringResource(R.string.side_what)) }
     }
 }
 

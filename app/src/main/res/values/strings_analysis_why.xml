@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="disc_alike_how">A night is alike when what the band measured in it is close to the last night: resting heart rate, HRV, oxygen, breathing and time asleep, each weighed by how much yours usually varies. A night needs at least %1$d of them to be compared.</string>
+    <string name="disc_trial_why_draw">The draw keeps you from testing only on the nights you already felt good: so a difference does not come from your choice.</string>
+    <string name="field_normal_how">Your usual is your heart rate at each hour, on the days shown and the %1$d\u00A0weeks before them, asleep and awake apart, without workouts, naps and days marked as unusual.</string>
+</resources>

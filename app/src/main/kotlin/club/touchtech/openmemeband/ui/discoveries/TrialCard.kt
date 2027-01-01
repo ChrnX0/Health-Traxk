@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -55,7 +56,10 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val readings = state.findings.history.readings
     val (over, running) = state.saved.trials.partition { SelfTrial.isOver(it.plan, readings[it.plan.metric].orEmpty(), state.tonight - 1) }
-    if (running.isEmpty()) BodyNote(stringResource(R.string.disc_trial_intro))
+    if (running.isEmpty()) {
+        BodyNote(stringResource(R.string.disc_trial_intro))
+        Explain(stringResource(R.string.disc_trial_why_draw))
+    }
     running.forEach { trial ->
         RunningTrial(trial, state.tonight, model)
         LineButton(stringResource(R.string.disc_trial_stop), { deleting = trial.id })
