@@ -14,11 +14,12 @@ class WholeOverviewTest : WholeTexts() {
     private val life get() = MadeLife(app.features.health.store)
 
     /** What is wrong with the tab, with all that was compared, and then with each of the areas and its explanation. */
-    private fun everything(all: String, changed: String, how: String): List<String> {
+    private fun everything(folds: List<String>, all: String, changed: String, how: String): List<String> {
         val found = mutableListOf<String>()
         fun look(where: Any) = (still() + heldCharts(ifAny = true)).forEach { found += "$where: $it" }
         go(Tab.HEALTH)
         assertSees(how)
+        folds.forEach(::tap)
         tap(all)
         look("the tab")
         // With all of them the page goes on below the window.
@@ -90,10 +91,10 @@ class WholeOverviewTest : WholeTexts() {
         life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
         var found = ""
         atEach(sizes.takeLast(2)) { size ->
-            found += everything("Ver todos os números comparados", "Mostrar só o que mudou", "Como é calculado").joinToString("") { "$size $it\n" }
+            found += everything(listOf("O que mudou", "O que se recomenda a todo adulto"), "Ver todos os números comparados", "Mostrar só o que mudou", "Como é calculado").joinToString("") { "$size $it\n" }
         }
         another()
-        atEach(sizes.takeLast(1), "en-rUS") { found += everything("See all compared numbers", "Show only what changed", "How this is worked out").joinToString("") { "in English $it\n" } }
+        atEach(sizes.takeLast(1), "en-rUS") { found += everything(listOf("What changed", "What every adult is advised"), "See all compared numbers", "Show only what changed", "How this is worked out").joinToString("") { "in English $it\n" } }
         assertEquals("", found)
     }
 }

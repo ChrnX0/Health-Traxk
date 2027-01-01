@@ -94,7 +94,6 @@
 
     <!-- What changed -->
     <string name="ov_changes">What changed</string>
-    <string name="ov_changes_sub">Last 4\u00A0weeks against the 4\u00A0before</string>
     <string name="ov_changes_none">No number clearly changed.</string>
     <plurals name="ov_compared">
         <item quantity="one">%1$d\u00A0number compared</item>
@@ -217,7 +216,6 @@
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
 
     <string name="notes_title">Today\'s notes</string>
-    <string name="notes_entry">What is worth your attention, without repeating itself</string>
     <string name="notes_none">Nothing new to say today</string>
     <string name="notes_none_body">A day without a note is a good answer.</string>
     <string name="notes_helped">It helped</string>
