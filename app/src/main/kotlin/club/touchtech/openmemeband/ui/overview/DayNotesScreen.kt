@@ -254,12 +254,25 @@ private fun LazyListScope.followed(told: List<FollowUp.Told>, onOpen: (HealthAre
                     val day = dayName(LocalDate.ofEpochDay(one.since), inside = true)
                     val how = stringResource(if (!one.back) R.string.notes_followed_still else if (one.number != null) R.string.notes_followed_usual else R.string.notes_followed_limit, day)
                     val used = if (one.acted) " " + stringResource(R.string.notes_followed_used) else ""
-                    ListRow(name, how + used, onClick = { onOpen(one.area) }, trailing = { Chevron() })
+                    ListRow(name, how + " " + followedFigures(one) + used, onClick = { onOpen(one.area) }, trailing = { Chevron() })
                 }
             }
         }
     }
     card("followed-how") { Footnote(stringResource(R.string.notes_followed_how)) }
+}
+
+/** What the word of a follow-up rests on: what is measured now beside what it is held against. */
+@Composable
+private fun followedFigures(one: FollowUp.Told): String {
+    val number = one.number
+    val now = number?.average?.value
+    val was = one.was
+    if (number != null && now != null && was != null) {
+        return stringResource(R.string.notes_followed_figures, numberText(number.kind, was, number.source), numberText(number.kind, now, number.source))
+    }
+    val standing = one.standing ?: return ""
+    return listOfNotNull(standingValue(standing), standing.goal?.let { stringResource(it) }).joinToString(". ") { it.trimEnd('.') } + "."
 }
 
 /** Whether a note is told without the app being opened. Asks Android for its permission when turned on. */

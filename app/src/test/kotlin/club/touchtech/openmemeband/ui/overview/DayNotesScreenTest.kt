@@ -84,7 +84,7 @@ class DayNotesScreenTest : RealOverview() {
         openTab()
         go(Route.DayNotes)
         assertSees("Depois do recado")
-        assertSees("Já não está fora do recomendado")
+        assertSees("já dentro do recomendado")
     }
 
 }

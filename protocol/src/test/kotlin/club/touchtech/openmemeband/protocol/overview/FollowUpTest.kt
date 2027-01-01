@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.protocol.overview
 
 import club.touchtech.openmemeband.protocol.discovery.Estimate
-import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -9,37 +8,36 @@ class FollowUpTest {
     private val today = 20_000L
     private val steps = HealthNumbers["steps"]!!
 
-    private fun view(answer: Answer): NumberView {
-        val change = Change(steps, null, answer, Estimate(-5.0, -6.0, -4.0, 28), 1.0)
-        return NumberView(steps, null, null, null, emptyList(), null, 28, 28, emptyList(), change)
-    }
+    private fun view(now: Double, days: Int = 28) =
+        NumberView(steps, null, Estimate(now, now - 1, now + 1, days), null, emptyList(), null, days, 28, emptyList(), null)
 
     private fun overview(number: NumberView?, vararg reasons: Reason) = Overview(
         today, listOf(AreaView(HealthArea.MOVEMENT, AreaView.State.STEADY, listOfNotNull(number), reasons.toList(), emptyList())),
     )
 
-    private fun said(ago: Long, id: String = "changed:steps:down", acted: Boolean = false) = DayNotes.Said(id, HealthArea.MOVEMENT, today - ago, acted = acted)
+    /** Steps that had fallen from about 8000 a day, where 500 is the smallest difference worth a word. */
+    private fun said(ago: Long, id: String = "changed:steps:down", acted: Boolean = false) =
+        DayNotes.Said(id, HealthArea.MOVEMENT, today - ago, acted = acted, was = DayNotes.Was(8000.0, 500.0).takeIf { id.startsWith("changed") })
 
     @Test
-    fun `back only where it is measured again and alike`() {
-        val back = FollowUp.of(overview(view(Answer.ALIKE)), listOf(said(20, acted = true))).single()
+    fun `back only where it is measured again and where it was before`() {
+        val back = FollowUp.of(overview(view(7800.0)), listOf(said(20, acted = true))).single()
         assertEquals(true to true, back.back to back.acted)
-        assertEquals(emptyList(), FollowUp.of(overview(view(Answer.UNKNOWN)), listOf(said(20))))
+        assertEquals(emptyList(), FollowUp.of(overview(view(7800.0, days = 3)), listOf(said(20))))
         assertEquals(emptyList(), FollowUp.of(overview(null), listOf(said(20))))
-        // Now it goes the other way: that is not back to usual.
-        assertEquals(emptyList(), FollowUp.of(overview(view(Answer.HIGHER)), listOf(said(20))))
+        // Far above where it was: that is not back.
+        assertEquals(emptyList(), FollowUp.of(overview(view(9000.0)), listOf(said(20))))
     }
 
     @Test
-    fun `still there is said, since the first time`() {
-        val of = overview(view(Answer.LOWER), Reason.Changed(view(Answer.LOWER).change!!))
-        val told = FollowUp.of(of, listOf(said(30), said(2))).single()
+    fun `one that stayed low is still away, also when it no longer changes`() {
+        val told = FollowUp.of(overview(view(5000.0)), listOf(said(30), said(2))).single()
         assertEquals(false to today - 30, told.back to told.since)
     }
 
     @Test
     fun `not before two weeks, and not long after it was last said`() {
-        val of = overview(view(Answer.ALIKE))
+        val of = overview(view(7900.0))
         assertEquals(0, FollowUp.of(of, listOf(said(13))).size)
         assertEquals(1, FollowUp.of(of, listOf(said(14))).size)
         assertEquals(0, FollowUp.of(of, listOf(said(36))).size)
