@@ -15,10 +15,14 @@ public object DayNotes {
     public const val NOT_HELPFUL_DAYS: Int = 30
 
     /** One thing to say. [id] is the same on another day for the same thing, and holds no value: what is measured, or what it is held against, and which way. */
-    public data class Note(val id: String, val area: HealthArea, val reason: Reason)
+    public data class Note(val id: String, val area: HealthArea, val reason: Reason, val was: Was? = null)
+
+    /** Where a number that changed stood [before] it did, and the smallest difference from that worth a word: kept so that coming back can be told apart from staying. */
+    public data class Was(val before: Double, val noticeable: Double)
 
     /** That [id], of the [area], was said on [day] and, if the person answered, whether it helped. */
-    public data class Said(val id: String, val area: HealthArea, val day: Long, val helpful: Boolean? = null)
+    /** [acted] is whether the person opened the suggestion offered under it. */
+    public data class Said(val id: String, val area: HealthArea, val day: Long, val helpful: Boolean? = null, val acted: Boolean = false, val was: Was? = null)
 
     public enum class Why { SAID_BEFORE, NOT_HELPFUL, OTHERS_FIRST }
 
@@ -32,8 +36,15 @@ public object DayNotes {
         val short = overview.standings.filter { it.asks }.map { Note("limit:${key(it)}", it.area, Reason.Limit(it)) }
         val changed = overview.areas.flatMap { view -> view.reasons.filterIsInstance<Reason.Changed>().map { view.area to it } }
             .sortedByDescending { it.second.change.weight }
-            .map { (area, reason) -> Note("changed:${reason.change.kind.key}:${if (reason.change.by.value > 0) "up" else "down"}", area, reason) }
+            .map { (area, reason) -> Note("changed:${reason.change.kind.key}:${if (reason.change.by.value > 0) "up" else "down"}", area, reason, was(overview, area, reason.change)) }
         return short + changed
+    }
+
+    /** Only where the change is the difference between two averages of the days: nights compared by their length and weighings aren't. */
+    private fun was(overview: Overview, area: HealthArea, change: Change): Was? {
+        if (change.forLength || change.kind.compared == NumberKind.Compared.OWN) return null
+        val number = overview.areas.firstOrNull { it.area == area }?.numbers?.firstOrNull { it.kind.key == change.kind.key }
+        return number?.average?.let { Was(it.value - change.by.value, change.noticeable) }
     }
 
     public fun pick(overview: Overview, said: List<Said>): Page {
@@ -67,7 +78,7 @@ public object DayNotes {
         return Page(told, quiet)
     }
 
-    private fun key(standing: Standing): String = when (standing) {
+    internal fun key(standing: Standing): String = when (standing) {
         is Standing.Sleep -> "sleep"
         is Standing.Activity -> "activity"
         is Standing.Strength -> "strength"

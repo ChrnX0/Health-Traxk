@@ -2,6 +2,12 @@ package club.touchtech.openmemeband.ui.overview
 
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DayNoteStore
+import club.touchtech.openmemeband.protocol.discovery.Estimate
+import club.touchtech.openmemeband.protocol.overview.DayNotes
+import club.touchtech.openmemeband.protocol.overview.HealthArea
+import club.touchtech.openmemeband.protocol.overview.Place
+import club.touchtech.openmemeband.protocol.overview.Reason
+import club.touchtech.openmemeband.protocol.overview.Standing
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,4 +75,16 @@ class DayNotesScreenTest : RealOverview() {
         tap("Montar uma semana de pressão")
         assertSees(plain(app.getString(R.string.bp_week_remind_sub)))
     }
+
+    @Test
+    fun `says what became of a note of three weeks ago`() {
+        for (back in 55L downTo 0) life.night(back, asleep = 450, resting = 55, hrv = 45.0, breaths = 14.4)
+        store.notifyChanged()
+        DayNoteStore.said(app, today.toEpochDay() - 21, listOf(DayNotes.Note("limit:sleep", HealthArea.SLEEP, Reason.Limit(Standing.Sleep(Estimate(330.0, 320.0, 340.0, 28), Place.MISSED)))))
+        openTab()
+        go(Route.DayNotes)
+        assertSees("Depois do recado")
+        assertSees("já dentro do recomendado")
+    }
+
 }

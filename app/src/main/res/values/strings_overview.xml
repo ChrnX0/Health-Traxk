@@ -287,4 +287,11 @@
         <item quantity="one">%d\u00A0sending</item>
         <item quantity="other">%d\u00A0sendings</item>
     </plurals>
+    <string name="notes_followed">After the note</string>
+    <string name="notes_followed_still">Told %1$s and still asking for attention.</string>
+    <string name="notes_followed_usual">Told %1$s and now back to where it was.</string>
+    <string name="notes_followed_limit">Told %1$s and no longer short of the recommendation.</string>
+    <string name="notes_followed_used">You opened its suggestion. The app can\'t tell whether you followed it.</string>
+    <string name="notes_followed_how">The app holds what it measures now against what it said two weeks ago or more. It can\'t know whether a suggestion is what changed it. Where it can\'t tell, it says nothing.</string>
+    <string name="notes_followed_figures">Before the change: %1$s. Average of the last 4\u00A0weeks: %2$s.</string>
 </resources>
