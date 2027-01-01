@@ -63,6 +63,21 @@ class DailySummaryTest : RealOverview() {
     }
 
     @Test
+    fun `what left unanswered doesn't leave again, and what was erased stays erased`() = runBlocking {
+        shortNights()
+        Judge.ask = { _, _, portrait, _, _ ->
+            sent += portrait
+            DailySummaryStore.clear(app)
+            throw java.net.SocketTimeoutException()
+        }
+        DailySummary.setEnabled(app, true)
+        DailySummary.send(app)
+        DailySummary.send(app)
+        assertEquals(1, sent.size)
+        assertTrue(DailySummaryStore.all(app).isEmpty())
+    }
+
+    @Test
     fun `what came on its own is on the page, also with the asking switched off`() {
         shortNights()
         DailySummary.setEnabled(app, true)

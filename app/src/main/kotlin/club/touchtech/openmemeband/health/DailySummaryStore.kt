@@ -41,6 +41,9 @@ internal object DailySummaryStore {
     /** Puts [sent] first, in place of the one of the same sending. */
     fun put(context: Context, sent: Sent) = save(context) { all -> (listOf(sent) + all.filterNot { it.at == sent.at }).take(MAX_ENTRIES) }
 
+    /** What came back of one already listed. One erased while the answer was on its way stays erased. */
+    fun answered(context: Context, sent: Sent) = save(context) { all -> all.map { if (it.at == sent.at) sent else it } }
+
     /** For one that never left the phone. */
     fun remove(context: Context, at: Long) = save(context) { all -> all.filterNot { it.at == at } }
 

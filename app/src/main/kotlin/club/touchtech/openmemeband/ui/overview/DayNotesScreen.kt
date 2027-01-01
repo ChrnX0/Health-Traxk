@@ -183,7 +183,7 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                 if (SleepAssistant.valid(key, model)) {
                     DailySummary.setEnabled(context, true, model)
                     daily = true
-                    judge.sendDaily()
+                    DailySummary.sendNow(context)
                 }
             },
             onDismiss = { authorizing = false },

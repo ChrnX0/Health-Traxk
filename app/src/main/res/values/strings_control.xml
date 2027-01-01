@@ -201,4 +201,9 @@
     <string name="control_words_diary_reminder">remind question ask morning check-in wake woke up night how did i slept rested tired log record note</string>
     <string name="control_words_mode">sick ill travel trip shift night work holiday mode pause mark past days</string>
     <string name="control_words_night_sounds">snoring snore cough noise microphone sleep record</string>
+    <string name="daily_off">Off: nothing goes on its own</string>
+    <string name="daily_on">On: every day at 9:00, with your key</string>
+    <string name="control_words_daily_summary">daily summary claude ai automatic send notes</string>
+    <string name="control_words_note_notice">notice notification notes recados today reminder</string>
+    <string name="daily_row">Claude\'s summary in the notes</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantWording
-import club.touchtech.openmemeband.health.DailySummary
 import club.touchtech.openmemeband.health.DailySummaryStore
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
@@ -93,11 +92,6 @@ internal class JudgeViewModel(application: Application) : AndroidViewModel(appli
         sent.day, sent.sent, status = sent.status, kept = sent.kept,
         items = sent.items.map { (area, text) -> PortraitItem(area, text, now.firstOrNull { it.text == text }?.action) },
     )
-
-    /** The first one, right after it was allowed, so that the user sees what it brings. */
-    fun sendDaily() {
-        viewModelScope.launch { DailySummary.run(getApplication()) }
-    }
 
     fun ask(day: Long, items: List<PortraitItem>, portrait: String, model: String, key: String) {
         if (state.value?.busy == true) return

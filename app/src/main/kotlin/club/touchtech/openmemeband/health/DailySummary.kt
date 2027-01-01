@@ -6,7 +6,11 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
@@ -24,9 +28,12 @@ import club.touchtech.openmemeband.ui.overview.readLinks
 import club.touchtech.openmemeband.ui.overview.worded
 import java.net.ConnectException
 import java.net.UnknownHostException
+import java.security.MessageDigest
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -41,6 +48,7 @@ import kotlinx.coroutines.withContext
 internal object DailySummary {
     val TIME: LocalTime = LocalTime.of(9, 0)
     private const val WORK = "daily_summary"
+    private const val FIRST = "daily_summary_first"
     private const val PREFS = "daily_summary"
     private const val CHANNEL_ID = "daily_summary"
     private const val NOTIFICATION_ID = 41098
@@ -58,9 +66,21 @@ internal object DailySummary {
     }
 
     fun schedule(context: Context, change: DailyWork.Change = DailyWork.Change.KEEP) {
-        if (!enabled(context)) context.plan(WORK) { cancelUniqueWork(it) }
-        else DailyWork.schedule(context, WORK, DailySummaryWorker::class.java, TIME, change)
+        if (!enabled(context)) {
+            context.plan(WORK) { cancelUniqueWork(it) }
+            context.plan(FIRST) { cancelUniqueWork(it) }
+        } else DailyWork.schedule(context, WORK, DailySummaryWorker::class.java, TIME, change)
     }
+
+    /** The first one, right after it was allowed, so that the user sees what it brings. Without a network it waits for one. */
+    fun sendNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<DailySummaryWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        context.plan(FIRST) { enqueueUniqueWork(it, ExistingWorkPolicy.REPLACE, request) }
+    }
+
+    /** What last left, as a digest: kept apart from the history, so that erasing the history doesn't pay for the same sending again. */
+    private fun digest(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private val turn = Mutex()
 
@@ -79,8 +99,10 @@ internal object DailySummary {
         val links = readLinks(context, hub.health.store, maxHeartRate, zone)
         val items = worded(context) { portrait(overview, page, links) }
         val sent = items.mapIndexed { i, item -> "[${i + 1}] ${item.text}" }.joinToString("\n\n")
-        // Nothing to say, or nothing new since the last one that was answered.
-        if (items.isEmpty() || sent == DailySummaryStore.all(context).firstOrNull { it.kept != null }?.sent) return@withLock true
+        // Nothing to say, or nothing new since the last one that left, answered or not.
+        val mark = digest(sent)
+        val before = prefs(context).getString("left", null)
+        if (items.isEmpty() || mark == before) return@withLock true
         val words = context.resources
         val wording = AssistantWording(
             words.getString(R.string.notes_ai_instructions), "", words.getString(R.string.ask_ai_instructions_question),
@@ -93,21 +115,26 @@ internal object DailySummary {
         )
         // Kept before it leaves: nothing goes that can't be seen after, even where the app is closed in the middle.
         DailySummaryStore.put(context, entry)
+        // Written at once, not later: the app may be ended while the answer is on its way.
+        prefs(context).edit().putString("left", mark).commit()
         var left = true
         try {
             val said = Judge.read(Judge.ask(key, model, sent, wording, words.getString(R.string.notes_ai_task)))
             val kept = said?.let { Judged.check(items.map { it.text }, it) }
-            DailySummaryStore.put(context, entry.copy(kept = kept))
+            DailySummaryStore.answered(context, entry.copy(kept = kept))
             if (kept != null && kept.messages.isNotEmpty()) tell(context, kept.messages.first().text)
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: SleepAssistantHttpError) {
-            DailySummaryStore.put(context, entry.copy(status = failure.status))
+            DailySummaryStore.answered(context, entry.copy(status = failure.status))
+            // Claude refused it: once what was wrong is put right, the same day may go.
+            prefs(context).edit().putString("left", before).apply()
         } catch (failure: Exception) {
             if (failure is UnknownHostException || failure is ConnectException) {
                 // Never left the phone, so it isn't among what left.
                 left = false
                 DailySummaryStore.remove(context, entry.at)
+                prefs(context).edit().putString("left", before).apply()
             }
             LogBook.w("Daily summary not answered (${failure.javaClass.simpleName})")
         }
@@ -132,6 +159,8 @@ internal object DailySummary {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
             .setAutoCancel(true)
+            // The page shows the answer of the day: tomorrow the tap would not find it.
+            .setTimeoutAfter(ZonedDateTime.now().let { Duration.between(it, it.toLocalDate().plusDays(1).atStartOfDay(it.zone)).toMillis() })
             .build()
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)

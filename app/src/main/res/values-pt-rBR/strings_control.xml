@@ -203,4 +203,9 @@
     <string name="control_words_diary_reminder">lembrar perguntar pergunta matinal manhã acordar acordei despertar noite como dormi dormiu dormir descansado cansado registro registrar anotar</string>
     <string name="control_words_mode">doente gripe viagem viajar plantão turno férias modo pausa marcar dias passados</string>
     <string name="control_words_night_sounds">ronco roncar tosse barulho som microfone sono gravar</string>
+    <string name="daily_off">Desligado: nada vai sozinho</string>
+    <string name="daily_on">Ligado: todo dia às 9:00, com a sua chave</string>
+    <string name="control_words_daily_summary">resumo diário claude ia inteligência artificial envio automático recados</string>
+    <string name="control_words_note_notice">aviso notificação recados hoje lembrete</string>
+    <string name="daily_row">Resumo do Claude nos recados</string>
 </resources>
