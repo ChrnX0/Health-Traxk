@@ -7,9 +7,10 @@
     <string name="month_usual_hint">A faixa é o seu normal. Laranja: fora dele.</string>
     <string name="month_recovery_hint">De 0\u00A0a\u00A0100. A faixa é o seu normal. Laranja: fora dele.</string>
     <string name="month_move_hint">Minutos ativos. Quadradinho: treino de força.</string>
-    <string name="month_pressure_hint">Do maior ao menor número. Tracejado: 130\u00A0e\u00A080. Laranja: igual ou acima.</string>
+    <string name="month_pressure_hint">Do maior ao menor número. Tracejado: 130\u00A0e\u00A080, o limite da média. Laranja: medida muito alta.</string>
     <string name="month_weight_hint">Só os dias em que você se pesou.</string>
-    <string name="month_how">Uma coluna é um dia. Deslize o dedo sobre os desenhos para ler cada um; ponto no rodapé é dia sem dado.</string>
+    <string name="month_how">Uma coluna é um dia. Toque num desenho, ou segure e deslize, para ler um dia; ponto no rodapé é dia sem dado.</string>
+    <string name="month_no_value">sem dado</string>
     <string name="month_previous">Dia anterior</string>
     <string name="month_next">Dia seguinte</string>
     <string name="month_said_night">Deitou\u00A0%1$s, levantou\u00A0%2$s</string>

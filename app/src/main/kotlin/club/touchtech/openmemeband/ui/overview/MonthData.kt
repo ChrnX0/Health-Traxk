@@ -39,6 +39,8 @@ internal data class MonthDay(
     val strength: Boolean = false,
     val systolic: Int? = null,
     val diastolic: Int? = null,
+    /** A reading of the day high enough to be told at once. An average of one day says nothing of the limit at home. */
+    val pressureAlarm: Boolean = false,
     val weight: Double? = null,
 ) {
     val off: Boolean get() = sleepOff || heartOff || recoveryOff
@@ -62,7 +64,8 @@ internal fun monthOf(
     val earlier = (PersonalRange.WINDOW_DAYS downTo 1).map { dates.first().minusDays(it.toLong()) }
     val readiness = ReadinessCalc.days(store, earlier + dates, zone, history = history).associateBy { it.date }
     val scores = readiness.values.mapNotNull { day -> day.score?.let { Reading(day.date.toEpochDay(), it.value.toDouble()) } }
-    val pressure = pressures.groupBy { HomePressure.day(it.at) }
+    // Without those that the page of the pressure leaves out of its averages too.
+    val pressure = pressures.zip(HomePressure.leftOut(pressures)).filter { it.second == null }.map { it.first }.groupBy { HomePressure.day(it.at) }
     val weight = weights.associate { it.day to it.value }
 
     return dates.map { date ->
@@ -89,6 +92,7 @@ internal fun monthOf(
             strength = moved[date]?.second == true,
             systolic = pressure[date]?.map { it.systolic }?.average()?.roundToInt(),
             diastolic = pressure[date]?.map { it.diastolic }?.average()?.roundToInt(),
+            pressureAlarm = pressure[date].orEmpty().any { HomePressure.alarming(it.systolic, it.diastolic) },
             weight = weight[date.toEpochDay()],
         )
     }

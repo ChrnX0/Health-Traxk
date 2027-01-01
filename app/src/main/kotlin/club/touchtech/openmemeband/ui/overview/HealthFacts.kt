@@ -175,7 +175,9 @@ internal class FactsReader(
     private fun month(known: List<Known>): List<MonthDay> {
         val pressure = whose(store.recorded(PRESSURE, start(today.minusDays(MONTH_DAYS - 1L)), measuredUntil()), PRESSURE).firstOrNull()?.second.orEmpty()
         val weights = known.firstOrNull { it.kind == HealthNumbers.WEIGHT }?.days.orEmpty()
-        return monthOf(store, today, zone, history, moved, pressure.map { it.pressure(zone) }, weights)
+        // The first of the scores that say what was usual at the start of the calendar has a usual of its own, six weeks further back.
+        val longer = DiscoveryHistory.read(context, store, today.minusDays(MONTH_DAYS + 2L * PersonalRange.WINDOW_DAYS), today, zone)
+        return monthOf(store, today, zone, longer, moved, pressure.map { it.pressure(zone) }, weights)
     }
     private fun dayOf(time: Long) = Instant.ofEpochSecond(time).atZone(zone).toLocalDate().toEpochDay()
 

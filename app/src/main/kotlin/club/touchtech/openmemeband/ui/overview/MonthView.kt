@@ -2,8 +2,6 @@ package club.touchtech.openmemeband.ui.overview
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,11 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +35,7 @@ import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.ui.settings.externalText
+import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -73,7 +70,7 @@ private val TRACKS = listOf(
     Track(HealthArea.RECOVERY, R.string.readiness_title, R.string.month_recovery_hint, 72.dp, { it.recovery != null }) { days, ink ->
         stems(days, ink, { it.recovery }, { it.recoveryUsual }, { it.recoveryOff })
     },
-    Track(HealthArea.MOVEMENT, R.string.ov_area_movement, R.string.month_move_hint, 72.dp, { (it.active ?: 0) > 0 || it.strength }) { days, ink -> bars(days, ink) },
+    Track(HealthArea.MOVEMENT, R.string.ov_area_movement, R.string.month_move_hint, 72.dp, { it.active != null || it.strength }) { days, ink -> bars(days, ink) },
     Track(HealthArea.PRESSURE, R.string.month_pressure, R.string.month_pressure_hint, 80.dp, { it.systolic != null }) { days, ink -> pressures(days, ink) },
     Track(HealthArea.BODY, R.string.month_weight, R.string.month_weight_hint, 56.dp, { it.weight != null }) { days, ink -> weights(days, ink) },
 )
@@ -83,8 +80,8 @@ internal fun inMonth(month: List<MonthDay>): Set<HealthArea> = TRACKS.filter { t
 
 /**
  * Four weeks as one calendar: a column is a day, and all lines share the columns, so that what happened together
- * stands one over the other. A finger that slides over any line moves the day being read; the two buttons do the
- * same for who can't slide, or can't see the drawing.
+ * stands one over the other. A finger on any line, as on every chart of the app, moves the day being read; the
+ * two buttons do the same for who can't, or can't see the drawing.
  */
 @Composable
 internal fun Month(month: List<MonthDay>, areas: List<AreaView>, onOpen: (HealthArea) -> Unit) {
@@ -111,7 +108,6 @@ internal fun Month(month: List<MonthDay>, areas: List<AreaView>, onOpen: (Health
         WholeText(stringResource(R.string.month_how), Omb.text.rowSub, c.textSecondary)
         LabelsAlong(listOf(dayName(month.first().date), dayName(month.last().date)), Omb.text.meta, c.textSecondary)
 
-        val choose by rememberUpdatedState { x: Float, width: Int -> chosen = (x / width * month.size).toInt().coerceIn(0, month.lastIndex) }
         TRACKS.filter { track -> month.any(track.has) }.forEach { track ->
             val view = areas.firstOrNull { it.area == track.area }
             val title = stringResource(track.title)
@@ -126,14 +122,10 @@ internal fun Month(month: List<MonthDay>, areas: List<AreaView>, onOpen: (Health
                     if (why != null) WholeText(why, Omb.text.rowSub, view!!.state.ink())
                     WholeText(hint, Omb.text.meta, c.textSecondary)
                 }
-                Canvas(
-                    Modifier
-                        .fillMaxWidth().height(track.height)
-                        // The name over it says what it is, and the reading of the day what is in it.
-                        .clearAndSetSemantics {}
-                        .pointerInput(month.size) { detectTapGestures { choose(it.x, size.width) } }
-                        .pointerInput(month.size) { detectHorizontalDragGestures(onDragStart = { choose(it.x, size.width) }) { change, _ -> choose(change.position.x, size.width) } },
-                ) {
+                ChartScrub(month.size, title, { i -> valueOf(track, month[i]) }) { picked ->
+                    // The day under the finger is the one read above, and stays so after it lifts.
+                    LaunchedEffect(picked) { if (picked != null) chosen = picked }
+                    Canvas(Modifier.fillMaxWidth().height(track.height)) {
                     val step = size.width / month.size
                     month.forEachIndexed { i, d ->
                         if (d.date.dayOfWeek == DayOfWeek.SATURDAY || d.date.dayOfWeek == DayOfWeek.SUNDAY) drawRect(inks.faint.copy(alpha = 0.07f), Offset(i * step, 0f), Size(step, size.height))
@@ -142,10 +134,26 @@ internal fun Month(month: List<MonthDay>, areas: List<AreaView>, onOpen: (Health
                     }
                     track.draw(this, month, inks)
                     drawRect(if (day.off) inks.off else inks.plain, Offset(selected * step, 0f), Size(step, size.height), style = Stroke(1.5.dp.toPx()))
+                    }
                 }
             }
         }
     }
+}
+
+/** One day of one line, for the bubble over the finger and for a screen reader that steps along it. */
+@Composable
+private fun valueOf(track: Track, day: MonthDay): String {
+    val value = when {
+        !track.has(day) -> stringResource(R.string.month_no_value)
+        track.area == HealthArea.SLEEP -> day.slept?.let { numberText(HealthNumbers.SLEEP, it.toDouble()) } ?: stringResource(R.string.month_no_value)
+        track.area == HealthArea.HEART -> numberText(HealthNumbers.RESTING_HR, day.heart!!.toDouble())
+        track.area == HealthArea.RECOVERY -> stringResource(R.string.month_said_recovery, day.recovery!!)
+        track.area == HealthArea.MOVEMENT -> stringResource(R.string.month_said_active, day.active ?: 0)
+        track.area == HealthArea.PRESSURE -> externalText(PRESSURE, day.systolic!!.toDouble(), day.diastolic!!.toDouble())
+        else -> numberText(HealthNumbers.WEIGHT, day.weight!!)
+    }
+    return "${dayName(day.date)}\u00A0· $value"
 }
 
 /** The chosen day in words: all that was measured, each number with its name, and the usual beside what is out of it. */
@@ -235,7 +243,7 @@ private fun DrawScope.pressures(days: List<MonthDay>, ink: Inks) {
     days.forEachIndexed { i, d ->
         if (d.systolic == null || d.diastolic == null) return@forEachIndexed
         val x = (i + 0.5f) * step
-        val colour = if (d.systolic >= HomePressure.SYSTOLIC_LIMIT || d.diastolic >= HomePressure.DIASTOLIC_LIMIT) ink.off else ink.plain
+        val colour = if (d.pressureAlarm) ink.off else ink.plain
         drawLine(colour, Offset(x, y(d.systolic)), Offset(x, y(d.diastolic)), 2.dp.toPx())
         listOf(d.systolic, d.diastolic).forEach { drawLine(colour, Offset(x - step * 0.3f, y(it)), Offset(x + step * 0.3f, y(it)), 2.dp.toPx()) }
     }
