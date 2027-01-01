@@ -66,6 +66,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.overview.OverviewChanges
 import club.touchtech.openmemeband.ui.overview.about
@@ -273,6 +274,9 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
                             }
                         }
                     }
+                    if (ai && online) {
+                        PillButton(stringResource(R.string.chat_open), { navigator.push(Route.AskChat) }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
+                    }
                     // Fetched while there is internet, so that it is there when there is none.
                     if (ai && online && phone == OnPhone.TO_DOWNLOAD) {
                         PillButton(stringResource(R.string.ask_ai_phone_download), { viewModel.download() }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
@@ -374,7 +378,7 @@ private fun Explanation(explained: Explained?, online: Boolean, phoneReady: Bool
 
 /** Whether there is internet, followed as it goes and comes while the page is open. */
 @Composable
-private fun rememberOnline(): Boolean {
+internal fun rememberOnline(): Boolean {
     val context = LocalContext.current
     var online by remember { mutableStateOf(OnPhoneAi.online(context)) }
     DisposableEffect(context) {

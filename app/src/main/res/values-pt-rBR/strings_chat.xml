@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_open">Conversar com o Claude</string>
+    <string name="chat_title">Conversa com o Claude</string>
+    <string name="chat_intro">Escreva o que quer saber. Quando o Claude precisa de um número, ele pede ao app, que faz a conta no celular. Você vê tudo antes de sair, e esta conversa para em US$ %1$s.</string>
+    <string name="chat_field">O que você quer dizer</string>
+    <string name="chat_write">Conferir antes de enviar</string>
+    <string name="chat_outgoing">Isto sai do celular agora</string>
+    <string name="chat_along">A conversa até aqui vai junto</string>
+    <string name="chat_asks">O Claude pediu isto ao app. Confira o que volta para ele.</string>
+    <string name="chat_send">Enviar ao Claude</string>
+    <string name="chat_stop">Não enviar</string>
+    <string name="chat_new">Nova conversa</string>
+    <string name="chat_you">Você</string>
+    <string name="chat_sent_app">O que o app respondeu, enviado ao Claude</string>
+    <string name="chat_cost_next">Até US$ %1$s neste envio</string>
+    <string name="chat_spent">Gasto nesta conversa: US$ %1$s de %2$s</string>
+    <string name="chat_capped">Este envio pode passar do limite desta conversa. Comece outra.</string>
+    <string name="chat_failed_cut">A resposta veio cortada. Envie de novo.</string>
+    <string name="chat_refused">O Claude não respondeu a esta</string>
+    <string name="chat_offline">A conversa precisa de internet</string>
+    <string name="chat_not_read">O app não tem resposta para esta pergunta</string>
+    <string name="chat_instructions">Você é o assistente de saúde dentro de um app, conversando com a pessoa dona dos dados. Você nunca diagnostica nem sugere remédio ou dose, e para isso indica um profissional. Você nunca faz conta: todo número que disser vem, como está, do que o app respondeu. Quando precisar de um número, chame consultar_historico com uma pergunta curta em palavras simples, como uma pessoa perguntaria. Diga por que cada coisa importa e responda curto e preciso, nunca com conselho genérico.</string>
+    <string name="chat_tool">Pergunta ao app sobre o histórico da própria pessoa e devolve a resposta dele, calculada no celular. Uma pergunta curta por vez, por exemplo: quanto dormi essa semana? como meu peso mudou este ano? o que me ajuda a dormir melhor? como está minha saúde?</string>
+    <string name="chat_tool_question">A pergunta, curta e em palavras simples</string>
+    <string name="chat_forgotten">Não vai mais junto: você parou esta pergunta</string>
+</resources>

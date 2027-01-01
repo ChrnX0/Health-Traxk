@@ -106,6 +106,7 @@ import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.ui.ask.AskChatScreen
 import club.touchtech.openmemeband.ui.ask.AskScreen
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
@@ -699,6 +700,7 @@ private fun RouteScreen(route: Route) {
         Route.HealthHeart -> HeartScoreScreen()
         Route.HealthHeartAnswers -> HeartAnswersScreen()
         Route.Ask -> AskScreen()
+        Route.AskChat -> AskChatScreen()
         Route.DayNotes -> DayNotesScreen()
         Route.HeartMoversAll -> HeartMoversAllScreen()
         is Route.HeartMover -> HeartMoverScreen(route)

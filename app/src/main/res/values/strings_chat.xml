@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_open">Talk with Claude</string>
+    <string name="chat_title">Talk with Claude</string>
+    <string name="chat_intro">Write what you want to know. When Claude needs a number, it asks the app, which works it out on this phone. You see everything before it leaves, and this conversation stops at US$ %1$s.</string>
+    <string name="chat_field">What you want to say</string>
+    <string name="chat_write">Check before sending</string>
+    <string name="chat_outgoing">This leaves the phone now</string>
+    <string name="chat_along">The conversation so far goes with it</string>
+    <string name="chat_asks">Claude asked the app this. Check what goes back.</string>
+    <string name="chat_send">Send to Claude</string>
+    <string name="chat_stop">Do not send</string>
+    <string name="chat_new">New conversation</string>
+    <string name="chat_you">You</string>
+    <string name="chat_sent_app">What the app answered, sent to Claude</string>
+    <string name="chat_cost_next">Up to US$ %1$s for this sending</string>
+    <string name="chat_spent">Spent in this conversation: US$ %1$s of %2$s</string>
+    <string name="chat_capped">This sending could pass the limit of this conversation. Start a new one.</string>
+    <string name="chat_failed_cut">The answer came cut short. Send it again.</string>
+    <string name="chat_refused">Claude did not answer this one</string>
+    <string name="chat_offline">A conversation needs internet</string>
+    <string name="chat_not_read">The app has no answer to this question</string>
+    <string name="chat_instructions">You are the health assistant inside an app, talking with the person whose data it holds. You never diagnose and never suggest medicine or doses, and for those you point to a professional. You never do arithmetic: every number you say comes, as it is, from what the app answered. When you need a number, call consultar_historico with one short question in plain words, the way a person would ask it. Say why each thing matters and answer briefly and precisely, never with generic advice.</string>
+    <string name="chat_tool">Asks the app about this person\'s own history and returns its answer, worked out on the phone. One short question at a time, for example: how did I sleep this week? how has my weight changed this year? what helps me sleep better? how is my health?</string>
+    <string name="chat_tool_question">The question, short and in plain words</string>
+    <string name="chat_forgotten">No longer goes along: you stopped this question</string>
+</resources>
