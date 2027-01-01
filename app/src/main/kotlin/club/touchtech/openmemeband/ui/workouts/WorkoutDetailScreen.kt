@@ -66,6 +66,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FirstLineIcon
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -240,7 +241,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         extras?.times?.takeIf { it.isNotEmpty() }?.let { item(key = "times") { BestTimesCard(it) } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
-        if (training.isNotEmpty()) item(key = "training") { TrainingCard(training) }
+        if (training.isNotEmpty()) item(key = "training") { TrainingCard(w, training) }
         if (measured.isNotEmpty()) item(key = "measures") { WorkoutMeasuresCard(measured, fields) }
         if (races.isNotEmpty()) item(key = "races") { RaceForecastCard(races) }
         // The same route is the closer match, so the "similar workout" only stands in when there is none.
@@ -411,7 +412,10 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
                 workoutStart = w.start,
             )
         }
-        if (zones != null) ZoneRows(zones, colors, w.seconds())
+        if (zones != null) {
+            ZoneRows(zones, colors, w.seconds())
+            Explain(stringResource(R.string.wfig_zones))
+        }
         if (gave != null) Effort(TrainingWeeks.Workout(w.start, w.seconds(), gave))
     }
 }
@@ -642,9 +646,20 @@ private fun trainingFigures(w: HealthStore.Workout): List<Pair<String, String>> 
 }
 
 @Composable
-private fun TrainingCard(cells: List<Pair<String, String>>) = Card {
+private fun TrainingCard(w: HealthStore.Workout, cells: List<Pair<String, String>>) = Card {
     CardHead(stringResource(R.string.trends_training), null, R.drawable.ic_fitness_center, Omb.colors.primary)
     StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
+    // These are the band's own numbers: what each one means, and that the band doesn't say how it gets them.
+    val notes = listOfNotNull(
+        w.effect?.takeIf { it > 0 }?.let { R.string.wfig_aerobic },
+        w.anaerobicEffect?.let { R.string.wfig_anaerobic },
+        w.load?.takeIf { it > 0 }?.let { R.string.wfig_load },
+        w.recoveryHours?.let { R.string.wfig_recovery },
+        w.vitalityGain?.let { R.string.wfig_vitality },
+        w.vo2max?.let { R.string.area_what_vo2 },
+        R.string.wfig_how,
+    )
+    Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.links_what))
 }
 
 /** Idea 058: Compares this workout against the most recent similar earlier workout of the same sport. */
