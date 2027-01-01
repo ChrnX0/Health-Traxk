@@ -162,7 +162,7 @@
     <string name="ask_when_high">When %1$s is high</string>
     <string name="ask_when_low">When %1$s is low</string>
     <string name="ask_no_data">no data</string>
-    <string name="ask_guide_reading">Reading your data.</string>
+    <string name="ask_guide_reading">Reading your data</string>
     <string name="ask_guide_medical">Medicine, supplements, doses and whether to see a doctor are for a professional: the app can\'t know what is safe for you. If something you feel worries you, don\'t wait for the app.</string>
     <string name="ask_guide_no_data">There aren\'t enough days yet to say what asks for attention.</string>
     <string name="ask_guide_nothing">Nothing in your numbers stands out now. The app doesn\'t see symptoms, so this is no reason to put off seeing someone.</string>

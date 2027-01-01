@@ -39,6 +39,8 @@ internal class GoingOn(before: List<Chunk>, said: List<Chunk>, private val calen
     /** All the words that make the question. Null where it stands by itself. */
     fun words(): List<Chunk>? {
         if (content.isEmpty() || old.isEmpty()) return null
+        // "O que devo fazer hoje?" after the sleep asks for no night: it stands by itself unless it names what it is about.
+        if (topics.isEmpty() && new.any { Cue.GUIDE in it }) return null
         (nth() ?: doing())?.let { return it }
         val named = topics.isNotEmpty() || main.has(Cue.GOALS, Cue.ALL_OF_IT)
         return if (joined || !named && marker == null) Merge().words() else sameTime()

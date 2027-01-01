@@ -29,4 +29,12 @@ class AskGuideTest {
         // A word that no rule knows is not guessed at.
         assertEquals(Understood.Why.NOTHING, why(QuestionReader.PORTUGUESE, "o que devo fazer com o xaxim?"))
     }
+
+    @Test
+    fun `asking what to do after a number is not asking for the number again`() {
+        val reader = QuestionReader(QuestionReader.PORTUGUESE)
+        val slept = reader.read("quanto dormi hoje?", now) as Understood.Asked
+        assertEquals(Understood.Why.WHAT_TO_DO, (reader.read("o que devo fazer hoje?", now, slept) as? Understood.Refused)?.why)
+        assertEquals(About.Number("sleep"), (reader.read("o que devo fazer para dormir melhor?", now, slept) as Understood.Asked).questions.single().about)
+    }
 }
