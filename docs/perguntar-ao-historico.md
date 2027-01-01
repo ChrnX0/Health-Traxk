@@ -44,3 +44,7 @@ Para isso há uma prova separada, com perguntas escritas por outros e lidas só 
 - **entendida por inteiro:** cerca de 86 em 100 das que falam de algo que o app tem. Nas outras a página diz que palavra ou pergunta ficou de fora.
 
 A correção foi feita por quem escreveu o leitor, não por um usuário, e as perguntas vêm de um modelo, não de gente: é um indício, não uma medida do uso real. Depois da prova foram consertados o ano lido como quantidade e "spo2" em português. A de "quanto tempo" nos cochilos continua.
+
+## Conversa com o Claude
+
+Com o Claude ligado e internet, a página Perguntar leva a uma conversa. O Claude tem uma ferramenta, `consultar_historico`: faz uma pergunta curta, o app responde pelo mesmo leitor e pelas mesmas contas da página (`protocol/ask`) e mostra o texto exato que voltaria; nada volta sem o toque em Enviar. No máximo 3 pedidos seguidos (depois ele tem de responder com o que tem) e US$ 0,50 por conversa, pelo preço do modelo e pelos tokens que a Anthropic informa. A conversa não é gravada e o modelo não muda no meio dela. Código: `health/ClaudeChat.kt`, `ui/ask/AskChat.kt`.

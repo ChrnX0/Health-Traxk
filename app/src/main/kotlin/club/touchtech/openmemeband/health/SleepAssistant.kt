@@ -103,6 +103,28 @@ internal object SleepAssistant {
             }
         }
 
+    /** One turn of a conversation with Claude: [request] goes as it is, and its answer comes back whole. */
+    suspend fun claude(key: String, request: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        require(valid(key, request.getString("model")))
+        val connection = URL(endpoint(SleepAssistantProvider.CLAUDE, "")).openConnection() as HttpsURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 120_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("x-api-key", key)
+            connection.setRequestProperty("anthropic-version", "2023-06-01")
+            connection.outputStream.use { it.write(request.toString().encodeToByteArray()) }
+            val status = connection.responseCode
+            if (status !in 200..299) throw SleepAssistantHttpError(status)
+            JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     internal fun endpoint(provider: SleepAssistantProvider, model: String): String = when (provider) {
         SleepAssistantProvider.CLAUDE -> "https://api.anthropic.com/v1/messages"
         SleepAssistantProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"

@@ -171,6 +171,9 @@ sealed interface Route : Serializable {
 
     data object Ask : Route
 
+    /** A conversation with Claude, which looks things up in the history through the app. */
+    data object AskChat : Route
+
     /** What is worth saying today. */
     data object DayNotes : Route
 
