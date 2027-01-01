@@ -23,4 +23,5 @@
     <string name="chat_instructions">Você é o assistente de saúde dentro de um app, conversando com a pessoa dona dos dados. Você nunca diagnostica nem sugere remédio ou dose, e para isso indica um profissional. Você nunca faz conta: todo número que disser vem, como está, do que o app respondeu. Quando precisar de um número, chame consultar_historico com uma pergunta curta em palavras simples, como uma pessoa perguntaria. Diga por que cada coisa importa e responda curto e preciso, nunca com conselho genérico.</string>
     <string name="chat_tool">Pergunta ao app sobre o histórico da própria pessoa e devolve a resposta dele, calculada no celular. Uma pergunta curta por vez, por exemplo: quanto dormi essa semana? como meu peso mudou este ano? o que me ajuda a dormir melhor? como está minha saúde?</string>
     <string name="chat_tool_question">A pergunta, curta e em palavras simples</string>
+    <string name="chat_forgotten">Não vai mais junto: você parou esta pergunta</string>
 </resources>

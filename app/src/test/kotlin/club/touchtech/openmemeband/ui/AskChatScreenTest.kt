@@ -93,4 +93,23 @@ class AskChatScreenTest : RealApp() {
         }
         assertEquals(listOf(false, false, false, true), sent.map { it.has("tool_choice") })
     }
+
+    @Test
+    fun `a stopped question stays on the page and is marked as not going along`() {
+        open(height = 14_000)
+        go(Route.AskChat)
+        type("O que você quer dizer", "como tenho dormido?")
+        tap("Conferir antes de enviar")
+        type("Chave de API do Claude", "sk-test-0123456789")
+        tap("Enviar ao Claude")
+        assertTrue(await { "Não enviar" in texts() && sent.size == 1 && "Enviar ao Claude" in texts() })
+        tap("Não enviar")
+        assertTrue(await { "Não vai mais junto: você parou esta pergunta" in texts() })
+        type("O que você quer dizer", "e o meu peso?")
+        tap("Conferir antes de enviar")
+        type("Chave de API do Claude", "sk-test-0123456789")
+        tap("Enviar ao Claude")
+        assertTrue(await { sent.size == 2 })
+        assertEquals(1, sent[1].getJSONArray("messages").length())
+    }
 }

@@ -72,6 +72,14 @@ internal object ClaudeChat {
         )
     }
 
-    /** The most that sending [request] can cost, or null for a model whose price isn't known. */
-    fun atMost(model: String, request: JSONObject): Double? = AssistantCostEstimate.estimate(model, request.toString().length, MAX_TOKENS)?.estimatedUsd
+    /** What the API adds of its own where tools are offered, with room to spare. */
+    private const val OVERHEAD_TOKENS = 1_000
+
+    /**
+     * The most that sending [request] can cost, or null for a model whose price isn't known. No token is shorter than a byte, so counting every byte as one can
+     * only tell more than what will be paid, never less.
+     */
+    fun atMost(model: String, request: JSONObject): Double? = AssistantCostEstimate.rateFor(model)?.let { rate ->
+        ((request.toString().encodeToByteArray().size + OVERHEAD_TOKENS) * rate.inputPerMillionUsd + MAX_TOKENS * rate.outputPerMillionUsd) / 1_000_000
+    }
 }

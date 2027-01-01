@@ -70,7 +70,8 @@ import org.json.JSONObject
 
 internal enum class ChatWho { YOU, CLAUDE, APP }
 
-internal data class ChatLine(val who: ChatWho, val text: String)
+/** [forgotten] where it left and was shown, but the person then stopped that question, so it no longer goes along. */
+internal data class ChatLine(val who: ChatWho, val text: String, val forgotten: Boolean = false)
 
 /** What Claude asked for, each with the app's answer to it, waiting to be seen and sent. */
 internal class ChatAnswered(val asked: List<Pair<ChatLookup, Exchange>>, val about: Asked)
@@ -100,6 +101,13 @@ internal class AskChatViewModel(application: Application) : AndroidViewModel(app
     /** Where [messages] stood before the question that is being answered, to go back to if the person stops it. */
     private var before = 0
 
+    /** The same for the lines of the page, and for [dated]. */
+    private var linesBefore = 0
+    private var datedBefore = false
+
+    /** Whether something in [messages] has dates in it: then every sending of them does. */
+    private var dated = false
+
     /** How many times in a row Claude has asked the app. */
     private var rounds = 0
 
@@ -116,16 +124,24 @@ internal class AskChatViewModel(application: Application) : AndroidViewModel(app
         going?.cancel()
         messages = JSONArray()
         before = 0
+        linesBefore = 0
+        datedBefore = false
+        dated = false
         rounds = 0
         chat.value = Chat()
     }
 
     /** Nothing goes: a question of Claude's that is left unanswered takes the turn that asked it away. */
     fun stop() {
-        if (chat.value.answered != null) {
+        val dropped = chat.value.answered != null
+        if (dropped) {
             messages = JSONArray().apply { for (i in 0 until before) put(messages.get(i)) }
+            dated = datedBefore
         }
-        chat.update { it.copy(draft = null, answered = null, failure = null) }
+        chat.update { now ->
+            val lines = if (dropped) now.lines.mapIndexed { i, line -> if (i < linesBefore) line else line.copy(forgotten = true) } else now.lines
+            now.copy(lines = lines, draft = null, answered = null, failure = null)
+        }
     }
 
     /** [message] on top of what was already answered. */
@@ -155,12 +171,15 @@ internal class AskChatViewModel(application: Application) : AndroidViewModel(app
         val typed = now.draft
         if (typed != null) {
             before = messages.length()
+            linesBefore = now.lines.size
+            datedBefore = dated
             rounds = 0
         }
         val request = request(model, message, typed != null || rounds < ClaudeChat.MAX_ROUNDS - 1)
         if (now.spentUsd + (ClaudeChat.atMost(model, request) ?: 0.0) > ClaudeChat.CAP_USD) return
         chat.update { it.copy(model = model, busy = true, failure = null) }
-        AssistantHistoryStore.record(getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = dates, category = AssistantHistoryStore.CATEGORY_HISTORY)
+        val withDates = dated || typed == null && dates
+        AssistantHistoryStore.record(getApplication(), SleepAssistantProvider.CLAUDE, model, includedDates = withDates, category = AssistantHistoryStore.CATEGORY_HISTORY)
         going = viewModelScope.launch {
             try {
                 val reply = ClaudeChat.reply(model, ClaudeChat.post(key, request))
@@ -175,6 +194,7 @@ internal class AskChatViewModel(application: Application) : AndroidViewModel(app
                 }
                 val answered = if (reply.lookups.isEmpty()) null else lookUp(reply.lookups)
                 messages = with(message).put(ClaudeChat.heard(reply))
+                dated = withDates
                 if (typed == null) rounds++
                 val lines = listOfNotNull(
                     typed?.let { ChatLine(ChatWho.YOU, it) } ?: ChatLine(ChatWho.APP, texts.joinToString("\n\n")),
@@ -246,6 +266,7 @@ internal fun AskChatScreen(viewModel: AskChatViewModel = viewModel()) {
                 }
                 SettingsCard(who) {
                     if (line.who == ChatWho.CLAUDE) AnswerText(line.text) else Text(line.text, style = Omb.text.footnote, color = Omb.colors.text)
+                    if (line.forgotten) Text(stringResource(R.string.chat_forgotten), style = Omb.text.footnote, color = Omb.colors.textSecondary)
                 }
             }
         }
