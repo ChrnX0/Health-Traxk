@@ -45,7 +45,8 @@ internal class Reading(private val cover: Cover, private val now: AskNow, privat
             seen += (phrase.parts.all + phrase.also.flatMap { it.all }).map { it.from }
         }
         val unknown = cover.unknown.map { it to cover.words[it].raw }
-        if (questions.isEmpty()) return refused(Why.NOTHING, unknown = unknown.map { it.second })
+        // Only where nothing else was asked and every word was understood: "o que devo fazer para dormir melhor?" is a question about the sleep.
+        if (questions.isEmpty()) return refused(if (said.has(Cue.GUIDE) && unknown.isEmpty()) Why.WHAT_TO_DO else Why.NOTHING, unknown = unknown.map { it.second })
         // What stands in no phrase did its part when they were cut, or else it was one too many.
         val lost = words.filter { !it.old && !it.used && if (it.from in seen) it.from in left else it.says }
         return Understood.Asked(questions, (unknown + lost.map { it.place to it.said }).sortedBy { it.first }.map { it.second }, cover.fixed, words, rivals)

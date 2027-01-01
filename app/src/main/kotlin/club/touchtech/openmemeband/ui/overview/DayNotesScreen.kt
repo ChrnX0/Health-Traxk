@@ -367,7 +367,7 @@ internal fun restsOn(number: NumberView): String? {
 }
 
 @Composable
-private fun noteName(note: DayNotes.Note): String = when (val reason = note.reason) {
+internal fun noteName(note: DayNotes.Note): String = when (val reason = note.reason) {
     is Reason.Changed -> changeText(reason.change)
     is Reason.Limit -> standingName(reason.standing)
     is Reason.Now -> urgentTitle(reason.urgent)

@@ -413,6 +413,11 @@ private fun Lexicon.comparing() {
 
     say(Cue.UP, "increase; increases; increased; increasing; rising; rises; risen; rose; {go} up; {climb}; {grow}; raise; raises; raised; raising; (trending|heading|creeping|moving|shooting) (up|upward|upwards); spike; spikes; spiked; spiking; {get} (higher|bigger|heavier); boost; boosts; boosted; boosting; on the rise; elevate; elevates; jump; jumped; jumps")
     say(Cue.DOWN, "decrease; decreases; decreased; decreasing; drop; drops; dropped; dropping; {fall}; {go} down; {come} down; reduce; reduces; reduced; reducing; lower; lowers; lowered; lowering; decline; declines; declined; declining; (trending|heading|creeping|moving) (down|downward|downwards); shrinking; shrunk; {get} (lower|smaller|lighter); dip; dips; dipped; dipping; diminish; diminishes; diminished; crash; crashed; plummeted; tanked")
+    say(
+        Cue.GUIDE,
+        "what (should|can|must) i do [(today|now)] [to (be|get|stay|keep) [more] (healthy|healthier|well)]; what do you (recommend|suggest|advise); how (do|can|should) i (be|get|stay|keep) [more] (healthy|healthier|well); " +
+            "[(give me|any)] [(a|some)] (tip|tips|advice|suggestion|suggestions|guidance) [(for today|about health)]; guide me",
+    )
     say(Cue.IMPROVES, "improve; improves; improved; improving; improvement; improvements; {get} [(any|much|a lot|way|slightly|even)] better; {become} better; enhance; enhances; enhanced; optimize")
     say(Cue.WORSENS, "worsen; worsens; worsened; worsening; {get} [(any|much|a lot|way|slightly|even)] worse; {become} worse; deteriorate; deteriorates; deteriorated; deteriorating")
     say(Cue.CHANGES, "change; changes; changed; changing; different; differently; {shift}")

@@ -18,7 +18,6 @@
     <string name="ask_unknown">Não conheço estas palavras e respondi sem elas: %1$s</string>
     <string name="ask_fixed">Li “%1$s” como “%2$s”</string>
     <string name="ask_no_diagnosis">Não digo o que uma coisa é: quem diz é o médico. Posso mostrar os números.</string>
-    <string name="ask_no_advice">Não digo o que fazer. Posso mostrar o que acompanhou os seus números.</string>
     <string name="ask_no_future">Só sei o que já aconteceu</string>
     <string name="ask_no_hour">Ainda não respondo por hora do dia. A página de cada dia mostra.</string>
     <string name="ask_no_idea">Não entendi a pergunta. Tente dizer um número e um período, como “sono na semana passada”.</string>
@@ -163,4 +162,10 @@
     <string name="ask_when_high">Quando %1$s está alto</string>
     <string name="ask_when_low">Quando %1$s está baixo</string>
     <string name="ask_no_data">sem dado</string>
+    <string name="ask_guide_reading">Lendo os seus dados.</string>
+    <string name="ask_guide_medical">Remédio, suplemento, dose e se é caso de médico são com um profissional: o app não tem como saber o que é seguro para você. Se algo que você sente preocupa, não espere pelo app.</string>
+    <string name="ask_guide_no_data">Ainda não há dias suficientes para dizer o que pede atenção.</string>
+    <string name="ask_guide_nothing">Nada nos seus números se destaca agora. O app não enxerga sintomas, então isso não é motivo para adiar uma consulta.</string>
+    <string name="ask_guide_now">Pelo que o app mediu, isto pede atenção agora, o mais urgente primeiro:</string>
+    <string name="ask_guide_more">Cada um abre os seus números. Os recados de hoje dizem por que está ali e o que dá para fazer daqui.</string>
 </resources>

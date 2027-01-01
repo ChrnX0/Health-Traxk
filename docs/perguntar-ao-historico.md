@@ -16,7 +16,7 @@ Sem internet (ou quando o Claude não responde), o botão é "Explicar no celula
 2. **O que foi entendido aparece sempre**, junto com as datas e com quantos dias têm o número. Quem lê vê na hora se a pergunta foi mal entendida, e troca o número ou o período num toque.
 3. **Palavra que o app não entendeu não some.** Todo termo que carrega sentido tem que ser usado por uma regra. Se sobrar algum, a resposta diz qual foi e que não contou com ele.
 4. **Dado que falta fica faltando.** Um período sem medida responde que não há medida.
-5. **Nada de diagnóstico nem de conselho.** "Estou com apneia?" recebe o que o app pode mostrar, nunca um sim ou um não.
+5. **Nada de diagnóstico nem de remédio.** "Estou com apneia?" recebe o que o app pode mostrar, nunca um sim ou um não. "O que devo fazer?" recebe o que os dados pedem atenção agora, pelas regras dos recados do dia; a quem pergunta de remédio, dose ou médico, o app diz que não tem como saber e mostra o mesmo, sem nunca dizer que está tudo bem.
 
 ## O que foi decidido onde a língua deixa dúvida
 

@@ -399,6 +399,11 @@ private fun Lexicon.causing() {
     )
     say(listOf(Cue.WHAT_AFFECTS, Cue.IMPROVES), "como [(eu|que eu)] [(devo|posso|poderia|consigo|faco|faco para|faco pra|fazer para|fazer pra)] (melhorar|aumentar|subir|baixar|diminuir|reduzir); (dica|dicas|sugestao|sugestoes|conselho|conselhos) (para|pra) [(melhorar|aumentar|baixar|reduzir|diminuir)]")
     say(listOf(Cue.WHAT_AFFECTS, Cue.HOW), "como [(eu|que eu)] (devo|posso|poderia|consigo|faco|faco para|faco pra|fazer para|fazer pra)")
+    say(
+        Cue.GUIDE,
+        "o que [(eu|que eu)] (devo|deveria|posso|preciso|tenho que) fazer [(hoje|agora)] [(para|pra) (ficar|estar|me manter) [mais] (saudavel|bem)]; o que [eu] faco [(hoje|agora)] [(para|pra) (ficar|estar|me manter) [mais] (saudavel|bem)]; " +
+            "o que voce (recomenda|sugere|aconselha); como [(eu|que eu)] [(posso|devo)] (ficar|me manter) [mais] (saudavel|bem); [(me|da|de)] [(da|de)] [(uma|um|alguma|algum)] (dica|dicas|conselho|conselhos|sugestao|sugestoes|orientacao) [(de saude|para hoje|pra hoje)]; me (oriente|orienta|aconselha)",
+    )
     say(Cue.WITH, "com; c; com (e|ou) sem; junto com; na companhia de; sob [efeito de]")
     say(Cue.WITHOUT, "sem; s; sem (e|ou) com; na ausencia de; quando nao; se nao; [(nos|em)] dias (em que|que) nao; [(nas|em)] noites (em que|que) nao")
     say(Cue.AFTER, "(depois|apos) [(de|do|da|que|dos|das)]; no dia (seguinte|depois) (a|ao|de|do|da)")

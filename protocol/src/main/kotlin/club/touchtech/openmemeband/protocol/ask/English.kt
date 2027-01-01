@@ -56,7 +56,7 @@ internal fun english(): Language = Language("en", Lexicon().apply {
 
 /** Found by trying the repair of [Typos] on the most used words: these are the ones that it would have taken for something else. */
 private val ENGLISH_REAL = (
-    "accent advise alight assent associate associates baring barley batter beast bellow berating beta betas bets bikers bitter bloods booster booted booth boots bottle bottled braking broker " +
+    "accent alight assent associate associates baring barley batter beast bellow berating beta betas bets bikers bitter bloods booster booted booth boots bottle bottled braking broker " +
         "brunt bugger burner caches caching caller cashed casing catchy changers chanted chanting checker chicks classed clicked coffers comers compete competed competing completion composting computed " +
         "computer consul consumers contract contras contrition controller county coupled couples coveted crab crabs crashes crusher crushers currant curved curves cushing cusp dairy deceased deprecation " +
         "depresses deprive derivation derive derived descent dipper disruption divest diving doping dosing doubled drifter driver drivers droop droves drunks earner east entrees expanded extras faction " +
