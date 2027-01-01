@@ -26,6 +26,7 @@ internal object DayNoteStore {
     }
 
     /** Keeps that [notes] were said on [day]. Writes nothing where that is already there. */
+    @Synchronized
     fun said(context: Context, day: Long, notes: List<DayNotes.Note>) {
         val before = all(context)
         val new = notes.filter { note -> before.none { it.id == note.id && it.day == day } }
@@ -33,6 +34,7 @@ internal object DayNoteStore {
     }
 
     /** The answer to what was said on [day]; null takes it back. */
+    @Synchronized
     fun answer(context: Context, note: DayNotes.Note, day: Long, helpful: Boolean?) {
         save(context, all(context).filterNot { it.id == note.id && it.day == day } + DayNotes.Said(note.id, note.area, day, helpful))
     }

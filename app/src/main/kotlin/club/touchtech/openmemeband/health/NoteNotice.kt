@@ -21,13 +21,17 @@ import club.touchtech.openmemeband.protocol.overview.DayNotes
 import club.touchtech.openmemeband.protocol.overview.Reason
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.overview.HealthFacts
-import club.touchtech.openmemeband.ui.overview.nameOr
+import club.touchtech.openmemeband.ui.overview.nameIn
 import club.touchtech.openmemeband.ui.overview.noteAction
 import club.touchtech.openmemeband.ui.overview.title
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -61,15 +65,22 @@ internal object NoteNotice {
             Slot.entries.forEach { slot -> context.plan(slot.work) { cancelUniqueWork(it) } }
             return
         }
-        DailyWork.schedule(context, Slot.MORNING.work, MorningNoteWorker::class.java, Slot.MORNING.time, change)
-        DailyWork.schedule(context, Slot.EVENING.work, EveningNoteWorker::class.java, Slot.EVENING.time, change)
+        Slot.entries.forEach { plan(context, it, change) }
     }
+
+    private fun plan(context: Context, slot: Slot, change: DailyWork.Change) {
+        val worker = if (slot == Slot.MORNING) MorningNoteWorker::class.java else EveningNoteWorker::class.java
+        DailyWork.schedule(context, slot.work, worker, slot.time, change)
+    }
+
+    /** One at a time: a phone that slept through the morning may run both at once, and each would tell without knowing of the other. */
+    private val turn = Mutex()
 
     /** What is about the night is told when the night is still ahead. */
     fun slot(note: DayNotes.Note): Slot = if (noteAction(note)?.label == R.string.notes_do_bedtime) Slot.EVENING else Slot.MORNING
 
     /** Tells the first note of [slot] that the user hasn't seen today, if there is one. Call off the main thread. */
-    suspend fun check(context: Context, slot: Slot) {
+    suspend fun check(context: Context, slot: Slot): Unit = turn.withLock {
         if (!enabled(context) || !allowed(context)) return
         val hub = (context.applicationContext as Application).features
         val state = hub.store.current()
@@ -84,7 +95,8 @@ internal object NoteNotice {
         DayNoteStore.said(context, overview.today, listOf(note))
     }
 
-    private fun allowed(context: Context): Boolean {
+    /** Whether Android shows it: the permission, the app's notices and this channel of them. */
+    fun allowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
@@ -99,7 +111,7 @@ internal object NoteNotice {
         val body = if (reason is Reason.Changed) {
             context.getString(
                 if (reason.change.by.value > 0) R.string.notes_notice_up else R.string.notes_notice_down,
-                reason.change.kind.nameOr(context.resources) ?: area,
+                reason.change.kind.nameIn(context.resources),
             )
         } else {
             context.getString(R.string.notes_notice_short)
@@ -117,6 +129,8 @@ internal object NoteNotice {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
             .setAutoCancel(true)
+            // The page is of the day: tomorrow the tap would open on other notes.
+            .setTimeoutAfter(ZonedDateTime.now().let { Duration.between(it, it.toLocalDate().plusDays(1).atStartOfDay(it.zone)).toMillis() })
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
@@ -135,6 +149,8 @@ internal object NoteNotice {
 
     suspend fun run(context: Context, slot: Slot) = withContext(Dispatchers.IO) {
         runCatching { check(context, slot) }.onFailure { LogBook.w("Day note not told", it) }
+        // A late run would push every next one: the hour is said again after each.
+        if (enabled(context)) plan(context, slot, DailyWork.Change.MOVE)
     }
 }
 

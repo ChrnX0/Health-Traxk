@@ -545,7 +545,10 @@ internal fun externalText(key: String, value: Double, second: Double?): String =
 }
 
 @Composable
-internal fun externalName(key: String): String = stringResource(
+internal fun externalName(key: String): String = stringResource(externalNameRes(key))
+
+/** The same name for who has no screen to write on: a notification. */
+internal fun externalNameRes(key: String): Int =
     when (key) {
         "weight" -> R.string.hcx_k_weight
         "body_fat" -> R.string.hcx_k_body_fat
@@ -584,8 +587,7 @@ internal fun externalName(key: String): String = stringResource(
         "water" -> R.string.hcx_k_water
         "food" -> R.string.hcx_k_food
         else -> error(key)
-    },
-)
+    }
 
 @Composable
 private fun groupName(group: ExternalKind.Group): String = stringResource(

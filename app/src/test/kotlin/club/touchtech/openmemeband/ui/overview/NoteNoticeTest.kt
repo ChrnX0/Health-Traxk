@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import club.touchtech.openmemeband.health.NoteNotice
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,6 +40,14 @@ class NoteNoticeTest : RealOverview() {
         check(NoteNotice.Slot.EVENING)
         check(NoteNotice.Slot.EVENING)
         assertEquals(listOf("Movement: worth a look today", "Sleep: worth a look today"), titles().sorted())
+        // The page they open is the day's: they don't outlive it.
+        assertTrue(told().all { it.timeoutAfter in 1..86_400_000L })
+    }
+
+    @Test
+    fun `what only other apps tell is named for itself, not for its part of the health`() {
+        assertEquals("Blood glucose", HealthNumbers["glucose"]!!.nameIn(app.resources))
+        assertEquals("Weight", HealthNumbers.WEIGHT.nameIn(app.resources))
     }
 
     @Test

@@ -1,16 +1,11 @@
 package club.touchtech.openmemeband.ui.overview
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +22,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AskAiPrefs
 import club.touchtech.openmemeband.health.DayNoteStore
 import club.touchtech.openmemeband.health.NoteNotice
+import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.protocol.discovery.DayLinks
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.overview.DayNotes
@@ -55,8 +51,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
-import club.touchtech.openmemeband.ui.settings.hasPermission
-import club.touchtech.openmemeband.ui.settings.rememberSettingsResumeTick
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BedtimeRoutineSheet
 import club.touchtech.openmemeband.ui.today.asNote
@@ -165,24 +159,17 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
 @Composable
 private fun NoteNoticeRow() {
     val context = LocalContext.current
-    val tick = rememberSettingsResumeTick()
     var enabled by remember { mutableStateOf(NoteNotice.enabled(context)) }
-    var asked by remember { mutableIntStateOf(0) }
-    val allowed = remember(tick, asked) { Build.VERSION.SDK_INT < 33 || context.hasPermission(Manifest.permission.POST_NOTIFICATIONS) }
-    fun set(on: Boolean) {
-        NoteNotice.setEnabled(context, on)
-        enabled = on
-    }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) set(true)
-        asked++
-    }
+    val access = rememberNoticeAccess(NoteNotice::allowed)
     SettingsSwitchRow(
         stringResource(R.string.notes_notice_switch),
-        stringResource(if (enabled && !allowed) R.string.notes_notice_need_permission else R.string.notes_notice_sub),
-        checked = enabled && allowed,
+        stringResource(if (enabled && !access.given) R.string.notes_notice_need_permission else R.string.notes_notice_sub),
+        checked = enabled && access.given,
     ) { on ->
-        if (on && !allowed && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else set(on)
+        NoteNotice.setEnabled(context, on)
+        enabled = on
+        // Blocked in Android, by the permission or the channel: it asks, or opens where that is undone.
+        if (on && !access.given) access.ask(true)
     }
 }
 
