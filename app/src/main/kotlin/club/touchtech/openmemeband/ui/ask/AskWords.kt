@@ -12,6 +12,8 @@ import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.ask.About
 import club.touchtech.openmemeband.protocol.ask.Amount
+import club.touchtech.openmemeband.protocol.ask.countsNights
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.protocol.ask.Answer
 import club.touchtech.openmemeband.protocol.ask.Figure
 import club.touchtech.openmemeband.protocol.ask.Limit
@@ -316,7 +318,9 @@ internal fun told(answer: Answer, sports: SportNames): Told {
             said.normal?.let { normal ->
                 val low = normal.low
                 val high = normal.high
-                if (low != null && high != null) lines += stringResource(usual(normal.of), value(about, low), value(about, high))
+                if (low != null && high != null) {
+                    lines += stringResource(if (normal.wide) R.string.ask_usual_wide else usual(normal.of), value(about, low), value(about, high))
+                }
                 normal.place?.let { lines += stringResource(place(it)) }
             }
             said.moved?.let { lines += moved(about, it) }
@@ -475,7 +479,7 @@ internal fun told(answer: Answer, sports: SportNames): Told {
                 of to figure
             },
         )
-        is Said.Health -> Told(null, lines = listOf(stringResource(R.string.ask_areas)))
+        is Said.Health -> Told(null, lines = portraitLines(said.overview))
         is Said.Nothing -> Told(
             stringResource(
                 when (said.why) {
@@ -523,13 +527,30 @@ private fun moved(about: About, moved: Said.Moved): String {
 /** "3 dias", "2 semanas", in the phone's own words. */
 private fun ago(days: Long): String = DateUtils.getRelativeTimeSpanString(0, days * DateUtils.DAY_IN_MILLIS, DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
 
+/** Each day of an average or a total, for what leaves the phone: the chart shows them, and the words alone had only the result. */
+@Composable
+internal fun dayValues(answer: Answer): List<Pair<String, String>> {
+    val said = answer.said as? Said.One ?: return emptyList()
+    if (said.how != Said.How.AVERAGE && said.how != Said.How.TOTAL) return emptyList()
+    if (answer.points.size < 2) return emptyList()
+    return answer.points.map { point ->
+        val name = if (point.to == point.from) day(point.from) else between(point.from, point.to)
+        name to value(answer.question.about, Amount(point.value, point.second))
+    }
+}
+
 /** Which days an answer was made from, and whose numbers. */
 @Composable
 internal fun basis(answer: Answer): List<String> {
     val basis = answer.basis ?: return emptyList()
-    val lines = mutableListOf(
-        if (basis.wanted > basis.known) stringResource(R.string.ask_basis, days(basis.known), days(basis.wanted)) else stringResource(R.string.ask_basis_all, days(basis.known)),
-    )
+    // "6 noites", "3 treinos": a bare number says nothing of what was counted.
+    val unit = when {
+        answer.question.about is About.Workouts -> R.plurals.count_workouts
+        answer.question.about.countsNights -> R.plurals.count_nights
+        else -> R.plurals.count_days
+    }
+    val known = counted(unit, basis.known)
+    val lines = mutableListOf(if (basis.wanted > basis.known) stringResource(R.string.ask_basis, known, days(basis.wanted)) else stringResource(R.string.ask_basis_all, known))
     if (basis.cut) lines += stringResource(R.string.ask_cut)
     val apps = basis.sources.keys.filterNotNull().map { otherAppName(it) }
     if (apps.isNotEmpty()) lines += stringResource(R.string.ask_from, listed(apps))

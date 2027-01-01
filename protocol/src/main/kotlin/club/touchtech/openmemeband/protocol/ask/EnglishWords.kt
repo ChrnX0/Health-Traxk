@@ -347,7 +347,7 @@ private fun Lexicon.asking() {
     say(Cue.EVER, "ever; in my [whole|entire] life; at any point; at some point; yet; already; before now; so far ever; never ever")
     say(
         Cue.ALL_OF_IT,
-        "health; my health; [(give me|show me)] [(a|an|the|my)] (summary|overview|recap|report|rundown|digest|snapshot|wrap up|review|roundup) [(of|for|about|on)] [(my|the)] [health]; (overall|general) (health|condition|state|picture); my body; everything; my (data|numbers|metrics|stats|vitals); " +
+        "health; my health; health (summary|overview|report|assessment|evaluation); [(give me|show me)] [(a|an|the|my)] (summary|overview|recap|report|rundown|digest|snapshot|wrap up|review|roundup|assessment|evaluation) [(of|for|about|on)] [(my|the)] [health]; (overall|general) (health|condition|state|picture); my body; everything; my (data|numbers|metrics|stats|vitals); " +
             "vitals; wellbeing; well being; wellness; all [of] my (data|numbers|metrics|stats); summarize; summarise; sum up; highlights; what (stands|stood) out",
     )
     say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "my day")

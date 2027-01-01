@@ -51,8 +51,10 @@ import club.touchtech.openmemeband.protocol.ask.Answers
 import club.touchtech.openmemeband.protocol.ask.Figure
 import club.touchtech.openmemeband.protocol.ask.Grain
 import club.touchtech.openmemeband.protocol.ask.QuestionReader
+import club.touchtech.openmemeband.protocol.ask.Said
 import club.touchtech.openmemeband.protocol.ask.Understood
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -101,7 +103,7 @@ internal class Exchange(val text: String, val understood: Understood, val answer
 /** What the AI said about one answer, or that it is being asked, or the reason it wasn't had. */
 internal data class Explained(val model: String, val busy: Boolean = false, val text: String? = null, val status: Int? = null)
 
-internal class Asked(val exchanges: List<Exchange>, val sports: SportNames)
+internal class Asked(val exchanges: List<Exchange>, val sports: SportNames, val usualNights: NightHistory? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AskViewModel(application: Application) : AndroidViewModel(application) {
@@ -225,7 +227,8 @@ internal class AskViewModel(application: Application) : AndroidViewModel(applica
             if (read is Understood.Asked) before = read
             Exchange(text, read, (read as? Understood.Asked)?.questions.orEmpty().map(answers::of))
         }
-        return Asked(exchanges, history.sportNames)
+        val whole = exchanges.any { exchange -> exchange.answers.any { it.said is Said.Health } }
+        return Asked(exchanges, history.sportNames, if (whole) history.usualNights else null)
     }
 }
 
@@ -255,69 +258,80 @@ internal fun AskScreen(viewModel: AskViewModel = viewModel()) {
     val suggestions = listOf(R.string.ask_q_sleep, R.string.ask_q_steps, R.string.ask_q_weight, R.string.ask_q_run, R.string.ask_q_causes)
         .map { stringResource(it) }
     val followUps = listOf(R.string.ask_next_week, R.string.ask_next_month, R.string.ask_next_year).map { stringResource(it) }
-    PushedScreen(stringResource(R.string.ask_title), onBack = { navigator.back() }) {
-        item(key = "field") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SearchField(typed, { typed = it }, label = stringResource(R.string.ask_field), onSearch = { ask(typed) })
-                PillButton(stringResource(R.string.ask_send), { ask(typed) }, Modifier.fillMaxWidth(), large = true, enabled = typed.isNotBlank())
-                Footnote(stringResource(if (ai) R.string.ask_intro_ai else R.string.ask_intro))
-                RowGroup {
-                    row {
-                        SwitchListRow(stringResource(R.string.ask_ai_switch), stringResource(R.string.ask_ai_switch_sub), ai) {
-                            ai = it
-                            AskAiPrefs.setOn(context, it)
+    CompositionLocalProvider(LocalUsualNights provides asked?.usualNights) {
+        PushedScreen(stringResource(R.string.ask_title), onBack = { navigator.back() }) {
+            item(key = "field") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SearchField(typed, { typed = it }, label = stringResource(R.string.ask_field), onSearch = { ask(typed) })
+                    PillButton(stringResource(R.string.ask_send), { ask(typed) }, Modifier.fillMaxWidth(), large = true, enabled = typed.isNotBlank())
+                    Footnote(stringResource(if (ai) R.string.ask_intro_ai else R.string.ask_intro))
+                    RowGroup {
+                        row {
+                            SwitchListRow(stringResource(R.string.ask_ai_switch), stringResource(R.string.ask_ai_switch_sub), ai) {
+                                ai = it
+                                AskAiPrefs.setOn(context, it)
+                            }
                         }
                     }
-                }
-                // Fetched while there is internet, so that it is there when there is none.
-                if (ai && online && phone == OnPhone.TO_DOWNLOAD) {
-                    PillButton(stringResource(R.string.ask_ai_phone_download), { viewModel.download() }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
-                }
-                if (ai && phone == OnPhone.DOWNLOADING) Footnote(stringResource(R.string.ask_ai_phone_downloading))
-            }
-        }
-        val exchanges = asked?.exchanges.orEmpty()
-        val sports = asked?.sports.orEmpty()
-        // The newest first: it is the one that was just asked, and it is right under the field.
-        exchanges.asReversed().forEachIndexed { i, exchange ->
-            val n = exchanges.size - i
-            item(key = "asked-$n") {
-                ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty(), explanation = {
-                    if (ai && exchange.answers.isNotEmpty()) {
-                        val about = sentText(exchange, sports)
-                        // The dates go with it: the phone's model reads them where they already are.
-                        val forPhone = sentText(exchange, sports, PHONE_ROWS)
-                        Explanation(explained[about], online, phone == OnPhone.READY, onPhone = { viewModel.explainOnPhone(about, forPhone) }) {
-                            dates = false
-                            sending = n
-                        }
+                    // Fetched while there is internet, so that it is there when there is none.
+                    if (ai && online && phone == OnPhone.TO_DOWNLOAD) {
+                        PillButton(stringResource(R.string.ask_ai_phone_download), { viewModel.download() }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
                     }
-                }) { ask(it) }
+                    if (ai && phone == OnPhone.DOWNLOADING) Footnote(stringResource(R.string.ask_ai_phone_downloading))
+                }
+            }
+            val exchanges = asked?.exchanges.orEmpty()
+            val sports = asked?.sports.orEmpty()
+            // The newest first: it is the one that was just asked, and it is right under the field.
+            exchanges.asReversed().forEachIndexed { i, exchange ->
+                val n = exchanges.size - i
+                item(key = "asked-$n") {
+                    ExchangeCards(exchange, sports, followUps.takeIf { i == 0 }.orEmpty(), explanation = {
+                        // Nothing to explain is nothing to pay for.
+                    if (ai && exchange.answers.any { it.explainable }) {
+                            val about = sentText(exchange, sports)
+                            // The dates go with it: the phone's model reads them where they already are.
+                            val forPhone = sentText(exchange, sports, PHONE_ROWS)
+                            Explanation(explained[about], online, phone == OnPhone.READY, onPhone = { viewModel.explainOnPhone(about, forPhone) }) {
+                                dates = false
+                                sending = n
+                            }
+                        }
+                    }) { ask(it) }
+                }
+            }
+            if (texts.isEmpty()) {
+                item(key = "try") { SectionTitle(stringResource(R.string.ask_try)) }
+                item(key = "suggestions") { Suggestions(suggestions) { ask(it) } }
             }
         }
-        if (texts.isEmpty()) {
-            item(key = "try") { SectionTitle(stringResource(R.string.ask_try)) }
-            item(key = "suggestions") { Suggestions(suggestions) { ask(it) } }
-        }
-    }
-    sending?.let { n ->
-        // None while the answers are being read again, after Android closed the app under the open sheet.
-        val exchange = asked?.exchanges?.getOrNull(n - 1) ?: return@let
-        val sports = asked?.sports.orEmpty()
-        val about = sentText(exchange, sports)
-        CompositionLocalProvider(LocalDateless provides !dates) {
-            val sent = sentText(exchange, sports)
-            AskAiSheet(
-                sent,
-                onSend = { model, key ->
-                    sending = null
-                    viewModel.explain(about, sent, dates, model, key)
-                },
-                onDismiss = { sending = null }, dates = dates, onDates = { dates = it },
-            )
+        sending?.let { n ->
+            // None while the answers are being read again, after Android closed the app under the open sheet.
+            val exchange = asked?.exchanges?.getOrNull(n - 1) ?: return@let
+            val sports = asked?.sports.orEmpty()
+            val about = sentText(exchange, sports)
+            CompositionLocalProvider(LocalDateless provides !dates) {
+                val sent = sentText(exchange, sports)
+                AskAiSheet(
+                    sent,
+                    onSend = { model, key ->
+                        sending = null
+                        viewModel.explain(about, sent, dates, model, key)
+                    },
+                    onDismiss = { sending = null }, dates = dates, onDates = { dates = it },
+                )
+            }
         }
     }
 }
+
+/** Whether the answer has anything of the person's data in it, for an AI to explain. */
+private val Answer.explainable: Boolean
+    get() = when (val said = said) {
+        is Said.Nothing -> false
+        is Said.Health -> said.overview.hasNumbers
+        else -> true
+    }
 
 /**
  * With internet, the button that opens what would be sent to Claude; without it, or when Claude couldn't be reached, the one that asks the phone's own model.

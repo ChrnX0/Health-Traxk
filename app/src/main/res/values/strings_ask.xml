@@ -48,6 +48,7 @@
     <string name="ask_usual">Your usual is between %1$s and %2$s</string>
     <string name="ask_usual_work">On days of work, your usual is between %1$s and %2$s</string>
     <string name="ask_usual_off">On days off, your usual is between %1$s and %2$s</string>
+    <string name="ask_usual_wide">Your usual goes from %1$s to %2$s, too wide to tell whether this is normal for you.</string>
     <string name="ask_above">Above your usual</string>
     <string name="ask_below">Below your usual</string>
     <string name="ask_within">Within your usual</string>
@@ -80,7 +81,10 @@
     <string name="ask_basis_all">Counts %1$s</string>
     <string name="ask_cut">Only from where your history begins.</string>
     <string name="ask_from">From: %1$s</string>
-    <string name="ask_areas">The four weeks up to today are on the Health page.</string>
+    <string name="ask_health_period">The four weeks up to today.</string>
+    <string name="ask_health_none">There is no data of the four weeks up to today yet.</string>
+    <string name="ask_health_area">%1$s (%2$s)</string>
+    <string name="ask_health_missing">No data: %1$s.</string>
     <string name="ask_weekend">weekends</string>
     <string name="ask_weekdays">weekdays</string>
     <string name="ask_work">days of work</string>

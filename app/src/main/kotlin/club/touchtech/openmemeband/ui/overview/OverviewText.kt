@@ -608,10 +608,22 @@ private fun line(standing: Standing): Int = when (standing) {
 }
 
 /** Where a day is read: on a screen it is named beside today, and on paper, which is read some other day, by its date. */
-internal enum class ReadOn { SCREEN, PAPER }
+internal enum class ReadOn {
+    SCREEN, PAPER,
+
+    /** For what leaves the phone without its dates: a day is how long ago it was. */
+    AGO,
+}
 
 @Composable
-internal fun ReadOn.day(day: LocalDate): String = if (this == ReadOn.SCREEN) dayName(day, inside = true) else fullDate(uiLocale()).format(day)
+internal fun ReadOn.day(day: LocalDate): String = when (this) {
+    ReadOn.SCREEN -> dayName(day, inside = true)
+    ReadOn.PAPER -> fullDate(uiLocale()).format(day)
+    ReadOn.AGO -> {
+        val ago = (currentDate().toEpochDay() - day.toEpochDay()).toInt()
+        if (ago == 0) stringResource(R.string.ask_ai_today) else pluralStringResource(R.plurals.ask_ai_days_ago, ago, ago)
+    }
+}
 
 @Composable
 internal fun ReadOn.moment(at: Long): String =

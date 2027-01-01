@@ -243,3 +243,6 @@ public sealed interface Understood {
         NOTHING,
     }
 }
+
+/** Whether its days are nights, so that "6 of them" are six nights. */
+public val About.countsNights: Boolean get() = this is About.Number && AskNumbers[key].days == AskNumbers.Days.NIGHT

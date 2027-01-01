@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.protocol.ask.AskNow
 import club.touchtech.openmemeband.protocol.ask.Normal
 import club.touchtech.openmemeband.protocol.discovery.DayLevel
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
 import club.touchtech.openmemeband.protocol.overview.Overview
@@ -284,7 +285,11 @@ internal class AskHistory(
         SleepNeed.of(slept, today.toEpochDay())
     }
 
-    override val overview: Overview? by lazy { HealthFacts.read(context, store, weight, maxHeartRate, today, zone).overview(time.atZone(zone).toEpochSecond()) }
+    private val health by lazy { HealthFacts.read(context, store, weight, maxHeartRate, today, zone) }
+    override val overview: Overview? by lazy { health.overview(time.atZone(zone).toEpochSecond()) }
+
+    /** What is usual of the nights, for the words of an alert in the [overview]. */
+    val usualNights: NightHistory get() = health.history
 
     override val habits: Map<String, Habits.Found> by lazy { NightHabits.upTo(context, store, today, zone) }
 

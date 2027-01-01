@@ -69,6 +69,39 @@ class AskScreenTest : RealApp() {
         assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
     }
 
+    @Test
+    fun `a broad question about the health is answered with the four weeks, not with a pointer to another page`() {
+        seed()
+        open(height = 14_000, fontScale = 2f, width = 320)
+        go(Route.Ask)
+        assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+        type("A sua pergunta", "me dê um parecer da minha saude")
+        tap("Perguntar")
+        assertTrue(texts().toString(), await { "As quatro semanas até hoje." in texts() })
+        val told = texts()
+        assertTrue(told.toString(), told.any { it.startsWith("Sono (") })
+        assertFalse(told.toString(), told.any { "Não conheço" in it })
+        assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+    }
+
+    @Test
+    fun `with nothing to explain, nothing is offered to be sent`() {
+        val online = OnPhoneAi.online
+        OnPhoneAi.online = { true }
+        try {
+            open(height = 14_000)
+            go(Route.Ask)
+            assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+            tap("Explicar com IA")
+            type("A sua pergunta", "como está minha saúde?")
+            tap("Perguntar")
+            assertTrue(texts().toString(), await { "Ainda não há dados das quatro semanas até hoje." in texts() })
+            assertFalse(texts().toString(), "Explicar com o Claude" in texts())
+        } finally {
+            OnPhoneAi.online = online
+        }
+    }
+
     /** Off until turned on; then the button opens all that would leave, and nothing leaves without a key. */
     private fun explain(fontScale: Float, width: Int) {
         val online = OnPhoneAi.online
@@ -90,6 +123,9 @@ class AskScreenTest : RealApp() {
             val month = Regex("\\d\\s(de\\s)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)", RegexOption.IGNORE_CASE)
             assertFalse(sent(), month.containsMatchIn(sent()))
             assertTrue(sent(), "hoje" in sent() || "há " in sent())
+            // Each night goes, not the average alone, and what was counted is said.
+            assertTrue(sent(), sent().lines().count { (it.startsWith("há") || it.startsWith("hoje")) && ": " in it } >= 3)
+            assertTrue(sent(), Regex("\\d\\s(noite|noites)").containsMatchIn(sent()))
             tap("Enviar também as datas")
             assertTrue(texts().toString(), await { month.containsMatchIn(sent()) })
             assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))

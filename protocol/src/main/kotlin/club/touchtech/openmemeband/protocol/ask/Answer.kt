@@ -73,6 +73,8 @@ public data class Normal(
     val place: PersonalRange.Position? = null,
     /** Whether it is what is usual for the average of so many days, which moves less than one day. */
     val average: Boolean = false,
+    /** Whether the range is too wide to tell anything: then there is no [place] in it. */
+    val wide: Boolean = false,
 )
 
 /** One of two times, groups or sports that are held against each other. */

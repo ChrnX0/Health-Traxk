@@ -34,7 +34,10 @@ internal class Usuals(private val history: History) {
         val metric = METRICS[key]
         val stage = STAGES[key]
         return when {
-            metric != null -> nights(track, metric, day)?.usual(metric, day)?.let { Normal(Amount(it.low), Amount(it.high), of = it.of, place = there?.let { d -> it.position(d.value) }) }
+            metric != null -> nights(track, metric, day)?.usual(metric, day)?.let {
+                val wide = tooWide(metric, it, NIGHT_WIDEST)
+                Normal(Amount(it.low), Amount(it.high), of = it.of, place = there?.takeUnless { wide }?.let { d -> it.position(d.value) }, wide = wide)
+            }
             stage != null -> stages(track.app(there), day - PersonalRange.WINDOW_DAYS, day).stagesOf(day)?.let { night ->
                 night.usual[stage]?.let { Normal(Amount(it.first.toDouble()), Amount(it.last.toDouble()), place = night.position(stage).takeIf { there != null }) }
             }
@@ -61,12 +64,19 @@ internal class Usuals(private val history: History) {
         val average = track.average(days)?.value ?: return null
         METRICS[track.key]?.let { metric ->
             val usual = nights(track, metric, first, last)?.usualAverage(metric, first, last) ?: return null
-            return Normal(Amount(usual.low), Amount(usual.high), place = usual.position(average), average = true)
+            val wide = tooWide(metric, usual, AVERAGE_WIDEST)
+            return Normal(Amount(usual.low), Amount(usual.high), place = usual.position(average).takeUnless { wide }, average = true, wide = wide)
         }
         val stage = STAGES[track.key] ?: return null
         val of = stages(track.app(days.last()), first - PersonalRange.WINDOW_DAYS, last).averageStages(first, last) ?: return null
         return of.usual[stage]?.let { Normal(Amount(it.first.toDouble()), Amount(it.last.toDouble()), place = it.position(average.roundToInt()), average = true) }
     }
+
+    /**
+     * Whether the time asleep has a range so wide that almost any night would lie in it, and "within your usual" would say nothing. It comes of nights
+     * that differ a lot, or of few of them.
+     */
+    private fun tooWide(metric: NightMetric, usual: PersonalRange, widest: Int): Boolean = metric == NightMetric.SLEEP_MINUTES && usual.high - usual.low > widest
 
     /** The days before [day] that say what is usual on it. */
     private fun before(track: Track, day: Long): List<Day> {
@@ -142,6 +152,7 @@ internal class Usuals(private val history: History) {
     /** The usual [normal] with the place of what somebody [asked] about, as it is written. */
     fun placed(track: Track, normal: Normal, asked: Amount): Normal {
         val (low, high) = (normal.low ?: return normal) to (normal.high ?: return normal)
+        if (normal.wide) return normal
         fun place(value: Double, low: Double, high: Double) = if (value < low) Position.BELOW else if (value > high) Position.ABOVE else Position.WITHIN
         fun told(value: Double) = AskNumbers.written(track.key, value).let(track::place)
         val upper = place(told(asked.value), told(low.value), told(high.value))
@@ -160,6 +171,10 @@ internal class Usuals(private val history: History) {
         val OF_THE_HOURS = setOf("stress", "heart_rate")
         const val AT_ONCE = 64L
         const val WHOLE_DAY = 1440
+
+        /** Minutes from end to end: one night of most people moves some hours, an average of several much less. */
+        const val NIGHT_WIDEST = 6 * 60
+        const val AVERAGE_WIDEST = 4 * 60
         const val TIMING_DAYS = 14L
 
         /** As the page of the sleep has it. */

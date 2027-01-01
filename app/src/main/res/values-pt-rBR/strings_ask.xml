@@ -48,6 +48,7 @@
     <string name="ask_usual">O seu normal fica entre %1$s e %2$s</string>
     <string name="ask_usual_work">Em dia de trabalho, o seu normal fica entre %1$s e %2$s</string>
     <string name="ask_usual_off">Em dia de folga, o seu normal fica entre %1$s e %2$s</string>
+    <string name="ask_usual_wide">O seu normal vai de %1$s a %2$s, largo demais para dizer se isto é normal.</string>
     <string name="ask_above">Acima do seu normal</string>
     <string name="ask_below">Abaixo do seu normal</string>
     <string name="ask_within">Dentro do seu normal</string>
@@ -80,7 +81,10 @@
     <string name="ask_basis_all">Conta com %1$s</string>
     <string name="ask_cut">Só desde onde o seu histórico começa.</string>
     <string name="ask_from">De: %1$s</string>
-    <string name="ask_areas">As quatro semanas até hoje estão na página Saúde.</string>
+    <string name="ask_health_period">As quatro semanas até hoje.</string>
+    <string name="ask_health_none">Ainda não há dados das quatro semanas até hoje.</string>
+    <string name="ask_health_area">%1$s (%2$s)</string>
+    <string name="ask_health_missing">Sem dados: %1$s.</string>
     <string name="ask_weekend">fins de semana</string>
     <string name="ask_weekdays">dias de semana</string>
     <string name="ask_work">dias de trabalho</string>
