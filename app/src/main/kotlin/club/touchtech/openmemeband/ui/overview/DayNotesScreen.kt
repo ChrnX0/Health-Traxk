@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,8 @@ import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.protocol.discovery.DayLinks
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.overview.DayNotes
+import club.touchtech.openmemeband.protocol.overview.FollowUp
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
 import club.touchtech.openmemeband.protocol.overview.Overview
@@ -40,6 +43,7 @@ import club.touchtech.openmemeband.ui.ask.AskAiSheet
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -123,10 +127,14 @@ internal fun DayNotesScreen(model: OverviewViewModel = viewModel(), health: Heal
                     note, number, answer,
                     onAnswer = { DayNoteStore.answer(context, note, today, it) },
                     onOpen = { navigator.push(Route.HealthArea(note.area)) },
-                    onAct = act,
+                    onAct = {
+                        DayNoteStore.acted(context, note, today)
+                        act(it)
+                    },
                 )
             }
         }
+        followed(FollowUp.of(s.overview, said)) { navigator.push(Route.HealthArea(it)) }
         card("notice") { RowGroup { row { NoteNoticeRow() } } }
         val asked = judgement?.takeIf { it.day == today }
         val own = summaries.firstOrNull { it.day == today }
@@ -231,6 +239,27 @@ private fun DailyHistorySheet(summaries: List<DailySummaryStore.Sent>, onDismiss
             onDismiss()
         }, erases = true)
     }
+}
+
+/** What became of what was said some weeks ago. */
+private fun LazyListScope.followed(told: List<FollowUp.Told>, onOpen: (HealthArea) -> Unit) {
+    if (told.isEmpty()) return
+    card("followed-title") { SectionTitle(stringResource(R.string.notes_followed)) }
+    card("followed") {
+        val resources = LocalResources.current
+        RowGroup {
+            told.forEach { one ->
+                row {
+                    val name = one.number?.kind?.nameIn(resources) ?: one.standing?.let { standingName(it) } ?: stringResource(one.area.title)
+                    val day = dayName(LocalDate.ofEpochDay(one.since), inside = true)
+                    val how = stringResource(if (!one.back) R.string.notes_followed_still else if (one.number != null) R.string.notes_followed_usual else R.string.notes_followed_limit, day)
+                    val used = if (one.acted) " " + stringResource(R.string.notes_followed_used) else ""
+                    ListRow(name, how + used, onClick = { onOpen(one.area) }, trailing = { Chevron() })
+                }
+            }
+        }
+    }
+    card("followed-how") { Footnote(stringResource(R.string.notes_followed_how)) }
 }
 
 /** Whether a note is told without the app being opened. Asks Android for its permission when turned on. */

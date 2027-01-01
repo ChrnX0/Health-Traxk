@@ -21,7 +21,7 @@ internal object DayNoteStore {
     /** Kept in memory until the file changes: pages ask for it while they are drawn. */
     val all: (Context) -> List<DayNotes.Said> = file.kept { root ->
         root.objects(JsonFile.LIST) { o ->
-            DayNotes.Said(o.getString("id"), HealthArea.valueOf(o.getString("area")), o.getLong("day"), if (o.has("helpful")) o.getBoolean("helpful") else null)
+            DayNotes.Said(o.getString("id"), HealthArea.valueOf(o.getString("area")), o.getLong("day"), if (o.has("helpful")) o.getBoolean("helpful") else null, o.optBoolean("acted"))
         }
     }
 
@@ -36,10 +36,22 @@ internal object DayNoteStore {
     /** The answer to what was said on [day]; null takes it back. */
     @Synchronized
     fun answer(context: Context, note: DayNotes.Note, day: Long, helpful: Boolean?) {
-        save(context, all(context).filterNot { it.id == note.id && it.day == day } + DayNotes.Said(note.id, note.area, day, helpful))
+        change(context, note, day) { it.copy(helpful = helpful) }
+    }
+
+    /** That the person opened the suggestion of [note]. */
+    @Synchronized
+    fun acted(context: Context, note: DayNotes.Note, day: Long) {
+        change(context, note, day) { it.copy(acted = true) }
+    }
+
+    private fun change(context: Context, note: DayNotes.Note, day: Long, how: (DayNotes.Said) -> DayNotes.Said) {
+        val before = all(context)
+        val old = before.firstOrNull { it.id == note.id && it.day == day } ?: DayNotes.Said(note.id, note.area, day)
+        save(context, before.filterNot { it.id == note.id && it.day == day } + how(old))
     }
 
     private fun save(context: Context, list: List<DayNotes.Said>) = file.edit(context) { root ->
-        root.put(JsonFile.LIST, JSONArray(list.map { JSONObject().put("id", it.id).put("area", it.area.name).put("day", it.day).putOpt("helpful", it.helpful) }))
+        root.put(JsonFile.LIST, JSONArray(list.map { JSONObject().put("id", it.id).put("area", it.area.name).put("day", it.day).putOpt("helpful", it.helpful).apply { if (it.acted) put("acted", true) } }))
     }
 }

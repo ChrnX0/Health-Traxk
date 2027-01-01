@@ -18,7 +18,8 @@ public object DayNotes {
     public data class Note(val id: String, val area: HealthArea, val reason: Reason)
 
     /** That [id], of the [area], was said on [day] and, if the person answered, whether it helped. */
-    public data class Said(val id: String, val area: HealthArea, val day: Long, val helpful: Boolean? = null)
+    /** [acted] is whether the person opened the suggestion offered under it. */
+    public data class Said(val id: String, val area: HealthArea, val day: Long, val helpful: Boolean? = null, val acted: Boolean = false)
 
     public enum class Why { SAID_BEFORE, NOT_HELPFUL, OTHERS_FIRST }
 
@@ -67,7 +68,7 @@ public object DayNotes {
         return Page(told, quiet)
     }
 
-    private fun key(standing: Standing): String = when (standing) {
+    internal fun key(standing: Standing): String = when (standing) {
         is Standing.Sleep -> "sleep"
         is Standing.Activity -> "activity"
         is Standing.Strength -> "strength"

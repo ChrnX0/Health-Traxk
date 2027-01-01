@@ -293,4 +293,10 @@
         <item quantity="one">%d\u00A0envio</item>
         <item quantity="other">%d\u00A0envios</item>
     </plurals>
+    <string name="notes_followed">Depois do recado</string>
+    <string name="notes_followed_still">Avisado em %1$s. Continua pedindo atenção.</string>
+    <string name="notes_followed_usual">Avisado em %1$s. Agora está dentro da sua variação normal.</string>
+    <string name="notes_followed_limit">Avisado em %1$s. Já não está fora do recomendado.</string>
+    <string name="notes_followed_used">Você abriu a sugestão dele. O app não sabe se você a seguiu.</string>
+    <string name="notes_followed_how">O app compara o que mede agora com o que disse há duas semanas ou mais. Não tem como saber se foi a sugestão que mudou algo. Quando não dá para afirmar, não diz nada.</string>
 </resources>
