@@ -260,4 +260,13 @@
         <item quantity="one">%d message from the AI was thrown away: it didn\'t match what the app worked out.</item>
         <item quantity="other">%d messages from the AI were thrown away: they didn\'t match what the app worked out.</item>
     </plurals>
+    <string name="notes_notice_switch">Tell me at the right time</string>
+    <string name="notes_notice_sub">A note comes to you when something asks for attention: about sleep at 20:00, the rest at 9:30. Quiet on a normal day. Nothing leaves the phone.</string>
+    <string name="notes_notice_need_permission">Android must allow notifications for this</string>
+    <string name="notes_notice_channel">Health notes</string>
+    <string name="notes_notice_title">%1$s: worth a look today</string>
+    <string name="notes_notice_up">%1$s went up, more than your usual variation. Tap to see your number.</string>
+    <string name="notes_notice_down">%1$s went down, more than your usual variation. Tap to see your number.</string>
+    <string name="notes_notice_short">By your own data, it is outside what is advised for every adult. Tap to see your number.</string>
+    <string name="notes_notice_hidden">You have a health note</string>
 </resources>
