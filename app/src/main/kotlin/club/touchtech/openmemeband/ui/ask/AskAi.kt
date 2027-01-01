@@ -61,6 +61,7 @@ internal fun sentText(exchange: Exchange, sports: SportNames, rows: Int = SENT_R
         told.label?.let { lines += it }
         lines += told.lines
         told.rows.take(rows).forEach { (name, value) -> lines += "$name: $value" }
+        if (told.rows.isEmpty()) dayValues(answer).takeLast(rows).forEach { (name, value) -> lines += "$name: $value" }
         lines += basis(answer)
         parts += lines.joinToString("\n")
     }

@@ -286,7 +286,7 @@ private fun Lexicon.asking() {
     say("({dever}|{precisar}|{ter} (que|de))") { listOf(Cue.NEED, Sense.Told(tense)) }
     say(Cue.NEED, "recomendado; recomendada; recomendavel; ideal; necessario; necessaria; necessidade [de]; seria bom; preciso de")
     say(Cue.EVER, "ja; alguma vez; algum dia; na vida; na minha vida; nunca [na vida]; jamais")
-    say(Cue.ALL_OF_IT, "saude; minha saude; (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu organismo; destaque; destaques; o que [(se|me)] (destaca|destacou|destacam|chama [a] atencao|chamou [a] atencao)")
+    say(Cue.ALL_OF_IT, "saude; minha saude; [(faca|faz|fazer) [(um|uma)]] (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva|parecer|avaliacao|avaliar|avalie|avalia) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu organismo; destaque; destaques; o que [(se|me)] (destaca|destacou|destacam|chama [a] atencao|chamou [a] atencao)")
     say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "meu dia")
     say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS, many = true)), "meus dias")
     say("(relatorio|resumo|balanco) semanal") { listOf(Cue.ALL_OF_IT, Sense.Time(calendar.last(7, Grain.DAY)!!)) }

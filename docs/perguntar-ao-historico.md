@@ -6,7 +6,7 @@ Este arquivo diz o que as perguntas podem dizer, o que foi decidido onde a líng
 
 ## Explicar com IA
 
-Desligado de fábrica. Ligado, cada resposta ganha o botão "Explicar com o Claude". Antes de sair, a página mostra o texto exato que vai para a Anthropic: a pergunta e o que o app respondeu, sem mais nada. As datas vão como "há N dias", a menos que se ligue "Enviar também as datas" naquele envio; a pergunta vai como foi escrita. A chave é de quem usa. A IA é instruída a não calcular nem diagnosticar, e o que ela diz aparece com o nome dela, separado das respostas do app.
+Desligado de fábrica. Ligado, cada resposta ganha o botão "Explicar com o Claude". Antes de sair, a página mostra o texto exato que vai para a Anthropic: a pergunta e o que o app respondeu, sem mais nada. Numa média ou num total vão também os valores de cada dia ou noite, os mesmos do gráfico. Sem nenhum número na resposta, o botão não aparece. As datas vão como "há N dias", a menos que se ligue "Enviar também as datas" naquele envio; a pergunta vai como foi escrita. A chave é de quem usa. A IA é instruída a não calcular nem diagnosticar, e o que ela diz aparece com o nome dela, separado das respostas do app.
 
 Sem internet (ou quando o Claude não responde), o botão é "Explicar no celular": o Gemini Nano escreve, sem nada sair, a partir do mesmo texto, com menos linhas (cerca de 4000 tokens é o que ele lê). O modelo é do Android; onde ainda não está no celular, a página oferece baixá-lo enquanto há internet.
 

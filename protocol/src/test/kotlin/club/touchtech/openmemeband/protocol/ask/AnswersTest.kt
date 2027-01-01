@@ -40,6 +40,12 @@ class AnswersTest {
     }
 
     @Test
+    fun `a range too wide to tell anything gives no verdict`() = made { each("sleep", 40) { ago -> if (ago == 0) 420 else 300 + ago % 2 * 480 } }.run {
+        val normal = said<Said.One>("quanto dormi?").normal!!
+        assertEquals(true to null, normal.wide to normal.place)
+    }
+
+    @Test
     fun `a night is held against what is usual for the user`() = made { each("sleep", 40) { ago -> if (ago == 0) 280 else 420 + ago % 5 * 6 } }.run {
         val normal = said<Said.One>("quanto dormi?").normal!!
         assertEquals(Position.BELOW, normal.place)
