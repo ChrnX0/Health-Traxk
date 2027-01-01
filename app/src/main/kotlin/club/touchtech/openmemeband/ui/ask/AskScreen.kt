@@ -402,12 +402,14 @@ private fun ExchangeCards(exchange: Exchange, sports: SportNames, followUps: Lis
         val understood = exchange.understood
         if (understood.unknown.isNotEmpty()) Footnote(stringResource(R.string.ask_unknown, understood.unknown.joinToString(", ")))
         understood.fixed.forEach { (typed, read) -> Footnote(stringResource(R.string.ask_fixed, typed, read)) }
-        if (understood is Understood.Refused) {
+        if (understood is Understood.Refused && (understood.why == Understood.Why.WHAT_TO_DO || understood.why == Understood.Why.ADVICE)) {
+            Guidance(medical = understood.why == Understood.Why.ADVICE)
+        } else if (understood is Understood.Refused) {
             EmptyCard(
                 stringResource(
                     when (understood.why) {
                         Understood.Why.DIAGNOSIS -> R.string.ask_no_diagnosis
-                        Understood.Why.ADVICE -> R.string.ask_no_advice
+                        Understood.Why.ADVICE, Understood.Why.WHAT_TO_DO -> R.string.ask_no_idea
                         Understood.Why.FUTURE -> R.string.ask_no_future
                         Understood.Why.HOUR -> R.string.ask_no_hour
                         Understood.Why.NOTHING -> R.string.ask_no_idea

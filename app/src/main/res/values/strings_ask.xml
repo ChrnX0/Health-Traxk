@@ -18,7 +18,6 @@
     <string name="ask_unknown">I don\'t know these words, and answered without them: %1$s</string>
     <string name="ask_fixed">I read “%1$s” as “%2$s”</string>
     <string name="ask_no_diagnosis">I don\'t say what something is: a doctor does. I can show you the numbers.</string>
-    <string name="ask_no_advice">I don\'t tell what to do. I can show what went along with your numbers.</string>
     <string name="ask_no_future">I only know what already happened</string>
     <string name="ask_no_hour">I can\'t answer by the hour of the day yet. Each day\'s page shows it.</string>
     <string name="ask_no_idea">I didn\'t understand the question. Try naming a number and a time, such as “sleep last week”.</string>
@@ -163,4 +162,10 @@
     <string name="ask_when_high">When %1$s is high</string>
     <string name="ask_when_low">When %1$s is low</string>
     <string name="ask_no_data">no data</string>
+    <string name="ask_guide_reading">Reading your data</string>
+    <string name="ask_guide_medical">Medicine, supplements, doses and whether to see a doctor are for a professional: the app can\'t know what is safe for you. If something you feel worries you, don\'t wait for the app.</string>
+    <string name="ask_guide_no_data">There aren\'t enough days yet to say what asks for attention.</string>
+    <string name="ask_guide_nothing">Nothing in your numbers stands out now. The app doesn\'t see symptoms, so this is no reason to put off seeing someone.</string>
+    <string name="ask_guide_now">By what the app measured, this asks for attention now, the most pressing first:</string>
+    <string name="ask_guide_more">Each one opens its numbers. Today\'s notes say why it is there and what can be done from here.</string>
 </resources>

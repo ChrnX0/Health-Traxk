@@ -99,6 +99,9 @@ internal enum class Cue : Sense {
     /** "Do que antes". */
     THAN_BEFORE,
 
+    /** "O que devo fazer?", "me dá uma dica". */
+    GUIDE,
+
     GOAL,
 
     /** Beside [GOAL] where it speaks of more than one. */

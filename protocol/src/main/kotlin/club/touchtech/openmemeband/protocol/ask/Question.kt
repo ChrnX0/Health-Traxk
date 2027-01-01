@@ -227,8 +227,11 @@ public sealed interface Understood {
         /** Whether somebody has an illness. */
         DIAGNOSIS,
 
-        /** What somebody should take. */
+        /** What somebody should take, or whether to see a doctor. */
         ADVICE,
+
+        /** What to do, with no number named: not a sum, so the app answers with what its notes of the day rest on. */
+        WHAT_TO_DO,
 
         /** What hasn't happened yet. */
         FUTURE,

@@ -54,6 +54,21 @@ class AskScreenTest : RealApp() {
     @Test
     fun `with the largest text on a narrow screen nothing is cut`() = look(2f, 320)
 
+    @Test
+    fun `what to do is answered with what the data asks for, and medicine is left to a professional`() {
+        seed()
+        open(height = 14_000, fontScale = 2f, width = 320)
+        go(Route.Ask)
+        assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+        type("A sua pergunta", "o que devo fazer hoje?")
+        tap("Perguntar")
+        assertTrue(texts().toString(), await { texts().any { it.startsWith("Pelo que o app mediu") || it.startsWith("Nada nos seus números") } })
+        type("A sua pergunta", "devo tomar remédio?")
+        tap("Perguntar")
+        assertTrue(texts().toString(), await { texts().any { "são com um profissional" in it } })
+        assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+    }
+
     /** Off until turned on; then the button opens all that would leave, and nothing leaves without a key. */
     private fun explain(fontScale: Float, width: Int) {
         val online = OnPhoneAi.online
