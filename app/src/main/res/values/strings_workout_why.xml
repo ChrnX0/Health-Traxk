@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wfig_aerobic">Aerobic effect: how much this workout worked the stamina for long efforts.</string>
+    <string name="wfig_anaerobic">Anaerobic effect: how much it worked short, very hard efforts, such as sprints.</string>
+    <string name="wfig_load">Load: how much this workout asked of your body. Higher is more demanding.</string>
+    <string name="wfig_recovery">Recovery time: the hours the band suggests before another hard workout. It is a suggestion, not a rule.</string>
+    <string name="wfig_vitality">Vitality: points the band itself gave to this workout.</string>
+    <string name="wfig_how">The band works these numbers out, and it does not say how. Use them to compare your own workouts.</string>
+    <string name="wfig_zones">A zone is a range of beats per minute. The higher the zone, the harder the effort, and the time in each one shows how the workout went.</string>
+    <string name="wfig_zones_bases">Max: the ranges are percentages of the highest heart rate you reach. Reserve: percentages of the room between your resting heart rate and that max. By hand: you choose where each one starts.</string>
+    <string name="wfig_cadence">Cadence: how many steps, or turns of the pedal, per minute.</string>
+    <string name="wfig_stride">Stride: how far each step took you, on average. It is the workout\'s distance divided by the steps.</string>
+</resources>

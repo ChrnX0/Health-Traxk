@@ -85,6 +85,8 @@ internal fun WorkoutMeasuresCard(cells: List<Measure>, fields: Map<WorkoutField,
         CardHead(stringResource(R.string.wmeasure_title), null)
         MeasureGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
         val terms = listOfNotNull(
+            if (cells.any { it.label == stringResource(R.string.h_cadence) }) stringResource(R.string.wfig_cadence) else null,
+            if (cells.any { it.label == stringResource(R.string.workouts_stride) }) stringResource(R.string.wfig_stride) else null,
             if (fields.filled(WorkoutField.AVG_SWOLF)) stringResource(R.string.wmeasure_swolf_how) else null,
             if (fields.filled(WorkoutField.AVG_GROUND_CONTACT)) stringResource(R.string.wmeasure_ground_how) else null,
         )

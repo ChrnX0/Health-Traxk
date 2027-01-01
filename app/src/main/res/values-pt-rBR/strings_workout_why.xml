@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wfig_aerobic">Efeito aeróbico: o quanto este treino puxou o fôlego de esforços longos.</string>
+    <string name="wfig_anaerobic">Efeito anaeróbico: o quanto ele puxou esforços curtos e muito fortes, como tiros.</string>
+    <string name="wfig_load">Carga: quanto este treino exigiu do corpo. Maior é mais exigente.</string>
+    <string name="wfig_recovery">Tempo de recuperação: as horas que a pulseira sugere antes de outro treino forte. É uma sugestão, não uma regra.</string>
+    <string name="wfig_vitality">Vitalidade: pontos que a própria pulseira deu a este treino.</string>
+    <string name="wfig_how">Quem calcula esses números é a pulseira, e ela não diz como. Use para comparar os seus treinos entre si.</string>
+    <string name="wfig_zones">Uma zona é uma faixa de batimentos por minuto. Quanto mais alta a zona, mais forte o esforço, e o tempo em cada uma mostra como foi o treino.</string>
+    <string name="wfig_zones_bases">Máxima: as faixas são porcentagens do batimento mais alto que você alcança. Reserva: porcentagens do espaço entre o seu batimento de repouso e esse máximo. À mão: você escolhe onde cada uma começa.</string>
+    <string name="wfig_cadence">Cadência: quantos passos, ou voltas do pedal, por minuto.</string>
+    <string name="wfig_stride">Passada: quanto você avançou a cada passo, em média. É a distância do treino dividida pelos passos.</string>
+</resources>

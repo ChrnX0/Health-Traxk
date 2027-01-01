@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -32,6 +33,7 @@ import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.nav
@@ -57,6 +59,7 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
 
     PushedScreen(stringResource(R.string.traxk_zones_title), onBack = { n.back() }) {
         item { Footnote(stringResource(R.string.traxk_zones_intro)) }
+        item { Explain(stringResource(R.string.wfig_zones), stringResource(R.string.wfig_zones_bases), modifier = Modifier.onPage()) }
         item {
             RowGroup {
                 listed.forEach { sport ->
