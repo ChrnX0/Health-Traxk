@@ -266,4 +266,13 @@
         <item quantity="one">%d recado da IA foi descartado: não batia com o que o app calculou.</item>
         <item quantity="other">%d recados da IA foram descartados: não batiam com o que o app calculou.</item>
     </plurals>
+    <string name="notes_notice_switch">Me avisar na hora certa</string>
+    <string name="notes_notice_sub">Um recado chega até você quando algo pede atenção: sobre o sono às 20:00, o resto às 9:30. Em dia normal, silêncio. Nada sai do celular.</string>
+    <string name="notes_notice_need_permission">O Android precisa liberar as notificações para isto</string>
+    <string name="notes_notice_channel">Recados de saúde</string>
+    <string name="notes_notice_title">%1$s: vale olhar hoje</string>
+    <string name="notes_notice_up">%1$s: subiu mais que a sua variação normal. Toque para ver o número.</string>
+    <string name="notes_notice_down">%1$s: caiu mais que a sua variação normal. Toque para ver o número.</string>
+    <string name="notes_notice_short">Pelos seus dados, está fora do recomendado a todo adulto. Toque para ver o seu número.</string>
+    <string name="notes_notice_hidden">Você tem um recado de saúde</string>
 </resources>

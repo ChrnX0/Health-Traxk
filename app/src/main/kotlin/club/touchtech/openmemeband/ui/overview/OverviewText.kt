@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
+import android.content.res.Resources
 import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -137,6 +138,9 @@ internal val NumberKind.external: ExternalKind? get() = ExternalKinds.byKey(key)
 @Composable
 internal fun numberName(kind: NumberKind, inside: Boolean = false): String =
     (LOOKS[kind.key]?.let { stringResource(it.name) } ?: externalName(kind.key)).let { if (inside) it.insideText() else it }
+
+/** The same name outside a screen. Null for what only another app tells and has no name here. */
+internal fun NumberKind.nameOr(resources: Resources): String? = LOOKS[key]?.let { resources.getString(it.name) }
 
 @get:DrawableRes
 internal val NumberKind.icon: Int get() = LOOKS[key]?.icon ?: external?.icon ?: R.drawable.ic_monitor_heart

@@ -24,6 +24,7 @@ object RouteRequest {
     const val SLEEP = "club.touchtech.openmemeband.OPEN_SLEEP"
     const val TODAY = "club.touchtech.openmemeband.OPEN_TODAY"
     const val BAND = "club.touchtech.openmemeband.OPEN_BAND"
+    const val DAY_NOTES = "club.touchtech.openmemeband.OPEN_DAY_NOTES"
 
     const val QUESTIONS = "club.touchtech.openmemeband.OPEN_QUESTIONS"
     const val LIFE_MODE = "club.touchtech.openmemeband.OPEN_LIFE_MODE"
@@ -101,6 +102,7 @@ object RouteRequest {
             MONITOR -> Route.Omron(OmronModel.PRESSURE)
             NIGHT_SOUNDS -> Route.NightSounds
             INTAKE -> Route.Intake
+            DAY_NOTES -> Route.DayNotes
             else -> null
         }
         if (tab == null && route == null) return

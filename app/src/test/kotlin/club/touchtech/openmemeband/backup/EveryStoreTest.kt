@@ -36,6 +36,7 @@ class EveryStoreTest {
         "shared_prefs/sensitive_lock.xml" to "it could lock out a phone that has no screen lock",
         "shared_prefs/morning_notification.xml" to "a notice is turned on for each phone",
         "shared_prefs/bedtime_reminder.xml" to "a notice is turned on for each phone",
+        "shared_prefs/note_notice.xml" to "a notice is turned on for each phone",
         "shared_prefs/sentinel_morning.xml" to "a notice is turned on for each phone",
         "shared_prefs/health_connect_install.xml" to "names this installation to Health Connect",
         "shared_prefs/health_connect_sync.xml" to "a count of the work this phone has queued",

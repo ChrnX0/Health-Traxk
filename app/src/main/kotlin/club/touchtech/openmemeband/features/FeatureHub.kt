@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.health.DailyWork
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.health.NoteNotice
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
@@ -370,6 +371,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             WristClock.check(context)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
             BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
+            NoteNotice.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
         pressureWeek.check()
         runCatching { calendar.onClockChanged() }.onFailure { LogBook.w("Calendar sync failed", it) }
