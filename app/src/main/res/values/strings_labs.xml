@@ -39,7 +39,6 @@
     <string name="labs_range_from">Reference from %1$s</string>
     <string name="labs_range_to">Reference up to %1$s</string>
     <string name="labs_chart_dashes">Dashed lines: reference of the newest report</string>
-    <string name="labs_last">Last collection: %1$s</string>
     <string name="labs_delete_kind">Blood tests</string>
     <string name="labs_group_blood">Blood count</string>
     <string name="labs_group_sugar">Sugar</string>

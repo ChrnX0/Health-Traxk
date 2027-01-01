@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.content.Intent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -38,39 +37,34 @@ import org.junit.Test
 /** The tab of the health as a whole: what stands where, what each thing opens, and what it says while there is little or nothing to say. */
 class OverviewTabTest : RealOverview() {
     @Test
-    fun `each area stands under its state and opens its page`() {
+    fun `what the calendar draws opens its page by its name, and the rest stands under its state`() {
         life.whole()
         openTab()
         assertEquals(
-            listOf(
-                "Pede atenção", "Pressão arterial", "Movimento", "Mudou em 4 semanas", "Coração", "Peso e corpo", "Dentro do recomendado", "Sono", "Respiração",
-                "Nada se destaca", "Condicionamento", "Estresse e recuperação", "Bem-estar", "Ainda são poucos dias", "Glicose e temperatura",
-            ),
-            names("Pede atenção", until = "O que mudou"),
+            listOf("Também medido", "Dentro do recomendado", "Respiração", "Nada se destaca", "Condicionamento", "Bem-estar", "Ainda são poucos dias", "Glicose e temperatura"),
+            names("Também medido", until = "Sem dados nas últimas 4 semanas"),
         )
-        assertEquals(listOf("Sem dados nas últimas 4 semanas", "Água e alimentação"), names("Sem dados nas últimas 4 semanas", until = "Mais análises"))
         fun row(of: String) = said().single { it.startsWith("$of, ") }
         assertEquals("Condicionamento, VO₂ máximo: bom para sua idade, 44 ml/kg/min", row("Condicionamento"))
         assertTrue(row("Água e alimentação"), Regex("Água e alimentação, Água · [^,]+, 700 ml").matches(row("Água e alimentação")))
-        for (area in HealthArea.entries) assertOpens(Route.HealthArea(area), "$area") { tap(app.getString(area.title).let(::plain)) }
+        val drawn = mapOf(
+            HealthArea.SLEEP to "Sono", HealthArea.HEART to "Frequência em repouso", HealthArea.RECOVERY to "Recuperação", HealthArea.MOVEMENT to "Movimento",
+            HealthArea.PRESSURE to "Pressão em casa", HealthArea.BODY to "Peso",
+        )
+        for (area in HealthArea.entries) assertOpens(Route.HealthArea(area), "$area") { tap(drawn[area] ?: app.getString(area.title).let(::plain)) }
     }
 
     @Test
-    fun `the first card says what needs attention, and a finger on each of its discs opens that page`() {
+    fun `the buttons go from day to day, and each day is read in words`() {
         life.whole()
         openTab()
         assertTrue("${said()}", "Pressão arterial e movimento pedem atenção, 10 de 11 áreas com dados · 3 mudaram" in said())
-        fun strip() = nodes().single { words(it).startsWith("Pede atenção: ") }
-        assertEquals(
-            "Pede atenção: pressão arterial e movimento. Mudou em 4 semanas: coração, peso e corpo. Dentro do recomendado: sono e respiração. Nada se destaca: condicionamento, " +
-                "estresse e recuperação e bem-estar. Ainda são poucos dias: glicose e temperatura. Sem dados nas últimas 4 semanas: água e alimentação",
-            words(strip()),
-        )
-        HealthArea.entries.forEachIndexed { i, area ->
-            val at = strip().boundsInRoot
-            val disc = Offset(at.left + px(24) + (at.width - px(48)) * (i % 6) / 5, at.top + px(24 + 52 * (i / 6)))
-            assertOpens(Route.HealthArea(area), "$area") { finger(strip(), dy = 0f, on = disc) }
-        }
+        fun read() = said().single { "Deitou " in it }
+        val first = read()
+        tap("Dia anterior")
+        assertTrue("$first, still", await { read() != first })
+        tap("Dia seguinte")
+        assertTrue("never back to $first", await { read() == first })
     }
 
     /** With a screen reader one goes from title to title, and doesn't want to hear a hundred stops to get to what changed. */
@@ -78,13 +72,14 @@ class OverviewTabTest : RealOverview() {
     fun `the titles lead through the page`() {
         life.whole()
         openTab()
-        assertEquals(
-            listOf(
-                "Saúde geral", "Pede atenção", "Mudou em 4 semanas", "Dentro do recomendado", "Nada se destaca", "Ainda são poucos dias", "O que mudou", "O que se recomenda a todo adulto",
-                "Sem dados nas últimas 4 semanas", "Mais análises",
-            ),
-            nodes().filter { SemanticsProperties.Heading in it.config }.map(::words),
+        // A part of the calendar is titled by its name and what stands under it, said in one.
+        val names = listOf(
+                "Saúde geral", "Sono", "Frequência em repouso", "Recuperação", "Movimento", "Pressão em casa", "Peso", "Também medido", "Dentro do recomendado",
+                "Nada se destaca", "Ainda são poucos dias", "Sem dados nas últimas 4 semanas", "Mais análises",
         )
+        val titles = nodes().filter { SemanticsProperties.Heading in it.config }.map(::words)
+        assertEquals(titles.toString(), names.size, titles.size)
+        assertEquals(names, titles.zip(names) { said, name -> if (said.startsWith(name)) name else said })
     }
 
     @Test
@@ -106,35 +101,38 @@ class OverviewTabTest : RealOverview() {
     fun `what changed comes first, and all that was compared on demand`() {
         life.whole()
         openTab()
+        tap("O que mudou")
         assertSees("28 números comparados · 20 sem diferença que dê para notar · 5 em que os dias variam demais para saber")
-        assertEquals(listOf("O que mudou", "Últimas 4 semanas contra as 4 anteriores", "Frequência em repouso: 6 bpm a menos", "Passos: 2.200 a mais", "Peso: 2,3 kg a menos em 29 dias"), changed())
+        assertEquals(listOf("O que mudou", "Frequência em repouso: 6 bpm a menos", "Passos: 2.200 a mais", "Peso: 2,3 kg a menos em 29 dias"), changed())
         for ((name, area) in listOf("Frequência em repouso: 6" to HealthArea.HEART, "Passos: 2" to HealthArea.MOVEMENT, "Peso: 2,3 kg a menos em 29 dias Passa" to HealthArea.BODY)) {
             assertOpens(Route.HealthArea(area), name) { tap(name) }
         }
 
         tap("Ver todos os números comparados")
-        assertEquals(2 + 28, changed().size)
-        assertEquals("only of what surely changed it says by how much", changed().take(2 + 3), changed().take(2) + changed().drop(2).filter { ": " in it })
+        assertEquals(1 + 28, changed().size)
+        assertEquals("only of what surely changed it says by how much", changed().take(1 + 3), changed().take(1) + changed().drop(1).filter { ": " in it })
         // All stand on one scale, and its two ends have their names under the last of them.
         val last = parts().last { words(it) == changed().last() }.boundsInRoot.bottom
         assertEquals(listOf("menos" to true, "mais" to true), parts().filter { words(it) in listOf("menos", "mais") }.map { words(it) to (it.boundsInRoot.top > last) })
         rotate()
         assertSees("Mostrar só o que mudou")
-        assertEquals(2 + 28, changed().size)
+        assertEquals(1 + 28, changed().size)
         assertOpens(Route.HealthArea(HealthArea.SLEEP), "one that is alike") { tap("Sono REM") }
         tap("Mostrar só o que mudou")
-        assertEquals(2 + 3, changed().size)
+        assertEquals(1 + 3, changed().size)
     }
 
-    private fun changed() = names("O que mudou", until = said().first { "números comparados" in it })
+    private fun changed() = said().let { all -> all.subList(all.indexOfFirst { it.startsWith("O que mudou, ") }, all.indexOfFirst { "números comparados" in it }) }.map { it.substringBefore(", ") }
 
     @Test
     fun `what is recommended opens the page of its area`() {
         life.whole()
         openTab()
+        tap("O que se recomenda a todo adulto")
+        assertSees("Abaixo do recomendado")
         assertEquals(
             listOf("Tempo de sono", "Pressão em casa", "Noites com 4 horas ou mais de CPAP", "Minutos ativos por semana"),
-            names("O que se recomenda a todo adulto", until = "Sem dados nas últimas 4 semanas").drop(1),
+            said().let { all -> all.subList(all.indexOfFirst { it.startsWith("O que se recomenda a todo adulto, ") } + 1, all.indexOf("Mais análises")) }.map { it.substringBefore(", ") },
         )
         assertTrue("${said()}", "Minutos ativos por semana, 150 minutos ou mais, 25 min, Abaixo do recomendado" in said())
         assertTrue("${said()}", "Tempo de sono, 7 horas ou mais, 7h 39m, Dentro do recomendado" in said())
@@ -154,9 +152,9 @@ class OverviewTabTest : RealOverview() {
         settle(600)
         fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }.map { "${words(it)} at ${it.boundsInWindow}" }
         val before = shown()
-        assertTrue("$before", before.none { it.startsWith("Saúde geral at") } && before.any { it.startsWith("Tempo de sono") })
-        tap("Tempo de sono")
-        assertEquals(Route.HealthArea(HealthArea.SLEEP), top)
+        assertTrue("$before", before.none { it.startsWith("Saúde geral at") } && before.any { it.startsWith("Glicose e temperatura") })
+        tap("Glicose e temperatura")
+        assertEquals(Route.HealthArea(HealthArea.METABOLISM), top)
         back()
         assertTrue("after its part: ${shown()}, not $before", await { shown() == before })
         openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
@@ -187,7 +185,8 @@ class OverviewTabTest : RealOverview() {
         assertSees("Ainda são poucos dias para concluir")
         assertGone("Nada pede atenção")
         assertGone("Nada se destaca")
-        assertUnder("Coração", "Frequência em repouso: média de 4 noites")
+        assertUnder("Respiração", "Oxigênio no sangue: média de 4 noites")
+        tap("O que mudou")
         assertSees("Para comparar, cada período precisa de pelo menos 10 dias.")
         assertGone("Ver todos os números comparados")
     }
@@ -261,7 +260,7 @@ class OverviewTabTest : RealOverview() {
         life.others((1L..2).map { life.other("water", it, 1_500.0) })
         store.notifyCopied()
         assertGone("Sem dados nas últimas 4 semanas")
-        assertEquals(listOf("Ainda são poucos dias", "Glicose e temperatura", "Água e alimentação"), names("Ainda são poucos dias", until = "O que mudou"))
+        assertEquals(listOf("Ainda são poucos dias", "Glicose e temperatura", "Água e alimentação"), names("Ainda são poucos dias", until = said().first { it.startsWith("O que mudou, ") }))
 
         life.kept(life.weighed(0, 71.3).copy(number = 2_000))
         store.notifyChanged()
@@ -322,7 +321,7 @@ class OverviewTabTest : RealOverview() {
         }
         life.kept(life.weighed(0, 68.3).copy(number = 3_000))
         store.notifyChanged()
-        assertTrue("${said()}", await { said().any { it.startsWith("Peso e corpo, ") && "68,3" in it } })
+        assertTrue("${said()}", await { said().any { "68,3 kg" in it } })
     }
 
     @Test

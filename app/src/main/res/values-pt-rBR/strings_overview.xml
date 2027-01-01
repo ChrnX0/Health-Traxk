@@ -98,7 +98,6 @@
 
     <!-- O que mudou -->
     <string name="ov_changes">O que mudou</string>
-    <string name="ov_changes_sub">Últimas 4\u00A0semanas contra as 4\u00A0anteriores</string>
     <string name="ov_changes_none">Nenhum número mudou com clareza.</string>
     <plurals name="ov_compared">
         <item quantity="one">%1$d\u00A0número comparado</item>
@@ -223,7 +222,6 @@
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 
     <string name="notes_title">Recados de hoje</string>
-    <string name="notes_entry">O que merece a sua atenção, sem ficar repetindo</string>
     <string name="notes_none">Hoje não há nada novo a dizer</string>
     <string name="notes_none_body">Um dia sem recado é uma boa resposta.</string>
     <string name="notes_helped">Ajudou</string>

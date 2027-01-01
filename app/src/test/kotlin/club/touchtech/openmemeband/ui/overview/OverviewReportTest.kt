@@ -55,6 +55,8 @@ class OverviewReportTest : RealOverview() {
     fun `it has all that the tab says, and then the numbers of each area`() {
         everything()
         openTab()
+        tap("O que mudou")
+        assertSees("Ver todos os números comparados")
         val tab = said()
         val report = report()
         assertEquals(
@@ -70,9 +72,10 @@ class OverviewReportTest : RealOverview() {
         // Each area with the figure that the tab has at the end of its card, in the same order.
         val areas = summary.drop(2).map { it.substringBefore(": ") }
         assertEquals(HealthArea.entries.size, areas.size)
-        val cards = areas.map { area -> tab.last { it.startsWith("$area, ") } }
-        assertEquals(cards.sortedBy(tab::indexOf), cards)
-        assertEquals(cards.map { it.substringAfterLast(", ") }, summary.drop(2).mapIndexed { i, line -> line.substringAfter(": ").substringBefore(states[i]).trim() })
+        // The areas that the calendar doesn't draw have a row on the tab, with the figure that the report has for them.
+        val rows = areas.mapIndexedNotNull { i, area -> tab.drop(tab.indexOf("Também medido")).lastOrNull { it.startsWith("$area, ") }?.let { i to it } }
+        assertTrue("$rows", rows.size >= 3)
+        for ((i, row) in rows) assertEquals(row.substringAfterLast(", "), summary[i + 2].substringAfter(": ").substringBefore(states[i]).trim())
         val told = part(report, "O que mudou").lines()
         assertEquals(tab[tab.indexOf("Ver todos os números comparados") - 1], told.last())
         tap("Compartilhar PDF")

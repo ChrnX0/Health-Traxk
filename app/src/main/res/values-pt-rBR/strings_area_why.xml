@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="labs_row_sub">Os valores do seu laudo, para acompanhar no tempo</string>
     <string name="area_what_vo2">VO₂ máximo: quanto oxigênio o corpo consegue usar no esforço mais forte, por quilo e por minuto. É a medida do fôlego: maior é mais condicionado.</string>
     <string name="area_what_body_fat">Gordura corporal: a parte do seu peso que é gordura. Balanças estimam pela corrente elétrica, e a água no corpo muda o resultado.</string>
     <string name="area_what_lean_mass">Massa magra: tudo o que não é gordura, como músculo, osso e água.</string>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="month_heart">Resting heart rate</string>
+    <string name="month_pressure">Blood pressure at home</string>
+    <string name="month_weight">Weight</string>
+    <string name="month_sleep_hint">Each bar goes from lying down to getting up. Dashed line: midnight.</string>
+    <string name="month_usual_hint">The band is your usual. Orange: outside it.</string>
+    <string name="month_recovery_hint">From 0\u00A0to\u00A0100. The band is your usual. Orange: outside it.</string>
+    <string name="month_move_hint">Active minutes. Small square: strength workout.</string>
+    <string name="month_pressure_hint">From the higher to the lower number. Dashed: 130\u00A0and\u00A080, the limit of the average. Orange: a very high reading.</string>
+    <string name="month_weight_hint">Only the days you weighed yourself.</string>
+    <string name="month_how">A column is a day. Tap a drawing, or hold and slide, to read a day; a dot at the foot is a day without data.</string>
+    <string name="month_no_value">no data</string>
+    <string name="month_previous">Previous day</string>
+    <string name="month_next">Next day</string>
+    <string name="month_said_night">In bed\u00A0%1$s, up\u00A0%2$s</string>
+    <string name="month_said_slept">Slept\u00A0%1$s</string>
+    <string name="month_said_slept_off">Slept\u00A0%1$s, outside your usual</string>
+    <string name="month_said_heart">Resting heart rate:\u00A0%1$d\u00A0bpm</string>
+    <string name="month_said_heart_off">Resting heart rate:\u00A0%1$d\u00A0bpm; your usual is %2$d\u00A0to\u00A0%3$d</string>
+    <string name="month_said_recovery">Recovery:\u00A0%1$d\u00A0of\u00A0100</string>
+    <string name="month_said_recovery_off">Recovery:\u00A0%1$d\u00A0of\u00A0100; your usual is %2$d\u00A0to\u00A0%3$d</string>
+    <string name="month_said_active">Active minutes:\u00A0%1$d</string>
+    <string name="month_said_strength">Strength workout</string>
+    <string name="month_said_nothing">Nothing measured on this day.</string>
+    <string name="month_also">Also measured</string>
+    <string name="month_changes_sub">Each number against the 4\u00A0weeks before</string>
+    <string name="month_advice_sub">Sleep, activity, strength and blood pressure against what is recommended</string>
+</resources>
