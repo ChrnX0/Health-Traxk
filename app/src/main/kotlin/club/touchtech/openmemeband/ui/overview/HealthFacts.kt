@@ -112,6 +112,8 @@ internal class HealthFacts(
     private val last: Map<String, ExternalRow>,
     /** The nights that say what is usual, for the words of the alert. */
     val history: NightHistory,
+    /** The last four weeks day by day, for the calendar of the tab. */
+    val month: List<MonthDay>,
 ) {
     /** What there is to say of it at [now], Unix seconds. */
     fun overview(now: Long): Overview {
@@ -158,13 +160,23 @@ internal class FactsReader(
     private val given = mutableListOf<Change>()
     private val standings = mutableListOf<Standing>()
 
+    /** Active minutes and strength of each day, kept by [active] for the calendar. */
+    private var moved: Map<LocalDate, Pair<Int?, Boolean>> = emptyMap()
+
     fun read(): HealthFacts {
         val known = (nights() + signals() + scores() + band() + active() + alerts() + vo2() + homeTests() + told() + cpap() + scale() + pressure() + others()).filterNotNull()
         given += NightHabits.lately(context, store, today, zone, everyNight = false).differences.map(Change::of)
-        return HealthFacts(today, known + before(known.mapTo(HashSet()) { it.kind.key }), given, standings, alert(), newest, history)
+        return HealthFacts(today, known + before(known.mapTo(HashSet()) { it.kind.key }), given, standings, alert(), newest, history, month(known))
     }
 
     private fun start(day: LocalDate) = day.atStartOfDay(zone).toEpochSecond()
+
+    /** Pressure and weight are of one source each, the first: a calendar can't show two monitors in one column. */
+    private fun month(known: List<Known>): List<MonthDay> {
+        val pressure = whose(store.recorded(PRESSURE, start(today.minusDays(MONTH_DAYS - 1L)), measuredUntil()), PRESSURE).firstOrNull()?.second.orEmpty()
+        val weights = known.firstOrNull { it.kind == HealthNumbers.WEIGHT }?.days.orEmpty()
+        return monthOf(store, today, zone, history, moved, pressure.map { it.pressure(zone) }, weights)
+    }
     private fun dayOf(time: Long) = Instant.ofEpochSecond(time).atZone(zone).toLocalDate().toEpochDay()
 
     /** A number that this app's own devices tell, or the person. Null where they never did. */
@@ -231,6 +243,7 @@ internal class FactsReader(
         val from = Period.WEEK.startOf(today).minusWeeks(weeksBack.toLong())
         val weeks = ActiveCalc.weeks(store, from, weeksBack + 1, zone, maxHeartRate, StrengthLogStore.sessions(context), System.currentTimeMillis() / 1000)
         standings += listOfNotNull(HealthLimits.activity(weeks), HealthLimits.strength(weeks))
+        moved = weeks.flatMap { it.days }.associate { it.date to (it.minutes?.points to it.strength) }
         // Only days measured from end to end can be held against each other.
         val whole = weeks.flatMap { it.days }.filter { it.date < today && it.coveragePercent == 100 }
         return listOf(own(HealthNumbers["active"], whole.mapNotNull { day -> day.minutes?.let { day.date.toEpochDay() to it.points.toDouble() } }.toMap()))

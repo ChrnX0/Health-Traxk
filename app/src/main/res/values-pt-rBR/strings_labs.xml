@@ -39,7 +39,6 @@
     <string name="labs_range_from">Referência a\u00A0partir de\u00A0%1$s</string>
     <string name="labs_range_to">Referência até\u00A0%1$s</string>
     <string name="labs_chart_dashes">Linhas tracejadas: referência do laudo mais novo</string>
-    <string name="labs_last">Última coleta: %1$s</string>
     <string name="labs_delete_kind">Exames de sangue</string>
     <string name="labs_group_blood">Hemograma</string>
     <string name="labs_group_sugar">Glicemia</string>

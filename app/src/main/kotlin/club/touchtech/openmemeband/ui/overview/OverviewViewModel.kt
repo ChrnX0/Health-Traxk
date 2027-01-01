@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.transform
 /** All that is known of the user's health, for the tab and the pages of its areas: worked out again when something that it rests on changes, on this phone. */
 class OverviewViewModel(application: Application) : AndroidViewModel(application) {
     /** With the nights that say what is usual, for the words of an alert, and with who the user is. */
-    internal data class State(val overview: Overview, val history: NightHistory, val profile: UserProfile? = null) {
+    internal data class State(val overview: Overview, val history: NightHistory, val profile: UserProfile? = null, val month: List<MonthDay> = emptyList()) {
         /** How the last VO₂ max stands among people of the user's sex and of the age that they had on its day. */
         val vo2: Vo2Rating? = profile?.let { user ->
             overview.areas.flatMap { it.numbers }.firstOrNull { it.kind == HealthNumbers.VO2 }?.newest?.let {
@@ -68,7 +68,7 @@ class OverviewViewModel(application: Application) : AndroidViewModel(application
     private val profile = hub.store.state.map { it.profile }.distinctUntilChanged()
 
     /** Null until it has been read once. */
-    internal val state: StateFlow<State?> = combine(facts, hours, profile) { facts, now, profile -> State(facts.overview(now), facts.history, profile) }
+    internal val state: StateFlow<State?> = combine(facts, hours, profile) { facts, now, profile -> State(facts.overview(now), facts.history, profile, facts.month) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

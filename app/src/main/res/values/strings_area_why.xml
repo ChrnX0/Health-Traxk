@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="labs_row_sub">The values of your lab report, to follow over time</string>
     <string name="area_what_vo2">VO₂ max: how much oxygen the body can use at its hardest effort, per kilo and per minute. It measures stamina: higher is fitter.</string>
     <string name="area_what_body_fat">Body fat: the part of your weight that is fat. Scales estimate it with a small current, and the water in the body changes the result.</string>
     <string name="area_what_lean_mass">Lean mass: all that is not fat, such as muscle, bone and water.</string>

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +62,7 @@ import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.HeaderButton
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -108,6 +111,8 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
     var all by rememberSaveable { mutableStateOf(false) }
+    var changed by rememberSaveable { mutableStateOf(false) }
+    var advised by rememberSaveable { mutableStateOf(false) }
     var report by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val open = { area: HealthArea -> navigator.push(Route.HealthArea(area)) }
@@ -131,34 +136,38 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
                 else EmptyCard(stringResource(R.string.ov_empty_title), stringResource(R.string.ov_empty_body))
             }
         } else {
-            card("hero") { Hero(overview, open) }
-            card("notes") {
-                RowGroup {
-                    row { NavRow(stringResource(R.string.notes_title), stringResource(R.string.notes_entry), R.drawable.ic_flag) { navigator.push(Route.DayNotes) } }
-                }
-            }
+            card("hero") { Hero(overview) }
+            if (inMonth(s.month).isNotEmpty()) card("month") { Month(s.month, overview.areas, open) }
+            // What the calendar has no line for, by its state.
+            val drawn = inMonth(s.month)
+            val rest = overview.areas.filter { it.area !in drawn && it.state != AreaView.State.MISSING }
+            if (drawn.isNotEmpty() && rest.isNotEmpty()) card("title-also") { SectionTitle(stringResource(R.string.month_also)) }
             (AreaView.State.entries - AreaView.State.MISSING).forEach { of ->
-                val areas = overview.areas.filter { it.state == of }
+                val areas = rest.filter { it.state == of }
                 if (areas.isEmpty()) return@forEach
                 card("title-$of") { StateTitle(of) }
                 rowItems(areas, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, s.vo2) { open(it.area) } }
             }
-            changes(overview.changes, all, onAll = { all = it }, open)
-            advice(overview.standings, open)
         }
         if (missing.isNotEmpty()) {
             // With nothing at all, the card over them has just said it.
             if (overview.headline != Overview.Headline.NOTHING) card("title-${AreaView.State.MISSING}") { StateTitle(AreaView.State.MISSING) }
             rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
         }
-        card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
-        card("links") { AnalysisRows(navigator) }
-        card("tests") {
-            RowGroup {
-                row { NavRow(stringResource(R.string.home_tests), stringResource(R.string.tool_home_tests_sub), R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
-                row { LabsRow { navigator.push(Route.Labs) } }
+        if (overview.headline != Overview.Headline.NOTHING) {
+            card("changes-fold") {
+                FoldGroup(stringResource(R.string.ov_changes), stringResource(R.string.month_changes_sub), R.drawable.ic_swap_vert, changed, { changed = !changed }) {}
+            }
+            if (changed) changes(overview.changes, all, onAll = { all = it }, open)
+            if (overview.standings.isNotEmpty()) {
+                card("advice-fold") {
+                    FoldGroup(stringResource(R.string.ov_advice), stringResource(R.string.month_advice_sub), R.drawable.ic_check, advised, { advised = !advised }) {}
+                }
+                if (advised) advice(overview.standings, open)
             }
         }
+        card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
+        card("links") { Links(overview.headline != Overview.Headline.NOTHING) }
         card("how") {
             val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
             Explain(
@@ -172,14 +181,27 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
     if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
 }
 
-/** The way to the blood tests, with the day of the last collection once there is one; until then, what it is for. */
+/** Everything else that the tab opens, as words side by side: eight rows with an icon each weighed more than the health they stood under. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LabsRow(onOpen: () -> Unit) {
-    val context = LocalContext.current
-    val changed by LabStore.changes.collectAsStateWithLifecycle()
-    val last = remember(changed) { LabStore.all(context).lastOrNull()?.day }
-    val told = last?.let { stringResource(R.string.labs_last, dayName(LocalDate.ofEpochDay(it), inside = true)) } ?: stringResource(R.string.labs_row_sub)
-    NavRow(stringResource(R.string.labs_title), told, R.drawable.ic_labs, onClick = onOpen)
+private fun Links(notes: Boolean) {
+    val navigator = nav
+    val links = listOfNotNull(
+        (R.string.notes_title to Route.DayNotes).takeIf { notes },
+        R.string.ask_title to Route.Ask,
+        R.string.disc_title to Route.Discoveries,
+        R.string.movers_title to Route.HeartMovers,
+        R.string.links_title to Route.HealthLinks,
+        R.string.side_title to Route.HealthWeeks,
+        R.string.le8_title to Route.HealthHeart,
+        R.string.field_title to Route.RibbonField,
+        R.string.explore_title to Route.Explorer,
+        R.string.home_tests to Route.HomeTests,
+        R.string.labs_title to Route.Labs,
+    )
+    FlowRow(Modifier.fillMaxWidth().onPage(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        links.forEach { (name, route) -> LineButton(stringResource(name), { navigator.push(route) }) }
+    }
 }
 
 /** Asks Health Connect for what other apps have written since, each time that the page comes to the front. */
@@ -225,7 +247,7 @@ private val Urgent.key: String
 
 /** The answer, on the page itself as in Hoje: a ground of its own only where something asks for attention, so that the colour says it. */
 @Composable
-private fun Hero(overview: Overview, onOpen: (HealthArea) -> Unit) {
+private fun Hero(overview: Overview) {
     val c = Omb.colors
     val asks = overview.headline == Overview.Headline.ATTENTION
     val (ground, ink) = if (asks) c.sunContainer to c.onSunContainer else c.surface to c.text
@@ -237,49 +259,6 @@ private fun Hero(overview: Overview, onOpen: (HealthArea) -> Unit) {
             WholeText(headline(overview), Omb.text.hero, ink)
             WholeText(knownParts(overview), Omb.text.rowSub, if (asks) ink else c.textSecondary)
         }
-        Strip(overview.areas, ground, side, onOpen)
-    }
-}
-
-/** All parts of the health side by side, each with its state. A finger finds a page in it; for a screen reader it is one sentence, and the rows below open the same pages. */
-@Composable
-private fun Strip(areas: List<AreaView>, ground: Color, side: Dp, onOpen: (HealthArea) -> Unit) {
-    val said = AreaView.State.entries.mapNotNull { state ->
-        val of = areas.filter { it.state == state }.map { stringResource(it.area.title).insideText() }
-        if (of.isEmpty()) null else stringResource(R.string.control_value, stringResource(state.word), listed(of))
-    }.joinToString(". ")
-    // What a finger needs around a disc reaches into the margin, so the discs themselves begin and end where the words do.
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = (side - (TOUCH - DISC) / 2).coerceAtLeast(0.dp)).clearAndSetSemantics { contentDescription = said }) {
-        val across = (maxWidth / TOUCH).toInt().coerceIn(1, STRIP_LINE)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            areas.chunked(across).forEach { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    line.forEach { view -> AreaDisc(view, ground) { onOpen(view.area) } }
-                    repeat(across - line.size) { Spacer(Modifier.size(TOUCH)) }
-                }
-            }
-        }
-    }
-}
-
-/** With eleven of them, two lines of six where there is room. */
-private const val STRIP_LINE = 6
-private val TOUCH = 48.dp
-private val DISC = 40.dp
-
-/** The icon of an area with the mark of its state on the edge, cut out of the disc by a ring of the [ground] that it lies on. */
-@Composable
-private fun AreaDisc(view: AreaView, ground: Color, onOpen: () -> Unit) {
-    val c = Omb.colors
-    val missing = view.state == AreaView.State.MISSING
-    Box(Modifier.size(TOUCH), contentAlignment = Alignment.Center) {
-        val disc = if (missing) Modifier.border(1.5.dp, c.textSecondary.copy(alpha = 0.35f), CircleShape) else Modifier.background(c.surfaceContainer, CircleShape)
-        Box(Modifier.size(DISC).then(disc), contentAlignment = Alignment.Center) {
-            Icon(painterResource(view.area.icon), null, Modifier.size(22.dp), tint = if (missing) c.textSecondary.copy(alpha = 0.6f) else c.text)
-        }
-        // Beside the mark and not around it: what is pressed is cut to its own round shape.
-        Box(Modifier.matchParentSize().clip(CircleShape).clickable(onClick = onOpen))
-        if (view.state.marked) StateMark(view.state, Modifier.align(Alignment.BottomEnd).background(ground, CircleShape).padding(2.dp), 16.dp)
     }
 }
 
@@ -344,12 +323,6 @@ private fun AreaRow(view: AreaView, vo2: Vo2Rating?, onOpen: () -> Unit) {
 /** The numbers that surely changed, the furthest first, or [all] that could be held against the four weeks before. */
 private fun LazyListScope.changes(changes: List<Change>, all: Boolean, onAll: (Boolean) -> Unit, onOpen: (HealthArea) -> Unit) {
     val told = changes.filter { it.told }
-    card("changes-title") {
-        Column {
-            SectionTitle(stringResource(R.string.ov_changes))
-            WholeLines(stringResource(R.string.ov_changes_sub), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage())
-        }
-    }
     val shown = if (all) changes else told
     rowItems(shown, key = { "change-${it.kind.key}" }, gap = CARD_GAP) { ChangeRow(it, last = it === shown.last()) { onOpen(it.kind.area) } }
     card("compared") {
@@ -386,7 +359,6 @@ private fun ChangeRow(change: Change, last: Boolean, onOpen: () -> Unit) {
 
 private fun LazyListScope.advice(standings: List<Standing>, onOpen: (HealthArea) -> Unit) {
     if (standings.isEmpty()) return
-    card("advice-title") { SectionTitle(stringResource(R.string.ov_advice)) }
     rowItems(standings, key = { "advice-${it.key}" }, gap = CARD_GAP) { standing ->
         val open = { onOpen(standing.area) }
         Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
