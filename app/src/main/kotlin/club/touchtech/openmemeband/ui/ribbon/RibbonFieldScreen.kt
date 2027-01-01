@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -178,7 +179,12 @@ internal fun RibbonFieldScreen(model: RibbonFieldViewModel = viewModel(), health
                 }
             }
         }
-        item(key = "legend") { SettingsCard(stringResource(R.string.ribbon_legend_title)) { RibbonLegend(R.string.field_legend_shape) } }
+        item(key = "legend") {
+            SettingsCard(stringResource(R.string.ribbon_legend_title)) {
+                RibbonLegend(R.string.field_legend_shape)
+                Explain(stringResource(R.string.field_normal_how, RibbonSource.HISTORY_DAYS.toInt() / 7))
+            }
+        }
     }
 }
 

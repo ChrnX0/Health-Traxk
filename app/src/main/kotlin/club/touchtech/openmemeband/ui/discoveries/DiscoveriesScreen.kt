@@ -301,4 +301,5 @@ private fun AlikeCard(report: DiscoveryReport, onNight: (Long) -> Unit) = Settin
             BodyNote(stringResource(R.string.disc_alike_not_cause))
         }
     }
+    Explain(stringResource(R.string.disc_alike_how, NightSignature.MIN_SIGNALS))
 }
