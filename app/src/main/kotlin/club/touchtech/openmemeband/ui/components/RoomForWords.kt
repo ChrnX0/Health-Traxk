@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -40,6 +41,11 @@ import kotlin.math.roundToInt
 @Composable
 internal fun WholeText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, textAlign: TextAlign? = null) =
     Text(text, modifier.wholeWords(style.fontSize, LocalNamesOfLine.current), color, style = style, textAlign = textAlign)
+
+/** The same of a text whose parts differ, as a figure and its unit. */
+@Composable
+internal fun WholeText(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
+    Text(text, modifier.wholeWords(style.fontSize, LocalNamesOfLine.current), color, style = style)
 
 /** Each line of [text] by itself and a little apart from the next, so that one which takes two lines on the screen doesn't run into it. A screen reader has them one by one. */
 @Composable

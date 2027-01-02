@@ -44,6 +44,24 @@ class ContrastTest {
         }
     }
 
+    /** A subject of the Health tab is a pastel with one full colour: what is read on any part of its ground can be read, and the large number too. */
+    @Test
+    fun `the colours of each subject can be read`() {
+        for (c in listOf(LightOmbColors, DarkOmbColors, LightContrastColors, DarkContrastColors)) for (palette in SubjectPalette.entries) {
+            val look = palette.look(c)
+            val on = c.on(look)
+            for (ground in listOf(look.ground, look.foot, on.surfaceContainer)) {
+                val where = "$palette, dark=${c.isDark}"
+                for ((name, ink) in mapOf("text" to on.text, "secondary" to on.textSecondary, "primary" to on.primary)) {
+                    assertTrue(ratio(ink, ground) >= 4.5f, "$name of $where: ${ratio(ink, ground)}")
+                }
+                // Large, and the mark of a day.
+                assertTrue(ratio(look.strong, ground) >= 3f, "the full colour of $where: ${ratio(look.strong, ground)}")
+            }
+            assertTrue(ratio(on.onPrimaryContainer, on.primaryContainer) >= 4.5f, "the tab of $palette, dark=${c.isDark}")
+        }
+    }
+
     /** It was the colour of the page, and so nothing at the end of a page or on a sheet: "Ver em texto" was just words in bold. */
     @Test
     fun `the ground of a tonal button shows on the page and on a card`() {

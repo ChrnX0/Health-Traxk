@@ -279,7 +279,8 @@ class PageMarginTest : WholeTexts() {
             "$where: the button '${words(line.last()).ifEmpty { all(line.last()).map(::words).firstOrNull(String::isNotEmpty) }}' ends $end dp before the edge, and the cards 16".takeIf { end > 17 && line.size < 3 && pills.none { over(it) in 0f..16f } }
         }
         // The days over the older Hoje are pictures, each with its dots and told as a sentence.
-        val trackless = options.filter { !it.config.isClearingSemantics && page.trackless(it, options) }
+        // The names of the subjects of Saúde are the title of its page, in the letters of one.
+        val trackless = options.filter { o -> !o.config.isClearingSemantics && all(o).none { SemanticsActions.GetTextLayoutResult in it.config && it.letters > 20 } && page.trackless(o, options) }
         val faint = page.faintEdges(texts.first().dp).map { "$where: hardly to be told apart: $it" }
         // The words of a button are few enough for one line at the usual size of text. Under a picture of its own they may take two.
         val torn = texts.filter { it.isCentred() && it.laid().lineCount > 1 }.filter { text ->
