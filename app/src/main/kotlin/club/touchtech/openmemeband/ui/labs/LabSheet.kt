@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.Normalizer
 import java.time.LocalDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
 /**
@@ -50,7 +51,9 @@ import java.util.Locale
 @Composable
 internal fun LabSheet(open: Long, day: Long, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val all = remember { LabStore.all(context) }
+    // Read again after each save: "save and note another" stays on this sheet.
+    val changed by LabStore.changes.collectAsStateWithLifecycle()
+    val all = remember(changed) { LabStore.all(context) }
     val editing = if (open == 0L) null else LabStore.all(context).firstOrNull { it.id == open }
     var marker by rememberSaveable { mutableStateOf(editing?.marker.orEmpty()) }
     var name by rememberSaveable { mutableStateOf(editing?.name.orEmpty()) }
