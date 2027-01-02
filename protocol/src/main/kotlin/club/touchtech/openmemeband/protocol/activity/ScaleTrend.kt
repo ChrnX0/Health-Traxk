@@ -95,10 +95,11 @@ public object ScaleTrend {
 
     /**
      * The places in [weighings] of those that can hardly be of the same person: too far from the middle one of all others within two weeks, of which there have to
-     * be two or more. The furthest goes first, since it also pulls the middle of the good ones towards itself.
+     * be two or more. The furthest goes first, since it also pulls the middle of the good ones towards itself. A weight that nobody has ([Weights.RANGE]), as a 0
+     * that another app wrote, is among them from the start and weighs in no middle.
      */
     public fun odd(weighings: List<Reading>): Set<Int> {
-        val left = weighings.indices.sortedBy { weighings[it].at }.toMutableList()
+        val left = weighings.indices.filter { weighings[it].value.toFloat() in Weights.RANGE }.sortedBy { weighings[it].at }.toMutableList()
         fun near(place: Int): List<Int> {
             val at = weighings[left[place]].at
             var first = place

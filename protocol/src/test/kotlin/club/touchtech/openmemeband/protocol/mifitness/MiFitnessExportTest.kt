@@ -193,4 +193,30 @@ class MiFitnessExportTest {
         assertEquals(313, dumbbell.sport)
         assertNull(dumbbell.distanceM)
     }
+
+    /** A sensor's "no value", such as 255, is in the daily reports and the workouts no more a reading than in the minutes. */
+    @Test
+    fun `a pulse or an oxygen that no body has is not taken from a day or a workout`() {
+        fun read(table: MiFitnessExport.Table, csv: String) = ArrayList<ExportRecord>().also { out ->
+            MiFitnessExport.read(table, csv.trimIndent().byteInputStream(), 1_767_400_000L, MiFitnessExport.Stats()) { out += it }
+        }
+        val days = read(
+            MiFitnessExport.Table.DAILY,
+            """
+            Uid,Sid,Tag,Key,Time,Value,UpdateTime
+            100,200,daily_report,heart_rate,1767222000,"{""avg_hr"":5,""min_hr"":52,""max_hr"":400,""avg_rhr"":255}",1767308400
+            100,200,daily_report,spo2,1767222000,"{""avg_spo2"":255,""min_spo2"":91,""max_spo2"":150}",1767308400
+            """,
+        ).filterIsInstance<ExportRecord.Daily>()
+        assertEquals(listOf(null, 52, null, null), days[0].let { listOf(it.avgHr, it.minHr, it.maxHr, it.restingHr) })
+        assertEquals(listOf(null, 91, null), days[1].let { listOf(it.avgSpo2, it.minSpo2, it.maxSpo2) })
+        val workout = read(
+            MiFitnessExport.Table.WORKOUTS,
+            """
+            Uid,Sid,Key,Time,Category,Value,UpdateTime
+            100,200,outdoor_running,1767276000,running,"{""start_time"":1767276000,""end_time"":1767278100,""avg_hrm"":140,""max_hrm"":255,""min_hrm"":5}",1767278500
+            """,
+        ).filterIsInstance<ExportRecord.Workout>().single()
+        assertEquals(listOf(140, null, null), listOf(workout.avgHr, workout.maxHr, workout.minHr))
+    }
 }

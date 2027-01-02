@@ -147,6 +147,54 @@ internal fun List<ExternalRow>.sleptOnce(): List<ExternalRow> {
     }
 }
 
+/**
+ * Kinds of which one app can't have two amounts for the same time: what was walked or burned, and sessions. Water and food are left out: two glasses or two
+ * dishes of one meal are often written with the same time, and both were taken.
+ */
+private val ExternalKind.takesTime: Boolean get() = day == ExternalDays.Rule.TOTAL && (group == ExternalKind.Group.ACTIVITY || key == "exercise" || key == "mindfulness")
+
+/**
+ * The records of one [kind] as they are added up: for sleep [sleptOnce]; for the others that take time, each app's time counted once in the same way
+ * ([RecordedOnce]) and of a record that repeats another only the part of its amount that falls outside it. The rest are returned as they are.
+ */
+internal fun List<ExternalRow>.countedOnce(kind: ExternalKind): List<ExternalRow> {
+    if (kind.key == "sleep") return sleptOnce()
+    if (!kind.takesTime) return this
+    // Of intensity the second number is the vigorous minutes, which go before the moderate ones of the same time. Of a workout it is the sport, never cut.
+    val vigorous = kind.key == "intensity"
+    val shares = DoubleArray(size) { 1.0 }
+    indices.filter { this[it].end > this[it].start }.groupBy { this[it].app }.values.forEach { of ->
+        val part = RecordedOnce.shares(of.map { Span(this[it].start, this[it].end) }, of.map { vigorous && (this[it].value2 ?: 0.0) > 0 })
+        of.forEachIndexed { n, i -> shares[i] = part[n] }
+    }
+    return mapIndexedNotNull { i, row ->
+        when {
+            shares[i] >= 1.0 -> row
+            shares[i] <= 0.0 -> null
+            else -> row.copy(value = row.value * shares[i], value2 = if (vigorous) row.value2?.times(shares[i]) else row.value2)
+        }
+    }
+}
+
+/** The days of a kind that [takesTime], put together here and not by the database, which can't tell what repeats. Only what that needs is read. */
+private fun HealthStore.timedDays(kind: ExternalKind, first: LocalDate, last: LocalDate, phone: ZoneId, from: Long, to: Long): List<ExternalDay> =
+    readableDatabase.rawQuery(
+        "SELECT app, start, end_ts, tz, value, value2, value3 FROM external_records WHERE kind = ? AND start >= ? AND start < ?",
+        arrayOf(kind.key, from.toString(), to.toString()),
+    ).use { c ->
+        c.map {
+            ExternalRow("", kind.key, it.getLong(1), it.getLong(2), it.int(3), it.getDouble(4), it.dbl(5), it.dbl(6), null, it.getString(0))
+        }
+    }
+        .countedOnce(kind)
+        .groupBy { it.app to Math.floorDiv(it.start + (it.tz ?: phone.rules.getOffset(Instant.ofEpochSecond(it.start)).totalSeconds), 86_400) }
+        .filterKeys { (_, day) -> day in first.toEpochDay()..last.toEpochDay() }
+        .map { (key, rows) ->
+            fun sum(of: (ExternalRow) -> Double?) = rows.mapNotNull(of).takeIf { it.isNotEmpty() }?.sum()
+            ExternalDay(key.first, key.second, rows.maxOf { it.start }, rows.sumOf { it.value }, sum { it.value2 }, sum { it.value3 })
+        }
+        .sortedWith(compareBy({ it.app }, { it.day }))
+
 /** The days of sleep, each app's records counted once ([sleptOnce]) before they are added up. Nights are few enough to be read whole. */
 private fun HealthStore.sleepDays(first: LocalDate, last: LocalDate, phone: ZoneId, from: Long, to: Long): List<ExternalDay> =
     external("sleep", from, to).sleptOnce()
@@ -168,6 +216,7 @@ internal fun HealthStore.externalDays(kind: ExternalKind, first: LocalDate, last
     val from = first.minusDays(2).atStartOfDay(phone).toInstant()
     val to = last.plusDays(3).atStartOfDay(phone).toInstant()
     if (kind.key == "sleep") return sleepDays(first, last, phone, from.epochSecond, to.epochSecond)
+    if (kind.takesTime) return timedDays(kind, first, last, phone, from.epochSecond, to.epochSecond)
     val changes = generateSequence(phone.rules.nextTransition(from)) { phone.rules.nextTransition(it.instant) }.takeWhile { it.instant < to }
     val before = changes.joinToString(" ") { "WHEN start < ${it.instant.epochSecond} THEN ${it.offsetBefore.totalSeconds}" }
     val offset = phone.rules.getOffset(to).totalSeconds.let { if (before.isEmpty()) "$it" else "CASE $before ELSE $it END" }

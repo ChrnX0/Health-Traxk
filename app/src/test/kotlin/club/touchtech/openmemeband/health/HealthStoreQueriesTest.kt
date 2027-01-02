@@ -1287,6 +1287,39 @@ class HealthStoreQueriesTest {
         assertEquals("all that was read stays kept", 6, store.external("sleep", 0, Long.MAX_VALUE).size)
     }
 
+    /** The same copies that a night can have, of the steps, the energy and the workouts. Two glasses of water of one time are two glasses. */
+    @Test
+    fun `what another app wrote twice of the same time is added up once`() {
+        val zone = ZoneId.of("America/Sao_Paulo")
+        val date = LocalDate.of(2026, 12, 6)
+        val noon = date.atTime(12, 0).atZone(zone).toEpochSecond()
+        fun row(id: String, key: String, from: Long, to: Long, value: Double, value2: Double? = null, app: String = "com.xiaomi.wearable") =
+            ExternalRow(id, key, from, to, -10_800, value, value2, null, app = app)
+        fun day(key: String) = store.externalDays(ExternalKinds.byKey(key)!!, date, date, zone).associateBy { it.app }
+        store.putExternal(
+            listOf(
+                row("walk", "steps", noon, noon + 600, 1_000.0),
+                row("walk again", "steps", noon, noon + 600, 1_000.0),
+                // Half of it is time already told, so half of its steps are left.
+                row("on", "steps", noon + 300, noon + 900, 400.0),
+                row("theirs", "steps", noon, noon + 600, 900.0, app = "com.other"),
+                row("run", "exercise", noon, noon + 1_800, 30.0, 56.0),
+                row("run again", "exercise", noon, noon + 1_800, 30.0, 56.0),
+                row("glass", "water", noon, noon + 60, 250.0),
+                row("another glass", "water", noon, noon + 60, 250.0),
+            ),
+            1,
+        )
+        assertEquals(1_200.0, day("steps").getValue("com.xiaomi.wearable").value, 1e-6)
+        assertEquals(900.0, day("steps").getValue("com.other").value, 1e-6)
+        day("exercise").values.single().let {
+            assertEquals(30.0, it.value, 1e-6)
+            assertEquals("the sport stays as it is", 56.0, it.second!!, 1e-6)
+        }
+        assertEquals(500.0, day("water").values.single().value, 1e-6)
+        assertEquals("all that was read stays kept", 3, store.external("steps", 0, Long.MAX_VALUE).count { it.app == "com.xiaomi.wearable" })
+    }
+
     /** Time awake is already out of a record's minutes: what it repeats of another night's time takes none of the sleep it has elsewhere. */
     @Test
     fun `sleep after the time two records share is counted whole`() {
@@ -1325,7 +1358,7 @@ class HealthStoreQueriesTest {
             val told = store.externalDays(kind, first, last, phone).groupBy { it.app }
             assertEquals(rows.map { it.app }.toSet(), told.keys)
             for ((app, days) in told) {
-                val readings = rows.filter { it.app == app }.let { if (key == "sleep") it.sleptOnce() else it }.map { it to it.reading(key, phone) }
+                val readings = rows.filter { it.app == app }.countedOnce(kind).map { it to it.reading(key, phone) }
                 fun chart(second: (ExternalRow) -> Double?) =
                     ExternalDays.points(readings.map { (row, reading) -> reading.copy(second = second(row)) }, last.toEpochDay(), 41, 1, kind.day).filterNotNull()
                 val with2 = chart { it.value2 }

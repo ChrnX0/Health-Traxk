@@ -45,4 +45,13 @@ class SourceComparisonTest {
         assertEquals(SessionOverlap.Match.OVERLAPS, SessionOverlap.match(run, listOf(Span(4000, 9000))))
         assertEquals(SessionOverlap.Match.NEW, SessionOverlap.match(run, listOf(Span(0, 1000))))
     }
+
+    @Test
+    fun `what a source told twice counts once`() {
+        fun steps(from: Long, to: Long, count: Double) = SourceComparison.Counted(Span(from, to), count)
+        val once = listOf(steps(0, 3600, 3000.0))
+        // The same again, and half an hour of it once more.
+        val twice = listOf(steps(0, 3600, 3000.0), steps(0, 3600, 3000.0), steps(0, 1800, 1500.0))
+        assertEquals(3000.0, SourceComparison.counted(once, twice, 0, 3600).secondShared)
+    }
 }
