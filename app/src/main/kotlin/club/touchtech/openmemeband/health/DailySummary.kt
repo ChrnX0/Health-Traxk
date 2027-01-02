@@ -84,6 +84,14 @@ internal object DailySummary {
 
     private val turn = Mutex()
 
+    /**
+     * The [DailySummaryStore.Sent.at] of the one whose answer is still on its way. Kept in memory only: one that the app was closed on is not awaited any
+     * more, and is then told as unanswered.
+     */
+    @Volatile
+    var awaited: Long? = null
+        private set
+
     /** False where the request never reached Claude and is worth trying again; in all other cases true, so that nothing is paid for twice. */
     suspend fun send(context: Context): Boolean = turn.withLock {
         if (!enabled(context)) return@withLock true
@@ -114,6 +122,7 @@ internal object DailySummary {
             overview.today, System.currentTimeMillis(), model, sent, items.map { it.area to it.text }, costUsd = cost,
         )
         // Kept before it leaves: nothing goes that can't be seen after, even where the app is closed in the middle.
+        awaited = entry.at
         DailySummaryStore.put(context, entry)
         // Written at once, not later: the app may be ended while the answer is on its way.
         prefs(context).edit().putString("left", mark).commit()
@@ -121,20 +130,26 @@ internal object DailySummary {
         try {
             val said = Judge.read(Judge.ask(key, model, sent, wording, words.getString(R.string.notes_ai_task)))
             val kept = said?.let { Judged.check(items.map { it.text }, it) }
+            awaited = null
             DailySummaryStore.answered(context, entry.copy(kept = kept))
             if (kept != null && kept.messages.isNotEmpty()) tell(context, kept.messages.first().text)
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: SleepAssistantHttpError) {
+            awaited = null
             DailySummaryStore.answered(context, entry.copy(status = failure.status))
             // Claude refused it: once what was wrong is put right, the same day may go.
             prefs(context).edit().putString("left", before).apply()
         } catch (failure: Exception) {
+            awaited = null
             if (failure is UnknownHostException || failure is ConnectException) {
                 // Never left the phone, so it isn't among what left.
                 left = false
                 DailySummaryStore.remove(context, entry.at)
                 prefs(context).edit().putString("left", before).apply()
+            } else {
+                // Nothing came to write down, but a page that is waiting has to look again.
+                DailySummaryStore.answered(context, entry)
             }
             LogBook.w("Daily summary not answered (${failure.javaClass.simpleName})")
         }
