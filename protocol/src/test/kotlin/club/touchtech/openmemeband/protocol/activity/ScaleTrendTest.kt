@@ -426,4 +426,12 @@ class ScaleTrendTest {
         assertEquals(listOf(null, days[1].trend, days[2].trend), points.map { it?.second })
         assertEquals(day(0).toEpochDay() to day(6).toEpochDay(), points[1]!!.let { it.from to it.to })
     }
+
+    @Test
+    fun `a weight that nobody has is left out and pushes no real one out`() {
+        val day = LocalDate.of(2026, 12, 14)
+        val weighings = listOf(0.0, 80.0, 0.0).mapIndexed { i, kg -> ScaleTrend.Reading(day.plusDays(i.toLong()).atTime(7, 0), kg) }
+        assertEquals(setOf(0, 2), ScaleTrend.odd(weighings))
+        assertEquals(setOf(0), ScaleTrend.odd(weighings.take(1)))
+    }
 }

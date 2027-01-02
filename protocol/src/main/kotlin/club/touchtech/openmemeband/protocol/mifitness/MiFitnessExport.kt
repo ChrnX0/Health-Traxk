@@ -205,10 +205,18 @@ public object MiFitnessExport {
     /** A positive reading; 0 and negatives are the export's "no value". */
     private fun Map<String, Any?>.pos(k: String): Int? = int(k)?.takeIf { it > 0 }
 
+    /** A reading that a body can have; outside [range] it is a sensor's or the file's "no value", as 255 is. */
+    private fun Map<String, Any?>.within(k: String, range: IntRange): Int? = int(k)?.takeIf { it in range }
+
     /** Parses the JSON value; counts and returns null when it isn't an object. */
     private fun value(text: String, stats: Stats): Map<String, Any?>? = Json.obj(text).also { if (it == null) stats.badRows++ }
 
     // --- hlth_center_fitness_data ---
+
+    /** What a heart, the oxygen of blood and the stress score can be. */
+    private val HEART = 20..250
+    private val OXYGEN = 50..100
+    private val STRESS = 1..100
 
     private val FITNESS_KEYS = setOf(
         "heart_rate", "single_heart_rate", "resting_heart_rate", "steps", "calories", "spo2", "single_spo2",
@@ -220,9 +228,9 @@ public object MiFitnessExport {
         val v = value(text, stats) ?: return true
         val t = v.long("time") ?: rowTime
         when (key) {
-            "heart_rate" -> v.int("bpm")?.takeIf { it in 20..250 }?.let { if (t != null) out += ExportRecord.Minute(minute(t), heartRate = it) }
-            "single_heart_rate" -> v.int("bpm")?.takeIf { it in 20..250 }?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.HEART_RATE, it) }
-            "resting_heart_rate" -> v.int("bpm")?.takeIf { it in 20..250 }?.let { bpm ->
+            "heart_rate" -> v.within("bpm", HEART)?.let { if (t != null) out += ExportRecord.Minute(minute(t), heartRate = it) }
+            "single_heart_rate" -> v.within("bpm", HEART)?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.HEART_RATE, it) }
+            "resting_heart_rate" -> v.within("bpm", HEART)?.let { bpm ->
                 (v.long("date_time") ?: rowTime)?.let { out += ExportRecord.Daily(it, restingHr = bpm) }
             }
             "steps" -> if (t != null) {
@@ -232,10 +240,10 @@ public object MiFitnessExport {
                 if ((steps ?: 0) > 0 || (distance ?: 0) > 0 || (kcal ?: 0) > 0) out += ExportRecord.Minute(minute(t), steps, distance, kcal)
             }
             "calories" -> v.pos("calories")?.let { if (t != null) out += ExportRecord.Minute(minute(t), kcal = it) }
-            "spo2" -> v.int("spo2")?.takeIf { it in 50..100 }?.let { if (t != null) out += ExportRecord.Minute(minute(t), spo2 = it) }
-            "single_spo2" -> v.int("spo2")?.takeIf { it in 50..100 }?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.SPO2, it) }
-            "stress" -> v.int("stress")?.takeIf { it in 1..100 }?.let { if (t != null) out += ExportRecord.Minute(minute(t), stress = it) }
-            "single_stress" -> v.int("stress")?.takeIf { it in 1..100 }?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.STRESS, it) }
+            "spo2" -> v.within("spo2", OXYGEN)?.let { if (t != null) out += ExportRecord.Minute(minute(t), spo2 = it) }
+            "single_spo2" -> v.within("spo2", OXYGEN)?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.SPO2, it) }
+            "stress" -> v.within("stress", STRESS)?.let { if (t != null) out += ExportRecord.Minute(minute(t), stress = it) }
+            "single_stress" -> v.within("stress", STRESS)?.let { if (t != null) out += ExportRecord.Manual(t, ManualKind.STRESS, it) }
             // One row per day, keyed by date_time (UTC midnight in the user's export).
             "training_load" -> (v.long("date_time") ?: rowTime)?.let { day ->
                 out += ExportRecord.Daily(
@@ -307,8 +315,8 @@ public object MiFitnessExport {
             lightMin = s.count("sleep_light_duration"),
             remMin = s.count("sleep_rem_duration"),
             awakeMin = s.count("sleep_awake_duration"),
-            avgHr = s.pos("avg_hr"),
-            avgSpo2 = s.pos("avg_spo2"),
+            avgHr = s.within("avg_hr", HEART),
+            avgSpo2 = s.within("avg_spo2", OXYGEN),
         )
     }
 
@@ -330,9 +338,9 @@ public object MiFitnessExport {
         out += when (key) {
             "steps" -> ExportRecord.Daily(day, steps = v.count("steps"), distanceM = v.count("distance"), kcal = v.count("calories"))
             "calories" -> ExportRecord.Daily(day, kcal = v.count("calories"))
-            "heart_rate" -> ExportRecord.Daily(day, avgHr = v.pos("avg_hr"), minHr = v.pos("min_hr"), maxHr = v.pos("max_hr"), restingHr = v.pos("avg_rhr"))
-            "spo2" -> ExportRecord.Daily(day, avgSpo2 = v.pos("avg_spo2"), minSpo2 = v.pos("min_spo2"), maxSpo2 = v.pos("max_spo2"))
-            "stress" -> ExportRecord.Daily(day, avgStress = v.pos("avg_stress"), minStress = v.pos("min_stress"), maxStress = v.pos("max_stress"))
+            "heart_rate" -> ExportRecord.Daily(day, avgHr = v.within("avg_hr", HEART), minHr = v.within("min_hr", HEART), maxHr = v.within("max_hr", HEART), restingHr = v.within("avg_rhr", HEART))
+            "spo2" -> ExportRecord.Daily(day, avgSpo2 = v.within("avg_spo2", OXYGEN), minSpo2 = v.within("min_spo2", OXYGEN), maxSpo2 = v.within("max_spo2", OXYGEN))
+            "stress" -> ExportRecord.Daily(day, avgStress = v.within("avg_stress", STRESS), minStress = v.within("min_stress", STRESS), maxStress = v.within("max_stress", STRESS))
             else -> ExportRecord.Daily(day, standHours = v.int("count")?.takeIf { it in 0..24 })
         }
         return true
@@ -362,9 +370,9 @@ public object MiFitnessExport {
             durationS = duration,
             distanceM = v.pos("distance"),
             kcal = v.pos("calories"),
-            avgHr = v.pos("avg_hrm"),
-            maxHr = v.pos("max_hrm"),
-            minHr = v.pos("min_hrm"),
+            avgHr = v.within("avg_hrm", HEART),
+            maxHr = v.within("max_hrm", HEART),
+            minHr = v.within("min_hrm", HEART),
             steps = v.pos("steps"),
             avgPaceS = v.pos("avg_pace"),
             avgCadence = v.pos("avg_cadence"),

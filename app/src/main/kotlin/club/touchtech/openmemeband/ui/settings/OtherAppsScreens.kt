@@ -37,7 +37,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
-import club.touchtech.openmemeband.health.sleptOnce
+import club.touchtech.openmemeband.health.countedOnce
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.omronSource
@@ -247,8 +247,8 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         val open = today.toEpochDay().takeIf { kind.allDay }
         // The clock of an own device may be past midnight already.
         val end = maxOf(until.toEpochDay(), readings.values.maxOfOrNull { it.day } ?: 0)
-        // The list shows every record there is; the sum of a night counts the time they repeat only once.
-        val counted = if (key == "sleep") mine.sleptOnce().map { it.reading(key, zone) } else mine.map(readings::getValue)
+        // The list shows every record there is; what is added up counts the time they repeat only once.
+        val counted = mine.countedOnce(kind).map { it.reading(key, zone) }
         val days = ExternalDays.points(counted, end, within.days, 1, kind.day)
         val points = ExternalDays.points(counted, end, within.count, within.step, kind.day, open)
         item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
