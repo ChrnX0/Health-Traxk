@@ -6,6 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.data.RecordedOnce
+import club.touchtech.openmemeband.protocol.data.Span
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -124,17 +127,48 @@ internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE, others: Boolean =
     measured("weight", 0, measuredUntil(), limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
 
 /**
+ * These sleeps with no time told twice by the same app ([RecordedOnce]): of a record that repeats another, only what it adds is left, and of one that adds
+ * nothing, nothing. The records themselves stay stored as Health Connect has them.
+ */
+internal fun List<ExternalRow>.sleptOnce(): List<ExternalRow> {
+    val shares = DoubleArray(size)
+    indices.groupBy { this[it].app }.values.forEach { of ->
+        val part = RecordedOnce.shares(of.map { Span(this[it].start, this[it].end) }, of.map { this[it].value2 != null || this[it].value3 != null })
+        of.forEachIndexed { n, i -> shares[i] = part[n] }
+    }
+    return mapIndexedNotNull { i, row ->
+        val share = shares[i]
+        when {
+            share >= 1.0 -> row
+            share > 0.0 -> row.copy(value = row.value * share, value2 = row.value2?.times(share), value3 = row.value3?.times(share))
+            else -> null
+        }
+    }
+}
+
+/** The days of sleep, each app's records counted once ([sleptOnce]) before they are added up. Nights are few enough to be read whole. */
+private fun HealthStore.sleepDays(first: LocalDate, last: LocalDate, phone: ZoneId, from: Long, to: Long): List<ExternalDay> =
+    external("sleep", from, to).sleptOnce()
+        .groupBy { it.app to Math.floorDiv(it.end + (it.tz ?: phone.rules.getOffset(Instant.ofEpochSecond(it.end)).totalSeconds), 86_400) }
+        .filterKeys { (_, day) -> day in first.toEpochDay()..last.toEpochDay() }
+        .map { (key, rows) ->
+            fun sum(of: (ExternalRow) -> Double?) = rows.mapNotNull(of).takeIf { it.isNotEmpty() }?.sum()
+            ExternalDay(key.first, key.second, rows.maxOf { it.start }, rows.sumOf { it.value }, sum { it.value2 }, sum { it.value3 })
+        }
+        .sortedWith(compareBy({ it.app }, { it.day }))
+
+/**
  * What each app told of [kind] on the days [first]..[last], one number a day by the rule that the chart of the kind goes by ([ExternalDays]). The database puts them
  * together: a pulse every minute makes eighty thousand records in eight weeks. A day is one of the clock where it was recorded or, where the app didn't say,
  * of the [phone]'s, and a sleep belongs to the one it ended on.
  */
 internal fun HealthStore.externalDays(kind: ExternalKind, first: LocalDate, last: LocalDate, phone: ZoneId): List<ExternalDay> {
-    val moment = if (kind.key == "sleep") "end_ts" else "start"
     // Another place's clock may be a day away from this one's, and a sleep began the day before it ended.
     val from = first.minusDays(2).atStartOfDay(phone).toInstant()
     val to = last.plusDays(3).atStartOfDay(phone).toInstant()
+    if (kind.key == "sleep") return sleepDays(first, last, phone, from.epochSecond, to.epochSecond)
     val changes = generateSequence(phone.rules.nextTransition(from)) { phone.rules.nextTransition(it.instant) }.takeWhile { it.instant < to }
-    val before = changes.joinToString(" ") { "WHEN $moment < ${it.instant.epochSecond} THEN ${it.offsetBefore.totalSeconds}" }
+    val before = changes.joinToString(" ") { "WHEN start < ${it.instant.epochSecond} THEN ${it.offsetBefore.totalSeconds}" }
     val offset = phone.rules.getOffset(to).totalSeconds.let { if (before.isEmpty()) "$it" else "CASE $before ELSE $it END" }
     // Beside MAX, a column by itself is that of the last record of the day.
     val numbers = listOf("value", "value2", "value3").joinToString {
@@ -145,7 +179,7 @@ internal fun HealthStore.externalDays(kind: ExternalKind, first: LocalDate, last
         }
     }
     return readableDatabase.rawQuery(
-        "SELECT app, ($moment + COALESCE(tz, $offset)) / 86400 AS day, MAX(start), $numbers FROM external_records WHERE kind = ? AND start >= ? AND start < ? " +
+        "SELECT app, (start + COALESCE(tz, $offset)) / 86400 AS day, MAX(start), $numbers FROM external_records WHERE kind = ? AND start >= ? AND start < ? " +
             "GROUP BY app, day HAVING day BETWEEN ${first.toEpochDay()} AND ${last.toEpochDay()} ORDER BY app, day",
         arrayOf(kind.key, from.epochSecond.toString(), to.epochSecond.toString()),
     ).use { c -> c.map { ExternalDay(it.getString(0), it.getLong(1), it.getLong(2), it.getDouble(3), it.dbl(4), it.dbl(5)) } }

@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.sleptOnce
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.omronSource
@@ -246,8 +247,10 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         val open = today.toEpochDay().takeIf { kind.allDay }
         // The clock of an own device may be past midnight already.
         val end = maxOf(until.toEpochDay(), readings.values.maxOfOrNull { it.day } ?: 0)
-        val days = ExternalDays.points(mine.map(readings::getValue), end, within.days, 1, kind.day)
-        val points = ExternalDays.points(mine.map(readings::getValue), end, within.count, within.step, kind.day, open)
+        // The list shows every record there is; the sum of a night counts the time they repeat only once.
+        val counted = if (key == "sleep") mine.sleptOnce().map { it.reading(key, zone) } else mine.map(readings::getValue)
+        val days = ExternalDays.points(counted, end, within.days, 1, kind.day)
+        val points = ExternalDays.points(counted, end, within.count, within.step, kind.day, open)
         item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
         if (app == null) {
@@ -290,7 +293,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
             val rule = when (kind.day) {
                 ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest
                 ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
-                ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
+                ExternalDays.Rule.TOTAL -> if (key == "sleep") R.string.hcx_day_rule_sleep else R.string.hcx_day_rule_total
             }
             Explain(*(listOf(rule, R.string.hcx_week_rule) + whyApart(app)).map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }

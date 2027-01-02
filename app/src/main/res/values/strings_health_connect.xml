@@ -84,6 +84,7 @@
     <string name="hcx_day_rule_latest">When a day has several records, the chart shows the last one.</string>
     <string name="hcx_day_rule_average">When a day has several records, the chart shows their average.</string>
     <string name="hcx_day_rule_total">The chart adds up the records of each day.</string>
+    <string name="hcx_day_rule_sleep">The chart adds up each day\'s sleep and counts only once the time that the same app recorded more than once.</string>
     <string name="hcx_week_rule">In one year each point is the average of a week.</string>
     <string name="hcx_group_body">Body</string>
     <string name="hcx_group_heart">Heart and circulation</string>

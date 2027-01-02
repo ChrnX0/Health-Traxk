@@ -1257,6 +1257,36 @@ class HealthStoreQueriesTest {
 
     // --- other apps ---
 
+    /** Health Connect keeps every copy an app wrote of a night, each with its own id: time asleep is the time, not the sum of the copies. */
+    @Test
+    fun `a night that another app wrote more than once is slept once`() {
+        val zone = ZoneId.of("America/Sao_Paulo")
+        val date = LocalDate.of(2026, 12, 6)
+        val bed = date.minusDays(1).atTime(23, 0).atZone(zone).toEpochSecond()
+        val hour = 3_600L
+        fun night(id: String, from: Long, to: Long, deep: Double?, app: String = "com.xiaomi.wearable") =
+            ExternalRow(id, "sleep", from, to, -10_800, (to - from) / 60.0, deep, null, app = app)
+        store.putExternal(
+            listOf(
+                night("whole", bed, bed + 8 * hour, 96.0),
+                // The same again, a piece of it, and the same night with its edges moved by an hour.
+                night("again", bed, bed + 8 * hour, 96.0),
+                night("piece", bed + hour, bed + 5 * hour, null),
+                night("moved", bed + hour, bed + 9 * hour, 96.0),
+                // A nap of the same day is more sleep, and so is what another app says of the night.
+                night("nap", bed + 15 * hour, bed + 16 * hour, null),
+                night("theirs", bed, bed + 7 * hour, null, "com.other"),
+            ),
+            1,
+        )
+        val told = store.externalDays(ExternalKinds.byKey("sleep")!!, date, date, zone).associateBy { it.app }
+        // From 23:00 to 08:00 and the nap.
+        assertEquals(10 * 60.0, told.getValue("com.xiaomi.wearable").value, 1e-6)
+        assertEquals(96.0 + 96.0 / 8, told.getValue("com.xiaomi.wearable").second!!, 1e-6)
+        assertEquals(7 * 60.0, told.getValue("com.other").value, 1e-6)
+        assertEquals("all that was read stays kept", 6, store.external("sleep", 0, Long.MAX_VALUE).size)
+    }
+
     /** The chart of a kind puts its records together one by one: the database has to come to the same, also where a clock changed or was another place's. */
     @Test
     fun `the days of each app are those that the chart of the kind has`() {
@@ -1282,7 +1312,7 @@ class HealthStoreQueriesTest {
             val told = store.externalDays(kind, first, last, phone).groupBy { it.app }
             assertEquals(rows.map { it.app }.toSet(), told.keys)
             for ((app, days) in told) {
-                val readings = rows.filter { it.app == app }.map { it to it.reading(key, phone) }
+                val readings = rows.filter { it.app == app }.let { if (key == "sleep") it.sleptOnce() else it }.map { it to it.reading(key, phone) }
                 fun chart(second: (ExternalRow) -> Double?) =
                     ExternalDays.points(readings.map { (row, reading) -> reading.copy(second = second(row)) }, last.toEpochDay(), 41, 1, kind.day).filterNotNull()
                 val with2 = chart { it.value2 }
