@@ -60,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -203,8 +204,19 @@ private fun Drawn(s: OverviewViewModel.State, subjects: List<Subject>, open: (He
     val overview = s.overview
     var last by rememberSaveable { mutableStateOf(Subject.MONTH) }
     var grown by rememberSaveable { mutableStateOf(false) }
-    val stage = remember(subjects, still) { Stage(subjects, subjects.indexOf(last).coerceAtLeast(0), grown, still, scope) }
+    // The day being read, by its date: at midnight it moves one place to the left.
+    var read by rememberSaveable { mutableStateOf<Long?>(null) }
+    val days by rememberUpdatedState(month)
+    fun place() = read?.let { day -> days.indexOfFirst { it.date.toEpochDay() == day }.takeIf { it >= 0 } }
+    val stage = remember(subjects, still) {
+        val start = subjects.indexOf(last)
+        Stage(subjects, start.coerceAtLeast(0), grown, still, scope, if (start >= 0) place() else null)
+    }
     LaunchedEffect(stage) { snapshotFlow { stage.subject }.collect { last = it } }
+    LaunchedEffect(stage, month.first().date) {
+        if (stage.day != null && !stage.playing) place().let { if (it == null) stage.leave() else if (it != stage.day) stage.show(it) }
+        snapshotFlow { stage.day }.collect { day -> read = day?.let { days[it].date.toEpochDay() } }
+    }
     LaunchedEffect(stage) {
         stage.grow()
         grown = true

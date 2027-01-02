@@ -86,22 +86,22 @@ private const val FILM_END_MS = 700L
  * caught on its way and sent back. With less motion ([still]) everything is at its end at once.
  */
 @Stable
-internal class Stage(val subjects: List<Subject>, start: Int, grown: Boolean, val still: Boolean, private val scope: CoroutineScope) {
+internal class Stage(val subjects: List<Subject>, start: Int, grown: Boolean, val still: Boolean, private val scope: CoroutineScope, read: Int? = null) {
     private val last = subjects.lastIndex
     val page = Animatable(start.toFloat())
     val at by derivedStateOf { page.value.roundToInt().coerceIn(0, last) }
     val subject: Subject get() = subjects[at]
 
-    private var picked by mutableStateOf<Pair<Int, Int>?>(null)
+    private var picked by mutableStateOf(read?.let { start to it })
 
     /** The day being read on the subject in sight, if any. */
     val day: Int? by derivedStateOf { picked?.takeIf { it.first == at }?.second }
 
     /** How much the day being read stands out, and where the finger is among the days: along them, and on the month by column and row. */
-    val lit = Animatable(0f)
-    val along = Animatable(0f)
-    val column = Animatable(0f)
-    val row = Animatable(0f)
+    val lit = Animatable(if (read != null) 1f else 0f)
+    val along = Animatable((read ?: 0).toFloat())
+    val column = Animatable(((read ?: 0) % 7).toFloat())
+    val row = Animatable(((read ?: 0) / 7).toFloat())
 
     /** The jump of a day that was tapped. */
     val hop = Animatable(0f)

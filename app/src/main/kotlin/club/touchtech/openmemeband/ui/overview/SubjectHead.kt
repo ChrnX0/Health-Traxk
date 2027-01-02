@@ -39,7 +39,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.overview.AreaView
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.NumberView
@@ -98,11 +97,16 @@ internal fun monthHead(subject: Subject, overview: Overview, month: List<MonthDa
         }
         Subject.MOVEMENT -> {
             val points = overview.standing<Standing.Activity>()?.points
-            val figure = points ?: month.takeLast(7).sumOf { it.active ?: 0 }
-            Head(
-                stringResource(if (points != null) R.string.month_a_week else R.string.month_these_seven), numberText(view?.number("active")?.kind ?: ACTIVE, figure.toDouble()),
-                stringResource(R.string.month_active_said), figure / WEEK_GOAL,
-            )
+            // Without enough weeks to tell a usual one: what the last days had, and of how many of them that is known.
+            val seen = month.takeLast(7).mapNotNull { it.active }
+            when {
+                points != null -> Head(stringResource(R.string.month_a_week), numberText(ACTIVE, points.toDouble()), stringResource(R.string.month_active_said), points / WEEK_GOAL)
+                seen.isEmpty() -> Head(stringResource(R.string.month_these_seven), null, stringResource(R.string.month_active_none), 0f)
+                else -> Head(
+                    stringResource(R.string.month_these_seven), numberText(ACTIVE, seen.sum().toDouble()),
+                    listOfNotNull(partly(seen.size, 7), stringResource(R.string.month_active_said)).joinToString(" "), seen.sum() / WEEK_GOAL,
+                )
+            }
         }
         Subject.PRESSURE -> {
             val standing = overview.standing<Standing.Pressure>()
@@ -110,7 +114,7 @@ internal fun monthHead(subject: Subject, overview: Overview, month: List<MonthDa
             if (all == null) dayHead(subject, month, subject.first(month), resting)
             else Head(
                 stringResource(R.string.month_at_home, counted(R.plurals.count_measured, all.readings)), pressure(all.systolic, all.diastolic),
-                stringResource(if (all.high) R.string.month_pressure_above else R.string.month_pressure_below), vessel(all.systolic.toDouble()), resting,
+                stringResource(if (!standing.period.enough) R.string.month_pressure_few else if (all.high) R.string.month_pressure_above else R.string.month_pressure_below), vessel(all.systolic.toDouble()), resting,
             )
         }
         Subject.WEIGHT -> {
@@ -161,30 +165,26 @@ internal fun dayHead(subject: Subject, month: List<MonthDay>, i: Int, resting: I
             Head(name, numberText(HealthNumbers.RESTING_HR, rate.toDouble()), usual ?: stringResource(R.string.ov_head_learning) + ".", 1f, rate)
         }
         Subject.MOVEMENT -> {
-            val week = (i downTo maxOf(0, i - 6)).sumOf { month[it].active ?: 0 }
-            val said = stringResource(R.string.month_until, numberText(ACTIVE, week.toDouble()))
+            // The days before the first one drawn aren't known here, so the earliest say nothing of a week.
+            val days = if (i < 6) emptyList() else (i - 6..i).mapNotNull { month[it].active }
+            val week = days.sum()
+            val said = if (days.isEmpty()) stringResource(R.string.month_active_said) else listOfNotNull(stringResource(R.string.month_until, numberText(ACTIVE, week.toDouble())), partly(days.size, 7)).joinToString(" ")
             val strength = stringResource(R.string.month_strength).takeIf { day.strength }
-            Head(name, numberText(ACTIVE, (day.active ?: 0).toDouble()), listOfNotNull(said, strength).joinToString(" "), week / WEEK_GOAL)
+            Head(name, day.active?.let { numberText(ACTIVE, it.toDouble()) }, listOfNotNull(said, strength).joinToString(" "), week / WEEK_GOAL)
         }
         Subject.PRESSURE -> {
-            val over = day.systolic!! >= HomePressure.SYSTOLIC_LIMIT || day.diastolic!! >= HomePressure.DIASTOLIC_LIMIT
             Head(
-                stringResource(R.string.month_mmhg, name), pressure(day.systolic, day.diastolic!!),
-                stringResource(if (day.pressureAlarm) R.string.month_pressure_alarm else if (over) R.string.month_pressure_day_above else R.string.month_pressure_day_below),
+                stringResource(R.string.month_mmhg, name), pressure(day.systolic!!, day.diastolic!!),
+                stringResource(if (day.pressureAlarm) R.string.month_pressure_alarm else R.string.month_pressure_day),
                 vessel(day.systolic.toDouble()), day.heart ?: resting,
             )
         }
         Subject.WEIGHT -> {
-            val first = month.indexOfFirst(subject::has)
-            val by = day.weight!! - month[first].weight!!
-            val said = when {
-                i == first -> stringResource(R.string.month_weight_first)
-                abs(by) < 0.05 -> stringResource(R.string.month_weight_same, dayName(month[first].date, inside = true))
-                else -> stringResource(if (by < 0) R.string.month_weight_less else R.string.month_weight_more, amountText(HealthNumbers.WEIGHT, by), dayName(month[first].date, inside = true))
-            }
+            // One weighing taken from another is mostly water. Whether the weight changed is said of the four weeks, by the one account of the scale.
+            val said = stringResource(if (i == month.indexOfFirst(subject::has)) R.string.month_weight_first else R.string.month_weight_day)
             val all = month.mapNotNull { it.weight }
             val span = maxOf(all.max() - all.min(), 2.0)
-            Head(name, numberText(HealthNumbers.WEIGHT, day.weight), said, (0.5 + (day.weight - (all.max() + all.min()) / 2) / span).toFloat())
+            Head(name, numberText(HealthNumbers.WEIGHT, day.weight!!), said, (0.5 + (day.weight!! - (all.max() + all.min()) / 2) / span).toFloat())
         }
     }
 }
@@ -200,6 +200,10 @@ private fun vessel(systolic: Double): Float = ((systolic - 80) / 100).toFloat()
 
 /** Without its unit, which stands over it: beside the two numbers there is no room for that. */
 private fun pressure(systolic: Int, diastolic: Int) = "$systolic/$diastolic"
+
+/** Says so where only [known] of [all] days were measured. */
+@Composable
+private fun partly(known: Int, all: Int): String? = if (known >= all) null else stringResource(R.string.month_partly, counted(R.plurals.count_days, known))
 
 @Composable
 private fun length(minutes: Int): String = numberText(HealthNumbers.SLEEP, minutes.toDouble())

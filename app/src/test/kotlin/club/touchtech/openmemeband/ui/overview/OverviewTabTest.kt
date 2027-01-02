@@ -110,6 +110,35 @@ class OverviewTabTest : RealOverview() {
     }
 
     @Test
+    fun `the day being read is still read once the phone was turned`() {
+        life.whole()
+        openTab()
+        tap("Sono")
+        val name = "Sono, 28 dias"
+        fun read() = chart(name).config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+        touched(name, 0.3f)
+        assertTrue(await { "Deitou " in read() })
+        val before = read()
+        rotate()
+        assertTrue("$before, now ${texts()}", await { heading() == "Sono" && read() == before })
+        touched(name, 0.3f)
+        assertSees("Dia seguinte")
+    }
+
+    @Test
+    fun `a day without its measurement is no day of nothing, and one measurement alone is held against no limit`() {
+        life.whole()
+        openTab()
+        for (name in listOf("Pressão", "Peso")) {
+            tap(name)
+            touched("$name, 28 dias", 0.5f)
+            touched("$name, 28 dias", 0.9f)
+            assertTrue("$name: ${texts()}", await { texts().any { "Um dia sozinho" in it } || texts().any { "muito alta" in it } })
+            assertTrue("$name: ${texts()}", texts().none { "primeira pesagem, de" in it || "Abaixo de 130" in it })
+        }
+    }
+
+    @Test
     fun `a finger from side to side goes to the next subject and no further than the last`() {
         life.whole()
         openTab()

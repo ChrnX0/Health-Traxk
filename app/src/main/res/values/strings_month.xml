@@ -49,13 +49,8 @@
     <string name="month_strength">There was a strength workout.</string>
     <string name="month_pressure_above">Above the limit for the average at home, which is 130\u00A0over\u00A080.</string>
     <string name="month_pressure_below">Below the limit for the average at home, which is 130\u00A0over\u00A080.</string>
-    <string name="month_pressure_day_above">Above 130\u00A0over\u00A080. One day alone decides nothing: the average is what counts.</string>
-    <string name="month_pressure_day_below">Below 130\u00A0over\u00A080, the limit for the average at home.</string>
     <string name="month_pressure_alarm">There was a very high reading on this day.</string>
     <string name="month_weight_first">The first weighing of these 4\u00A0weeks.</string>
-    <string name="month_weight_same">The same as the first weighing, of %1$s.</string>
-    <string name="month_weight_less">%1$s less than at the first weighing, of %2$s.</string>
-    <string name="month_weight_more">%1$s more than at the first weighing, of %2$s.</string>
     <string name="month_said_nothing">Nothing measured on this day.</string>
     <string name="month_day_calm">Nothing outside your usual on this day.</string>
     <string name="month_day_off">This day was outside your usual. Tap a line to see its subject.</string>
@@ -64,4 +59,9 @@
     <string name="month_also">Also measured</string>
     <string name="month_changes_sub">Each number against the 4\u00A0weeks before</string>
     <string name="month_advice_sub">Sleep, activity, strength and blood pressure against what is recommended</string>
+    <string name="month_pressure_few">There are still too few readings to hold the average against the limit.</string>
+    <string name="month_pressure_day">One day alone is not held against the limit: the average is what counts.</string>
+    <string name="month_weight_day">One day alone varies with the water in the body: the 4\u00A0weeks are what counts.</string>
+    <string name="month_active_none">No minute of activity was measured in these days.</string>
+    <string name="month_partly">Measured on only %1$s.</string>
 </resources>

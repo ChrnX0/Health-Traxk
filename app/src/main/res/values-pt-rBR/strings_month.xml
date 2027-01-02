@@ -49,13 +49,8 @@
     <string name="month_strength">Teve treino de força.</string>
     <string name="month_pressure_above">Acima do limite para a média em casa, que é 130\u00A0por\u00A080.</string>
     <string name="month_pressure_below">Abaixo do limite para a média em casa, que é 130\u00A0por\u00A080.</string>
-    <string name="month_pressure_day_above">Acima de 130\u00A0por\u00A080. Um dia sozinho não decide: o que conta é a média.</string>
-    <string name="month_pressure_day_below">Abaixo de 130\u00A0por\u00A080, o limite para a média em casa.</string>
     <string name="month_pressure_alarm">Teve uma medida muito alta neste dia.</string>
     <string name="month_weight_first">A primeira pesagem destas 4\u00A0semanas.</string>
-    <string name="month_weight_same">Igual à primeira pesagem, de %1$s.</string>
-    <string name="month_weight_less">%1$s a menos que na primeira pesagem, de %2$s.</string>
-    <string name="month_weight_more">%1$s a mais que na primeira pesagem, de %2$s.</string>
     <string name="month_said_nothing">Nada medido neste dia.</string>
     <string name="month_day_calm">Nada fora do seu normal neste dia.</string>
     <string name="month_day_off">Este dia saiu do seu normal. Toque numa linha para ver o assunto.</string>
@@ -64,4 +59,9 @@
     <string name="month_also">Também medido</string>
     <string name="month_changes_sub">Cada número contra as 4\u00A0semanas anteriores</string>
     <string name="month_advice_sub">Sono, atividade, força e pressão contra o recomendado</string>
+    <string name="month_pressure_few">Ainda são poucas medidas para comparar a média com o limite.</string>
+    <string name="month_pressure_day">Um dia sozinho não se compara com o limite: o que conta é a média.</string>
+    <string name="month_weight_day">Um dia sozinho varia com a água do corpo: o que conta são as 4\u00A0semanas.</string>
+    <string name="month_active_none">Nenhum minuto de atividade foi medido nestes dias.</string>
+    <string name="month_partly">Houve medida em só %1$s.</string>
 </resources>
