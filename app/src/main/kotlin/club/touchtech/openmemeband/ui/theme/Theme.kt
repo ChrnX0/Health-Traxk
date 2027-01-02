@@ -281,6 +281,9 @@ object OmbType {
     /** What is said of a figure, under it or at the end of its title: 13 / 700. */
     val note = style(13, 700)
 
+    /** The sentence under the number of a subject of the Health tab: 17 / 500. */
+    val lead = style(17, 500, 1.38.em)
+
     /** Body copy: 15 / 500. */
     val body = style(15, 500, 1.47.em)
 
@@ -310,6 +313,9 @@ object OmbType {
 
     /** The one number that a page is about: 56 / 700. */
     val figureXXL = style(56, 700, 1.05.em, -2f)
+
+    /** The number of a subject of the Health tab, which is read from across the room: 72 / 700. */
+    val figurePage = style(72, 700, 1.0.em, -2.8f)
 
     /** Hero figure (steps on Today): 40 / 700. */
     val figureXL = style(40, 700, 1.05.em, -1f)

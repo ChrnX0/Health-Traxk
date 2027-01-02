@@ -1,6 +1,39 @@
 package club.touchtech.openmemeband.ui.overview
 
-import java.time.LocalDate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
+import club.touchtech.openmemeband.protocol.overview.NumberView
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.theme.LocalBarLook
+import club.touchtech.openmemeband.ui.theme.LocalOmbColors
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import club.touchtech.openmemeband.ui.theme.SubjectLook
+import club.touchtech.openmemeband.ui.theme.lerp
+import club.touchtech.openmemeband.ui.theme.on
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import club.touchtech.openmemeband.ui.trends.leastToNotice
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.health.LabStore
@@ -27,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,80 +139,285 @@ private const val SAY_SO_MS = 400L
 /** Each of the numbers of other apps is at most this old when a page of the overview opens. */
 private const val OTHERS_GAP_S = 5 * 60L
 
-/** The user's health as a whole in the last four weeks, whoever measured it: what needs attention, what changed, and where they are of what is recommended to every adult. */
+/**
+ * The user's health in the last four weeks, whoever measured it, one subject at a time: the month as a whole, the sleep, the heart. A finger from side to side
+ * goes from one to the next, and the days, the colours and the words go along with it.
+ */
 @Composable
 fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel = viewModel()) {
     val navigator = nav
     val state by model.state.collectAsStateWithLifecycle()
-    var all by rememberSaveable { mutableStateOf(false) }
-    var changed by rememberSaveable { mutableStateOf(false) }
-    var advised by rememberSaveable { mutableStateOf(false) }
     var report by rememberSaveable { mutableStateOf(false) }
     KeepOthersUpToDate(health)
     val open = { area: HealthArea -> navigator.push(Route.HealthArea(area)) }
+    val s = state
+    val subjects = remember(s?.month) { s?.month?.let(::subjectsOf).orEmpty() }
+    if (s == null || subjects.isEmpty() || s.overview.headline == Overview.Headline.NOTHING) Undrawn(s, open) { report = true }
+    else Drawn(s, subjects, open) { report = true }
+    if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
+}
+
+/** The tab where there is no day to draw: being read, empty, or with nothing but numbers that have no subject. */
+@Composable
+private fun Undrawn(s: OverviewViewModel.State?, open: (HealthArea) -> Unit, onReport: () -> Unit) {
+    val folds = rememberFolds()
     TabScreen(gap = 0.dp) {
-        val s = state
         item(key = "header") {
             TabHeader(stringResource(R.string.ov_title), stringResource(R.string.ov_period), subtitleIcon = null) {
-                if (s?.overview?.areas?.any { it.hasAny } == true) HeaderButton(stringResource(R.string.ov_rep_open), R.drawable.ic_ios_share) { report = true }
+                if (s?.overview?.areas?.any { it.hasAny } == true) HeaderButton(stringResource(R.string.ov_rep_open), R.drawable.ic_ios_share, onClick = onReport)
             }
         }
         if (s == null) {
             card("reading") { Reading() }
             return@TabScreen
         }
-        val overview = s.overview
-        val missing = overview.areas.filter { it.state == AreaView.State.MISSING }
-        overview.areas.forEach { view -> urgent(view, s.history, open) }
-        if (overview.headline == Overview.Headline.NOTHING) {
+        s.overview.areas.forEach { view -> urgent(view, s.history, open) }
+        if (s.overview.headline == Overview.Headline.NOTHING) {
             card("empty") {
-                if (missing.any { it.old.isNotEmpty() }) EmptyCard(stringResource(R.string.ov_state_missing), stringResource(R.string.ov_empty_old))
+                if (s.overview.areas.any { it.old.isNotEmpty() }) EmptyCard(stringResource(R.string.ov_state_missing), stringResource(R.string.ov_empty_old))
                 else EmptyCard(stringResource(R.string.ov_empty_title), stringResource(R.string.ov_empty_body))
             }
         } else {
-            card("hero") { Hero(overview) }
-            if (inMonth(s.month).isNotEmpty()) card("month") { Month(s.month, overview.areas, open) }
-            // What the calendar has no line for, by its state.
-            val drawn = inMonth(s.month)
-            val rest = overview.areas.filter { it.area !in drawn && it.state != AreaView.State.MISSING }
-            if (drawn.isNotEmpty() && rest.isNotEmpty()) card("title-also") { SectionTitle(stringResource(R.string.month_also)) }
-            (AreaView.State.entries - AreaView.State.MISSING).forEach { of ->
-                val areas = rest.filter { it.state == of }
-                if (areas.isEmpty()) return@forEach
-                card("title-$of") { StateTitle(of) }
-                rowItems(areas, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, s.vo2) { open(it.area) } }
-            }
+            card("hero") { Hero(s.overview) }
         }
-        if (missing.isNotEmpty()) {
-            // With nothing at all, the card over them has just said it.
-            if (overview.headline != Overview.Headline.NOTHING) card("title-${AreaView.State.MISSING}") { StateTitle(AreaView.State.MISSING) }
-            rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
-        }
-        if (overview.headline != Overview.Headline.NOTHING) {
-            card("changes-fold") {
-                FoldGroup(stringResource(R.string.ov_changes), stringResource(R.string.month_changes_sub), R.drawable.ic_swap_vert, changed, { changed = !changed }) {}
-            }
-            if (changed) changes(overview.changes, all, onAll = { all = it }, open)
-            if (overview.standings.isNotEmpty()) {
-                card("advice-fold") {
-                    FoldGroup(stringResource(R.string.ov_advice), stringResource(R.string.month_advice_sub), R.drawable.ic_check, advised, { advised = !advised }) {}
-                }
-                if (advised) advice(overview.standings, open)
-            }
-        }
-        card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
-        card("links") { Links(overview.headline != Overview.Headline.NOTHING) }
-        card("how") {
-            val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
-            Explain(
-                stringResource(R.string.ov_how_all), stringResource(R.string.ov_how_lead, days), stringResource(R.string.ov_how_attention),
-                stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
-                stringResource(R.string.ov_plot_how), stringResource(R.string.ov_how_score), stringResource(R.string.ov_how_doctor),
-                modifier = Modifier.onPage(),
-            )
+        whole(s, folds, open)
+    }
+}
+
+/** What is open on the page of the month. */
+private class Folds(val all: MutableState<Boolean>, val changed: MutableState<Boolean>, val advised: MutableState<Boolean>)
+
+@Composable
+private fun rememberFolds(): Folds {
+    val all = rememberSaveable { mutableStateOf(false) }
+    val changed = rememberSaveable { mutableStateOf(false) }
+    val advised = rememberSaveable { mutableStateOf(false) }
+    return remember { Folds(all, changed, advised) }
+}
+
+@Composable
+private fun Drawn(s: OverviewViewModel.State, subjects: List<Subject>, open: (HealthArea) -> Unit, onReport: () -> Unit) {
+    val still = LocalReduceMotion.current
+    val scope = rememberCoroutineScope()
+    val plain = Omb.colors
+    val month = s.month
+    val overview = s.overview
+    var last by rememberSaveable { mutableStateOf(Subject.MONTH) }
+    var grown by rememberSaveable { mutableStateOf(false) }
+    // The day being read, by its date: at midnight it moves one place to the left.
+    var read by rememberSaveable { mutableStateOf<Long?>(null) }
+    val days by rememberUpdatedState(month)
+    fun place() = read?.let { day -> days.indexOfFirst { it.date.toEpochDay() == day }.takeIf { it >= 0 } }
+    val stage = remember(subjects, still) {
+        val start = subjects.indexOf(last)
+        Stage(subjects, start.coerceAtLeast(0), grown, still, scope, if (start >= 0) place() else null)
+    }
+    LaunchedEffect(stage) { snapshotFlow { stage.subject }.collect { last = it } }
+    LaunchedEffect(stage, month.first().date) {
+        if (stage.day != null && !stage.playing) place().let { if (it == null) stage.leave() else if (it != stage.day) stage.show(it) }
+        snapshotFlow { stage.day }.collect { day -> read = day?.let { days[it].date.toEpochDay() } }
+    }
+    LaunchedEffect(stage) {
+        stage.grow()
+        grown = true
+    }
+    val looks = remember(subjects, plain) { subjects.map { it.palette.look(plain) } }
+    val ground = { part: Float -> lookAt(stage, looks).let { lerp(it.ground, it.foot, part) } }
+    val look = looks[stage.at]
+    val colors = remember(look, plain) { plain.on(look) }
+    val bar = LocalBarLook.current
+    DisposableEffect(bar, stage, looks) {
+        bar.ground = { ground(1f) }
+        onDispose {
+            bar.ground = null
+            bar.colors = null
         }
     }
-    if (report) state?.let { OverviewReportSheet(it, health) { report = false } }
+    SideEffect { bar.colors = colors }
+
+    val folds = rememberFolds()
+    var explained by rememberSaveable { mutableStateOf<String?>(null) }
+    var whole by rememberSaveable { mutableStateOf<Int?>(null) }
+    val resting = month.mapNotNull { it.heart }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
+    val at = stage.subject
+    val day = stage.day
+    val openDay = { i: Int ->
+        stage.stop()
+        whole = i
+    }
+    CompositionLocalProvider(LocalOmbColors provides colors) {
+        Box(
+            Modifier.fillMaxSize()
+                .drawBehind { drawRect(Brush.linearGradient(listOf(ground(0f), ground(1f)), Offset(size.width * 0.3f, 0f), Offset(size.width * 0.7f, size.height))) }
+                .pages(stage),
+        ) {
+            TabScreen(gap = 0.dp, ground = Color.Transparent) {
+                overview.areas.forEach { view -> urgent(view, s.history, open) }
+                card("names") { SubjectNames(stage, look) }
+                item(key = "heads") {
+                    val heads = subjects.map { monthHead(it, overview, month) }
+                    Box(Modifier.onPage().padding(top = 8.dp)) {
+                        Heads(stage, looks, heads, if (day == null) heads[stage.at] else dayHead(at, month, day, resting)) { stage.play(month) }
+                    }
+                }
+                item(key = "chart") {
+                    val said = day?.let { dayHead(at, month, it, resting) }?.let { listOfNotNull(it.about, it.figure, it.sentence).joinToString(". ") }
+                    MonthChart(stage, month, looks, said, openDay, Modifier.padding(top = 20.dp))
+                }
+                card("day") {
+                    FlowRow(Modifier.onPage(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LineButton(stringResource(if (day == null) R.string.month_open_one else R.string.month_open_this), { openDay(day ?: at.first(month)) })
+                        if (day != null) LineButton(stringResource(R.string.month_back), {
+                            stage.stop()
+                            stage.leave()
+                        })
+                    }
+                }
+                with(Sliding(this, stage)) {
+                    card("hint-$at") { WholeText(stringResource(at.hint), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage()) }
+                    if (at == Subject.MONTH) {
+                        card("touch") {
+                            WholeText(stringResource(R.string.month_touch), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage())
+                        }
+                        whole(s, folds, open)
+                        card("report") { PillButton(stringResource(R.string.ov_rep_open), onReport, Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_ios_share) }
+                    } else {
+                        overview.areas.firstOrNull { it.area == at.area }?.let { view ->
+                            facts(at, view, explained, onExplain = { explained = if (explained == it) null else it }) { open(view.area) }
+                        }
+                    }
+                }
+            }
+        }
+        whole?.let { i ->
+            DaySheet(month, subjects, i, resting, onDay = { whole = it }, onSubject = {
+                whole = null
+                stage.go(it, i)
+            }) { whole = null }
+        }
+    }
+}
+
+/** The look on the way between two subjects, read as it is drawn. */
+private fun lookAt(stage: Stage, looks: List<SubjectLook>): SubjectLook {
+    val page = stage.page.value.coerceIn(0f, looks.lastIndex.toFloat())
+    val from = page.toInt()
+    return lerp(looks[from], looks[minOf(from + 1, looks.lastIndex)], page - from)
+}
+
+/** From side to side a finger goes through the subjects, wherever on the page it is. */
+private fun Modifier.pages(stage: Stage): Modifier = composed {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var wide by remember { mutableIntStateOf(1) }
+    onSizeChanged { wide = it.width.coerceAtLeast(1) }.draggable(
+        rememberDraggableState { stage.pull(-it / (wide * PAGE)) }, Orientation.Horizontal, reverseDirection = rtl,
+        onDragStarted = { stage.hold() }, onDragStopped = { stage.release(-it / (wide * PAGE)) },
+    )
+}
+
+/** The part of the width that takes one to the next subject. */
+private const val PAGE = 0.86f
+
+/** What stands under the drawing belongs to one subject: it goes out with it and the next comes in from the other side. */
+private class Sliding(private val list: LazyListScope, private val stage: Stage) : LazyListScope by list {
+    private val slides = Modifier.graphicsLayer {
+        val away = stage.at - stage.page.value
+        alpha = (1f - 2f * abs(away)).coerceIn(0f, 1f)
+        if (!stage.still) translationX = away * size.width * 0.5f
+    }
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =
+        list.item(key, contentType) { Box(this@Sliding.slides) { this@item.content() } }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) =
+        list.items(count, key, contentType) { Box(this@Sliding.slides) { this@items.itemContent(it) } }
+}
+
+/** So many of the other numbers of a subject stand on its page. The rest is one tap away, with them. */
+private const val FACTS = 4
+
+/** The other numbers of a subject, each of which opens what it is and how it lies beside the weeks before, and the way to all of them. */
+private fun LazyListScope.facts(subject: Subject, view: AreaView, explained: String?, onExplain: (String) -> Unit, onAll: () -> Unit) {
+    val main = when (subject) {
+        Subject.SLEEP -> setOf("sleep")
+        Subject.HEART -> setOf("resting_hr")
+        Subject.PRESSURE -> setOf("systolic", "diastolic")
+        Subject.WEIGHT -> setOf("weight")
+        Subject.MONTH, Subject.MOVEMENT -> emptySet()
+    }
+    val numbers = view.numbers.filter { it.kind.key !in main }.take(FACTS)
+    if (numbers.isNotEmpty()) card("facts-title-$subject") { SectionTitle(stringResource(R.string.month_facts)) }
+    rowItems(numbers + null, key = { "fact-$subject-${it?.kind?.key}" }, gap = CARD_GAP) { number ->
+        if (number == null) NavRow(stringResource(R.string.month_all), onClick = onAll)
+        else FactRow(number, view, explained == number.kind.key) { onExplain(number.kind.key) }
+    }
+}
+
+@Composable
+private fun FactRow(number: NumberView, view: AreaView, open: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
+    Column {
+        ListRow(
+            numberName(number.kind), null, Modifier.semantics { stateDescription = state }, onClick = onToggle,
+            mark = number.figure()?.let { { WholeText(it, Omb.text.figureS, Omb.colors.text) } }, markAtEnd = true,
+            trailing = { Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, tint = Omb.colors.textSecondary) },
+        )
+        AnimatedVisibility(open) {
+            val what = about(number.kind.key)?.let { stringResource(it) }
+            val said = listOfNotNull(what, number.origin(view.period(number.kind))) + beside(number, view)
+            WholeLines(said.joinToString("\n"), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.padding(16.dp, 0.dp, 16.dp, 16.dp))
+        }
+    }
+}
+
+/** All that there is besides the subjects: the other parts of the health by their state, what is missing, what changed, what is recommended, and where to go on. */
+private fun LazyListScope.whole(s: OverviewViewModel.State, folds: Folds, open: (HealthArea) -> Unit) {
+    val overview = s.overview
+    val missing = overview.areas.filter { it.state == AreaView.State.MISSING }
+    val nothing = overview.headline == Overview.Headline.NOTHING
+    if (!nothing) {
+        // What has no subject of its own, by its state.
+        val drawn = inMonth(s.month)
+        val rest = overview.areas.filter { it.area !in drawn && it.state != AreaView.State.MISSING }
+        if (drawn.isNotEmpty() && rest.isNotEmpty()) card("title-also") { SectionTitle(stringResource(R.string.month_also)) }
+        if (drawn.isNotEmpty()) card("parts") { WholeText(knownParts(overview), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage()) }
+        (AreaView.State.entries - AreaView.State.MISSING).forEach { of ->
+            val areas = rest.filter { it.state == of }
+            if (areas.isEmpty()) return@forEach
+            card("title-$of") { StateTitle(of) }
+            rowItems(areas, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, s.vo2) { open(it.area) } }
+        }
+    }
+    if (missing.isNotEmpty()) {
+        // With nothing at all, the card over them has just said it.
+        if (!nothing) card("title-${AreaView.State.MISSING}") { StateTitle(AreaView.State.MISSING) }
+        rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
+    }
+    if (!nothing) {
+        var changed by folds.changed
+        var advised by folds.advised
+        card("changes-fold") {
+            FoldGroup(stringResource(R.string.ov_changes), stringResource(R.string.month_changes_sub), R.drawable.ic_swap_vert, changed, { changed = !changed }) {}
+        }
+        if (changed) changes(overview.changes, folds.all.value, onAll = { folds.all.value = it }, open)
+        if (overview.standings.isNotEmpty()) {
+            card("advice-fold") {
+                FoldGroup(stringResource(R.string.ov_advice), stringResource(R.string.month_advice_sub), R.drawable.ic_check, advised, { advised = !advised }) {}
+            }
+            if (advised) advice(overview.standings, open)
+        }
+    }
+    card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
+    card("links") { Links(!nothing) }
+    card("how") {
+        val days = counted(R.plurals.count_days, DayNumbers.MIN_DAYS)
+        Explain(
+            stringResource(R.string.ov_how_all), stringResource(R.string.ov_how_lead, days), stringResource(R.string.ov_how_attention),
+            stringResource(R.string.ov_how_mean), stringResource(R.string.ov_how_change, days), stringResource(R.string.traxk_exp_how_sure), leastToNotice(),
+            stringResource(R.string.ov_plot_how), stringResource(R.string.ov_how_score), stringResource(R.string.ov_how_doctor),
+            modifier = Modifier.onPage(),
+        )
+    }
 }
 
 /** Everything else that the tab opens, as words side by side: eight rows with an icon each weighed more than the health they stood under. */
