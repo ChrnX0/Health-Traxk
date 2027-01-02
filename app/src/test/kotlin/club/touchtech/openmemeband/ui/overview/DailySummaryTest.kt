@@ -85,6 +85,7 @@ class DailySummaryTest : RealOverview() {
         openTab()
         go(Route.DayNotes)
         assertSees("Durma mais cedo")
+        go(Route.NoteSettings)
         assertSees("O que já saiu")
     }
 
@@ -92,7 +93,7 @@ class DailySummaryTest : RealOverview() {
     fun `switching it on shows first what would leave`() {
         shortNights()
         openTab()
-        go(Route.DayNotes)
+        go(Route.NoteSettings)
         tap("Resumo diário do Claude")
         assertSees("Autorizar todo dia")
         assertFalse(DailySummary.enabled(app))

@@ -7,7 +7,6 @@ import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.lineHeight
-import club.touchtech.openmemeband.ui.overview.AnalysisRows
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
@@ -284,8 +283,15 @@ private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, ac
 
 /** The screens that look at the whole history, so they are here whatever this period has. */
 private fun LazyListScope.explore(navigator: Navigator) {
-    item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
-    item(key = "discoveries") { AnalysisRows(navigator) }
+    item(key = "discoveries") {
+        RowGroup {
+            row {
+                NavRow(
+                    stringResource(R.string.ov_links), stringResource(R.string.analyses_row_sub), R.drawable.ic_search, Omb.colors.surface, Omb.colors.textSecondary,
+                ) { navigator.push(Route.Analyses) }
+            }
+        }
+    }
 }
 
 // ------------------------------------------------------------------ Period

@@ -215,6 +215,9 @@
     <string name="ov_how_score">There is no single score for your health, because a good part would hide one that needs attention.</string>
     <string name="ov_how_doctor">None of this is a diagnosis. Take what worries you to your doctor.</string>
 
+    <string name="notes_settings">Notices and AI of the notes</string>
+    <string name="notes_settings_sub">Tell you at the right hour, ask an AI and the daily summary</string>
+    <string name="analyses_row_sub">Ask, discoveries, your heart and the other looks at the whole history</string>
     <string name="notes_title">Today\'s notes</string>
     <string name="notes_none">Nothing new to say today</string>
     <string name="notes_none_body">A day without a note is a good answer.</string>
