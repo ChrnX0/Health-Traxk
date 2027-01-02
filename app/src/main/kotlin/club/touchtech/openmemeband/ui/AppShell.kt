@@ -65,7 +65,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -194,6 +196,9 @@ import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.OtherAppMetricScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
+import club.touchtech.openmemeband.ui.theme.BarLook
+import club.touchtech.openmemeband.ui.theme.LocalBarLook
+import club.touchtech.openmemeband.ui.theme.LocalOmbColors
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BreathingScreen
@@ -447,6 +452,7 @@ fun AppShell(startOnSetup: Boolean) {
     val focus = LocalFocusManager.current
     LaunchedEffect(entry) { focus.clearFocus() }
     val chartFocus = remember { ChartFocus() }
+    val barLook = remember { BarLook() }
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }
     FollowDate(health)
@@ -489,6 +495,7 @@ fun AppShell(startOnSetup: Boolean) {
         LocalOpenSheets provides sheets,
         LocalFootHeights provides feet,
         LocalChartFocus provides chartFocus,
+        LocalBarLook provides barLook,
     ) {
         Box(Modifier.fillMaxSize().background(Omb.colors.surface)) {
             val top = navigator.top
@@ -763,10 +770,18 @@ private fun tabLabel(room: Dp): TextStyle {
 
 /** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
-private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) = BoxWithConstraints(
+private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
+    val look = LocalBarLook.current
+    val plain = Omb.colors.surfaceContainer
+    CompositionLocalProvider(LocalOmbColors provides (look.colors ?: Omb.colors)) {
+        TabBar(selected, modifier.drawBehind { drawRect(look.ground?.invoke() ?: plain) }, onSelect)
+    }
+}
+
+@Composable
+private fun TabBar(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit) = BoxWithConstraints(
     modifier
         .fillMaxWidth()
-        .background(Omb.colors.surfaceContainer)
         .windowInsetsPadding(WindowInsets.navigationBars)
         .windowInsetsPadding(WindowInsets.sides)
         .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -791,7 +806,7 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
-                    Modifier.width(48.dp).height(28.dp).clip(CircleShape).background(if (on) Omb.colors.primaryContainer else Omb.colors.surfaceContainer),
+                    Modifier.width(48.dp).height(28.dp).clip(CircleShape).background(if (on) Omb.colors.primaryContainer else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (on) Omb.colors.onPrimaryContainer else Omb.colors.textSecondary)

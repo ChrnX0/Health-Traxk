@@ -27,6 +27,7 @@ internal data class MonthDay(
     val bed: Int? = null,
     val wake: Int? = null,
     val slept: Int? = null,
+    val sleepUsual: IntRange? = null,
     /** Outside what was usual for this person on that morning. */
     val sleepOff: Boolean = false,
     val heart: Int? = null,
@@ -81,6 +82,7 @@ internal fun monthOf(
             bed = night?.first?.let { minutes(it.inBed ?: it.start) },
             wake = night?.last?.let { minutes(it.end) },
             slept = slept,
+            sleepUsual = day?.sleepUsual?.let { it.low.roundToInt()..it.high.roundToInt() },
             sleepOff = slept != null && day.sleepUsual?.position(slept.toDouble()).isOff,
             heart = heart,
             heartUsual = day?.restingUsual?.let { it.low.roundToInt()..it.high.roundToInt() },

@@ -1,7 +1,13 @@
 package club.touchtech.openmemeband.ui.overview
 
 import android.content.Intent
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Volume
@@ -37,34 +43,160 @@ import org.junit.Test
 /** The tab of the health as a whole: what stands where, what each thing opens, and what it says while there is little or nothing to say. */
 class OverviewTabTest : RealOverview() {
     @Test
-    fun `what the calendar draws opens its page by its name, and the rest stands under its state`() {
+    fun `each subject leads to the page with all of it, and the rest stands under its state`() {
         life.whole()
         openTab()
         assertEquals(
-            listOf("Também medido", "Dentro do recomendado", "Respiração", "Nada se destaca", "Condicionamento", "Bem-estar", "Ainda são poucos dias", "Glicose e temperatura"),
+            listOf("Também medido", "10 de 11 áreas com dados · 3 mudaram", "Dentro do recomendado", "Respiração", "Nada se destaca", "Condicionamento", "Estresse e recuperação", "Bem-estar", "Ainda são poucos dias", "Glicose e temperatura"),
             names("Também medido", until = "Sem dados nas últimas 4 semanas"),
         )
         fun row(of: String) = said().single { it.startsWith("$of, ") }
         assertEquals("Condicionamento, VO₂ máximo: bom para sua idade, 44 ml/kg/min", row("Condicionamento"))
         assertTrue(row("Água e alimentação"), Regex("Água e alimentação, Água · [^,]+, 700 ml").matches(row("Água e alimentação")))
         val drawn = mapOf(
-            HealthArea.SLEEP to "Sono", HealthArea.HEART to "Frequência em repouso", HealthArea.RECOVERY to "Recuperação", HealthArea.MOVEMENT to "Movimento",
-            HealthArea.PRESSURE to "Pressão em casa", HealthArea.BODY to "Peso",
+            HealthArea.SLEEP to "Sono", HealthArea.HEART to "Coração", HealthArea.MOVEMENT to "Movimento", HealthArea.PRESSURE to "Pressão", HealthArea.BODY to "Peso",
         )
-        for (area in HealthArea.entries) assertOpens(Route.HealthArea(area), "$area") { tap(drawn[area] ?: app.getString(area.title).let(::plain)) }
+        for (area in HealthArea.entries - drawn.keys) assertOpens(Route.HealthArea(area), "$area") { tap(app.getString(area.title).let(::plain)) }
+        for ((area, name) in drawn) {
+            tap(name)
+            assertOpens(Route.HealthArea(area), name) { tap("Ver tudo deste assunto") }
+            // Back from there the same subject is still in sight.
+            assertEquals(name, heading())
+        }
     }
 
     @Test
     fun `the buttons go from day to day, and each day is read in words`() {
         life.whole()
         openTab()
-        assertTrue("${said()}", "Pressão arterial e movimento pedem atenção, 10 de 11 áreas com dados · 3 mudaram" in said())
-        fun read() = said().single { "Deitou " in it }
+        assertSees("Pressão arterial e movimento pedem atenção")
+        tap("Ver um dia inteiro")
+        fun read() = texts().filter { "Deitou " in it }
         val first = read()
+        assertEquals(1, first.size)
         tap("Dia anterior")
         assertTrue("$first, still", await { read() != first })
         tap("Dia seguinte")
         assertTrue("never back to $first", await { read() == first })
+        // From a line of the day to its subject, with that day being read there.
+        tap("Sono")
+        assertTrue("${texts()}", await { heading() == "Sono" && read().isNotEmpty() && pressable("Voltar às 4 semanas") })
+        tap("Voltar às 4 semanas")
+        assertTrue("${texts()}", await { read().isEmpty() })
+    }
+
+    /** The subject whose name leads the page. */
+    private fun heading() = nodes().first { SemanticsProperties.Heading in it.config && it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }.let(::words)
+
+    @Test
+    fun `a day is read by a tap and opened by the next, and a finger that stays goes along the days`() {
+        life.whole()
+        openTab()
+        tap("Sono")
+        val name = "Sono, 28 dias"
+        val one = touched(name, 0.3f)
+        assertTrue("$one", await { "Deitou " in chart(name).config.getOrNull(SemanticsProperties.StateDescription).orEmpty() })
+        assertGone("Dia seguinte")
+        touched(name, 0.3f)
+        assertSees("Dia seguinte")
+        tap("Fechar painel")
+        assertGone("Dia seguinte")
+        tap("Voltar às 4 semanas")
+        val early = held(name, 0.1f)
+        tap("Voltar às 4 semanas")
+        val late = held(name, 0.7f)
+        assertTrue("$early and $late", early != null && late != null && early != late)
+        assertEquals("the page stays where it is under a finger that reads", "Sono", heading())
+    }
+
+    @Test
+    fun `the day being read is still read once the phone was turned`() {
+        life.whole()
+        openTab()
+        tap("Sono")
+        val name = "Sono, 28 dias"
+        fun read() = chart(name).config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+        touched(name, 0.3f)
+        assertTrue(await { "Deitou " in read() })
+        val before = read()
+        rotate()
+        assertTrue("$before, now ${texts()}", await { heading() == "Sono" && read() == before })
+        touched(name, 0.3f)
+        assertSees("Dia seguinte")
+    }
+
+    @Test
+    fun `a day without its measurement is no day of nothing, and one measurement alone is held against no limit`() {
+        life.whole()
+        openTab()
+        for (name in listOf("Pressão", "Peso")) {
+            tap(name)
+            touched("$name, 28 dias", 0.5f)
+            touched("$name, 28 dias", 0.9f)
+            assertTrue("$name: ${texts()}", await { texts().any { "Um dia sozinho" in it } || texts().any { "muito alta" in it } })
+            assertTrue("$name: ${texts()}", texts().none { "primeira pesagem, de" in it || "Abaixo de 130" in it })
+        }
+    }
+
+    @Test
+    fun `a finger from side to side goes to the next subject and no further than the last`() {
+        life.whole()
+        openTab()
+        assertEquals("Mês", heading())
+        for (next in listOf("Sono", "Coração", "Movimento", "Pressão", "Peso", "Peso")) {
+            swipe(-240f)
+            assertTrue("${heading()}, not $next", await { heading() == next })
+        }
+        swipe(240f)
+        assertTrue(heading(), await { heading() == "Pressão" })
+    }
+
+    private fun swipe(dx: Float) {
+        val on = nodes().first { SemanticsProperties.VerticalScrollAxisRange in it.config }
+        val down = SystemClock.uptimeMillis()
+        val from = on.boundsInRoot.center
+        fun send(action: Int, x: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, from.y, 0).let {
+            (on.root as View).dispatchTouchEvent(it)
+            it.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, from.x)
+        for (i in 1..6) {
+            settle(16)
+            send(MotionEvent.ACTION_MOVE, from.x + dx * activity.resources.displayMetrics.density * i / 6)
+        }
+        send(MotionEvent.ACTION_UP, from.x + dx * activity.resources.displayMetrics.density)
+        settle(900)
+    }
+
+    /** The days go by on their own, and the object that began it ends it too. */
+    @Test
+    fun `the drawing of a subject lets the days go by`() {
+        life.whole()
+        openTab()
+        tap("Coração")
+        assertFalse(pressable("Voltar às 4 semanas"))
+        val play = nodes().last { words(it) == "Ver os dias passarem, um por um" && it.config.getOrNull(SemanticsActions.OnClick) != null }
+        play.config[SemanticsActions.OnClick].action!!.invoke()
+        val seen = mutableSetOf<String>()
+        assertTrue("$seen", await {
+            chart("Coração, 28 dias").config.getOrNull(SemanticsProperties.StateDescription)?.let(seen::add)
+            seen.size > 3
+        })
+        assertTrue("it never ended", await { !pressable("Voltar às 4 semanas") })
+    }
+
+    @Test
+    fun `another number opens what it is in its place`() {
+        life.whole()
+        openTab()
+        tap("Sono")
+        assertGone("a fase em que o corpo mais descansa")
+        tap("Sono profundo")
+        assertSees("a fase em que o corpo mais descansa")
+        rotate()
+        assertSees("a fase em que o corpo mais descansa")
+        tap("Sono profundo")
+        assertGone("a fase em que o corpo mais descansa")
     }
 
     /** With a screen reader one goes from title to title, and doesn't want to hear a hundred stops to get to what changed. */
@@ -72,9 +204,8 @@ class OverviewTabTest : RealOverview() {
     fun `the titles lead through the page`() {
         life.whole()
         openTab()
-        // A part of the calendar is titled by its name and what stands under it, said in one.
         val names = listOf(
-                "Saúde geral", "Sono", "Frequência em repouso", "Recuperação", "Movimento", "Pressão em casa", "Peso", "Também medido", "Dentro do recomendado",
+                "Mês", "Também medido", "Dentro do recomendado",
                 "Nada se destaca", "Ainda são poucos dias", "Sem dados nas últimas 4 semanas", "Mais análises",
         )
         val titles = nodes().filter { SemanticsProperties.Heading in it.config }.map(::words)
@@ -88,8 +219,7 @@ class OverviewTabTest : RealOverview() {
         life.others(listOf(life.other("body_temp", 0, 38.6, time = "13:20")))
         openTab()
         assertSees("Pressão arterial, movimento e temperatura corporal pedem atenção")
-        assertEquals("Relatório", said()[1])
-        assertEquals("Febre", said()[3].substringBefore(", "))
+        assertEquals("Febre", said()[0].substringBefore(", "))
         tap("Febre")
         assertEquals(Route.HealthArea(HealthArea.METABOLISM), top)
         assertSees("38,6 °C")
@@ -152,9 +282,9 @@ class OverviewTabTest : RealOverview() {
         settle(600)
         fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }.map { "${words(it)} at ${it.boundsInWindow}" }
         val before = shown()
-        assertTrue("$before", before.none { it.startsWith("Saúde geral at") } && before.any { it.startsWith("Glicose e temperatura") })
-        tap("Glicose e temperatura")
-        assertEquals(Route.HealthArea(HealthArea.METABOLISM), top)
+        assertTrue("$before", before.none { it.startsWith("Mês at") } && before.any { it.startsWith("Água e alimentação") })
+        tap("Água e alimentação")
+        assertEquals(Route.HealthArea(HealthArea.FOOD), top)
         back()
         assertTrue("after its part: ${shown()}, not $before", await { shown() == before })
         openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
@@ -321,6 +451,7 @@ class OverviewTabTest : RealOverview() {
         }
         life.kept(life.weighed(0, 68.3).copy(number = 3_000))
         store.notifyChanged()
+        tap("Peso")
         assertTrue("${said()}", await { said().any { "68,3 kg" in it } })
     }
 
