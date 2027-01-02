@@ -649,7 +649,7 @@ class HeartMoversPageTest : RealUse() {
             go(Tab.BAND)
             if (!sees("O que mexe com o seu coração")) tap("Você e suas metas")
         }
-        for (from in listOf({ go(Tab.TRENDS) }, { go(Route.MetricDetail(Metric.HEART_RATE)) }, controle)) {
+        for (from in listOf({ go(Tab.TRENDS); tap("Mais análises") }, { go(Route.MetricDetail(Metric.HEART_RATE)) }, controle)) {
             from()
             tap("O que mexe com o seu coração")
             assertEquals(Route.HeartMovers, top)

@@ -204,6 +204,7 @@ class DetailPagesTest : RealApp() {
     fun `a week without data still leads to the whole history`() {
         open()
         tap("Histórico")
+        tap("Mais análises")
         assertSees("Descobertas")
         assertSees("Explorador")
     }
