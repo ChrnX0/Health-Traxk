@@ -87,6 +87,7 @@
     <string name="hcx_day_rule_latest">Quando um dia tem vários registros, o gráfico mostra o último.</string>
     <string name="hcx_day_rule_average">Quando um dia tem vários registros, o gráfico mostra a média.</string>
     <string name="hcx_day_rule_total">O gráfico soma os registros de cada dia.</string>
+    <string name="hcx_day_rule_sleep">O gráfico soma o sono de cada dia e conta uma vez só o tempo que o mesmo app gravou mais de uma vez.</string>
     <string name="hcx_week_rule">Em um ano, cada ponto é a média de uma semana.</string>
     <string name="hcx_group_body">Corpo</string>
     <string name="hcx_group_heart">Coração e circulação</string>

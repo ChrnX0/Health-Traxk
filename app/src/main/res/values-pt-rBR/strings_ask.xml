@@ -81,6 +81,7 @@
     <string name="ask_basis_all">Conta com %1$s</string>
     <string name="ask_cut">Só desde onde o seu histórico começa.</string>
     <string name="ask_from">De: %1$s</string>
+    <string name="ask_from_own">este app</string>
     <string name="ask_health_period">As quatro semanas até hoje.</string>
     <string name="ask_health_none">Ainda não há dados das quatro semanas até hoje.</string>
     <string name="ask_health_area">%1$s (%2$s)</string>

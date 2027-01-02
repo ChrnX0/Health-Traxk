@@ -552,8 +552,15 @@ internal fun basis(answer: Answer): List<String> {
     val known = counted(unit, basis.known)
     val lines = mutableListOf(if (basis.wanted > basis.known) stringResource(R.string.ask_basis, known, days(basis.wanted)) else stringResource(R.string.ask_basis_all, known))
     if (basis.cut) lines += stringResource(R.string.ask_cut)
-    val apps = basis.sources.keys.filterNotNull().map { otherAppName(it) }
-    if (apps.isNotEmpty()) lines += stringResource(R.string.ask_from, listed(apps))
+    // With another app in it, what this app measured is named too, each with how much of the answer is its: naming only the other would credit it with all.
+    if (basis.sources.keys.any { it != null }) {
+        val mixed = basis.sources.size > 1
+        val from = basis.sources.entries.sortedByDescending { it.value }.map { (app, count) ->
+            val name = if (app == null) stringResource(R.string.ask_from_own) else otherAppName(app)
+            if (mixed) "$name (${counted(unit, count)})" else name
+        }
+        lines += stringResource(R.string.ask_from, listed(from))
+    }
     return lines
 }
 

@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui
 import android.content.res.Configuration
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.OnPhone
 import club.touchtech.openmemeband.health.OnPhoneAi
 import club.touchtech.openmemeband.health.OnPhoneModel
@@ -66,6 +68,30 @@ class AskScreenTest : RealApp() {
         type("A sua pergunta", "devo tomar remédio?")
         tap("Perguntar")
         assertTrue(texts().toString(), await { texts().any { "são com um profissional" in it } })
+        assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
+    }
+
+    @Test
+    fun `an answer out of this app and another names both, each with its nights`() {
+        seed()
+        // Nights of another app from before this one had any.
+        val zone = ZoneId.systemDefault()
+        store.putExternal(
+            (70L..80L).map { ago ->
+                val end = LocalDate.now().minusDays(ago).atTime(7, 0).atZone(zone).toEpochSecond()
+                ExternalRow("$ago", "sleep", end - 8 * 3_600, end, null, 480.0, null, null, app = "com.xiaomi.wearable")
+            },
+            1,
+        )
+        store.notifyChanged()
+        open(height = 14_000, fontScale = 2f, width = 320)
+        go(Route.Ask)
+        assertTrue(texts().toString(), await { "Você pode perguntar, por exemplo" in texts() })
+        type("A sua pergunta", "quanto dormi nos últimos três meses?")
+        tap("Perguntar")
+        assertTrue(texts().toString(), await { answered == 1 })
+        val from = texts().single { it.startsWith("De:") }
+        assertTrue(from, Regex("este app \\(\\d+\\snoites\\)").containsMatchIn(from.replace('\u00A0', ' ')) && "Mi Fitness (11 noites)" in from.replace('\u00A0', ' '))
         assertEquals("", (badTexts() + unreadTexts() + unnamed() + scraps()).joinToString("\n"))
     }
 
