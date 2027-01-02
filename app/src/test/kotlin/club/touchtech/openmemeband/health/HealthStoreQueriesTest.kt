@@ -1287,6 +1287,19 @@ class HealthStoreQueriesTest {
         assertEquals("all that was read stays kept", 6, store.external("sleep", 0, Long.MAX_VALUE).size)
     }
 
+    /** Time awake is already out of a record's minutes: what it repeats of another night's time takes none of the sleep it has elsewhere. */
+    @Test
+    fun `sleep after the time two records share is counted whole`() {
+        val zone = ZoneId.of("America/Sao_Paulo")
+        val date = LocalDate.of(2026, 12, 6)
+        val bed = date.minusDays(1).atTime(23, 0).atZone(zone).toEpochSecond()
+        val hour = 3_600L
+        fun night(id: String, from: Long, to: Long, asleep: Double) = ExternalRow(id, "sleep", from, to, -10_800, asleep, null, null, app = "com.example")
+        // The second, from 06:00 to 10:00, was awake until 09:00.
+        store.putExternal(listOf(night("night", bed, bed + 8 * hour, 480.0), night("later", bed + 7 * hour, bed + 11 * hour, 60.0)), 1)
+        assertEquals(540.0, store.externalDays(ExternalKinds.byKey("sleep")!!, date, date, zone).single().value, 1e-6)
+    }
+
     /** The chart of a kind puts its records together one by one: the database has to come to the same, also where a clock changed or was another place's. */
     @Test
     fun `the days of each app are those that the chart of the kind has`() {

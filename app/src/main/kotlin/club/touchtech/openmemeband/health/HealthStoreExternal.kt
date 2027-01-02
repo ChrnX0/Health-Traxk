@@ -137,12 +137,13 @@ internal fun List<ExternalRow>.sleptOnce(): List<ExternalRow> {
         of.forEachIndexed { n, i -> shares[i] = part[n] }
     }
     return mapIndexedNotNull { i, row ->
-        val share = shares[i]
-        when {
-            share >= 1.0 -> row
-            share > 0.0 -> row.copy(value = row.value * share, value2 = row.value2?.times(share), value3 = row.value3?.times(share))
-            else -> null
-        }
+        if (shares[i] >= 1.0) return@mapIndexedNotNull row
+        // A record keeps how long was slept but not when: it adds all of that, up to the time that no other has told.
+        val asleep = minOf(row.value, shares[i] * (row.end - row.start) / 60.0)
+        if (asleep <= 0) return@mapIndexedNotNull null
+        // Of deep and REM there is only the total: as much of them as of the sleep.
+        val part = asleep / row.value
+        row.copy(value = asleep, value2 = row.value2?.times(part), value3 = row.value3?.times(part))
     }
 }
 
