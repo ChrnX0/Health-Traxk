@@ -107,7 +107,8 @@ public data class LabResult(
                 // Somewhere under the value.
                 LabSign.UNDER -> when {
                     bottom != null && value <= bottom -> LabPlace.BELOW
-                    bottom == null && value <= top!! -> LabPlace.WITHIN
+                    // No result is below zero, so a range from zero has no floor to fall under.
+                    (bottom == null || bottom <= 0.0) && (top == null || value <= top) -> LabPlace.WITHIN
                     else -> LabPlace.UNKNOWN
                 }
                 LabSign.OVER -> when {

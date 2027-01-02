@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.LabStore
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.labs.LabMarker
 import club.touchtech.openmemeband.protocol.labs.LabResult
+import club.touchtech.openmemeband.protocol.labs.LabSign
 import club.touchtech.openmemeband.protocol.overview.HeartScore
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.Overview
@@ -85,7 +86,8 @@ class HeartScoreViewModel(application: Application) : AndroidViewModel(applicati
         val oldest = today.minusYears(LAB_YEARS).toEpochDay()
         val labs = LabStore.all(context).filter { it.day >= oldest && it.day <= today.toEpochDay() }
         val cholesterol = nonHdl(labs)
-        val sugar = labs.lastOrNull { it.glucose() != null || it.hba1c() != null }?.day
+        // With diabetes only the HbA1c counts: a newer fasting glucose alone mustn't take its place.
+        val sugar = labs.lastOrNull { it.hba1c() != null || (!answers.diabetes && it.glucose() != null) }?.day
         val height = profile?.heightCm?.takeIf { it > 0 }
         val kg = weight?.kg?.toDouble() ?: profile?.weightKg?.toDouble()?.takeIf { it > 0 }
         val inputs = HeartScore.Inputs(
@@ -111,7 +113,9 @@ class HeartScoreViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
-    private fun LabResult.of(marker: LabMarker, unit: String): Double? = value.takeIf { this.marker == marker.key && this.unit.contains(unit, ignoreCase = true) }
+    // "Under 126" is not 126: a limit doesn't score.
+    private fun LabResult.of(marker: LabMarker, unit: String): Double? =
+        value.takeIf { sign == LabSign.EXACT && this.marker == marker.key && this.unit.contains(unit, ignoreCase = true) }
     private fun LabResult.glucose() = of(LabMarker.GLUCOSE, "mg/dl")
     private fun LabResult.hba1c() = of(LabMarker.HBA1C, "%")
 
