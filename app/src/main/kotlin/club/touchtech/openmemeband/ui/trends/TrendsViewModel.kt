@@ -47,7 +47,6 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Period
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
@@ -242,7 +241,7 @@ private const val HRV_WEEK_MIN = 3
 private const val READINESS_WEEK_MIN = 3
 
 /** [rating] needs a profile with a birthday and sex. */
-data class Vo2Snapshot(val value: Int, val time: Long, val rating: Training.Vo2Rating?)
+data class Vo2Snapshot(val value: Int, val time: Long)
 
 /**
  * Loads Trends pages. Each swipeable page asks for its own window, so the pages either side of
@@ -379,11 +378,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             // A past period shows what the band said then; the current one what is left of it.
             if (days.last() < LocalDate.now()) RecoverySnapshot(it.recoveryHours!!, it.updatedAt) else RecoverySnapshot.now(it.recoveryHours!!, it.updatedAt, Instant.now().epochSecond)
         }
-        val vo2 = store.latestVo2(before = to)?.let { v ->
-            val profile = hub.state.value.profile
-            val age = profile?.let { Period.between(it.birthday, Instant.ofEpochSecond(v.time).atZone(zone).toLocalDate()).years }
-            Vo2Snapshot(v.value, v.time, if (profile != null && age != null) Training.vo2Rating(v.value, age, profile.sex) else null)
-        }
+        // Only a measure of this period, and only the number and its day: how it stands is told on the page of the VO₂ max, which the card opens.
+        val since = days.first().atStartOfDay(zone).toEpochSecond()
+        val vo2 = store.latestVo2(before = to)?.takeIf { it.time >= since }?.let { Vo2Snapshot(it.value, it.time) }
         return TrainingPage(
             loadDays = days.map { summaries[it]?.loadDay },
             vitalityDays = days.map { summaries[it]?.vitalityTotal },

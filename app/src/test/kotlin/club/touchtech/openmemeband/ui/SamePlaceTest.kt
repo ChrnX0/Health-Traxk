@@ -270,7 +270,7 @@ class SamePlaceTest : RealApp() {
         go(Tab.TRENDS)
         assertSees("Passos")
         scroll(900)
-        assertSameAfterTheEnd("Explorar")
+        assertSameAfterTheEnd("Mais análises")
     }
 
     @Test

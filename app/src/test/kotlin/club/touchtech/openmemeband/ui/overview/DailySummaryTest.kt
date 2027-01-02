@@ -7,6 +7,12 @@ import club.touchtech.openmemeband.health.DailySummaryStore
 import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.ui.nav.Route
 import java.net.UnknownHostException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -85,6 +91,7 @@ class DailySummaryTest : RealOverview() {
         openTab()
         go(Route.DayNotes)
         assertSees("Durma mais cedo")
+        go(Route.NoteSettings)
         assertSees("O que já saiu")
     }
 
@@ -92,10 +99,48 @@ class DailySummaryTest : RealOverview() {
     fun `switching it on shows first what would leave`() {
         shortNights()
         openTab()
-        go(Route.DayNotes)
+        go(Route.NoteSettings)
         tap("Resumo diário do Claude")
         assertSees("Autorizar todo dia")
         assertFalse(DailySummary.enabled(app))
         assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun `while the answer is on its way the page says so, not that it failed`() {
+        shortNights()
+        DailySummary.setEnabled(app, true)
+        val gate = CompletableDeferred<Unit>()
+        Judge.ask = { _, _, portrait, _, _ ->
+            sent += portrait
+            gate.await()
+            throw java.net.SocketTimeoutException()
+        }
+        val going = CoroutineScope(Dispatchers.IO).launch { DailySummary.send(app) }
+        assertTrue(await { sent.isNotEmpty() })
+        // Let go also where the page is wrong: the sending holds the turn that the other tests need.
+        try {
+            openTab()
+            go(Route.DayNotes)
+            assertSees("Aguardando resposta")
+        } finally {
+            gate.complete(Unit)
+            runBlocking { going.join() }
+        }
+        assertSees("Não foi possível obter a resposta")
+    }
+
+    @Test
+    fun `one that is called off on the way is no longer awaited`() {
+        shortNights()
+        DailySummary.setEnabled(app, true)
+        Judge.ask = { _, _, portrait, _, _ ->
+            sent += portrait
+            awaitCancellation()
+        }
+        val going = CoroutineScope(Dispatchers.IO).launch { DailySummary.send(app) }
+        assertTrue(await { sent.isNotEmpty() })
+        runBlocking { going.cancelAndJoin() }
+        assertEquals(null, DailySummary.awaited)
     }
 }

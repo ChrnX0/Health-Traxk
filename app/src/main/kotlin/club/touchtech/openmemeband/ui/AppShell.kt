@@ -181,7 +181,9 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.omron.OmronScreen
 import club.touchtech.openmemeband.ui.overview.AreaScreen
+import club.touchtech.openmemeband.ui.overview.AnalysesScreen
 import club.touchtech.openmemeband.ui.overview.DayNotesScreen
+import club.touchtech.openmemeband.ui.overview.NoteSettingsScreen
 import club.touchtech.openmemeband.ui.overview.OverviewTab
 import club.touchtech.openmemeband.ui.pressure.PRESSURE
 import club.touchtech.openmemeband.ui.pressure.PressureScreen
@@ -702,6 +704,8 @@ private fun RouteScreen(route: Route) {
         Route.Ask -> AskScreen()
         Route.AskChat -> AskChatScreen()
         Route.DayNotes -> DayNotesScreen()
+        Route.NoteSettings -> NoteSettingsScreen()
+        Route.Analyses -> AnalysesScreen()
         Route.HeartMoversAll -> HeartMoversAllScreen()
         is Route.HeartMover -> HeartMoverScreen(route)
         Route.RibbonField -> RibbonFieldScreen()

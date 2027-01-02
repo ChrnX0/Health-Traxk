@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantWording
+import club.touchtech.openmemeband.health.DailySummary
 import club.touchtech.openmemeband.health.DailySummaryStore
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
@@ -28,9 +29,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -89,7 +88,7 @@ internal class JudgeViewModel(application: Application) : AndroidViewModel(appli
 
     /** Today's answer to the summary that went on its own, shown where an answer asked for would be. */
     fun ofDaily(sent: DailySummaryStore.Sent, now: List<PortraitItem>) = Judgement(
-        sent.day, sent.sent, status = sent.status, kept = sent.kept,
+        sent.day, sent.sent, busy = sent.at == DailySummary.awaited, status = sent.status, kept = sent.kept,
         items = sent.items.map { (area, text) -> PortraitItem(area, text, now.firstOrNull { it.text == text }?.action) },
     )
 
@@ -159,15 +158,13 @@ internal fun portrait(overview: Overview, page: DayNotes.Page, links: List<DayLi
 
 /** The part of the page where an AI may say what deserves attention, only when asked and only after what leaves has been seen. */
 internal fun LazyListScope.judged(
-    on: Boolean, onSwitch: (Boolean) -> Unit, today: Long, judgement: Judgement?, portrait: String, onAct: (NoteAction) -> Unit,
+    on: Boolean, today: Long, judgement: Judgement?, portrait: String, onAct: (NoteAction) -> Unit,
     /** The answer is the one of the daily summary, which shows also with the asking switched off. */
     onItsOwn: Boolean = false, onAsk: () -> Unit,
 ) {
-    card("ai-title") { SectionTitle(stringResource(R.string.notes_ai)) }
-    card("ai-switch") {
-        RowGroup { row { SwitchListRow(stringResource(R.string.ask_ai_switch), stringResource(R.string.notes_ai_switch_sub), on, onChange = onSwitch) } }
-    }
+    // Switched on and off on the page of the adjustments.
     if (!on && !onItsOwn) return
+    card("ai-title") { SectionTitle(stringResource(R.string.notes_ai)) }
     val now = judgement?.takeIf { it.day == today }
     if (now?.busy == true) {
         card("ai-busy") { Footnote(stringResource(R.string.traxk_ai_asking)) }
