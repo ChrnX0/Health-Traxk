@@ -7,10 +7,17 @@ package club.touchtech.openmemeband.protocol.data
 public object RecordedOnce {
     /**
      * For each of the [spans], the part of it from 0 to 1 that counts. The better record is counted whole and another only for
-     * the time outside it: the [detailed] before the ones without detail, then the longer.
+     * the time outside it: the [detailed] before the ones without detail, then the longer. Of two that tie, the first of the list:
+     * whoever has different amounts in them gives them in an order that doesn't depend on how they were read.
      */
     public fun shares(spans: List<Span>, detailed: List<Boolean>): DoubleArray {
-        val shares = DoubleArray(spans.size)
+        val parts = parts(spans, detailed)
+        return DoubleArray(spans.size) { i -> if (spans[i].seconds == 0L) 0.0 else parts[i].sumOf { it.seconds }.toDouble() / spans[i].seconds }
+    }
+
+    /** The same as the stretches themselves, for whoever needs to know when: of each of the [spans], those that count, oldest first. */
+    public fun parts(spans: List<Span>, detailed: List<Boolean>): List<List<Span>> {
+        val parts = MutableList(spans.size) { emptyList<Span>() }
         val cluster = ArrayList<Int>()
         var until = Long.MIN_VALUE
         // Only records that reach one another can take time from each other.
@@ -19,10 +26,16 @@ public object RecordedOnce {
             cluster.sortedWith(compareByDescending<Int> { detailed[it] }.thenByDescending { spans[it].seconds }.thenBy { spans[it].start }).forEach { i ->
                 val span = spans[i]
                 if (span.seconds == 0L) return@forEach
-                val taken = covered.sumOf { SessionOverlap.shared(span, it) }
-                shares[i] = (span.seconds - taken).toDouble() / span.seconds
                 // What is covered stays in pieces that don't overlap, so no second is taken twice.
-                val touching = covered.filter { it.start <= span.end && it.end >= span.start }
+                val touching = covered.filter { it.start <= span.end && it.end >= span.start }.sortedBy { it.start }
+                val left = ArrayList<Span>()
+                var at = span.start
+                touching.forEach {
+                    if (it.start > at) left.add(Span(at, it.start))
+                    at = maxOf(at, it.end)
+                }
+                if (at < span.end) left.add(Span(at, span.end))
+                parts[i] = left
                 covered.removeAll(touching)
                 covered.add(Span(minOf(span.start, touching.minOfOrNull { it.start } ?: span.start), maxOf(span.end, touching.maxOfOrNull { it.end } ?: span.end)))
             }
@@ -34,6 +47,6 @@ public object RecordedOnce {
             until = maxOf(until, spans[i].end)
         }
         count()
-        return shares
+        return parts
     }
 }
