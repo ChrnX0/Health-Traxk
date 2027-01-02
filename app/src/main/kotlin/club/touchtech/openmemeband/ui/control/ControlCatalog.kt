@@ -602,11 +602,11 @@ internal object ControlCatalog {
         ControlItem(SLEEP_WIDGET, R.string.traxk_widget_setting, ControlGroup.APP, R.drawable.ic_visibility, R.string.control_words_sleep_widget),
         ControlItem(MORNING, R.string.traxk_morning_notif_title, ControlGroup.APP, R.drawable.ic_bedtime, R.string.control_words_morning),
         ControlItem(
-            "daily_summary", R.string.daily_row, ControlGroup.APP, R.drawable.ic_event_note, R.string.control_words_daily_summary, Opens.Screen(Route.DayNotes),
+            "daily_summary", R.string.daily_row, ControlGroup.APP, R.drawable.ic_event_note, R.string.control_words_daily_summary, Opens.Screen(Route.NoteSettings),
             value = { stringResource(if (DailySummary.enabled(LocalContext.current)) R.string.daily_on else R.string.daily_off) },
         ),
         ControlItem(
-            "note_notice", R.string.notes_notice_switch, ControlGroup.APP, R.drawable.ic_notifications_active, R.string.control_words_note_notice, Opens.Screen(Route.DayNotes),
+            "note_notice", R.string.notes_notice_switch, ControlGroup.APP, R.drawable.ic_notifications_active, R.string.control_words_note_notice, Opens.Screen(Route.NoteSettings),
             listed = false,
         ),
         ControlItem(GPS, R.string.h_gps_title, ControlGroup.APP, R.drawable.ic_gps_fixed, R.string.control_words_gps),

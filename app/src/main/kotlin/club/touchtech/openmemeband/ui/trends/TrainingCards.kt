@@ -437,7 +437,6 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boole
         }
     }
     FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, shared, onInfo, figure, onOpen) {
-        v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
         Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)
     }

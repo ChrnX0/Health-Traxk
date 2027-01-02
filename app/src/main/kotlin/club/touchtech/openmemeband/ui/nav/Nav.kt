@@ -177,6 +177,12 @@ sealed interface Route : Serializable {
     /** What is worth saying today. */
     data object DayNotes : Route
 
+    /** What the notes do on their own: telling at the right hour, asking an AI, the daily summary. */
+    data object NoteSettings : Route
+
+    /** The pages that look at the whole history, each with what it answers. */
+    data object Analyses : Route
+
     /** What goes along with what between the parts of the health. */
     data object HealthLinks : Route
 

@@ -66,7 +66,10 @@ class JudgeSectionTest : RealOverview() {
         life.whole()
         openTab()
         go(Route.DayNotes)
-        assertSees("O que a IA destacaria")
+        assertGone("O que a IA destacaria")
         assertGone("Perguntar à IA o que merece atenção")
+        // The switch is on the page of the adjustments, one row away.
+        tap("Avisos e IA dos recados")
+        assertSees("Explicar com IA")
     }
 }

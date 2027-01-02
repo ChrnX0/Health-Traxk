@@ -331,7 +331,7 @@ class WholeTextsTest : WholeTexts() {
             load = LoadSnapshot(today, 640, 90, i % 4 + 1),
             fitness = FitnessSnapshot(today, 41, 65, -24, FitnessFatigue.Zone.entries[i], 90, shares.map { it.toFloat() }, shares.map { it + 9f }),
             hrv = HrvSnapshot(today, 45, 43, averages[i % 3], averages[2 - i % 3], PersonalRange.Position.entries[i % 3], 9, shares),
-            vo2 = Vo2Snapshot(46, at(8), Training.Vo2Rating.entries[i]),
+            vo2 = Vo2Snapshot(46, at(8)),
             recovery = RecoverySnapshot(72, at(8)),
             readiness = Readiness.Level.entries[i % 3].let { level ->
                 ReadinessSnapshot(ReadinessDay(today, Readiness.Score(72, level, emptyList(), Readiness.Factor.entries[i % 4]), 45.0, null, 20, 410, null, 55, null, null, null), 70, shares)

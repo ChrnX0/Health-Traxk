@@ -221,6 +221,9 @@
     <string name="ov_how_score">Não há uma nota única para a sua saúde, porque uma parte boa esconderia outra que pede atenção.</string>
     <string name="ov_how_doctor">Nada aqui é um diagnóstico. Leve o que preocupa você ao seu médico.</string>
 
+    <string name="notes_settings">Avisos e IA dos recados</string>
+    <string name="notes_settings_sub">Avisar na hora certa, perguntar à IA e o resumo diário</string>
+    <string name="analyses_row_sub">Perguntar, descobertas, o coração e as outras leituras do histórico inteiro</string>
     <string name="notes_title">Recados de hoje</string>
     <string name="notes_none">Hoje não há nada novo a dizer</string>
     <string name="notes_none_body">Um dia sem recado é uma boa resposta.</string>
