@@ -134,6 +134,9 @@ internal object DailySummary {
             DailySummaryStore.answered(context, entry.copy(kept = kept))
             if (kept != null && kept.messages.isNotEmpty()) tell(context, kept.messages.first().text)
         } catch (failure: CancellationException) {
+            // Switched off on the way: nobody awaits it any more, and a page that is waiting has to look again.
+            awaited = null
+            DailySummaryStore.answered(context, entry)
             throw failure
         } catch (failure: SleepAssistantHttpError) {
             awaited = null

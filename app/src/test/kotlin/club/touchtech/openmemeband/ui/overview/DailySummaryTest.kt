@@ -10,6 +10,8 @@ import java.net.UnknownHostException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -126,5 +128,19 @@ class DailySummaryTest : RealOverview() {
             runBlocking { going.join() }
         }
         assertSees("Não foi possível obter a resposta")
+    }
+
+    @Test
+    fun `one that is called off on the way is no longer awaited`() {
+        shortNights()
+        DailySummary.setEnabled(app, true)
+        Judge.ask = { _, _, portrait, _, _ ->
+            sent += portrait
+            awaitCancellation()
+        }
+        val going = CoroutineScope(Dispatchers.IO).launch { DailySummary.send(app) }
+        assertTrue(await { sent.isNotEmpty() })
+        runBlocking { going.cancelAndJoin() }
+        assertEquals(null, DailySummary.awaited)
     }
 }
