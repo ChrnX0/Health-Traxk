@@ -163,13 +163,15 @@ fun TabScreen(
     state: LazyListState = rememberLazyListState(),
     // None where the rows of a group are items of the list: there each [card] brings its own.
     gap: Dp = CARD_GAP,
+    // Transparent where the page paints a ground of its own behind it.
+    ground: Color = Omb.colors.surface,
     content: LazyListScope.() -> Unit,
 ) {
     val toTop = LocalToTop.current
     val begun = remember { toTop.taps }
     LaunchedEffect(toTop.taps) { if (toTop.taps != begun) state.animateScrollToItem(0) }
     CardList(
-        modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
+        modifier.fillMaxSize().background(ground).windowInsetsPadding(WindowInsets.statusBars),
         PaddingValues(start = 16.dp, end = 16.dp, top = TAB_TOP, bottom = 20.dp),
         gap,
         state,

@@ -143,7 +143,12 @@ busca-so-na-pulseira|band|tab:BAND>type:Buscar qualquer ajuste=brilho da pulseir
 saude|tall|cpap>omron>tab:HEALTH>wait:2000
 saude-escuro|tall night|cpap>omron>tab:HEALTH>wait:2000
 saude-grande|tall big|cpap>omron>tab:HEALTH>wait:2000
-saude-comparados|tall|cpap>omron>tab:HEALTH>wait:2000>Ver todos os números comparados>Como é calculado
+saude-assunto-sono|tall|cpap>omron>tab:HEALTH>wait:1500>Sono>wait:1500
+saude-assunto-coracao|tall night|cpap>omron>tab:HEALTH>wait:1500>Coração>wait:1500
+saude-assunto-movimento|tall|cpap>omron>tab:HEALTH>wait:1500>Movimento>wait:1500
+saude-assunto-pressao|tall night|cpap>omron>tab:HEALTH>wait:1500>Pressão>wait:1500
+saude-assunto-peso|tall|cpap>omron>tab:HEALTH>wait:1500>Peso>wait:1500
+saude-comparados|tall|cpap>omron>tab:HEALTH>wait:2000>O que mudou>wait:800>Ver todos os números comparados>Como é calculado
 saude-ligacoes|tall|cpap>omron>route:HealthLinks>wait:4000>O que são esses números
 saude-ligacoes-escuro|tall night|cpap>omron>route:HealthLinks>wait:4000
 saude-semanas|tall|cpap>omron>route:HealthWeeks>wait:4000>O que é esse número
