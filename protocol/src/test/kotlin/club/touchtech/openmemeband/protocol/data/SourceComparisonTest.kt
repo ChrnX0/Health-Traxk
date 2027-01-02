@@ -54,4 +54,12 @@ class SourceComparisonTest {
         val twice = listOf(steps(0, 3600, 3000.0), steps(0, 3600, 3000.0), steps(0, 1800, 1500.0))
         assertEquals(3000.0, SourceComparison.counted(once, twice, 0, 3600).secondShared)
     }
+
+    /** What is left of a record that repeats another is in the hours it is really of. */
+    @Test
+    fun `the time told twice is taken from the hour it was told in`() {
+        fun steps(from: Long, to: Long) = SourceComparison.Counted(Span(from, to), (to - from) / 60.0)
+        val half = listOf(steps(0, 3600), steps(1800, 5400))
+        assertEquals(listOf(60.0, 30.0), SourceComparison.counted(half, half, 0, 7200).hours.map { it.first })
+    }
 }

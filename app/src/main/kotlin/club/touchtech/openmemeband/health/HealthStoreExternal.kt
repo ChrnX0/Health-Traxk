@@ -127,12 +127,20 @@ internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE, others: Boolean =
     measured("weight", 0, measuredUntil(), limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
 
 /**
+ * These places of the rows with the larger amounts first: of two records of the same time the first is kept, and which one that is mustn't depend on the
+ * order the database gave them in, or two pages tell different numbers of one day.
+ */
+private fun List<ExternalRow>.largestFirst(places: List<Int>): List<Int> =
+    places.sortedWith(compareByDescending<Int> { this[it].value }.thenByDescending { this[it].value2 ?: 0.0 }.thenByDescending { this[it].value3 ?: 0.0 })
+
+/**
  * These sleeps with no time told twice by the same app ([RecordedOnce]): of a record that repeats another, only what it adds is left, and of one that adds
  * nothing, nothing. The records themselves stay stored as Health Connect has them.
  */
 internal fun List<ExternalRow>.sleptOnce(): List<ExternalRow> {
     val shares = DoubleArray(size)
-    indices.groupBy { this[it].app }.values.forEach { of ->
+    indices.groupBy { this[it].app }.values.forEach { read ->
+        val of = largestFirst(read)
         val part = RecordedOnce.shares(of.map { Span(this[it].start, this[it].end) }, of.map { this[it].value2 != null || this[it].value3 != null })
         of.forEachIndexed { n, i -> shares[i] = part[n] }
     }
@@ -163,7 +171,8 @@ internal fun List<ExternalRow>.countedOnce(kind: ExternalKind): List<ExternalRow
     // Of intensity the second number is the vigorous minutes, which go before the moderate ones of the same time. Of a workout it is the sport, never cut.
     val vigorous = kind.key == "intensity"
     val shares = DoubleArray(size) { 1.0 }
-    indices.filter { this[it].end > this[it].start }.groupBy { this[it].app }.values.forEach { of ->
+    indices.filter { this[it].end > this[it].start }.groupBy { this[it].app }.values.forEach { read ->
+        val of = largestFirst(read)
         val part = RecordedOnce.shares(of.map { Span(this[it].start, this[it].end) }, of.map { vigorous && (this[it].value2 ?: 0.0) > 0 })
         of.forEachIndexed { n, i -> shares[i] = part[n] }
     }

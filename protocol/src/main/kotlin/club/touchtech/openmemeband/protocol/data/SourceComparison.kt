@@ -47,16 +47,19 @@ public object SourceComparison {
     /** A record that crosses hours is split by time between them. Time that a source told twice counts once ([RecordedOnce]). */
     private fun byHour(records: List<Counted>, from: Long, until: Long): Map<Long, Double> {
         val hours = HashMap<Long, Double>()
-        val shares = RecordedOnce.shares(records.map { it.span }, records.map { false })
-        records.forEachIndexed { i, r ->
-            if (r.span.seconds <= 0) return@forEachIndexed
-            var at = maxOf(r.span.start, from)
-            val end = minOf(r.span.end, until)
-            while (at < end) {
-                val hour = (at - from) / HOUR
-                val next = minOf(end, from + (hour + 1) * HOUR)
-                hours[hour] = (hours[hour] ?: 0.0) + r.value * shares[i] * (next - at) / r.span.seconds
-                at = next
+        // Of two records of the same time, the larger amount is kept, whichever was read first.
+        val sorted = records.sortedByDescending { it.value }
+        val parts = RecordedOnce.parts(sorted.map { it.span }, sorted.map { false })
+        sorted.forEachIndexed { i, r ->
+            parts[i].forEach { part ->
+                var at = maxOf(part.start, from)
+                val end = minOf(part.end, until)
+                while (at < end) {
+                    val hour = (at - from) / HOUR
+                    val next = minOf(end, from + (hour + 1) * HOUR)
+                    hours[hour] = (hours[hour] ?: 0.0) + r.value * (next - at) / r.span.seconds
+                    at = next
+                }
             }
         }
         return hours

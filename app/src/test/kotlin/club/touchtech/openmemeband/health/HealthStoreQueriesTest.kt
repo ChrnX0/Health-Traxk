@@ -1317,7 +1317,13 @@ class HealthStoreQueriesTest {
             assertEquals("the sport stays as it is", 56.0, it.second!!, 1e-6)
         }
         assertEquals(500.0, day("water").values.single().value, 1e-6)
-        assertEquals("all that was read stays kept", 3, store.external("steps", 0, Long.MAX_VALUE).count { it.app == "com.xiaomi.wearable" })
+        // Two amounts for one time: the larger, in the sum of the day and on the kind's own page, which reads them newest first.
+        val kind = ExternalKinds.byKey("steps")!!
+        store.putExternal(listOf(row("later", "steps", noon + 7_200, noon + 7_800, 1_000.0), row("later, more", "steps", noon + 7_200, noon + 7_800, 1_200.0)), 2)
+        assertEquals(2_400.0, day("steps").getValue("com.xiaomi.wearable").value, 1e-6)
+        val page = store.external("steps", 0, Long.MAX_VALUE).countedOnce(kind)
+        assertEquals(2_400.0, page.filter { it.app == "com.xiaomi.wearable" }.sumOf { it.value }, 1e-6)
+        assertEquals("all that was read stays kept", 5, store.external("steps", 0, Long.MAX_VALUE).count { it.app == "com.xiaomi.wearable" })
     }
 
     /** Time awake is already out of a record's minutes: what it repeats of another night's time takes none of the sleep it has elsewhere. */
